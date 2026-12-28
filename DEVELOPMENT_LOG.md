@@ -1585,3 +1585,12 @@ go test -run '^TestMixedNewAccumulateScopesRestoreAfterNestedFeImageOuterFailure
 - **Diagnostic change:** both failing tests now set `GO_SVG_PATTERN_TRACE_ID=p` with `t.Setenv`, so the next focused run captures coordinate resolution, contextual tile build/content coverage, and final sample mapping without shell environment setup. Commit: `b0e7b2856c1ea99f255b2c901632b116bb3f4d4d`.
 - **Validation boundary:** this diagnostic-only test change has not been run in the remote editing environment. No production rendering behavior was changed; no fix or PASS is claimed. CI ignored.
 - **Next:** run both viewport-cache tests plus the related existing nested-`use` percentage regression, inspect the first trace where resolved viewport, tile coverage, or sampled pixel becomes inconsistent, then make a narrowly scoped production fix.
+
+
+## 2026-12-29 — DEV-1041：校准多层 BackgroundAlpha 重试测试的预算阶段
+
+- **用户复测：** `TestMultiLevelFeImageBackgroundAlphaFailureRestoresAllScopesForRetry` 仍失败；用户同时报告 `go build`、`go vet` 通过。
+- **trace 根因：** 两层嵌套 feImage 各自保留输出 surface 与 Background snapshot，共 4 个 2×2 surface（16 pixels）。原 baseline 为 `maxTemporarySurfacePixels-19`，因此进入 inner filter 时只剩 3 pixels，BackgroundAlpha 的 4-pixel allocation 首先失败；测试注释却声称应由随后 feFlood 的 4-pixel result 触发失败，二者不一致。
+- **测试夹具修正：** 将该用例 baseline 校准为 `maxTemporarySurfacePixels-20`，使嵌套 surface 后恰余 4 pixels：首次 BackgroundAlpha 分配成功并耗尽余量，随后 feFlood 按预期失败；移除唯一 BackgroundAlpha consumer 后，同一 feFlood 输出可在相同 baseline 下重试成功。没有提高全局像素上限、没有降低断言，也没有修改生产逻辑。
+- **提交：** `27ab13447c31ebfcde9aad6bb788bf04a0dfa8ba`（`test: correct nested BackgroundAlpha retry budget`）。已通过 GitHub 读取确认提交 diff 与 main 文件内容。
+- **验证状态：** 远程 GitHub 环境未运行 Go；修正后的定向测试尚待用户执行，不标记 PASS。用户此前 build/vet 通过属于修正前的用户报告，不能代替修正后的验证。
