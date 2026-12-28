@@ -1148,7 +1148,7 @@ func compositeSVGFilterDeviceSurface(dst, current *image.RGBA, region image.Rect
 			var before, output color.RGBA
 			if point.In(dst.Bounds()) { before = dst.RGBAAt(point.X, point.Y) }
 			if point.In(current.Bounds()) { output = current.RGBAAt(point.X, point.Y) }
-			fmt.Fprintf(os.Stderr, "[pattern-trace] composite-enter point=%v dstBounds=%v currentBounds=%v dst=%#v output=%#v region=%v opacity=%g replaceBackdrop=%t\\n", point, dst.Bounds(), current.Bounds(), before, output, region, opacity, replaceBackdrop)
+			fmt.Fprintf(os.Stderr, "[pattern-trace] composite-enter point=%v dstBounds=%v currentBounds=%v dst=%#v output=%#v region=%v opacity=%g replaceBackdrop=%t\n", point, dst.Bounds(), current.Bounds(), before, output, region, opacity, replaceBackdrop)
 		}
 	}
 	for y := region.Min.Y; y < region.Max.Y; y++ {
@@ -1182,7 +1182,7 @@ func compositeSVGFilterDeviceSurface(dst, current *image.RGBA, region image.Rect
 		for _, point := range []image.Point{{0, 0}, {1, 1}, {2, 2}, {6, 2}, {2, 6}, {6, 6}} {
 			var after color.RGBA
 			if point.In(dst.Bounds()) { after = dst.RGBAAt(point.X, point.Y) }
-			fmt.Fprintf(os.Stderr, "[pattern-trace] composite-exit point=%v dst=%#v\\n", point, after)
+			fmt.Fprintf(os.Stderr, "[pattern-trace] composite-exit point=%v dst=%#v\n", point, after)
 		}
 	}
 }
@@ -1310,7 +1310,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 		if budget != nil { frame = budget.background }
 		frameAvailable, frameGeneration := false, uint64(0)
 		if frame != nil { frameAvailable, frameGeneration = frame.available, frame.generation }
-		fmt.Fprintf(os.Stderr, "[pattern-trace] filter-entry trace=%s node=%s nodeID=%s filter=%s patternContext=%t sampleTransformSet=%t sampleTransform=%+v frame=%p available=%t generation=%d dst=%v\\n",
+		fmt.Fprintf(os.Stderr, "[pattern-trace] filter-entry trace=%s node=%s nodeID=%s filter=%s patternContext=%t sampleTransformSet=%t sampleTransform=%+v frame=%p available=%t generation=%d dst=%v\n",
 			traceID, n.name, n.attrs["id"], ref, parent.patternContentContext,
 			parent.paintUserSampleTransformSet, parent.paintUserSampleTransform,
 			frame, frameAvailable, frameGeneration, dst.Bounds())
@@ -1963,7 +1963,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 				if backgroundSurface != nil && !backgroundSurface.Bounds().Empty() {
 					pixel = backgroundSurface.RGBAAt(backgroundSurface.Bounds().Min.X, backgroundSurface.Bounds().Min.Y)
 				}
-				fmt.Fprintf(os.Stderr, "[pattern-trace] filter-background node=%s frame=%p available=%t generation=%d surface=%v pixel00=%#v\\n", n.attrs["id"], frame, frame.available, frame.generation, func() image.Rectangle { if backgroundSurface != nil { return backgroundSurface.Bounds() }; return image.Rectangle{} }(), pixel)
+				fmt.Fprintf(os.Stderr, "[pattern-trace] filter-background node=%s frame=%p available=%t generation=%d surface=%v pixel00=%#v\n", n.attrs["id"], frame, frame.available, frame.generation, func() image.Rectangle { if backgroundSurface != nil { return backgroundSurface.Bounds() }; return image.Rectangle{} }(), pixel)
 			}
 			if backgroundSurface != nil {
 				// Pattern content is rasterized in a private tile-pixel space.
@@ -2246,7 +2246,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 					if backgroundSurface != nil && !backgroundSurface.Bounds().Empty() {
 						pixel = backgroundSurface.RGBAAt(backgroundSurface.Bounds().Min.X, backgroundSurface.Bounds().Min.Y)
 					}
-					fmt.Fprintf(os.Stderr, "[pattern-trace] filter-lookup-background frame=%p generation=%d surface=%v pixel00=%#v\\n", backgroundFrame, func() uint64 { if backgroundFrame != nil { return backgroundFrame.generation }; return 0 }(), func() image.Rectangle { if backgroundSurface != nil { return backgroundSurface.Bounds() }; return image.Rectangle{} }(), pixel)
+					fmt.Fprintf(os.Stderr, "[pattern-trace] filter-lookup-background frame=%p generation=%d surface=%v pixel00=%#v\n", backgroundFrame, func() uint64 { if backgroundFrame != nil { return backgroundFrame.generation }; return 0 }(), func() image.Rectangle { if backgroundSurface != nil { return backgroundSurface.Bounds() }; return image.Rectangle{} }(), pixel)
 				}
 				if backgroundRasterInput == nil {
 					if hasFilterRes {
@@ -2265,7 +2265,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 						var surfacePixel, rasterPixel color.RGBA
 						if backgroundSurface != nil && point.In(backgroundSurface.Bounds()) { surfacePixel = backgroundSurface.RGBAAt(point.X, point.Y) }
 						if backgroundRasterInput != nil && point.In(backgroundRasterInput.Bounds()) { rasterPixel = backgroundRasterInput.RGBAAt(point.X, point.Y) }
-						fmt.Fprintf(os.Stderr, "[pattern-trace] filter-lookup-value point=%v surface=%#v raster=%#v rasterBounds=%v\\n", point, surfacePixel, rasterPixel, func() image.Rectangle { if backgroundRasterInput != nil { return backgroundRasterInput.Bounds() }; return image.Rectangle{} }())
+						fmt.Fprintf(os.Stderr, "[pattern-trace] filter-lookup-value point=%v surface=%#v raster=%#v rasterBounds=%v\n", point, surfacePixel, rasterPixel, func() image.Rectangle { if backgroundRasterInput != nil { return backgroundRasterInput.Bounds() }; return image.Rectangle{} }())
 					}
 				}
 				// Keep BackgroundImage independent: BackgroundAlpha is allocated
@@ -3048,7 +3048,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 					var aPixel, bPixel color.RGBA
 					if point.In(blendA.Bounds()) { aPixel = blendA.RGBAAt(point.X, point.Y) }
 					if point.In(blendB.Bounds()) { bPixel = blendB.RGBAAt(point.X, point.Y) }
-					fmt.Fprintf(os.Stderr, "[pattern-trace] blend-input mode=%s point=%v in1=%#v in2=%#v bounds1=%v bounds2=%v noComposite=%q\\n", mode, point, aPixel, bPixel, blendA.Bounds(), blendB.Bounds(), p.attrs["no-composite"])
+					fmt.Fprintf(os.Stderr, "[pattern-trace] blend-input mode=%s point=%v in1=%#v in2=%#v bounds1=%v bounds2=%v noComposite=%q\n", mode, point, aPixel, bPixel, blendA.Bounds(), blendB.Bounds(), p.attrs["no-composite"])
 				}
 			}
 			if p.attrs["no-composite"] == "no-composite" {
@@ -3060,7 +3060,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 				for _, point := range []image.Point{{0, 0}, {1, 1}} {
 					var pixel color.RGBA
 					if point.In(out.Bounds()) { pixel = out.RGBAAt(point.X, point.Y) }
-					fmt.Fprintf(os.Stderr, "[pattern-trace] blend-output mode=%s point=%v pixel=%#v bounds=%v\\n", mode, point, pixel, out.Bounds())
+					fmt.Fprintf(os.Stderr, "[pattern-trace] blend-output mode=%s point=%v pixel=%#v bounds=%v\n", mode, point, pixel, out.Bounds())
 				}
 			}
 			if releaseA != nil {
@@ -8547,7 +8547,7 @@ func resampleBackgroundFilterSurfaceToRaster(dst, src *image.RGBA, space svgFilt
 	}
 	trace := os.Getenv("GO_SVG_PATTERN_TRACE_ID") != ""
 	if trace {
-		fmt.Fprintf(os.Stderr, "[pattern-trace] background-resample begin frame=%p generation=%d src=%v dst=%v userBounds=%v rasterToUser=%+v regionTransform=%+v region=%+v regionBounds=%v mapped=%t empty=%t\\n",
+		fmt.Fprintf(os.Stderr, "[pattern-trace] background-resample begin frame=%p generation=%d src=%v dst=%v userBounds=%v rasterToUser=%+v regionTransform=%+v region=%+v regionBounds=%v mapped=%t empty=%t\n",
 			frame, func() uint64 { if frame != nil { return frame.generation }; return 0 }(),
 			src.Bounds(), dst.Bounds(), space.userBounds, space.rasterToUser,
 			func() matrix { if frame != nil { return frame.regionTransform }; return matrix{} }(),
@@ -8565,7 +8565,7 @@ func resampleBackgroundFilterSurfaceToRaster(dst, src *image.RGBA, space svgFilt
 			// filterRes sample centers that are themselves outside the scope.
 			centerInside := backgroundPointInRegion(frame, ux, uy)
 			if !centerInside {
-				if trace { fmt.Fprintf(os.Stderr, "[pattern-trace] background-resample pixel=(%d,%d) deviceCenter=(%.6f,%.6f) centerInside=false\\n", x, y, ux, uy) }
+				if trace { fmt.Fprintf(os.Stderr, "[pattern-trace] background-resample pixel=(%d,%d) deviceCenter=(%.6f,%.6f) centerInside=false\n", x, y, ux, uy) }
 				continue
 			}
 			sx := math.Max(float64(src.Bounds().Min.X), math.Min(float64(src.Bounds().Max.X-1), ux-0.5))
@@ -8583,7 +8583,7 @@ func resampleBackgroundFilterSurfaceToRaster(dst, src *image.RGBA, space svgFilt
 					if weight == 0 { continue }
 					inBounds := image.Pt(px, py).In(src.Bounds())
 					inRegion := inBounds && backgroundPixelInRegion(frame, px, py)
-					if trace { fmt.Fprintf(os.Stderr, "[pattern-trace] background-resample pixel=(%d,%d) deviceCenter=(%.6f,%.6f) tap=(%d,%d) weight=%.6f inBounds=%t inRegion=%t\\n", x, y, ux, uy, px, py, weight, inBounds, inRegion) }
+					if trace { fmt.Fprintf(os.Stderr, "[pattern-trace] background-resample pixel=(%d,%d) deviceCenter=(%.6f,%.6f) tap=(%d,%d) weight=%.6f inBounds=%t inRegion=%t\n", x, y, ux, uy, px, py, weight, inBounds, inRegion) }
 					if !inBounds || !inRegion { continue }
 					i := src.PixOffset(px, py)
 					alpha := float64(src.Pix[i+3])
@@ -8599,7 +8599,7 @@ func resampleBackgroundFilterSurfaceToRaster(dst, src *image.RGBA, space svgFilt
 			if weightSum == 0 { continue }
 			di := dst.PixOffset(x, y)
 			for channel := range sums { dst.Pix[di+channel] = filterByte(sums[channel] / weightSum) }
-			if trace { fmt.Fprintf(os.Stderr, "[pattern-trace] background-resample pixel=(%d,%d) result=%v weightSum=%.6f\\n", x, y, dst.Pix[di:di+4], weightSum) }
+			if trace { fmt.Fprintf(os.Stderr, "[pattern-trace] background-resample pixel=(%d,%d) result=%v weightSum=%.6f\n", x, y, dst.Pix[di:di+4], weightSum) }
 		}
 	}
 	return nil
