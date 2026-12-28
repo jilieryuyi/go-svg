@@ -19505,3 +19505,47 @@ func TestBackgroundCaptureRollbackWaitsForNestedSnapshotUnwind(t *testing.T) {
 		t.Fatalf("final cleanup: frame=%p reserved=%d", budget.background, budget.usedPixels)
 	}
 }
+
+
+func TestBackgroundCaptureRollbackRunsAfterDirectChildScopeUnwinds(t *testing.T) {
+	bounds := image.Rect(0, 0, 2, 2)
+	budget := &temporarySurfaceBudget{}
+	restoreOwner := budget.pushBackgroundScope(enableBackground{
+		mode: enableBackgroundNew, regionValid: true,
+	})
+	owner := budget.background
+	if err := budget.ensureBackgroundSurface(bounds); err != nil {
+		t.Fatalf("allocate owner Background surface: %v", err)
+	}
+	ownerGeneration := uint64(0)
+	childRestore := budget.pushBackgroundScope(enableBackground{
+		mode: enableBackgroundAccumulate, regionValid: true,
+	})
+	child := budget.background
+	rollbackCount := 0
+	rollback := func() {
+		rollbackCount++
+		if owner.release != nil {
+			owner.release()
+			owner.release = nil
+		}
+		owner.surface = nil
+		owner.generation = ownerGeneration
+	}
+	rollbackBackgroundOwnerSurfaceAfterDescendants(budget, owner, rollback)
+	if owner.surface == nil || rollbackCount != 0 {
+		t.Fatal("owner surface was rolled back while its direct child scope was active")
+	}
+	childRestore()
+	if budget.background != owner || owner.surface != nil || owner.release != nil ||
+		owner.generation != ownerGeneration || rollbackCount != 1 || budget.usedPixels != 0 {
+		t.Fatalf("direct child scope unwind: frame=%p owner=%p surface=%p release=%t generation=%d rollback=%d reserved=%d",
+			budget.background, owner, owner.surface, owner.release != nil,
+			owner.generation, rollbackCount, budget.usedPixels)
+	}
+	restoreOwner()
+	if budget.background != nil || budget.usedPixels != 0 {
+		t.Fatalf("final cleanup: frame=%p reserved=%d", budget.background, budget.usedPixels)
+	}
+	_ = child
+}
