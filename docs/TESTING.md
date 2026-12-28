@@ -301,3 +301,18 @@ go test -run '^(TestMixedNewAccumulateScopesRestoreAfterNestedFeImageOuterFailur
 - **Trace interpretation:** The first apply intentionally reaches the injected outer `feBlend` allocation failure: a 4-pixel request is rejected with 3 pixels remaining. The test then verifies destination and root-backdrop preservation, restoration to the caller's innermost Accumulate frame, baseline pixel reservation, and empty filter/use recursion stacks. It removes the injected outer failure and retries under the same mixed New/Accumulate scope chain; retry succeeds, leaves no temporary reservation, and each caller-owned scope unwinds to its exact parent.
 - **Conclusion:** This closes the previously reported retry failure for this one regression. The reject in the first attempt is expected fixture behavior, not a failing test result. No budget increase or weakened assertion was made.
 - **Evidence boundary:** The result is user-reported; exact local HEAD and Go version stdout were not included. This is not evidence that the remaining multi-level BackgroundAlpha retry or dual-backdrop isolation tests pass, and it does not establish full-suite or conformance status.
+
+
+## User-reported BackgroundImage publication regression PASS (2026-12-29)
+
+- **Command:** `go test -run '^(TestInvalidNestedNewPublishesCompletedGroupBeforeFollowingBackgroundImageFilter|TestInvalidNestedNewPublishesCompletedGroupBeforeFollowingBackdropFilter)$' -count=1 -parallel=1 -v -timeout=300s .`
+- **Result:** PASS, exit code 0, as reported by the user; both named tests passed.
+- **Interpretation:** The nested-group BackgroundImage filter result is now composited as a foreground contribution when its final primary primitive is `feComposite`, instead of incorrectly replacing the existing backdrop. The companion BackgroundAlpha/backdrop case also remains passing.
+- **Implementation:** commits `c1f5631ebcdf9cee56b7d9b2a951b748f0594df0` and `931e746867fd8f6416b743c557ae9da690d6a4c5` update the filter-level and capture-wrapper classification consistently.
+- **Evidence boundary:** This is a user-reported focused regression pass. The remote editing environment did not execute Go commands; it is not a full-suite, race, fuzz, benchmark, or SVG conformance result. The multi-level feImage retry and dual-backdrop isolation failures remain separate open work.
+
+**Next test:**
+
+```bash
+go test -run '^(TestInvalidNestedNewPublishesCompletedGroupBeforeFollowingBackgroundImageFilter|TestInvalidNestedNewPublishesCompletedGroupBeforeFollowingBackdropFilter|TestFirstFeMergeImplicitSourceGraphicAndBackgroundImageRespectSubregion|TestFeMergePreservesBackgroundImageAndAlphaInputOrder|TestFeCompositeArithmeticCanCopyBackgroundImageWithBackgroundAlphaInput)$' -count=1 -parallel=1 -v -timeout=300s .
+```
