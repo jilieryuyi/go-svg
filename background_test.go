@@ -19387,22 +19387,18 @@ func TestFeImageRenderErrorReportsUnbalancedBackgroundSnapshot(t *testing.T) {
 		t.Fatal("failed nested render did not preserve its active snapshot ancestry")
 	}
 
-	// Complete the deliberately interrupted unwind in stack order.
+	// Complete the deliberately interrupted unwind in stack order. The
+	// pending outer snapshot must restore itself and release its owner
+	// scaffolding even when the fragment render returned an error.
 	restoreInner()
-	outer := budget.background
-	if outer != root && outer.release != nil {
-		outer.release()
-		outer.release = nil
-		outer.surface = nil
+	if budget.background != root {
+		t.Fatalf("inner snapshot restore left Background frame %p active, want root %p", budget.background, root)
 	}
-	budget.background = root
-	if root.release != nil {
-		root.release()
-		root.release = nil
-		root.surface = nil
+	if root.release != nil || root.surface != nil {
+		t.Fatal("feImage owner scaffolding was not released after deferred error-path unwind")
 	}
 	if budget.usedPixels != 0 {
-		t.Fatalf("temporary pixels after explicit error-path unwind = %d, want 0", budget.usedPixels)
+		t.Fatalf("temporary pixels after deferred error-path unwind = %d, want 0", budget.usedPixels)
 	}
 }
 
