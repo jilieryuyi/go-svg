@@ -63,6 +63,10 @@ func TestMarkerReferenceCoordinateSupportsSVG2Keywords(t *testing.T) {
 		{name:"millimeter length",raw:"25.4mm",extent:12,want:96},
 		{name:"point length",raw:"72pt",extent:12,want:96},
 		{name:"pica length",raw:"6pc",extent:12,want:96},
+		{name:"calc mixed length-percentage",raw:"calc(25% + 1px)",extent:12,want:4},
+		{name:"min length-percentage",raw:"min(50%, 8px)",extent:12,want:6},
+		{name:"calc font-relative length",raw:"calc(1em + 2px)",extent:12,want:18},
+		{name:"invalid math fallback",raw:"calc(1px + 2deg)",extent:12,want:7},
 		{name:"invalid unit fallback",raw:"1qu",extent:12,want:7},
 		{name:"invalid fallback",raw:"invalid",extent:12,want:7},
 	}
@@ -862,6 +866,7 @@ func TestMarkerReferenceCoordinateKeywordsAndPercentagesRenderLikeLengths(t *tes
 		{name: "right bottom keywords", refX: "right", refY: "bottom", equivalentX: "4", equivalentY: "4"},
 		{name: "percentages", refX: "50%", refY: "50%", equivalentX: "2", equivalentY: "2"},
 		{name: "mixed percentage", refX: "25%", refY: "75%", equivalentX: "1", equivalentY: "3"},
+		{name: "CSS math length-percentage", refX: "calc(25% + 1px)", refY: "calc(75% + 1px)", equivalentX: "2", equivalentY: "4"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
