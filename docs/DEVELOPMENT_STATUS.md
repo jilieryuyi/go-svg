@@ -5148,3 +5148,11 @@ The test-oracle updates are `14317ca209a1053ac773855c7ab64fe39da00c2e` (mixed-ca
 - Extended `traceBackgroundSurface` to print the allocation stack for both `ensure-allocated` and `seed-allocated`. The existing `GO_SVG_PATTERN_TRACE_ID` gate remains unchanged; no default output or rendering behavior change.
 - Pending exact-HEAD focused execution of the nested-group BackgroundImage and BackgroundAlpha tests. The Windows Go 1.26 standard-library/GOROOT compile blocker remains unresolved; do not repeat tests or cache cleanup until the SDK is repaired.
 - No PASS, VERIFIED status, or SVG protocol coverage increase is claimed. CI ignored.
+
+
+### DEV-1036 — Nested contextual Pattern retry transparent result（2026-12-28）
+
+- User-reported full suite: 1,050 failing cases; the three retained failures are subtests of `TestInvalidNestedContextualPatternSamplingAbortsOuterCache`: invalid viewport percentage, unsupported content units, and non-invertible Pattern transform. Each reports a non-nil recovered outer tile that remains transparent; a diagnostic direct inner tile after repair paints all four pixels.
+- Static source review: `contextualTile` clears failed fast-path state, uses render-scoped cache keys, and checks the failure generation after each outer child. `getOrBuild` releases failed unpublished tiles. The exact point where the nested sample becomes transparent is not yet proven; do not change sampling matrices or test expectations speculatively.
+- Next: run the focused test on the same main HEAD with trace IDs for inner and outer definitions, then compare the nested sample path before changing production behavior. Preserve all five subtests.
+- No production fix or test pass claimed. Remote GitHub editing environment cannot run Go tests; CI ignored.
