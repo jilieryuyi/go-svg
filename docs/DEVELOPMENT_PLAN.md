@@ -6442,3 +6442,27 @@ CI is fully ignored and is not a validation gate.
 - [ ] 增加或使用 trace 比较 direct_child 与 nested_group 的 `frame.surface.Bounds()`、Filter `deviceBounds`、`rasterBounds`、`rasterToUser`、Pattern sample transform 及 resampled Background 输入像素；确认 8×8 surface 的实际创建者后实施最小修复。
 - [ ] 复测现有 `background_test.go` 中 `TestPatternContentFilterRefreshesAfterBackgroundSnapshotChanges` 与 `TestPatternContentFilterRefreshesAfterBackgroundAlphaChanges` 的两个子用例；再扩展 nested SVG / use / transform / filterRes。
 - 状态：Pattern context 传递和 Filter 映射分支已存在；nested Group 背景 surface 尺寸/发布边界仍未定位；本轮未修改生产代码或测试 oracle；远程接口未运行 Go 测试；CI 忽略。
+
+## DEV-1011 — Pattern 子树 Background surface 首次分配边界（2026-12-28）
+
+**目标**：修复 Pattern 内容嵌套 Group 的 Filter 在读取 BackgroundImage / BackgroundAlpha 时，错误取得 tile-local Background surface 的问题；保持普通文档图层、enable-background:new 区域裁剪、feImage 私有快照及 Filter raster 映射语义不变。
+
+**当前 exact-main 基线**：main HEAD `892b431233639af2550d5b4a9b37b80e5ce798c2`；生产文件 blob：engine.go `941a0012176f8f2cd6bc2bd4495e172f042fe6e9`、pattern.go `163e9c913fc7cc8d3f2bf2dd6afbb192e0c7c7ec`、background_test.go `2bc88d3a00f73e62c20ae1d375e28ca3116bdc18`。本轮同时读取 background_filter_inputs.go 与 filter.go。
+
+**源码调用链证据**：
+1. `renderNodeWithBackgroundCapture` 对活动 Background owner 调用 `ensureBackgroundSurface(dst.Bounds())`，随后才为当前子节点分配 layer 并调用 `renderNode`。
+2. 该包装器也用于容器子树遍历（`renderNodeContent` 的 child loop）；当 Pattern 内容进入嵌套 `<g>` 时，`dst` 是 Pattern tile/contextual tile 的栅格 surface，而不是外层文档的设备 surface。
+3. `ensureBackgroundSurface` 在 owner 尚无 surface 时直接按传入 bounds 分配并固定 `frame.surface`；后续调用不会因更大的正确设备范围而扩展它。
+4. `seedCurrentBackgroundScope` 同样按传入 `dst.Bounds()` 初始化当前 new scope；`pushBackgroundSnapshot` 则把调用方 bounds 传给 `ensureBackgroundSurface`。因此修复不能只改 Filter 的采样矩阵，必须先明确 Background owner surface 的设备坐标边界及其首次初始化责任。
+5. 现有 DEV-1009 日志中 nested Group 的 `filter-background` surface 为 `(0,0)-(8,8)`，外层文档设备 surface 为 `(0,0)-(2,2)`；这与 tile-local bounds 被提升为 owner surface 的静态调用链吻合，但仍需用户 exact-HEAD trace 确认首次分配的具体入口。
+
+**本轮结论**：定位到可疑的首次分配边界，不再把问题归因于 `patternContentContext` 标志丢失或单纯的 `paintUserSampleTransform`。尚未确认嵌套 Group 失败时首次创建 owner surface 的实际调用栈；因此本轮不贸然改动共享 Background 生命周期或分配策略，也不更改像素断言。
+
+**下一步执行**：
+- [ ] 在 `renderNodeWithBackgroundCapture` 的 `ensureBackgroundSurface` 前后记录 owner 指针、owner 是否已有 surface、`dst.Bounds()`、Pattern context 标志、`paintUserSampleTransform` 与当前 Pattern tile bounds；同时在 `seedCurrentBackgroundScope` 和 `pushBackgroundSnapshot` 记录首次分配入口。复用现有 trace 环境变量，不新增测试文件。
+- [ ] 用用户本地 exact-HEAD 运行 `TestPatternContentFilterRefreshesAfterBackgroundSnapshotChanges` 与 `TestPatternContentFilterRefreshesAfterBackgroundAlphaChanges` 的 nested_group 子用例，确认哪一个入口首次把 `(0,0)-(8,8)` 写入 owner。
+- [ ] 若确认来自 Pattern 子树 capture，给 render-scoped budget / Background frame 建立明确的 document-device bounds 来源，并让 owner surface 按该边界分配；不能从 Pattern sample transform 反推或混用 tile-local 坐标。
+- [ ] 回归普通 `enable-background:new`、嵌套 new/accumulate scope、feImage snapshot rollback、Pattern direct-child/nested-group、BackgroundImage/BackgroundAlpha 单独与组合输入、旋转/剪切及 filterRes。
+- [ ] 只有 focused 与相邻分组测试由本地执行确认后，才更新协议覆盖状态；该能力当前仍为 `PARTIAL`，不得标记 `TESTED` / `VERIFIED`。
+
+**状态**：静态调用链复核 100%；首次分配动态入口 0%；生产修复 0%；exact-HEAD focused 验证 0%。本轮未修改生产代码和测试 oracle；GitHub 编辑接口不能执行 Go 测试。CI 忽略。
