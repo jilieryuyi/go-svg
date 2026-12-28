@@ -6926,3 +6926,15 @@ Test commit: c51610d8a0721b5e500fe14ef11b9edfa5f41876. Not executed here; no pas
 - **Change:** Match the actual empty-style contextual key (`definitionID + "|context|"`) and also verify Background scope and generation, rather than falsely reporting an eviction.
 - **Validation:** Awaiting the user's Bash test run. This corrects the assertion only; it does not establish that the five nested-feImage regressions pass.
 
+
+### DEV-1050 — Trace nested Filter primitive reachability and budget progression (2026-12-28)
+
+- **Status:** Opt-in diagnostic instrumentation committed; behavioral root cause remains unconfirmed.
+- **Reconciliation:** DEV-1049 corrected the contextual Pattern cache key assertion. The prior hypothesis that ancestor Pattern fast-path restoration was the active defect is not supported by the corrected test and is no longer the leading investigation path.
+- **Static finding:** `applySVGFilter` computes `primaryPrimitives` from the final primitive's dependency graph, skips disconnected non-primary primitives, and returns an executed primitive's `primitiveErr` directly. Therefore an absent expected budget failure must be distinguished from (a) a primitive being skipped as non-primary, (b) a different live-allocation sequence than the fixture assumes, and (c) a failure occurring at another allocation boundary.
+- **Change:** Added `GO_SVG_TEMP_PIXEL_TRACE=1`-gated `primitive-skip`, `primitive-enter`, and `primitive-exit` events in `filter.go`. Each event reports filter reference, execution index, primitive name, input/result names, error (on exit), and current reserved pixel count. Default rendering behavior is unchanged.
+- **Commits:** `839338bb84777c1ce658c037be35e15d7933db31` (trace events); `49ec6989ea30b5a568622321ec27c1c2223c827b` (trace newline correction).
+- [ ] Run `TestMixedNewAccumulateScopesRestoreAfterNestedFeImageOuterFailure` with `GO_SVG_TEMP_PIXEL_TRACE=1` and verify the outer primitive sequence reaches the final composite before the budget reject.
+- [ ] Run `TestMultiLevelFeImageBackgroundAlphaFailureRestoresAllScopesForRetry` with the same trace and compare first-attempt versus retry primitive sequences and peak reservations.
+- [ ] Run the five-test nested-feImage group and broader Background/Pattern suites after focused fixes.
+- **Validation:** No Go formatting, compile, or test command was run in the remote GitHub editing environment. The diagnostic commits are not a rendering PASS and do not claim increased SVG coverage. CI ignored.
