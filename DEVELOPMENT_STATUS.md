@@ -1804,3 +1804,5 @@ go test \
 - 未运行 Go 编译或测试；五项 FAIL 状态不变，不宣称修复或覆盖率提升。CI ignored。
 
 - **DEV-1044 诊断补强（2026-12-28）**：回归 `TestNestedFeImageFailurePreservesMixedScopePatternCacheEntries` 使用独立的 rootPattern / nestedPattern 实例，因此“同一个 Pattern 实例在两个 scope 间切换导致单槽 fast-path 覆盖”不能解释该测试的祖先缓存丢失，暂不按此假设修改缓存结构。为定位祖先缓存究竟因 Background generation 变化还是 scope 生命周期被清理，在 `patternContextCache.invalidateBackgroundGeneration` 增加了缓存 entry 与 fast-path 的 generation 失效日志（仅 `GO_SVG_PATTERN_TRACE_ID` 非空时输出，不改变缓存决策）。提交：`3440117cd74d5bf7efe58a55c99eb6c64b710df9`，日志换行修正：`106be931706a61dcd8c265c8e4daade85fcc03b9`。尚未运行 Go 1.26 编译/测试；等待五项定向回归 trace，不标记 PASS。
+
+- **DEV-1044 作用域失效诊断（2026-12-28）**：继续检查发现现有 generation 诊断只能识别同一 Background frame 的代际淘汰，不能识别 `invalidateBackgroundFrame` 对缓存 entry 的 scope 生命周期清理。现新增 `cache-entry-invalidated-scope`，输出 definitionID、被清理 frame、key.background、key.backgroundScope、generation、tile 与像素数；与已有 fast-path scope invalidation 日志配合，可判断祖先 entry 是否被错误地按嵌套 frame 清理。提交：`900dbf190c4906f25a4120cb090531443d030d74`。仅增加条件诊断输出，不改变缓存淘汰行为；仍待 Go 1.26 五项定向测试验证。
