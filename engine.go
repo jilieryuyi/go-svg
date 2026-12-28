@@ -447,16 +447,19 @@ func (b *temporarySurfaceBudget) ensureBackgroundSurface(bounds image.Rectangle)
 		return nil
 	}
 	frame := nearestBackgroundNewFrame(b)
+	traceBackgroundSurface("ensure-enter", frame, bounds)
 	if frame == nil || frame.surface != nil {
 		return nil
 	}
 	surface, release, err := b.allocate(bounds)
 	if err != nil {
+		traceBackgroundSurface("ensure-allocation-failed", frame, bounds)
 		return err
 	}
 	frame.surface = surface
 	frame.release = release
 	frame.generation++
+	traceBackgroundSurface("ensure-allocated", frame, bounds)
 	return nil
 }
 
@@ -16473,6 +16476,7 @@ func subtreeHasBackgroundFilter(n *svgNode, ids map[string]*svgNode) bool {
 // backdrop contribution; normal visible painting remains unaffected.
 func renderNodeWithBackgroundCapture(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, gradients map[string]*svgGradient, patterns map[string]*svgPattern, ids map[string]*svgNode, useStack map[string]bool, clipStack map[string]bool, budget *temporarySurfaceBudget) error {
 	owner := nearestBackgroundNewFrame(budget)
+	traceBackgroundSurface(fmt.Sprintf("capture-enter node=%s nodeID=%s patternContext=%t", n.name, n.attrs["id"], parent.patternContentContext), owner, dst.Bounds())
 	// Containers under an active Background owner are always rendered into
 	// a private layer below. This keeps the container's publication atomic,
 	// while renderNodeContent maintains private incremental snapshots for
