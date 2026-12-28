@@ -19334,9 +19334,9 @@ func TestFeImageSkippedSnapshotRestoreDoesNotRollbackOwnerSurface(t *testing.T) 
 		t.Fatal("owner surface was rolled back while a nested snapshot still referenced its ancestry")
 	}
 
-	// Unwind the deliberately retained inner and outer snapshots, then release
-	// the owner surface. This test models a failed nested unwind and verifies
-	// that the outer feImage cleanup does not reclaim a still-live owner.
+	// Unwind the deliberately retained inner snapshot. Its restore must
+	// automatically pop the pending outer feImage snapshot and release the
+	// owner scaffolding only after the child no longer references it.
 	restoreInner()
 	if budget.background != root {
 		t.Fatalf("inner snapshot restore = %p, want pending outer restore to return to root %p", budget.background, root)
