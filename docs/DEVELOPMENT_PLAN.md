@@ -6976,3 +6976,10 @@ Test commit: c51610d8a0721b5e500fe14ef11b9edfa5f41876. Not executed here; no pas
 - **Working hypotheses (not conclusions):** (1) a retry allocation peak differs from the fixture's assumed working set, or a live surface is not released at the correct nested boundary; (2) one nested BackgroundImage/BackgroundAlpha read observes or publishes through the wrong New-scope frame, causing caller-backdrop contamination or divergent repeated leaf results.
 - **Next diagnostic:** rerun the five-test group with both `GO_SVG_TEMP_PIXEL_TRACE=1` and `GO_SVG_PATTERN_TRACE_ID=1`. Correlate primitive allocation counts with Background scope/snapshot push, restore-pending, restore, publication-discard, and surface-sync events. Preserve complete output before changing production behavior.
 - **Validation:** User-reported group FAIL (exit 1). No Go command executed in the remote editing environment. No conformance or coverage increase claimed. CI ignored.
+
+
+## 2026-12-29 verification checkpoint — Background rollback lifecycle
+
+- User-reported PASS: the five focused Background rollback/snapshot lifecycle tests recorded in DEV-1063 all passed in one run.
+- This closes only that five-test verification slice; it does not close DEV-1057 callback chaining or the nested feImage retry/backdrop-isolation investigations.
+- Next priority: run `TestRenderFeImageFragmentPreservesSnapshotCleanupCallbacks` independently, then its related callback/lifecycle group. Keep all remaining retry and backdrop failures open until independently reproduced and resolved.
