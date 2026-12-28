@@ -6780,7 +6780,7 @@ Test commit: c51610d8a0721b5e500fe14ef11b9edfa5f41876. Not executed here; no pas
 - [x] Keep the trace behind `GO_SVG_PATTERN_TRACE_ID`; ordinary rendering remains silent and behavior is unchanged.
 - [ ] Run the two DEV-1009 nested-group BackgroundImage / BackgroundAlpha focused tests and inspect the first allocation event for the same frame pointer. A `seed-allocated` stack identifies `seedCurrentBackgroundScope`; an `ensure-allocated` stack identifies the corresponding ensure caller.
 - [x] User-reported focused validation passed (exit 0): `TestSeedNestedBackgroundScopeDoesNotSkipNearestUninitializedNewScope`, run with `-count=1 -parallel=1 -v -timeout=120s`. Both `unavailable` and `available_without_surface` cases passed; the older initialized ancestor remained isolated.
-- **Validation:** instrumentation-only change; no Go test or compile check executed in the remote GitHub editing environment. No rendering fix or protocol coverage increase is claimed. CI ignored.
+- **Validation:** the user-reported nearest-uninitialized-new-scope regression passed; the two DEV-1009 nested-group BackgroundImage / BackgroundAlpha trace tests remain pending. No Go test was executed in the remote GitHub editing environment. No rendering fix or protocol coverage increase is claimed. CI ignored.
 
 
 ## DEV-1036 — Nested contextual Pattern retry publishes transparent outer tile（2026-12-28）
