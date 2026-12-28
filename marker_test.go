@@ -1663,6 +1663,29 @@ func renderClosedContinuationMarkerStartFixture(t *testing.T, pathData, orient s
 	return append([]byte(nil), img.Pix...)
 }
 
+
+func TestClosedContinuationMarkerStartReverseMatchesExplicitOrientation(t *testing.T) {
+	tests := []struct {
+		name        string
+		path        string
+		autoAngle   string
+		reverseAngle string
+	}{
+		{name: "implicit continuation", path: "M3 6 L7 6 Z L7 10", autoAngle: "112.5deg", reverseAngle: "292.5deg"},
+		{name: "skip zero-length continuation", path: "M3 6 L7 6 Z L3 6 L7 10", autoAngle: "112.5deg", reverseAngle: "292.5deg"},
+		{name: "explicit moveto isolates closed subpath", path: "M3 6 L7 6 Z M3 6 L7 10", autoAngle: "180deg", reverseAngle: "0deg"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got := renderClosedContinuationMarkerStartFixture(t, tt.path, "auto-start-reverse")
+			want := renderClosedContinuationMarkerStartFixture(t, tt.path, tt.reverseAngle)
+			if !bytes.Equal(got, want) {
+				t.Fatalf("auto-start-reverse marker raster differs from explicit %s orientation (auto=%s)", tt.reverseAngle, tt.autoAngle)
+			}
+		})
+	}
+}
+
 func TestClosedContinuationMarkerStartMatchesExplicitOrientation(t *testing.T) {
 	tests := []struct {
 		name       string
