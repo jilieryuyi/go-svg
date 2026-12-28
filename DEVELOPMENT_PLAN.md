@@ -31033,3 +31033,10 @@ Remove-Item Env:GO_SVG_PATTERN_TRACE_ID
 - 复核测试 fixture：ancestor 为可用且有红色 surface；middle 是最近 new frame，分别 unavailable 或 available-but-no-surface；inner 是当前可用 new frame；dst 仅 pixel 1 为蓝色。期望 inner 全透明、outer 红色不变。
 - 已在 `seedCurrentBackgroundScope` 增加 opt-in trace，输出每一层 parent 的 depth/pointer/mode/available/surface/generation，以及最终选中的 ancestor，帮助确认用户运行的源码版本与真实 parent chain。提交：`465fbb97ce86b557016bffd37381fb825897d12c`。
 - 本轮未更改 seed 的像素语义；Go 测试未在远程 GitHub 编辑环境执行。当前失败原因尚未确认；尤其需先确认用户运行是否包含 `78913a3b` 的修复，再根据 trace 判断是否存在 frame mode/parent chain 或执行版本差异。
+### DEV-1039 更新 — root Symbol 扫描与隔离快照发布边界（2026-12-28）
+
+- 修复 `containerHasDescendantBackgroundFilter` 对 root 直接子节点漏用资源跳过规则的问题：此前规则只位于递归节点的 child loop，而 root 的直接 children 由单独循环直接调用 `visit`；当 Pattern/container root 的直接 child 是 `symbol` 时，未实例化 Symbol 会被当作活动内容。现 root loop 应用相同资源元素过滤，显式 `<use>` 分支仍检查实例化 Symbol。提交：`35ed39d3e4caae0590c1a7178e522a6f346502bd`。
+- 确认 feImage/ClipPath/Mask 读快照的发布缺陷：`pushBackgroundSnapshot` 创建 snapshot 时 parent 指向调用者 owner；`publishCurrentBackgroundSnapshot` 原本无条件把当前 snapshot surface 复制回最近祖先 new surface。因此嵌套容器在 feImage 读取期间执行 publish，会越过读事务边界改写 caller backdrop 并递增 owner generation，进而使仍存活的祖先 Pattern cache 失效。ClipPath/Mask 的中间目标层同样不应发布，最终可见贡献由外层完成裁剪/遮罩后提交。
+- 在 `backgroundContext` 增加 `discardPublication`；`pushBackgroundSnapshot(bounds, true)` 创建的读隔离快照仍允许 snapshot 内部同步，供同一事务后续兄弟读取，但 `publishCurrentBackgroundSnapshot` 不再将它写回 parent。ClipPath、Mask、feImage 三个读隔离调用点均显式启用；嵌套 accumulate container 的常规事务仍保留默认发布行为。提交：engine `30cb4d261cc040adb8ba080a1666817cfca34995`，feImage callsite `0f64618ce7ea6bbe37bb2ba392c4dbe4c31710ac`。
+- 该根因可解释 caller backdrop 被修改及 ancestor generation/cache 变化；预算 retry 与 outer-stage ErrTemporaryPixelLimit 仍需实测，不能推定一并修复。用户本轮合并测试没有复现 seed overlay/uninitialized boundary，但 affine filterRes、unused Symbol、nested publication、feImage 预算/错误传播仍在失败列表。
+- 本轮未运行 Go 编译或测试；上述代码提交待 Go 1.26 定向验证。下一步优先跑 unused Symbol、两项 caller backdrop/cache isolation、mixed nested feImage outer failure 和 retry；随后继续追踪 nested New sibling publication 与 affine resampler。
