@@ -2106,3 +2106,16 @@ go test -run '^TestMultiLevelFeImageBackgroundAlphaFailureRestoresAllScopesForRe
 ```bash
 go test -run '^TestMixedNewAccumulateScopesRestoreAfterNestedFeImageOuterFailure$' -count=1 -parallel=1 -v -timeout=180s .
 ```
+
+
+### DEV-1067 — Mixed New/Accumulate nested feImage retry 单项复测 PASS（2026-12-29）
+
+- 用户本地复测 `TestMixedNewAccumulateScopesRestoreAfterNestedFeImageOuterFailure` PASS（exit 0），输出包含 retry 失败诊断所需的完整 trace。
+- 首次执行中 outer `feBlend` 因 4-pixel 分配、剩余预算仅 3 而按预期拒绝；嵌套 snapshots/surfaces 正常释放，预算恢复至 baseline `16,777,189`，owner surface generation 回滚至 0/空 surface，三层 Background scope 按 LIFO 恢复。
+- 同一预算下 retry 的嵌套链成功；未发现预算残留或未释放 surface。生产代码未修改，未提高预算或降低断言。
+- **状态：** DEV-1067 mixed-scope rollback/retry 单项已验证；此前偶发失败不再作为当前失败项。DEV-1041 BackgroundAlpha retry、Pattern cache 保留和 dual-backdrop 隔离仍待验证。
+- **下一条测试命令：**
+
+```bash
+go test -run '^TestMultiLevelFeImageBackgroundAlphaFailureRestoresAllScopesForRetry$' -count=1 -parallel=1 -v -timeout=240s .
+```
