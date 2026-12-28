@@ -5103,3 +5103,11 @@ The test-oracle updates are `14317ca209a1053ac773855c7ab64fe39da00c2e` (mixed-ca
 - 当前结论：失败涉及 Pattern 百分比解析、nested SVG 的 viewBox/preserveAspectRatio、tile raster mapping 和 viewport clip 的组合；尚无同一 exact-HEAD 的运行时 trace，不能安全断言是矩阵顺序、viewport 传播或采样 phase 中哪一项。
 - 本轮未改生产代码、未改测试 oracle；未运行本地 Go 测试（GitHub 文件编辑接口不提供仓库执行环境）；未查看 CI。
 - 下一步：在与 HEAD `4f6225ba7071b770cd7fca6397ddcd38fab7cc82` 一致的本地工作树执行三个 focused tests，设置 `GO_SVG_PATTERN_TRACE_ID=p` 并保留完整 stderr。将 resolve/build/content-map/sample 四阶段数据一并提供；之后按 trace 证据实施最小修复，复用 `pattern_test.go`。
+
+### DEV-1010 源码调用链复核（2026-12-28）
+
+- 已静态追踪 engine.go：根 SVG 在 buildPatterns 前设置根 viewport；nested SVG 在绘制子节点前压入其 viewBox 尺寸/原点，离开时恢复父上下文。
+- pattern.go 中百分比 userSpaceOnUse Pattern 在采样处依据当前 budget viewport 解析四个坐标；动态 Pattern 不走 lastContextTile 快捷缓存，context cache key 包含 viewport origin/size。
+- contextual tile 的内容视口规则已确认：显式 Pattern viewBox → viewBox viewport；无 viewBox + objectBoundingBox content → 1×1；无 viewBox + userSpaceOnUse content → 保留引用元素当前 viewport。
+- 当前静态调用链未发现明显的 viewport push/restore 缺口；不据此推断渲染正确。下一步 trace 要区分 tile 内容未绘制、采样坐标错位、以及 viewport clip 裁剪错误。skewX 用例应先检查 content-complete 的 alphaBounds，再判断是否需要调整 raster transform。
+- 本轮未修改生产代码和测试 oracle；未执行 Go 测试；CI 忽略。DEV-1010 仍为定位中。
