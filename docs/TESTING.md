@@ -168,3 +168,16 @@ GO_SVG_TEMP_PIXEL_TRACE=1 GO_SVG_PATTERN_TRACE_ID=1 go test \\
 - **Result:** PASS, exit code 0, as reported by the user in the Go 1.26.5 environment.
 - **Scope:** Static analysis only. This result does not establish test execution success, build success, rendering correctness, or SVG conformance.
 - **Outstanding regression:** `TestMixedNewAccumulateScopesRestoreAfterNestedFeImageOuterFailure` previously failed during retry with `ErrTemporaryPixelLimit`. Background rollback/callback lifecycle tests and nested feImage retry behavior still require functional test execution. If retry fails, preserve the full `GO_SVG_TEMP_PIXEL_TRACE=1` output; do not raise the pixel budget or weaken assertions.
+
+
+## User-reported nested feImage regression rerun (2026-12-28, DEV-1059)
+
+The five-test run failed again:
+
+- Mixed-scope outer-failure retry: `ErrTemporaryPixelLimit` at `background_test.go:6359`.
+- Multi-level BackgroundAlpha retry: `ErrTemporaryPixelLimit` at `background_test.go:6808`.
+- Nested backdrop isolation: actual `RGBA(0x83,0x46,0x86,0xc3)` instead of the original half-alpha red backdrop.
+- Dual-backdrop isolation: actual `RGBA(0xac,0x60,0x68,0xb4)` instead of the original half-alpha red backdrop.
+- The Pattern-cache test was not reported as failing in this combined output; this is not an independent PASS.
+
+The reported command did not enable the opt-in trace variables, so it provides no allocation rejection stack or correlated Background/cache lifecycle events. Re-run with both `GO_SVG_TEMP_PIXEL_TRACE=1` and `GO_SVG_PATTERN_TRACE_ID=feimage` before changing production semantics. Do not increase the temporary pixel limit or weaken assertions. No production fix or new functional PASS is claimed.
