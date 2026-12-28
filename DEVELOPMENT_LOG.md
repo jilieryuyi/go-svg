@@ -1525,3 +1525,6 @@ go test -run '^TestMixedNewAccumulateScopesRestoreAfterNestedFeImageOuterFailure
 - feImage 的 owner surface 回滚移入 snapshot 的 afterRestore，因此即使父 snapshot 的 restore 被延迟，也会在它实际弹栈时释放本次读取懒创建的 owner scaffolding；不会在子 frame 仍活动时提前释放。
 - 新增 TestBackgroundScopeRestoreDefersUntilChildScopeUnwinds，验证父 scope 的 restore 请求在子 scope 活动时保持 pending，子 scope 退出后父 scope 恰好释放一次。更新 TestFeImageSkippedSnapshotRestoreDoesNotRollbackOwnerSurface，验证内层 snapshot 退出时自动弹出 pending feImage snapshot，并释放 owner surface、预算归零。
 - 提交：c274b4a9a6998fc50a3740d2337ad560da975c98（engine）、4a2a29d823a71568c892fd164c8ea269b1393190（feImage cleanup）、231592f8583cce6b78085e72025eb3be5ea572ed 与 2ccf5571abede6aababca0130588dc68ff35b3df（回归测试）。未运行 gofmt、Go 编译或测试。
+
+- **DEV-1051 静态复核补充**：确认 pending restore 在实际弹栈后必须清除自身标记与闭包引用；已在 scope/snapshot 两条路径中重置 restorePending，并在 feImage 回归测试中断言 outer snapshot 的 surface、release、restorePending、restore 均已清空。新增提交 dd1ed75921d884147556c87e7b68e580a43b8e93（实现）与 173c0d65baf160d80dd180e6e261bfbcb826aadd（测试）。
+- 本轮静态核对确认 pushBackgroundSnapshot 的函数边界已补齐，engine.go 中 backgroundContext 的实例均为 keyed composite literal；仍未运行 gofmt、编译、测试或 CI。
