@@ -6612,3 +6612,17 @@ go test -run '^(TestComputedMarkerReferenceCoordinateResolvesLocalCustomProperty
 ```
 
 **状态**：Marker 自定义属性组合有了源码级和渲染级回归用例，但均未执行；不提升协议验收状态。CI 忽略。
+
+
+## DEV-1018 — Marker refX/refY CSS cascade 与 var() fallback（2026-12-28）
+
+- [x] 增加 stylesheet 声明 `refX: var(--reference)` 与 stylesheet custom property 的实际图像等价测试。
+- [x] 增加 `!important` stylesheet custom property 对普通 inline custom property 的优先级测试。
+- [x] 增加缺失 custom property 时 `var(--missing, 12px)` fallback 的实际渲染测试。
+- [ ] Go 构建缓存与工具链恢复后运行 DEV-1017 / DEV-1018 所有用例及完整 Marker 测试组。
+
+**测试提交**：`b11326021513f02b7a839caad7c9a2485da68dbd`。仅增加测试源码，没有生产代码或测试 oracle 变更。所有新场景均为 `AUTHORED / UNVERIFIED`。
+
+**环境诊断补充**：用户再次运行 `go test -run 'TestMarker'`，Go 在编译/ vet 标准库依赖时无法打开 `D:\\gocache` 中多个 `*-d` 编译缓存对象（`cmp`、`internal/cpu`、`image/color`、`internal/race`、`maps`、`internal/oserror`、`internal/abi` 等）。错误明确为 cache artifact `The system cannot find the file/path specified`，并非 `not in std`，也未进入 Go-SVG 测试执行。结合先前清理缓存的 `Access is denied`，当前优先怀疑共享缓存目录被并发清理、杀毒/清理程序干预、磁盘/文件系统问题或缓存目录权限/锁冲突。应先关闭 IDE、测试 runner、其他 go.exe/vet.exe，再切换到唯一全新 GOCACHE；不要再让多个进程共用 D:\\gocache。若全新缓存仍报同类丢失，检查磁盘和安全软件；若恢复出现 `not in std`，另行修复 GOROOT。
+
+**状态**：本轮未执行 Go 测试；不宣称通过，不提升 SVG 协议验收状态。CI 忽略。
