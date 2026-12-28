@@ -2031,3 +2031,12 @@ go test -run '^TestRenderFeImageFragmentPreservesSnapshotCleanupCallbacks$' -cou
 - **结论范围：** 当前 callback 注册顺序、feImage cleanup callback 保留、snapshot unwind、owner surface rollback 和 deferred scope restore 的专项验证形成了 build/vet/定向测试三类用户报告证据。未据此推断全量测试、Race、Fuzz、Benchmark 或 SVG 标准符合性。
 - **遗留 P0：** `TestMixedNewAccumulateScopesRestoreAfterNestedFeImageOuterFailure` 与 `TestMultiLevelFeImageBackgroundAlphaFailureRestoresAllScopesForRetry` 的 retry 预算问题，以及多层 BackgroundImage/BackgroundAlpha 读取污染 caller backdrop，仍未关闭。相关测试内部已用 `t.Setenv` 启用 temporary-pixel 与 Pattern/Background trace；下一步应直接运行定向诊断组，保留完整输出，定位首次 reject 和首次错误 frame/publication 事件。
 - **验证边界：** build、vet、测试均为用户报告；远程 GitHub 编辑环境未执行这些命令。未提供本地 HEAD 与 Go 版本 stdout；不宣称仓库本地工作区或完整质量门禁已核验。
+
+
+### DEV-1066 — Nested viewport Pattern percentage/cache regression (2026-12-29)
+
+- **Current blocker:** `TestPatternViewportCacheSeparatesMultipleNestedViewBoxes` and `TestPatternViewportCacheSeparatesSiblingViewportsWithSameSizeAndDifferentOrigins` fail with transparent pixels at every expected Pattern mark, including root-viewport marks after nested scopes unwind.
+- **User-reported quality checks:** `go build ./...` PASS; `go vet ./...` PASS. `gofmt -l .` lists multiple files and is not clean.
+- **Investigation:** source review confirms viewport-relative Pattern coordinates are resolved at sample time and nested SVG rendering scopes/restores the budget viewport. The failure could still originate in coordinate resolution, contextual tile content rasterization, tile sample transform, or cache selection; root cause is not confirmed.
+- **Diagnostics:** both failing tests set `GO_SVG_PATTERN_TRACE_ID=p` internally using `t.Setenv`. Diagnostic commit: `b0e7b2856c1ea99f255b2c901632b116bb3f4d4d`. No production code changed.
+- **Verification:** diagnostic instrumentation and docs commits have not been executed under Go; do not mark the tests or instrumentation PASS until the user's next run. CI ignored.
