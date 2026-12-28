@@ -9583,3 +9583,10 @@ undefinedundefined
 - Production behavior unchanged; no oracle weakened.
 - Commit: `7a1828d2924b2c17defbdbe9b062dd12fe892c83`.
 - Validation: not run in the remote editing environment. The test remains authored/unverified; do not count it as tested or verified protocol coverage. CI ignored.
+
+## DEV-1021 — Marker closed-seam auto-start-reverse
+
+- Production fix: preserve semantic marker-start identity while calculating the closed-subpath seam direction using join tangents. This ensures the required 180° auto-start-reverse adjustment is applied exactly once.
+- Regression test added to the existing `marker_test.go`; includes an open-subpath guard against double reversal.
+- Commits: `de34193aa5c945766a405811e318168da2f590dc` (production), `0137b266a2d94c42003bc30fe13bcad335d45deb` (test).
+- Local validation is pending; the remote GitHub editing environment does not execute Go. No CI status is used and no test pass is claimed.
