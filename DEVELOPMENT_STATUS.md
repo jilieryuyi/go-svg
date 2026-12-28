@@ -1965,3 +1965,18 @@ go test -run '^(TestMixedNewAccumulateScopesRestoreAfterNestedFeImageOuterFailur
 **初步归类（不是根因结论）**：这些失败同时覆盖 (1) composed affine/filterRes 下 Background region 的设备像素采样/合成；(2) nested New scope 完成后的父级 publication；(3) feImage 私有读取 snapshot 对 caller backdrop 的隔离；(4) nested retry 临时 surface 峰值/释放。它们可能共享 Background frame/snapshot 生命周期，但现有失败摘要不足以证明单一根因。不得把不同症状合并为未经证实的单点修复。
 
 本次全量命令没有启用 opt-in trace，且输出被截断；尚无 reject 调用栈、allocate/release 账本或 snapshot publication 顺序。下一步先运行精简定向组，同时启用 `GO_SVG_TEMP_PIXEL_TRACE=1` 与 `GO_SVG_PATTERN_TRACE_ID=feimage`，并保留完整日志。不要直接重跑全量测试，不提高预算，不放宽像素断言，不删测/跳过。当前无生产修复、无新增功能 PASS；CI ignored。
+
+
+### DEV-1061 — Background rollback 生命周期组基本通过，retry 预算失败仍复现（2026-12-28）
+
+用户报告以下定向命令 exit 1：
+
+```bash
+go test -run '^(TestBackgroundCaptureRollbackWaitsForNestedSnapshotUnwind|TestBackgroundCaptureRollbackRunsAfterDirectChildScopeUnwinds|TestBackgroundCaptureFailureRollsBackNewOwnerSurface|TestFeImageSkippedSnapshotRestoreDoesNotRollbackOwnerSurface|TestFeImageRenderErrorReportsUnbalancedBackgroundSnapshot|TestBackgroundScopeRestoreDefersUntilChildScopeUnwinds|TestMixedNewAccumulateScopesRestoreAfterNestedFeImageOuterFailure)$' -count=1 -parallel=1 -v -timeout=300s .
+```
+
+失败仅显示 `TestMixedNewAccumulateScopesRestoreAfterNestedFeImageOuterFailure` 的 retry 阶段（`background_test.go:6359`）仍返回 `ErrTemporaryPixelLimit`。同一命令中的另外六项生命周期测试没有出现在失败输出中，可记为本次联合运行未报告失败；尚未单独复跑，不作为独立验证结论。
+
+这缩小了问题范围：rollback callback、nested snapshot unwind、owner surface rollback、skipped restore 和 unbalanced snapshot 错误报告的测试在本次联合运行中均未报错；当前明确阻塞仍是混合 New/Accumulate 作用域保持激活时，第一次预期失败之后的成功 retry 预算峰值。测试在 retry 前确认 `usedPixels == baseline`、Background frame 和引用栈均恢复，因此单凭该结果不能认定是简单账面泄漏；需要 trace 确定 retry 中哪一笔仍存活的分配触发上限。
+
+本次命令没有启用 `GO_SVG_TEMP_PIXEL_TRACE=1`，故没有 reject 调用栈或 retry allocate/release 时间线。生产代码不变，不提高预算、不更改 fixture 的 27-pixel 余量、不放宽断言。下一步只对该单项测试启用两个既有 trace 开关，收集完整日志。CI ignored。
