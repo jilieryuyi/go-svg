@@ -7046,3 +7046,13 @@ Test commit: c51610d8a0721b5e500fe14ef11b9edfa5f41876. Not executed here; no pas
 - 进一步核对 filter 依赖后，发现先前尝试的 `maxTemporarySurfacePixels-31` / “第二个 primitive 输出失败”推演不可靠，已撤回该预算调整。原测试第一个 `feComposite` 本身也消费 BackgroundAlpha，因此简单截去第二个 primitive 并不会消除 Alpha 依赖。
 - 现已修正测试夹具的依赖关系：第一个 primitive 改为输出命名结果 `alpha-read` 的 `feFlood`，第二个 `feComposite` 是唯一的 BackgroundAlpha 消费者；预算恢复为 `maxTemporarySurfacePixels-19`。这样首次执行需要物化 BackgroundAlpha，且额外的 4-pixel Alpha surface 会使首个 feFlood 输出分配触发预算拒绝；移除唯一消费者后，重试不再物化 BackgroundAlpha，feFlood 输出应能在同一预算下完成。
 - 生产预算常量、生产资源管理逻辑和断言均未修改或放宽。此修正仍是静态推演，尚未由 Go 命令验证；需以新的 reject 栈和 retry 结果确认实际失败点。
+
+
+## DEV-1041 — mixed Background scope retry allocation failure reconfirmed (2026-12-29)
+
+- **Latest status:** P0 / FAIL. User reran `TestMixedNewAccumulateScopesRestoreAfterNestedFeImageOuterFailure`; the retry at `background_test.go:6359` still fails allocating the SVG Filter intermediate raster due to the temporary pixel budget.
+- **Static evidence:** the test's pre-retry invariant confirms `usedPixels` has returned to its seeded baseline and the Filter/feImage stacks are empty. This rules out a positive counter leak visible at that checkpoint, but does not establish that retry's simultaneous live surfaces fit the remaining headroom.
+- **Missing evidence:** the supplied output omits the in-test `[temporary-pixel-trace] reject` stack and reserve/release sequence. The test already sets both required trace switches internally.
+- **Decision:** no production change and no fixture/budget adjustment until the first rejected request and live-surface owners are identified. Preserve the 16M-pixel safety limit and all existing rollback assertions.
+- **Next action:** rerun the single failing test with its existing verbose diagnostics; map the reject stack to the allocation site and reconcile every outstanding surface reservation before changing ownership or release timing.
+- **Verification boundary:** user-reported FAIL; remote GitHub source inspection only, no Go test/build/vet execution in this environment.
