@@ -6779,7 +6779,7 @@ Test commit: c51610d8a0721b5e500fe14ef11b9edfa5f41876. Not executed here; no pas
 - [x] Extend the existing opt-in allocation stack trace to both first-allocation events: `ensure-allocated` and `seed-allocated`.
 - [x] Keep the trace behind `GO_SVG_PATTERN_TRACE_ID`; ordinary rendering remains silent and behavior is unchanged.
 - [ ] Run the two DEV-1009 nested-group BackgroundImage / BackgroundAlpha focused tests and inspect the first allocation event for the same frame pointer. A `seed-allocated` stack identifies `seedCurrentBackgroundScope`; an `ensure-allocated` stack identifies the corresponding ensure caller.
-- [x] User-reported focused validation: `go test -run '^TestSeedNestedBackgroundScopeDoesNotSkipNearestUninitializedNewScope
+- [x] User-reported focused validation passed (exit 0): `TestSeedNestedBackgroundScopeDoesNotSkipNearestUninitializedNewScope`, run with `-count=1 -parallel=1 -v -timeout=120s`. Both `unavailable` and `available_without_surface` cases passed; the older initialized ancestor remained isolated.
 - **Validation:** instrumentation-only change; no Go test or compile check executed in the remote GitHub editing environment. No rendering fix or protocol coverage increase is claimed. CI ignored.
 
 
@@ -6825,7 +6825,6 @@ Test commit: c51610d8a0721b5e500fe14ef11b9edfa5f41876. Not executed here; no pas
 - **Production behavior:** unchanged; this is diagnostic instrumentation only.
 - **Commit:** `146238a58958b49042c0be4038c127716daa7ed3` (`debug: trace affine background resampling pixel values`).
 - **Validation:** not run in the remote GitHub editing environment. The current user-provided failures remain FAIL; no PASS or SVG coverage increase is claimed. Confirm a complete Go 1.26 SDK locally before running tests. CI ignored.
- -count=1 -parallel=1 -v -timeout=120s .` passed (exit 0). Both `unavailable` and `available_without_surface` nearest-new boundary subtests passed; the older initialized ancestor remained isolated.
 - **Validation:** instrumentation-only change; no Go test or compile check executed in the remote GitHub editing environment. No rendering fix or protocol coverage increase is claimed. CI ignored.
 
 
