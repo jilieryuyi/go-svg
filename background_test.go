@@ -6258,6 +6258,11 @@ func TestMaskContentBackgroundFilterFailureRestoresScopesForRetry(t *testing.T) 
 
 // Consolidated from background_mixed_new_accumulate_feimage_outer_failure_cleanup_test.go
 func TestMixedNewAccumulateScopesRestoreAfterNestedFeImageOuterFailure(t *testing.T) {
+	// Keep the allocation and Pattern-cache diagnostics self-contained: callers
+	// only need to run this focused test, without shell environment setup.
+	t.Setenv("GO_SVG_TEMP_PIXEL_TRACE", "1")
+	t.Setenv("GO_SVG_PATTERN_TRACE_ID", "feimage")
+
 	bounds := image.Rect(0, 0, 2, 2)
 	backdrop := image.NewRGBA(bounds)
 	originalBackdrop := []color.RGBA{
