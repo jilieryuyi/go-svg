@@ -7031,7 +7031,10 @@ func TestMultilevelNestedFeImageDualBackdropReadsRemainIsolated(t *testing.T) {
 			<filter id="middle-compare-leaves">
 				<feImage href="#dual-read-leaf" x="0" y="0" width="2" height="2" result="first"/>
 				<feImage href="#dual-read-leaf" x="0" y="0" width="2" height="2" result="second"/>
-				<feComposite in="first" in2="second" operator="xor"/>
+				<!-- Porter-Duff xor does not cancel identical translucent inputs.
+				     Arithmetic subtraction makes this an exact equality check. -->
+				<feComposite in="first" in2="second" operator="arithmetic"
+					k1="0" k2="1" k3="-1" k4="0"/>
 			</filter>
 			<filter id="outer-reference-middle">
 				<feImage href="#dual-read-middle" x="0" y="0" width="2" height="2"/>
