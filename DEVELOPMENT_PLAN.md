@@ -31060,3 +31060,13 @@ Remove-Item Env:GO_SVG_PATTERN_TRACE_ID
 - [ ] Run the new regression test on Go 1.26.
 - [ ] Run both DEV-1050 budget tests and the complete five-test nested feImage regression group.
 - **Validation:** GitHub source writes succeeded; no local `gofmt`, compile, or Go test was run. No PASS or SVG coverage increase is claimed. CI ignored.
+
+
+### DEV-1052 — 补强 feImage 原始渲染错误下的延迟清理回归（2026-12-28）
+
+- **测试改进：** 扩展 `TestFeImageRenderErrorReportsUnbalancedBackgroundSnapshot`。原测试在恢复内层 snapshot 后，手动释放外层/root surface 并直接重置 `budget.background`，这会绕过生产代码的 pending restore 与 `afterRestore` 清理路径，无法证明错误返回时延迟 owner rollback 是否真正执行。
+- **新断言：** 现在只按栈顺序调用保留的 `restoreInner()`，并直接断言 Background 栈自动回到 root、root owner surface/release 已清空、`usedPixels` 回到 0。保留原始 `errors.Is(wantErr)` 和 unbalanced snapshot 错误上下文断言。
+- **修改文件：** `background_test.go`。
+- **提交：** `b997ea0f2e08970d5349b2fc60d9a23849e98b22`。
+- **验证：** GitHub 文件更新成功；当前执行容器仅有 Go 1.23.2，仓库要求 Go 1.26.0。尝试 `GOTOOLCHAIN=go1.26.0 go version` 因无法解析 `proxy.golang.org` 失败，`git ls-remote` 因无法解析 `github.com` 失败；没有本地仓库副本。因此本次没有执行 gofmt、Go 测试、build 或 vet，不标记 PASS。CI ignored。
+- **下一步：** 在 Go 1.26 Bash 环境运行 `TestFeImageRenderErrorReportsUnbalancedBackgroundSnapshot`、`TestFeImageSkippedSnapshotRestoreDoesNotRollbackOwnerSurface`、两项 DEV-1050 预算测试及五项 nested feImage 回归。若测试失败，按首个失败断言和 trace 继续修复；不得用手动清理或直接改预算规避生命周期问题。
