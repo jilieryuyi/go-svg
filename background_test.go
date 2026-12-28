@@ -6761,10 +6761,12 @@ func TestMultiLevelFeImageBackgroundAlphaFailureRestoresAllScopesForRetry(t *tes
 		"middle-target": middleTarget, "inner-target": innerTarget,
 	}
 
-	// Leave one pixel less than the nominal 20-pixel nested working set:
-	// the next 2x2 primitive surface must fail while all earlier reservations
-	// remain live, then be released by the enclosing filter scopes.
-	baseline := int64(maxTemporarySurfacePixels) - 19
+	// Leave one pixel less than the 32-pixel nested working set. The
+	// BackgroundAlpha input, SourceGraphic, and first feComposite result must
+	// fit; the second 2x2 result allocation must fail while earlier results
+	// remain live. Removing that second primitive then makes retry fit without
+	// changing the budget, while enclosing filter scopes release all reservations.
+	baseline := int64(maxTemporarySurfacePixels) - 31
 	budget := &temporarySurfaceBudget{
 		background:  background,
 		usedPixels:  baseline,
