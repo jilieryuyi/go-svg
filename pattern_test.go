@@ -14725,7 +14725,22 @@ func TestInvalidNestedContextualPatternSamplingAbortsOuterCache(t *testing.T) {
 				}
 			}
 			if !painted {
-				t.Fatal("recovered outer tile remained transparent")
+				// Diagnose whether the nested definition itself can rasterize after
+				// repair, independently of the outer Pattern's paint sampling.
+				innerTile := inner.contextualTile(bounds, identity())
+				innerPainted := 0
+				if innerTile != nil {
+					for y := innerTile.Bounds().Min.Y; y < innerTile.Bounds().Max.Y; y++ {
+						for x := innerTile.Bounds().Min.X; x < innerTile.Bounds().Max.X; x++ {
+							if innerTile.RGBAAt(x, y).A != 0 {
+								innerPainted++
+							}
+						}
+					}
+				}
+				t.Fatalf("recovered outer tile remained transparent (outer=%v inner=%v innerPaintedPixels=%d failureGeneration=%d)",
+					tile.Bounds(), func() image.Rectangle { if innerTile == nil { return image.Rectangle{} }; return innerTile.Bounds() }(),
+					innerPainted, budget.patternContextFailureGeneration)
 			}
 			if len(cache.entries) != 2 {
 				t.Fatalf("successful nested recovery cached %d entries, want 2", len(cache.entries))
