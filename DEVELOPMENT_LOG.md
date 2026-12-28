@@ -1608,3 +1608,14 @@ go test -run '^TestMixedNewAccumulateScopesRestoreAfterNestedFeImageOuterFailure
 ```bash
 go test -run '^TestMixedNewAccumulateScopesRestoreAfterNestedFeImageOuterFailure$' -count=1 -parallel=1 -v -timeout=180s .
 ```
+
+
+## 2026-12-29 — DEV-1067：混合 New/Accumulate nested feImage retry 定向复测通过
+
+- **用户报告 PASS：** `go test -run '^TestMixedNewAccumulateScopesRestoreAfterNestedFeImageOuterFailure$' -count=1 -parallel=1 -v -timeout=180s .`，exit 0。
+- **trace 确认首次失败阶段：** 三层 Background scope（accumulate → new → accumulate）及嵌套 feImage 链成功执行；内层 1×1 feBlend 完成并释放其临时 surfaces。随后 outer filter 的第 4 个 primitive（`feBlend`，index 4）分配两张 2×2 中间 surface，将 usedPixels 从 16,777,205 提升到 16,777,213；剩余 3 pixels，下一张 4-pixel surface 被预算上限正确拒绝。这与测试预期的首次失败位置一致，不是嵌套 feImage 内部提前失败。
+- **回收与 retry：** 首次失败展开后，temporary pixel reservations 回到 baseline 16,777,189；Background snapshot、feImage owner surface 与三层 scope 依次恢复。retry 移除触发预算失败的 outer 末尾 primitive，嵌套 feImage 链执行成功，最终 PASS。trace 未显示 retry 期间再次 reject。
+- **结论边界：** 该单项测试的预算拒绝、失败回滚、scope 恢复和成功 retry 路径已由用户本地 Go 测试验证。它不证明先前六项联合测试全部通过，也不关闭 DEV-1041 的独立 BackgroundAlpha retry 用例或多层 backdrop isolation 问题。
+- **生产代码：** 本轮没有生产代码修改；未调整全局预算或降低断言。GitHub 远程编辑环境没有执行 Go 命令，PASS 来自用户提供的本地结果。
+- **下一步：** 重新运行此前失败的六项 rollback/snapshot + mixed-scope 联合回归组，确认组合稳定性。
+
