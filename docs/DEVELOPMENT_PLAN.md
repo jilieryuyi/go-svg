@@ -6675,3 +6675,11 @@ go test -run '^(TestComputedMarkerReferenceCoordinateResolvesLocalCustomProperty
 - [ ] Latest user result: `go clean -cache` cannot unlink a file in `D:\\gocache\\01` (Access is denied). This is a Windows cache-file lock/permission issue and is independent of the previously observed incomplete GOROOT. Do not repeatedly run cache deletion or manually delete locked files. Use a separate writable cache for tests after repairing the SDK, e.g. set process-local `$env:GOCACHE` to a new directory under `$env:TEMP`; identify the locking process only if cache cleanup is genuinely required.
 
 **Test commit**: `8722ee8c3361aa0949464d255c7de893b5e51793`. Test authored, not executed; no verification or coverage increase. CI ignored.
+
+## DEV-1024 — markerUnits missing/invalid enumerated values
+
+- [x] Add render-level equivalence checks proving omitted and invalid `markerUnits` values use the SVG initial value `strokeWidth`; include malformed case variants and token sequences.
+- [ ] Run the new test and the Marker suite after the local Go SDK is repaired.
+- [ ] Latest focused run fails before compiling go-svg: `go/build/constraint` reports it cannot find a package imported by the active `C:\\Program Files\\Go\\src\\go\\parser\\parser.go`. This is further evidence of a damaged/mixed GOROOT standard-library source tree, not a project test assertion. Inspect the complete `go\\parser\\parser.go` imports and matching directories after identifying the exact `go.exe`/GOROOT; reinstall one consistent official SDK if files are missing.
+
+**Test commit**: `5d9dd97023e13eea893ba9bcd749e64abca785db`. Test authored, not executed; no verification or coverage increase. CI ignored.
