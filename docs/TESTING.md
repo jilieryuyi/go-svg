@@ -16,6 +16,14 @@
 - Keep diagnostic setup reproducible and self-contained in the test. Do not require a separate shell setup step or rely on inherited user environment state.
 - Apply these rules to all future Go-SVG development, regression tests, build checks, and verification follow-ups.
 
+## Test output size policy (mandatory)
+
+- Keep each test command's combined output below 32 KB whenever practical; concise output is the default.
+- Prefer focused tests and omit `-v` for ordinary verification. Use `-v` only when a specific diagnostic requires event ordering or allocation details.
+- Test diagnostics must be bounded and selective: report the first relevant failure/rejection, concise ownership or counter context, and a short final summary. Do not dump every successful pixel/sample or every allocation in routine runs.
+- If a diagnostic trace is needed, add a bounded test-local capture/filter or a concise failure summary in Go test code; do not rely on shell pipes, redirection, environment assignments, or external log truncation.
+- Never hide a failing assertion or discard the first causal error merely to meet the output limit. The 32 KB target is an output budget, not a reason to weaken tests.
+
 ## Mandatory next-test instruction in every development response
 
 - Every Go-SVG development response to the user must include a concrete next-step test instruction, including responses that report a diagnosis, a code/documentation change, an environment limitation, or an incomplete investigation.
