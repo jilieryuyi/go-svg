@@ -1500,3 +1500,11 @@ go test -run '^TestMixedNewAccumulateScopesRestoreAfterNestedFeImageOuterFailure
 - 提交：`839338bb84777c1ce658c037be35e15d7933db31`、`49ec6989ea30b5a568622321ec27c1c2223c827b`。
 - 未执行 gofmt、go test、go build 或 go vet；不声称测试通过。CI 忽略。
 - 下一步先用 trace 证明 mixed-scope 用例最终 composite 的执行/分配顺序，再追 retry 用例第一次失败与第二次尝试的 live surface 峰值。禁止提高 `maxTemporarySurfacePixels` 或删除断言。
+
+## 2026-12-28 — DEV-1051：feImage 嵌套 snapshot restore 失败时 owner surface 回滚保护
+
+- 检查 `renderFeImageFragment` 的退出路径发现：defer 先调用外层 `restore()`，随后在 `snapshotPushed && owner != nil && !ownerHadSurface && owner.surface != nil` 时无条件释放 owner surface。但 `pushBackgroundSnapshot` 的 restore 在 `budget.background != snapshot` 时会拒绝弹栈，表示更深层 snapshot 仍然活动。
+- 该路径可能造成活动 snapshot 链仍引用 owner ancestry 时，owner surface 已被提前释放。修复为 restore 后检查 `budget.background == previousFrame`；若未恢复，则保留 owner surface 并输出 `feimage-owner-surface-rollback-skipped`。
+- 新增 `TestFeImageSkippedSnapshotRestoreDoesNotRollbackOwnerSurface`，显式模拟内层 snapshot 留在栈顶的 unwind 失败，并验证 owner surface 保留；随后手动按 LIFO 顺序释放内层 snapshot、外层 snapshot 和 owner surface，断言 `usedPixels == 0`。
+- 提交：`927042d7ed020ba98c9f504bd9f26fde5b01441c`、`587fe53efa1fad726f092dfd0aaf1fe60b82caf9`。
+- 未执行 gofmt、go test、go build 或 go vet；待 Go 1.26.5 定向验证。CI ignored。
