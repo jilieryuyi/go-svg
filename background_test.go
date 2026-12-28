@@ -19476,7 +19476,7 @@ func TestBackgroundCaptureRollbackWaitsForNestedSnapshotUnwind(t *testing.T) {
 		owner.generation = ownerGeneration
 	}
 	rollbackBackgroundOwnerSurfaceAfterDescendants(
-		budget, owner, ownerHadSurface, ownerGeneration, rollback,
+		budget, owner, rollback,
 	)
 	// The outer snapshot requests restoration while a nested scope still
 	// references it. Owner rollback must remain pending until both unwind.
