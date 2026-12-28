@@ -1836,3 +1836,10 @@ go test \
 - 两个测试均在嵌套 viewport 和根 viewport 中观察到 Pattern 标记像素全透明，涉及同一个 `userSpaceOnUse` Pattern 的百分比 x/width/height 在不同 viewport 中解析与采样。现有测试源码分别覆盖默认 `patternContentUnits` 与显式 `userSpaceOnUse` 内容单位；因此不能仅将问题归结为一种 contentUnits 转换。
 - 静态审查确认动态百分比在 `sampleWithContext` 中根据 `temporarySurfaceBudget.viewportWidth/Height` 延迟解析，再由 `contextualTile` 构建 viewport-specific tile；目前缺少运行轨迹，无法判断失败发生于 viewport 值、百分比解析、tile 构建/内容绘制、采样逆变换还是 cache key/fast path。
 - 不据此盲目修改缓存键或扩大像素预算。下一步仅运行两个失败测试，并设置 `GO_SVG_PATTERN_TRACE_ID=p`，收集 resolve/build/content-complete/contextual-build-failed/sample 事件；以第一个缺失或异常事件定位生产修复。该回归尚未修复，Go 1.26 验证结果以用户实际环境为准。
+
+
+### DEV-1047 补充 — Go 工具链命令可执行（2026-12-28）
+
+- 用户报告本地 Bash 命令 `go version` 执行通过（exit 0）。这确认当前用户环境可以执行 Go 版本查询命令；但消息未包含该命令的实际版本字符串，因此暂不将 Go 1.26.0 记为已核实。
+- 仓库 `go.mod` 当前声明 `go 1.26.0`。在版本字符串核实前，DEV-1047 两项 Pattern 定向测试仍未执行、未验证，不能标记 PASS。
+- 下一步直接执行 DEV-1047 两项定向 trace；命令同时输出 `go version`，以便确认运行测试的确切工具链版本。无需重复运行全量 1044 项失败测试。
