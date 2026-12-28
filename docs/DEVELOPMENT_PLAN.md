@@ -6626,3 +6626,13 @@ go test -run '^(TestComputedMarkerReferenceCoordinateResolvesLocalCustomProperty
 **环境诊断补充**：用户再次运行 `go test -run 'TestMarker'`，Go 在编译/ vet 标准库依赖时无法打开 `D:\\gocache` 中多个 `*-d` 编译缓存对象（`cmp`、`internal/cpu`、`image/color`、`internal/race`、`maps`、`internal/oserror`、`internal/abi` 等）。错误明确为 cache artifact `The system cannot find the file/path specified`，并非 `not in std`，也未进入 Go-SVG 测试执行。结合先前清理缓存的 `Access is denied`，当前优先怀疑共享缓存目录被并发清理、杀毒/清理程序干预、磁盘/文件系统问题或缓存目录权限/锁冲突。应先关闭 IDE、测试 runner、其他 go.exe/vet.exe，再切换到唯一全新 GOCACHE；不要再让多个进程共用 D:\\gocache。若全新缓存仍报同类丢失，检查磁盘和安全软件；若恢复出现 `not in std`，另行修复 GOROOT。
 
 **状态**：本轮未执行 Go 测试；不宣称通过，不提升 SVG 协议验收状态。CI 忽略。
+
+
+## DEV-1019 — Marker placement through nested `<use>` transforms（2026-12-28）
+
+- [x] 在现有 marker_test.go 增加 `<use>` 引用带 `marker-end` 的 path，并叠加 `<g translate>` 与 `<use scale>` 的组合变换。
+- [x] 以直接 path 上等价的组合 transform 作为 oracle，比较最终 raster，覆盖 `orient=auto`、Marker viewBox 与 `refX=calc(25% + 1px)` / `refY=center`。
+- [ ] Go 环境恢复后运行本测试，并与既有 nested-use Marker context-fill/context-stroke 测试组一起验证。
+- [ ] 若发现 raster 差异，追踪 `<use>` instance path geometry、tangent vectors、marker vertex transform 与 resource context 的分工，优先修复最小生产路径。
+
+**测试提交**：`95b06e11485a0b0066f77fbdaadccf0188bd28a6`。本轮仅新增测试源码，未修改生产实现；当前为 `AUTHORED / UNVERIFIED`。由于用户本地 Go 工具链/GOCACHE 仍有环境故障，本轮未运行测试，不提升协议验收状态。
