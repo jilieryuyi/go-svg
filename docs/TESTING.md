@@ -160,3 +160,11 @@ GO_SVG_TEMP_PIXEL_TRACE=1 GO_SVG_PATTERN_TRACE_ID=1 go test \\
 
 - **Trace interpretation:** correlate `primitive-enter/exit/skip` and live pixel reservations with `background-stack` snapshot/scope transitions, `snapshot-publication-discarded`, `snapshot-published`, and `background-surface` allocation/rollback events. Identify the first unexpected transition or rejected allocation. Do not relax backdrop pixel assertions or raise the budget to mask the failure.
 - **Evidence boundary:** This is a user-reported FAIL. Correlated trace rerun pending; no Go command was executed by the remote editing environment.
+
+
+## User-reported static analysis checkpoint (2026-12-28)
+
+- **Command:** `go vet ./...`
+- **Result:** PASS, exit code 0, as reported by the user in the Go 1.26.5 environment.
+- **Scope:** Static analysis only. This result does not establish test execution success, build success, rendering correctness, or SVG conformance.
+- **Outstanding regression:** `TestMixedNewAccumulateScopesRestoreAfterNestedFeImageOuterFailure` previously failed during retry with `ErrTemporaryPixelLimit`. Background rollback/callback lifecycle tests and nested feImage retry behavior still require functional test execution. If retry fails, preserve the full `GO_SVG_TEMP_PIXEL_TRACE=1` output; do not raise the pixel budget or weaken assertions.
