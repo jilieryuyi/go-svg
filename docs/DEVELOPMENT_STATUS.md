@@ -5118,3 +5118,11 @@ The test-oracle updates are `14317ca209a1053ac773855c7ab64fe39da00c2e` (mixed-ca
 - 当前生产文件 blob：pattern.go `163e9c913fc7cc8d3f2bf2dd6afbb192e0c7c7ec`；engine.go `941a0012176f8f2cd6bc2bd4495e172f042fe6e9`；pattern_test.go `3653739f258b9e52e6094d200f4bbee7861cffd3`。生产源码仍对应先前的 `4f6225ba...` 基线；修正记录，避免把文档提交后的 branch HEAD 误当作生产源码变更。
 - 本轮继续复核 sampleWithContext → contextualTile → contentTransformForTile / contentUserTransformForTile → renderNode 链路。尚无实际运行 trace，不能安全修改生产矩阵。
 - 本轮只做源码/提交基线核对和文档校准；未修改生产代码与测试；未运行 Go 测试；CI 忽略。
+### DEV-1009 nested Group 背景输入续查（2026-12-28）
+
+- 当前恢复的失败矩阵：`direct_child` 的 BackgroundImage / BackgroundAlpha 通过；`nested_group` 的两项仍失败，输出是不透明绿色背景。
+- 当前 `pattern.go` 已将 descendant backdrop-reading Filter Pattern 分类为 contextual；共享 tile 和 contextual tile 构建入口均设置 `patternContentContext`。`styleForWithBudget` 以 `s := parent` 继承该状态。`filter.go` 在该状态及 sample transform 有效时将 Filter raster 映射到 Pattern 背景采样坐标。
+- 已有 nested_group trace：`patternContext=true`、sample transform 为 0.25 缩放、Background frame available，但 `filter-background` surface bounds 为 `(0,0)-(8,8)`；测试文档尺寸及外层背景快照应为 `(0,0)-(2,2)`。这比“Filter 没进入 Pattern 专用路径”更具体，优先检查 frame surface 的分配/替换与 tile 像素误发布。
+- 静态复核 `renderNodeWithBackgroundCapture`：它会按 `dst.Bounds()` 调用 `ensureBackgroundSurface`，渲染后 `synchronizeBackgroundSurface(dst)`；Pattern 内容的 `renderNodeContent` 已跳过普通 accumulate snapshot，但 per-child capture helper 本身没有显式 `patternContentContext` 判断。该路径是重点检查对象，尚不能仅凭静态调用链断言它就是本次 8×8 surface 的创建者（capture owner 相等时会绕过 capture）。
+- 下一步需对 direct_child / nested_group 同时打印 frame surface 首次分配的调用路径、Filter invocation 的 device/raster bounds、`rasterToUser`、Pattern sample transform 及 resampled 输入像素；确定是谁把 frame surface 变成 8×8 后再修复。避免直接改矩阵或改变测试期望。
+- 本轮未修改生产代码、测试 oracle 或诊断代码；未运行 Go 测试；CI 忽略。
