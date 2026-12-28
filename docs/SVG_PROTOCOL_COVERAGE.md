@@ -18109,3 +18109,9 @@ Status: implementation committed; focused Go test and broader CSS cascade execut
 - Added a regression proving the closed-subpath seam fallback applies the 180° adjustment only to marker-start. marker-mid and marker-end retain the ordinary auto orientation.
 - Test commit: `8722ee8c3361aa0949464d255c7de893b5e51793`.
 - Validation remains blocked: Go standard-library imports fail due to an incomplete/mismatched GOROOT; separately, `go clean -cache` cannot unlink a file under `D:\\gocache` because access is denied. Neither issue is evidence of a project test failure. No VERIFIED status increase.
+
+## DEV-1024 — markerUnits initial-value fallback regression
+
+- Added rendering equivalence tests for omitted and invalid `markerUnits` values against explicit `strokeWidth`, including invalid case and extra-token forms.
+- Test commit: `5d9dd97023e13eea893ba9bcd749e64abca785db`.
+- Local focused test cannot reach project compilation: the active Go standard library reports a missing package from `go/parser/parser.go`. Treat as a Go installation/GOROOT integrity issue; no project test pass or protocol coverage increase is claimed.
