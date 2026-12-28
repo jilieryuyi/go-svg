@@ -19341,8 +19341,8 @@ func TestFeImageSkippedSnapshotRestoreDoesNotRollbackOwnerSurface(t *testing.T) 
 	if budget.background != root {
 		t.Fatalf("inner snapshot restore = %p, want pending outer restore to return to root %p", budget.background, root)
 	}
-	if outerSnapshot.release != nil || outerSnapshot.surface != nil {
-		t.Fatal("pending outer snapshot was not released after its child unwound")
+	if outerSnapshot.release != nil || outerSnapshot.surface != nil || outerSnapshot.restorePending || outerSnapshot.restore != nil {
+		t.Fatal("pending outer snapshot was not fully released after its child unwound")
 	}
 	if root.release != nil || root.surface != nil {
 		t.Fatal("feImage owner scaffolding was not released after deferred snapshot unwind")
