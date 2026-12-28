@@ -6667,3 +6667,11 @@ go test -run '^(TestComputedMarkerReferenceCoordinateResolvesLocalCustomProperty
 - [ ] Verify `where.exe go`, `go version`, `go env GOROOT GOVERSION GOTOOLDIR`, and the presence of `%GOROOT%\\src\\crypto\\internal\\fips140\\aes`, `alias`, and `%GOROOT%\\src\\crypto\\internal\\boring\\sig`. Repair/reinstall the exact Go version so the compiler and complete standard library come from one installation; do not try to repair this with GOCACHE deletion.
 
 **Test commit**: pending. This is an authored raster oracle, not a verified test. CI remains ignored.
+
+## DEV-1023 — Restrict auto-start-reverse to marker-start; cache cleanup access failure (2026-12-28)
+
+- [x] Add a regression in the existing Marker test file verifying the closed-seam fallback adds 180° only for marker-start; marker-mid and marker-end must retain the ordinary auto angle.
+- [ ] Run DEV-1021–1023 focused and raster tests once the Go installation is repaired.
+- [ ] Latest user result: `go clean -cache` cannot unlink a file in `D:\\gocache\\01` (Access is denied). This is a Windows cache-file lock/permission issue and is independent of the previously observed incomplete GOROOT. Do not repeatedly run cache deletion or manually delete locked files. Use a separate writable cache for tests after repairing the SDK, e.g. set process-local `$env:GOCACHE` to a new directory under `$env:TEMP`; identify the locking process only if cache cleanup is genuinely required.
+
+**Test commit**: `8722ee8c3361aa0949464d255c7de893b5e51793`. Test authored, not executed; no verification or coverage increase. CI ignored.
