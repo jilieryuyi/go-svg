@@ -31011,3 +31011,8 @@ Remove-Item Env:GO_SVG_PATTERN_TRACE_ID
 
 - **DEV-1039 已确认并修复一项独立根因（2026-12-28）**：`temporarySurfaceBudget.seedCurrentBackgroundScope` 在复制最近可用祖先 Background surface 后，没有将当前嵌套 scope 的隔离 destination 合成到新 surface，导致 `TestSeedNestedBackgroundScopeStartsFromAncestorAndOverlaysCurrentLayer` 中的蓝色当前层丢失。已在 `background_filter_inputs.go` 增加 `compositeSurfaceOverBackground(surface, dst, 1)`，并更新注释明确“祖先背景 + 当前 scope 已完成层”的合成顺序。提交：`c5dfae2717e029283e286b412baccab4295dd728`。
 - 该修复尚未由 Go 测试验证。其余 symbol traversal、nested publication、feImage cleanup/cache/budget、affine filterRes 仍独立开放；不得把本次单点修复视为 DEV-1039 完成。
+
+- **DEV-1039 更新（2026-12-28）**：修复 Pattern 内容依赖扫描把普通子节点中的未实例化 `symbol` 当作活动内容遍历的问题。现在普通遍历会跳过 `defs/symbol/clipPath/filter/linearGradient/radialGradient/pattern/mask/marker`；显式 `<use>` 分支仍遍历被实例化 Symbol 的子节点。提交：`5276c8dbd8e257fe578a362292884a8d94ccace7`。
+- 修正 Background seed 边界：只有存在可用最近祖先 new surface 时，才把当前 destination 合成到新 surface；最外层 new scope 的传入 destination 是进入 scope 前的可见画布，必须排除。提交：`78913a3b187bc10626eb74dee06f82bfb336b45c`。此修改同时保留最近不可用 new scope 阻断更远祖先的规则。
+- 用户最新测试显示：`FollowsUseIntoSymbol` 与 `DoesNotSkipNearestUninitializedNewScope` 通过；unused Symbol、seed overlay、nested invalid New publication 仍失败。测试是在上述两笔新提交之前运行，修复结果尚待重新验证。
+- `TestInvalidNestedNewPublishesCompletedGroupBeforeFollowingBackgroundImageFilter` 的静态调用路径显示：每个 new 容器先创建独立 scope layer，成功退出时 source-over 到父 destination；子级 capture 成功后同步父 destination 到最近 new surface。尚未找到导致 following sibling 仍只看到 alpha=128 的确切断点，保持开放，不做未经证明的发布时序改动。
