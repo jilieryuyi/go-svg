@@ -1575,3 +1575,13 @@ go test -run '^TestMixedNewAccumulateScopesRestoreAfterNestedFeImageOuterFailure
 - No production code, resource budget, expected pixels, or assertions were changed.
 - Root cause remains unconfirmed pending the complete trace. The retry allocation peak and first incorrect snapshot/scope transition must be identified before a production fix.
 - No Go build or test command was executed by the remote repository editing environment; no PASS is claimed.
+
+
+## DEV-1066 — Nested viewport Pattern marks render fully transparent (2026-12-29)
+
+- **User-reported failure:** `TestPatternViewportCacheSeparatesMultipleNestedViewBoxes` and `TestPatternViewportCacheSeparatesSiblingViewportsWithSameSizeAndDifferentOrigins` both fail. Every expected Pattern mark is transparent, including marks rendered after nested viewport scopes return to the root viewport.
+- **User-reported checks:** `go build ./...` and `go vet ./...` pass. `gofmt -l .` reports the listed files; this is not a formatting pass.
+- **Source review:** dynamic Pattern percentages are resolved in `sampleWithContext` from the active `temporarySurfaceBudget` viewport; the viewport is scoped by nested SVG rendering and restored through `pushViewport`. The contextual tile builder then computes content and sampling transforms. The all-transparent output does not yet distinguish an empty contextual tile from a wrong sample transform/cache result.
+- **Diagnostic change:** both failing tests now set `GO_SVG_PATTERN_TRACE_ID=p` with `t.Setenv`, so the next focused run captures coordinate resolution, contextual tile build/content coverage, and final sample mapping without shell environment setup. Commit: `b0e7b2856c1ea99f255b2c901632b116bb3f4d4d`.
+- **Validation boundary:** this diagnostic-only test change has not been run in the remote editing environment. No production rendering behavior was changed; no fix or PASS is claimed. CI ignored.
+- **Next:** run both viewport-cache tests plus the related existing nested-`use` percentage regression, inspect the first trace where resolved viewport, tile coverage, or sampled pixel becomes inconsistent, then make a narrowly scoped production fix.
