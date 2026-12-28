@@ -9609,3 +9609,9 @@ undefinedundefined
 - Added raster equivalence coverage for omitted and invalid `markerUnits` values; expected initial value is `strokeWidth`.
 - Test commit: `5d9dd97023e13eea893ba9bcd749e64abca785db`.
 - Latest user test fails inside `go/build/constraint` while resolving the standard library's `go/parser` package, before project tests run. This compounds the earlier missing `crypto/internal/fips140/*` packages and indicates an inconsistent/incomplete Go installation. No Go-SVG test body ran; no PASS or coverage increase claimed. CI ignored.
+
+## DEV-1025 — separate inner raster failure from outer sample failure
+
+- Added diagnostic-only instrumentation to the existing nested Pattern recovery regression. When the recovered outer tile is transparent, the test independently builds the repaired inner tile and reports inner painted-pixel count, bounds, and failure generation.
+- Commit: `c96df1b56b5bdadc18598e059951886f75ffa797`.
+- User's latest `go test ./... -json` reached test execution (unlike earlier SDK setup failures) and reported 1,056 failures; the supplied three are invalid viewport percentage, unsupported content units, and non-invertible transform subtests of one recovery test. Root cause is not yet established. Focused follow-up is required before production changes; no PASS/coverage increase claimed. CI ignored.
