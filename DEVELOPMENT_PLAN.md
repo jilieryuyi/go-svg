@@ -31016,3 +31016,13 @@ Remove-Item Env:GO_SVG_PATTERN_TRACE_ID
 - 修正 Background seed 边界：只有存在可用最近祖先 new surface 时，才把当前 destination 合成到新 surface；最外层 new scope 的传入 destination 是进入 scope 前的可见画布，必须排除。提交：`78913a3b187bc10626eb74dee06f82bfb336b45c`。此修改同时保留最近不可用 new scope 阻断更远祖先的规则。
 - 用户最新测试显示：`FollowsUseIntoSymbol` 与 `DoesNotSkipNearestUninitializedNewScope` 通过；unused Symbol、seed overlay、nested invalid New publication 仍失败。测试是在上述两笔新提交之前运行，修复结果尚待重新验证。
 - `TestInvalidNestedNewPublishesCompletedGroupBeforeFollowingBackgroundImageFilter` 的静态调用路径显示：每个 new 容器先创建独立 scope layer，成功退出时 source-over 到父 destination；子级 capture 成功后同步父 destination 到最近 new surface。尚未找到导致 following sibling 仍只看到 alpha=128 的确切断点，保持开放，不做未经证明的发布时序改动。
+
+### DEV-1039 更新 — affine Background filterRes 专项反馈（2026-12-28）
+
+- 用户最新定向测试中，三个用例均失败：
+  - `TestComposedAffineNestedSVGRegionScopesBackgroundAlpha` 的两个 filterRes 子用例分别得到 RGBA `(0x65,0x4d,0,0xb2)`、`(0x7a,0x42,0,0xbd)`，期望 `(0x80,0x40,0,0xc0)`。
+  - `TestComposedAffineNestedSVGRegionScopesBackgroundImage` 的两个 filterRes 子用例分别得到非黑色 `(0,0x5e,0x52,0xff)`、`(0,0x13,0x15,0xff)`，期望不透明黑色。
+  - `TestNestedBackgroundAlphaPublicationUsesComposedRotationShearRegion` 在设备像素 `(3,0)` 得到 alpha 210，期望约 220。
+- 审计 `filter.go:8544` 的 `resampleBackgroundFilterSurfaceToRaster`：filterRes sample center 经 `rasterToUser` 映射到设备坐标，再由 `backgroundPointInRegion` 使用 frame 的 composed inverse 做 region 判定；双线性 taps 另以设备像素中心调用 `backgroundPixelInRegion`。此处同时存在 sample-center gate 与 tap gate，尚不能仅凭现有像素反推哪一级坐标/权重不一致。
+- 已在该 resampler 加入受 `GO_SVG_PATTERN_TRACE_ID` 控制的诊断输出，记录 frame/generation、source/destination bounds、rasterToUser、regionTransform/region bounds、sample center 判定、四个 tap 的坐标/权重/region 判定及最终像素。诊断提交：`0c0ff4c8a458fb577212e07ef33896b4426a690e`；换行格式修正：`008d919a2693a34e21adf8fa23f2d8386210e0d7`。
+- 本轮没有改动滤镜采样结果、region mask 或测试期望；trace 代码尚未由 Go 工具链编译验证。下一步用同一 trace 比较 BackgroundAlpha/Image 的 raster sample center 与 tap membership，并对照无 filterRes 基线；确认映射错位后再修生产逻辑。
