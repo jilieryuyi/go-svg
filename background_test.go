@@ -19298,3 +19298,61 @@ func TestAccumulateBackgroundRestoreWaitsForNestedNewScopeAndClearsBorrow(t *tes
 			budget.background, owner.surface, budget.usedPixels)
 	}
 }
+
+
+// A nested snapshot that remains active must keep the lazily-created owner
+// surface alive when the enclosing feImage snapshot cannot unwind.
+func TestFeImageSkippedSnapshotRestoreDoesNotRollbackOwnerSurface(t *testing.T) {
+	bounds := image.Rect(0, 0, 2, 2)
+	root := &backgroundContext{mode: enableBackgroundNew, available: true}
+	budget := &temporarySurfaceBudget{background: root}
+	var outerSnapshot *backgroundContext
+	var restoreInner func()
+
+	err := renderFeImageFragment(
+		image.NewRGBA(bounds),
+		bounds,
+		make(map[string]bool),
+		"outer-feimage",
+		nil,
+		func() error {
+			outerSnapshot = budget.background
+			var err error
+			restoreInner, err = budget.pushBackgroundSnapshot(bounds)
+			return err
+		},
+		budget,
+	)
+	if err != nil {
+		t.Fatalf("render nested feImage fragment: %v", err)
+	}
+	if outerSnapshot == nil || budget.background == outerSnapshot ||
+		budget.background == nil || budget.background.parent != outerSnapshot {
+		t.Fatalf("nested snapshot stack = current %p outer %p, want a live inner child", budget.background, outerSnapshot)
+	}
+	if root.surface == nil || root.release == nil {
+		t.Fatal("owner surface was rolled back while a nested snapshot still referenced its ancestry")
+	}
+
+	// Unwind the deliberately retained inner and outer snapshots, then release
+	// the owner surface. This test models a failed nested unwind and verifies
+	// that the outer feImage cleanup does not reclaim a still-live owner.
+	restoreInner()
+	if budget.background != outerSnapshot {
+		t.Fatalf("inner snapshot restore = %p, want outer snapshot %p", budget.background, outerSnapshot)
+	}
+	if outerSnapshot.release != nil {
+		outerSnapshot.release()
+		outerSnapshot.release = nil
+		outerSnapshot.surface = nil
+	}
+	budget.background = root
+	if root.release != nil {
+		root.release()
+		root.release = nil
+		root.surface = nil
+	}
+	if budget.usedPixels != 0 {
+		t.Fatalf("temporary pixels after explicit nested unwind = %d, want 0", budget.usedPixels)
+	}
+}
