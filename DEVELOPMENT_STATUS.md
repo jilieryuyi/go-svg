@@ -2080,3 +2080,16 @@ go test -run '^TestMixedNewAccumulateScopesRestoreAfterNestedFeImageOuterFailure
 ```bash
 go test -run '^(TestBackgroundCaptureRollbackWaitsForNestedSnapshotUnwind|TestBackgroundCaptureRollbackRunsAfterDirectChildScopeUnwinds|TestBackgroundCaptureFailureRollsBackNewOwnerSurface|TestFeImageSkippedSnapshotRestoreDoesNotRollbackOwnerSurface|TestBackgroundScopeRestoreDefersUntilChildScopeUnwinds|TestMixedNewAccumulateScopesRestoreAfterNestedFeImageOuterFailure)$' -count=1 -parallel=1 -v -timeout=180s .
 ```
+
+
+### DEV-1067 — 六项 Background rollback/snapshot 联合回归 PASS（2026-12-29）
+
+- **最新用户报告：** 此前失败的六项定向联合测试本次全部 PASS（exit 0），包含两个 owner rollback 子场景、snapshot/scope deferred unwind 和 mixed New/Accumulate nested feImage retry。
+- **mixed-scope trace：** 首次预期预算拒绝位于 outer feBlend：usedPixels=16,777,213、remaining=3、requested=4；失败回滚后预算恢复 baseline=16,777,189，owner surface/snapshot 清理完成，三个 Background scope LIFO 恢复；同预算 retry 成功。
+- **状态：** DEV-1067 六项组合回归已验证通过；没有生产代码修改、没有增加全局预算或降低断言。Go 测试结果来自用户本地执行。
+- **范围边界：** DEV-1041 的独立 BackgroundAlpha retry、Pattern cache entry 保留及多层 BackgroundImage/BackgroundAlpha 双输入隔离仍待单独验证，不因本组 PASS 而关闭。
+- **下一条测试命令：**
+
+```bash
+go test -run '^TestMultiLevelFeImageBackgroundAlphaFailureRestoresAllScopesForRetry$' -count=1 -parallel=1 -v -timeout=240s .
+```
