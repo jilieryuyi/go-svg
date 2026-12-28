@@ -1557,3 +1557,12 @@ go test -run '^TestMixedNewAccumulateScopesRestoreAfterNestedFeImageOuterFailure
 ```bash
 go test -run '^TestMixedNewAccumulateScopesRestoreAfterNestedFeImageOuterFailure$' -count=1 -parallel=1 -v -timeout=240s .
 ```
+
+
+## DEV-1063 — Multi-level feImage retry and backdrop isolation diagnostics (2026-12-29)
+
+- Recorded the latest user-reported five-test failure set: two retry budget failures and two caller-backdrop pixel mismatches.
+- Added in-test temporary-pixel and Background/Pattern tracing to the two failing multi-level regression tests. The tests configure diagnostics through `t.Setenv`; no shell environment variables are needed.
+- No production code, resource budget, expected pixels, or assertions were changed.
+- Root cause remains unconfirmed pending the complete trace. The retry allocation peak and first incorrect snapshot/scope transition must be identified before a production fix.
+- No Go build or test command was executed by the remote repository editing environment; no PASS is claimed.
