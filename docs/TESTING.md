@@ -107,3 +107,12 @@ For each run record: timestamp, exact HEAD, Go version, exact command, exit code
 - **Interpretation:** all packages compiled in the user's environment for the checked-out worktree. This is compile evidence only; it does not execute rendering or lifecycle tests.
 - **Evidence limitation:** the report did not include the exact local HEAD, Go version stdout, or full build log. Do not attribute this result to a specific commit SHA beyond the user's current worktree.
 - **Next required run:** execute the focused P0 Background/feImage lifecycle group above with `-count=1 -parallel=1 -v -timeout=180s`; preserve the complete output. Only after that passes should the broader Background/Pattern tests and full suite be considered.
+
+
+## User-reported test-binary compilation checkpoint (2026-12-28)
+
+- **Command:** `go test -run '^$' -count=1 -timeout=120s .`
+- **Reported result:** PASS, exit code 0 (user-provided local result).
+- **Classification:** package test compilation / test-binary startup only. The regular expression `^$` selects no test functions, so this run does not exercise assertions, rendering, Background/feImage cleanup, or resource rollback.
+- **Combined evidence:** the user has also reported `go build ./...` PASS. Both are compile-level checks; neither establishes runtime regression success.
+- **Next required run:** execute the P0 lifecycle group below. Keep `-count=1 -parallel=1` and the full verbose log so cleanup ordering and any first failing assertion are visible.
