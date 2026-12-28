@@ -46,3 +46,10 @@ When a requirement changes, update the appropriate normative ledger with its exa
 
 - The user reported PASS for `TestMixedNewAccumulateScopesRestoreAfterNestedFeImageOuterFailure`. Its intentional first-attempt pixel-budget rejection is followed by successful rollback assertions and a successful retry under the same nested mixed New/Accumulate scopes.
 - This adds regression evidence for feImage failure recovery and Background scope/resource restoration. It does not prove multi-level BackgroundAlpha retry, dual-backdrop isolation, visual interoperability, full-suite status, or any individual SVG 2 / SVG 1.1 normative clause. No coverage percentage or conformance ledger row is upgraded.
+
+
+## Additional verification evidence (2026-12-29, BackgroundImage publication)
+
+- The user reported PASS for the paired nested-group BackgroundImage publication and BackgroundAlpha/backdrop regression tests.
+- This supports the implementation behavior that a final `feComposite` result consuming BackgroundImage is a foreground contribution rather than a full backdrop replacement. It does not establish a normative SVG clause, independent visual interoperability, full-suite status, or any coverage percentage. No SVG 2 or SVG 1.1 ledger row is upgraded.
+- Nested feImage retry allocation and multi-level dual-backdrop isolation remain open; see `docs/TESTING.md`.
