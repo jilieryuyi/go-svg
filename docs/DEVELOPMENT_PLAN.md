@@ -28,7 +28,7 @@
 | P8 | SVG 2 动画、交互、DOM 与脚本接口：分别建立数据模型、运行时边界和兼容性记录 | 待逐条审计 | 0% |
 | P9 | 一致性测试集、差分渲染、模糊测试、性能/资源边界与最终验收 | 待启动 | 0% |
 
-> 阶段完成度是工作计划进度，不代表 SVG 规范覆盖率。`docs/SVG11_CONFORMANCE_LEDGER.md` 仅作为 SVG 1.1 兼容性台账；`docs/SVG_PROTOCOL_COVERAGE.md` 当前是增量开发记录，不应误作完整规范分母。SVG 2 必须建立独立、逐条可追溯的规范覆盖台账，并与 SVG 1.1 兼容性结果分开统计。
+> 阶段完成度是工作计划进度，不代表 SVG 规范覆盖率。`docs/SVG2_CONFORMANCE_LEDGER.md` 是 SVG 2 主台账；`docs/SVG11_CONFORMANCE_LEDGER.md` 仅作为 SVG 1.1 兼容性台账；`docs/SVG_PROTOCOL_COVERAGE.md` 当前是增量开发记录，不应误作完整规范分母。两套标准必须分别逐条统计与验收。
 
 ## DEV-1041：嵌套 feImage 多层背景隔离与缓存失效（进行中）
 
