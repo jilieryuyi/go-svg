@@ -1594,3 +1594,17 @@ go test -run '^TestMixedNewAccumulateScopesRestoreAfterNestedFeImageOuterFailure
 - **测试夹具修正：** 将该用例 baseline 校准为 `maxTemporarySurfacePixels-20`，使嵌套 surface 后恰余 4 pixels：首次 BackgroundAlpha 分配成功并耗尽余量，随后 feFlood 按预期失败；移除唯一 BackgroundAlpha consumer 后，同一 feFlood 输出可在相同 baseline 下重试成功。没有提高全局像素上限、没有降低断言，也没有修改生产逻辑。
 - **提交：** `27ab13447c31ebfcde9aad6bb788bf04a0dfa8ba`（`test: correct nested BackgroundAlpha retry budget`）。已通过 GitHub 读取确认提交 diff 与 main 文件内容。
 - **验证状态：** 远程 GitHub 环境未运行 Go；修正后的定向测试尚待用户执行，不标记 PASS。用户此前 build/vet 通过属于修正前的用户报告，不能代替修正后的验证。
+
+
+## 2026-12-29 — DEV-1067：混合 New/Accumulate retry 预算失败再次复现
+
+- **用户报告：** 六项 Background rollback/snapshot + mixed-scope 测试联合运行失败，唯一明确列出的失败为 TestMixedNewAccumulateScopesRestoreAfterNestedFeImageOuterFailure，位置 background_test.go:6359；retry 返回 intermediate-raster allocation 的 temporary rendering surfaces exceed pixel budget。其余五项没有出现在失败摘要中，但在缺少完整逐项结果时不单独记为 PASS。
+- **静态检查：** 测试在 retry 前已断言 budget.usedPixels == baseline、Background frame 恢复为 innermost accumulate、filterStack 与 useStack 为空，且 destination/backdrop 像素保持原值。因此当前证据不支持“第一次失败后仍残留 reservation”这一简单解释。
+- **关键待证假设：** retry 执行的嵌套 feImage 链与首次尝试的前缀相同；首次尝试的 ErrTemporaryPixelLimit 可能发生在嵌套链内部，而不一定如注释所称发生在 outer filter 最后的 linearRGB feBlend。若如此，retry 会在同一内部峰值再次失败，27-pixel headroom 就没有覆盖嵌套链本身。必须以 reject 的 requested/used/remaining 和 stack 证实，不能直接把 baseline 再减几个像素。
+- **缺失证据：** 用户提供的失败摘要没有包含测试内已启用的 [temporary-pixel-trace] reject 块及其调用栈，也没有 allocation/release 时间线；目前不能区分工作集预算不足与 surface 生命周期错误。
+- **处理：** 未修改生产逻辑、全局像素上限、baseline 或断言；不把本轮误报为修复。远程 GitHub 环境不能执行 Go 测试。
+- **下一步：** 单独运行该用例，提供从首次 [temporary-pixel-trace] reject 行到其 Go stack 结束的完整片段（该测试自身已用 t.Setenv 开启诊断，无需 shell 环境变量）。
+
+```bash
+go test -run '^TestMixedNewAccumulateScopesRestoreAfterNestedFeImageOuterFailure$' -count=1 -parallel=1 -v -timeout=180s .
+```
