@@ -9629,3 +9629,10 @@ undefinedundefined
 - [ ] Avoid `go clean -cache`: the shared cache previously returned `Access is denied` while unlinking files. First inspect `where.exe go`, `go version`, `go env GOROOT GOCACHE GOTOOLDIR`, and verify `C:\\Program Files\\Go\\src\\io\\io.go` exists. Then use a fresh isolated cache: `$env:GOCACHE = Join-Path $env:TEMP 'go-svg-gocache'; New-Item -ItemType Directory -Force $env:GOCACHE; go test -run '^$' -count=1 -timeout=60s .`.
 - [ ] Once a compile-only run succeeds, rerun the corrected focused Marker regressions and then the Marker suite. No project test body has run in the latest attempt; no PASS or coverage increase claimed. CI ignored.
 
+## DEV-1028 — Do not retry locked shared-cache cleanup
+
+- [x] Latest user report confirms `go clean -cache` still fails with `Access is denied` while unlinking a file under `D:\\gocache`.
+- [ ] Stop invoking `go clean -cache`; cleanup is not required to validate the repository and repeated attempts risk disrupting other Go processes.
+- [ ] Run compile-only and focused tests with a fresh isolated cache instead: `$env:GOCACHE = Join-Path $env:TEMP 'go-svg-gocache'; New-Item -ItemType Directory -Force $env:GOCACHE; go test -run '^$' -count=1 -timeout=60s .`.
+- [ ] If the isolated cache still fails, inspect active Go processes/file locks and verify the installed SDK. Do not kill unrelated processes or delete the shared cache blindly.
+- No Go-SVG source changes and no test pass/coverage increase in this step; this is an environment recovery action. CI ignored.
