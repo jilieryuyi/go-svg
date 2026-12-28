@@ -2327,7 +2327,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 		primitiveExecutionIndex := executionPrimitiveIndex
 		if !primaryPrimitives[executionPrimitiveIndex] {
 			if os.Getenv("GO_SVG_TEMP_PIXEL_TRACE") == "1" {
-				fmt.Fprintf(os.Stderr, "[temporary-pixel-trace] primitive-skip filter=%s index=%d name=%s in=%q in2=%q result=%q\\n",
+				fmt.Fprintf(os.Stderr, "[temporary-pixel-trace] primitive-skip filter=%s index=%d name=%s in=%q in2=%q result=%q\n",
 					ref, primitiveExecutionIndex, p.name, p.attrs["in"], p.attrs["in2"], p.attrs["result"])
 			}
 			executionPrimitiveIndex++
@@ -2339,7 +2339,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 			if budget != nil {
 				used = budget.usedPixels
 			}
-			fmt.Fprintf(os.Stderr, "[temporary-pixel-trace] primitive-enter filter=%s index=%d name=%s in=%q in2=%q result=%q used=%d\\n",
+			fmt.Fprintf(os.Stderr, "[temporary-pixel-trace] primitive-enter filter=%s index=%d name=%s in=%q in2=%q result=%q used=%d\n",
 				ref, primitiveExecutionIndex, p.name, p.attrs["in"], p.attrs["in2"], p.attrs["result"], used)
 		}
 		primitiveDiffuseOpaque := false
@@ -3166,7 +3166,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 			if budget != nil {
 				used = budget.usedPixels
 			}
-			fmt.Fprintf(os.Stderr, "[temporary-pixel-trace] primitive-exit filter=%s index=%d name=%s err=%v used=%d\\n",
+			fmt.Fprintf(os.Stderr, "[temporary-pixel-trace] primitive-exit filter=%s index=%d name=%s err=%v used=%d\n",
 				ref, primitiveExecutionIndex, p.name, primitiveErr, used)
 		}
 		if primitiveErr != nil { return primitiveErr }
