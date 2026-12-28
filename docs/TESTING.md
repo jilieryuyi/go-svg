@@ -194,7 +194,7 @@ These symptoms span affine/filterRes sampling, nested New-scope publication, feI
 
 The user-reported seven-test command exited 1. Only `TestMixedNewAccumulateScopesRestoreAfterNestedFeImageOuterFailure` was reported failing, at the retry after the expected first failure: allocating an SVG Filter intermediate raster returned `ErrTemporaryPixelLimit`. The other six tests were not listed as failures in this combined run; they have not been independently rerun.
 
-The failing fixture checks that temporary pixel reservations return to baseline and that Background/filter/feImage stacks are restored before retry. Therefore the remaining failure cannot be labeled a simple counter leak from this output alone. The exact retry allocation peak and live surfaces remain unknown because the command did not enable `GO_SVG_TEMP_PIXEL_TRACE=1`. The next run uses the self-contained diagnostic test and its single-line test command recorded above.
+The failing fixture checks that temporary pixel reservations return to baseline and that Background/filter/feImage stacks are restored before retry. Therefore the remaining failure cannot be labeled a simple counter leak from this output alone. The exact retry allocation peak and live surfaces remain unknown because the earlier run did not enable tracing. The focused regression now sets `GO_SVG_TEMP_PIXEL_TRACE=1` and `GO_SVG_PATTERN_TRACE_ID=feimage` internally. The next run uses its single-line test command recorded above.
 
 
 ## Test command format correction (2026-12-29)
