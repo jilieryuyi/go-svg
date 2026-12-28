@@ -6576,7 +6576,7 @@ func TestNestedFeImageFailurePreservesMixedScopePatternCacheEntries(t *testing.T
 	// failed feImage must not have evicted a still-live ancestor cache entry.
 	rootEntryPreserved := false
 	for key, entry := range cache.entries {
-		if key.definitionID == rootPattern.definitionID && key.background == root && entry.tile == rootTile {
+		if key.definitionID == rootPattern.definitionID+"|context|" && key.background == root && key.backgroundScope == root && key.backgroundGeneration == root.generation && entry.tile == rootTile {
 			rootEntryPreserved = true
 			break
 		}
