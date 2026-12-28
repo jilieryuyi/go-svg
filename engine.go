@@ -16417,11 +16417,19 @@ func svgNodeFilterUsesBackgroundImageInput(n *svgNode, ids map[string]*svgNode, 
 	replacesBackdrop := false
 	if !usesBackgroundAlpha {
 		for _, dependency := range plan {
-			if dependency.PrimitiveIndex == lastPrimaryPrimitive &&
-				dependency.InputName == "BackgroundImage" && dependency.InputSlot == "in" {
-				replacesBackdrop = true
-				break
+			if dependency.PrimitiveIndex != lastPrimaryPrimitive ||
+				dependency.InputName != "BackgroundImage" || dependency.InputSlot != "in" {
+				continue
 			}
+			// feComposite gates/transforms its first input with the second.
+			// Its BackgroundImage-derived result is therefore a foreground
+			// contribution, not a complete replacement for the destination.
+			if dependency.PrimitiveIndex < 0 || dependency.PrimitiveIndex >= len(filter.children) ||
+				filter.children[dependency.PrimitiveIndex].name == "feComposite" {
+				continue
+			}
+			replacesBackdrop = true
+			break
 		}
 	}
 	if !replacesBackdrop {
