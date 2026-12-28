@@ -19356,3 +19356,57 @@ func TestFeImageSkippedSnapshotRestoreDoesNotRollbackOwnerSurface(t *testing.T) 
 		t.Fatalf("temporary pixels after explicit nested unwind = %d, want 0", budget.usedPixels)
 	}
 }
+
+
+func TestFeImageRenderErrorReportsUnbalancedBackgroundSnapshot(t *testing.T) {
+	bounds := image.Rect(0, 0, 2, 2)
+	root := &backgroundContext{mode: enableBackgroundNew, available: true}
+	budget := &temporarySurfaceBudget{background: root}
+	wantErr := errors.New("nested fragment render failed")
+	var restoreInner func()
+
+	err := renderFeImageFragment(
+		image.NewRGBA(bounds),
+		bounds,
+		make(map[string]bool),
+		"outer-feimage-error",
+		nil,
+		func() error {
+			var err error
+			restoreInner, err = budget.pushBackgroundSnapshot(bounds)
+			if err != nil {
+				return err
+			}
+			return wantErr
+		},
+		budget,
+	)
+	if !errors.Is(err, wantErr) {
+		t.Fatalf("render error = %v, want to preserve %v", err, wantErr)
+	}
+	if !strings.Contains(err.Error(), "unbalanced Background snapshot") {
+		t.Fatalf("render error = %v, want unbalanced Background snapshot context", err)
+	}
+	if budget.background == nil || budget.background.parent == nil ||
+		root.surface == nil || root.release == nil {
+		t.Fatal("failed nested render did not preserve its active snapshot ancestry")
+	}
+
+	// Complete the deliberately interrupted unwind in stack order.
+	restoreInner()
+	outer := budget.background
+	if outer != root && outer.release != nil {
+		outer.release()
+		outer.release = nil
+		outer.surface = nil
+	}
+	budget.background = root
+	if root.release != nil {
+		root.release()
+		root.release = nil
+		root.surface = nil
+	}
+	if budget.usedPixels != 0 {
+		t.Fatalf("temporary pixels after explicit error-path unwind = %d, want 0", budget.usedPixels)
+	}
+}
