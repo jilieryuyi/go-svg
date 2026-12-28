@@ -19405,3 +19405,33 @@ func TestFeImageRenderErrorReportsUnbalancedBackgroundSnapshot(t *testing.T) {
 		t.Fatalf("temporary pixels after explicit error-path unwind = %d, want 0", budget.usedPixels)
 	}
 }
+
+
+func TestBackgroundScopeRestoreDefersUntilChildScopeUnwinds(t *testing.T) {
+	budget := &temporarySurfaceBudget{}
+	restoreOuter := budget.pushBackgroundScope(enableBackground{mode: enableBackgroundNew, regionValid: true})
+	outer := budget.background
+	released := 0
+	outer.release = func() { released++ }
+
+	restoreInner := budget.pushBackgroundScope(enableBackground{mode: enableBackgroundAccumulate, regionValid: true})
+	inner := budget.background
+	restoreOuter()
+	if budget.background != inner || !outer.restorePending {
+		t.Fatal("outer scope restore should remain pending while its child is active")
+	}
+	if released != 0 {
+		t.Fatal("outer scope resources were released while the child still referenced the scope")
+	}
+
+	restoreInner()
+	if budget.background != nil {
+		t.Fatalf("child restore left Background frame %p active, want nil", budget.background)
+	}
+	if released != 1 {
+		t.Fatalf("outer scope release count = %d, want exactly one", released)
+	}
+	if outer.restore != nil || outer.restorePending {
+		t.Fatal("restored outer scope retained its pending restore callback")
+	}
+}
