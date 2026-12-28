@@ -18038,3 +18038,11 @@ Status: implementation committed; focused Go test and broader CSS cascade execut
 - **Unverified boundary**: the exact first-allocation call site for the failing nested-Group run has not yet been confirmed by an exact-HEAD runtime trace. Do not mark this clause `TESTED` or `VERIFIED`, and do not increase protocol, implementation, or conformance percentages.
 - **Next**: trace the first owner-surface allocation across `renderNodeWithBackgroundCapture`, `seedCurrentBackgroundScope`, and `pushBackgroundSnapshot`; establish an explicit device-bounds owner before changing allocation semantics. Keep regressions in `background_test.go` and validate direct-child, nested-group, nested SVG/use, affine transforms, and filterRes paths locally.
 - **Validation**: source/call-graph review only. No Go tests or independent renderer comparison were executed in this editing environment. GitHub Actions ignored.
+
+## SVG 2 Marker refX/refY — CSS math length-percentage（DEV-1013，2026-12-28）
+
+- `refX` / `refY` 现在复用 SVG CSS math 解析器，源码路径覆盖 `calc()`、`min()`、`max()`、`clamp()` 长度/百分比表达式；百分比基准为 Marker viewBox 对应轴 extent。
+- 混合表达式中的百分比贡献会叠加 viewBox 非零原点；纯长度表达式保持绝对坐标语义。无效表达式沿用 fallback。
+- 回归集中在既有 `marker_test.go`，包括解析级 CSS math 边界及 raster 与等价绝对长度比较。
+- 提交：生产 `ecb41837d08b064e0b31c0c60748e1c22fe847f7`；测试 `90bbf501dee48efc5dd1240245723133b77cd2e6`。
+- **验证状态**：代码与回归已提交，尚未运行。当前用户 Windows Go 工具链在导入 `internal/profilerecord` 时失败；本项不计入已验证覆盖，不提升总体覆盖结论。CI 忽略。
