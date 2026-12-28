@@ -1619,3 +1619,13 @@ go test -run '^TestMixedNewAccumulateScopesRestoreAfterNestedFeImageOuterFailure
 - **生产代码：** 本轮没有生产代码修改；未调整全局预算或降低断言。GitHub 远程编辑环境没有执行 Go 命令，PASS 来自用户提供的本地结果。
 - **下一步：** 重新运行此前失败的六项 rollback/snapshot + mixed-scope 联合回归组，确认组合稳定性。
 
+
+
+## 2026-12-29 — DEV-1067：六项 Background rollback/snapshot 联合回归通过
+
+- **用户报告 PASS：** 此前失败的六项联合命令本次 exit 0；六项均逐项显示 PASS，包括 `TestMixedNewAccumulateScopesRestoreAfterNestedFeImageOuterFailure`。
+- **组合覆盖：** deferred snapshot unwind、direct child scope unwind、owner surface allocation/render failure rollback、skipped snapshot restore、scope restore defer，以及 mixed New/Accumulate nested feImage 外层失败与 retry。
+- **trace 复核：** mixed-scope 用例首次拒绝仍发生在 outer `feBlend` 的 4-pixel 分配（当时仅余 3 pixels）；失败展开后临时预算恢复到 baseline，嵌套 snapshot 与 owner surface 回滚，三个 Background scope 按 LIFO 恢复；随后同预算 retry 成功。
+- **结论：** DEV-1067 的六项 rollback/snapshot 组合回归已由用户本地 Go 1.26 环境验证通过。该结论只覆盖这六项，不代表 DEV-1041 的 BackgroundAlpha retry、Pattern cache 保留或多层 BackgroundImage/BackgroundAlpha 隔离已通过。
+- **生产代码：** 本轮无生产代码修改；未放宽预算、未降低断言。远程 GitHub 环境未执行 Go 命令，PASS 依据用户提供的本地输出。
+- **下一步：** 单独复测已校准 baseline 的 `TestMultiLevelFeImageBackgroundAlphaFailureRestoresAllScopesForRetry`，确认 BackgroundAlpha allocation 之后的 feFlood 预算拒绝与同预算 retry。
