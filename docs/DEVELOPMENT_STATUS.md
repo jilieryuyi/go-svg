@@ -5111,3 +5111,10 @@ The test-oracle updates are `14317ca209a1053ac773855c7ab64fe39da00c2e` (mixed-ca
 - contextual tile 的内容视口规则已确认：显式 Pattern viewBox → viewBox viewport；无 viewBox + objectBoundingBox content → 1×1；无 viewBox + userSpaceOnUse content → 保留引用元素当前 viewport。
 - 当前静态调用链未发现明显的 viewport push/restore 缺口；不据此推断渲染正确。下一步 trace 要区分 tile 内容未绘制、采样坐标错位、以及 viewport clip 裁剪错误。skewX 用例应先检查 content-complete 的 alphaBounds，再判断是否需要调整 raster transform。
 - 本轮未修改生产代码和测试 oracle；未执行 Go 测试；CI 忽略。DEV-1010 仍为定位中。
+
+### DEV-1010 分支与生产源码基线校准（2026-12-28）
+
+- 当前 main HEAD：`eea77d3ad48e0efe936cc960b989c3cc4ce1d700`。最新两笔提交 `9f3086e`、`eea77d3` 只更新开发计划/状态文档，未改变生产代码或测试。
+- 当前生产文件 blob：pattern.go `163e9c913fc7cc8d3f2bf2dd6afbb192e0c7c7ec`；engine.go `941a0012176f8f2cd6bc2bd4495e172f042fe6e9`；pattern_test.go `3653739f258b9e52e6094d200f4bbee7861cffd3`。生产源码仍对应先前的 `4f6225ba...` 基线；修正记录，避免把文档提交后的 branch HEAD 误当作生产源码变更。
+- 本轮继续复核 sampleWithContext → contextualTile → contentTransformForTile / contentUserTransformForTile → renderNode 链路。尚无实际运行 trace，不能安全修改生产矩阵。
+- 本轮只做源码/提交基线核对和文档校准；未修改生产代码与测试；未运行 Go 测试；CI 忽略。
