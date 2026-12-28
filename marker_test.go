@@ -15560,3 +15560,33 @@ func TestMarkerOrientationAutoStartReverseOnlyReversesClosedSeamStart(t *testing
 		})
 	}
 }
+
+// DEV-1024: markerUnits defaults to strokeWidth both when omitted and when
+// an invalid enumerated value is supplied.
+func TestRenderMarkerUnitsMissingAndInvalidValuesDefaultToStrokeWidth(t *testing.T) {
+	render := func(t *testing.T, markerUnitsAttribute string) image.Image {
+		t.Helper()
+		source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="48" height="24">
+			<defs><marker id="m" markerWidth="8" markerHeight="8" refX="0" refY="0" orient="0">` + markerUnitsAttribute + `
+				<path d="M0 -2 L6 0 L0 2 Z" fill="red"/>
+			</marker></defs>
+			<path d="M4 12 L20 12" fill="none" stroke="black" stroke-width="3" marker-end="url(#m)"/>
+		</svg>`)
+		img, err := Render(source, Options{Width: 48, Height: 24})
+		if err != nil {
+			t.Fatalf("Render(markerUnits attribute %q): %v", markerUnitsAttribute, err)
+		}
+		return img
+	}
+
+	strokeWidth := render(t, `markerUnits="strokeWidth"`)
+	assertMarkerImagesEqual(t, render(t, ""), strokeWidth,
+		"omitted markerUnits defaults to strokeWidth")
+	for _, invalid := range []string{"invalid", "userspaceonuse", "userSpaceOnUse extra"} {
+		t.Run(invalid, func(t *testing.T) {
+			got := render(t, `markerUnits="`+invalid+`"`)
+			assertMarkerImagesEqual(t, got, strokeWidth,
+				"invalid markerUnits defaults to strokeWidth")
+		})
+	}
+}
