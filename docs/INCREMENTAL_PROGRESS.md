@@ -9576,3 +9576,10 @@ undefinedundefined
 - 用户行号 `14791` 与当前 main 对应；不再以行号不一致为由要求同步。
 - 下一步必须取得 ID=p trace，对照 active viewport、resolved tile、content raster alphaBounds、sample localPoint/phase/tilePoint/pixelColor；skew 与 ancestor-transform 两项也需相同证据。无 trace 前不再改 fixture 或生产矩阵。
 - 本轮未运行 Go 测试，CI 忽略。
+
+## DEV-1020 — Marker reference coordinate boundary regression
+
+- Added eight cases in the existing `marker_test.go`: six positional-keyword/non-zero-origin cases plus zero- and nonzero-percentage CSS math boundaries.
+- Production behavior unchanged; no oracle weakened.
+- Commit: `7a1828d2924b2c17defbdbe9b062dd12fe892c83`.
+- Validation: not run in the remote editing environment. The test remains authored/unverified; do not count it as tested or verified protocol coverage. CI ignored.
