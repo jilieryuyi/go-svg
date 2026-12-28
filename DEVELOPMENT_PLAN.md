@@ -31081,6 +31081,15 @@ Remove-Item Env:GO_SVG_PATTERN_TRACE_ID
 - **验证状态：** GitHub 源码更新成功；尚未在 Go 1.26 环境执行 gofmt 或定向测试，不能标记 PASS。CI ignored。
 - **下一步：** 运行 `TestMixedNewAccumulateScopesRestoreAfterNestedFeImageOuterFailure`，确认 trace 显示前四个输出及两个辅助 surface 成功分配，而最终 feBlend 输出 surface 分配失败；随后检查 release 配对、usedPixels 恢复与同预算 retry。
 
+### DEV-1055 — 修复 feImage budget 变量作用域编译错误（2026-12-28）
+
+- **触发问题：** Go 1.26.5 定向测试在编译阶段失败：`filter.go:4650:24: undefined: budget`，因此目标测试体尚未执行。
+- **根因：** `renderFeImageFragment` 在条件块内使用短变量声明 `budget := budgets[0]`，但块外的 snapshot 栈平衡检查继续引用 `budget`。
+- **修复：** 将 budget 声明提升到闭包作用域，并在可选 budget 参数存在时赋值；保留无 budget 调用路径和原有 snapshot 栈平衡检查。
+- **提交：** `82d5e17b6ad68c0237787658e9ecd0c775e5265e`（`fix: keep feImage budget in fragment scope`）。
+- **验证状态：** 已通过 GitHub 读取确认修复后的代码和提交 diff；尚未收到修复后 Go 1.26.5 编译、定向测试或 build 结果，不标记 PASS。CI ignored。
+- **下一步：** 先重跑用户报告的 `TestMixedNewAccumulateScopesRestoreAfterNestedFeImageOuterFailure`，再执行 DEV-1054 定向回归组与 `go build ./...`。
+
 ### DEV-1054 — 延迟 Background capture 的 owner surface 回滚（2026-12-28）
 
 - **静态根因：** `renderNodeWithBackgroundCapture` 在子树渲染失败时，无条件回滚本次懒分配的 owner surface。若子树错误退出时仍有嵌套 Background snapshot / scope 处于活动或 restore-pending 状态，这会与 DEV-1051 的 feImage owner 回滚问题形成同类生命周期冲突：后续 LIFO unwind 恢复到的 owner frame 已失去其 surface。
