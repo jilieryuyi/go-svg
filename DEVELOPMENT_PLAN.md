@@ -31026,3 +31026,10 @@ Remove-Item Env:GO_SVG_PATTERN_TRACE_ID
 - 审计 `filter.go:8544` 的 `resampleBackgroundFilterSurfaceToRaster`：filterRes sample center 经 `rasterToUser` 映射到设备坐标，再由 `backgroundPointInRegion` 使用 frame 的 composed inverse 做 region 判定；双线性 taps 另以设备像素中心调用 `backgroundPixelInRegion`。此处同时存在 sample-center gate 与 tap gate，尚不能仅凭现有像素反推哪一级坐标/权重不一致。
 - 已在该 resampler 加入受 `GO_SVG_PATTERN_TRACE_ID` 控制的诊断输出，记录 frame/generation、source/destination bounds、rasterToUser、regionTransform/region bounds、sample center 判定、四个 tap 的坐标/权重/region 判定及最终像素。诊断提交：`0c0ff4c8a458fb577212e07ef33896b4426a690e`；换行格式修正：`008d919a2693a34e21adf8fa23f2d8386210e0d7`。
 - 本轮没有改动滤镜采样结果、region mask 或测试期望；trace 代码尚未由 Go 工具链编译验证。下一步用同一 trace 比较 BackgroundAlpha/Image 的 raster sample center 与 tap membership，并对照无 filterRes 基线；确认映射错位后再修生产逻辑。
+
+### DEV-1039 更新 — 最近未初始化 New 边界回归反馈（2026-12-28）
+
+- 用户最新运行 `TestSeedNestedBackgroundScopeStartsFromAncestorAndOverlaysCurrentLayer` 与 `TestSeedNestedBackgroundScopeDoesNotSkipNearestUninitializedNewScope`：前者未出现在失败列表；后者的 `unavailable` 和 `available_without_surface` 两个子用例均观察到 inner backdrop pixel 1 为不透明蓝色，期望透明。此结果与当前 main 上 `78913a3b` 的控制流预期不一致：seed 只在最近 new ancestor 同时 available 且具有 surface 时才合成 dst；最近 new ancestor 缺 surface 时必须阻断向更远 ancestor 回退，并且不得合成 dst。
+- 复核测试 fixture：ancestor 为可用且有红色 surface；middle 是最近 new frame，分别 unavailable 或 available-but-no-surface；inner 是当前可用 new frame；dst 仅 pixel 1 为蓝色。期望 inner 全透明、outer 红色不变。
+- 已在 `seedCurrentBackgroundScope` 增加 opt-in trace，输出每一层 parent 的 depth/pointer/mode/available/surface/generation，以及最终选中的 ancestor，帮助确认用户运行的源码版本与真实 parent chain。提交：`465fbb97ce86b557016bffd37381fb825897d12c`。
+- 本轮未更改 seed 的像素语义；Go 测试未在远程 GitHub 编辑环境执行。当前失败原因尚未确认；尤其需先确认用户运行是否包含 `78913a3b` 的修复，再根据 trace 判断是否存在 frame mode/parent chain 或执行版本差异。
