@@ -2162,3 +2162,16 @@ go test -run '^TestMultiLevelFeImageBackgroundAlphaFailureRestoresAllScopesForRe
 - retry 在相同混合 scope 链下成功，snapshot/scope 按 LIFO 恢复，最终 reservation 仍为 baseline。此次 trace 不支持“该测试路径仍有残留像素 reservation”的判断。
 - 该 PASS 不关闭 DEV-1041；caller backdrop 多层隔离与 dual BackgroundImage/BackgroundAlpha 读取仍需独立验证。无生产代码改动、无预算调整、无断言放宽。
 - **下一项：** `TestMultilevelNestedFeImageBackdropScopesRemainIsolated`。
+
+
+### DEV-1041 — 多层嵌套 feImage Background scope 隔离 PASS（2026-12-29）
+
+- 用户报告 `TestMultilevelNestedFeImageBackdropScopesRemainIsolated` PASS；`gofmt -w engine.go background_test.go` 成功。
+- 测试覆盖 outer/middle/leaf 多层 feImage；leaf 通过 BackgroundAlpha 过滤共享静态 Pattern，两次 leaf 渲染结果进行比较，最终 caller 半透明红色 backdrop 保持原值。
+- **范围边界：** 仅将单输入 BackgroundAlpha scope 隔离登记为通过；双输入 BackgroundAlpha + BackgroundImage 的同链读取仍待验证。DEV-1041 保持 OPEN。
+- 本轮未提供 build/vet/full-suite 结果；远程环境未执行 Go 命令。没有生产代码修复或覆盖率提升声明。
+- **下一条测试命令：**
+
+```bash
+go test -run '^TestMultilevelNestedFeImageDualBackdropReadsRemainIsolated$' -count=1 -parallel=1 -v -timeout=180s .
+```
