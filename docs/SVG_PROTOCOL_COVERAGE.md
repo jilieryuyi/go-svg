@@ -18067,3 +18067,12 @@ Status: implementation committed; focused Go test and broader CSS cascade execut
 - Added image-equivalence coverage for an inherited root custom property `calc(25% + 1em)`, verifying that the Marker element's 12px font size determines the relative length.
 - Test source commit: `cca0cb544b1f12fcd4754e583502ae646581a708`.
 - Validation: not run. User's latest `go clean -cache` failed with Windows `Access is denied` while unlinking an entry in `D:\gocache`. This is a cache-file lock/ACL issue distinct from the earlier standard-library `not in std` errors. The new tests remain authored and unverified; no conformance status increase is claimed.
+
+
+## DEV-1018 — Marker refX/refY CSS cascade and var() fallback
+
+- Added raster-equivalence coverage for stylesheet `refX: var(--reference)` resolution.
+- Added cascade coverage proving an `!important` stylesheet custom property wins over a normal inline custom property.
+- Added rendering coverage for a missing custom property with `var(--missing, 12px)` fallback.
+- Test source commit: `b11326021513f02b7a839caad7c9a2485da68dbd`.
+- Validation is pending. The latest focused `go test -run 'TestMarker'` did not reach project tests: Go could not open multiple missing `*-d` package archives under `D:\gocache` (`cmp`, `internal/cpu`, `image/color`, `internal/race`, `maps`, `internal/oserror`, `internal/abi`, etc.). Combined with the preceding cache cleanup `Access is denied`, this points to an unstable/shared/locked cache directory or filesystem/security interference. No conformance status increase is claimed.
