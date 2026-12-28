@@ -5187,3 +5187,9 @@ The test-oracle updates are `14317ca209a1053ac773855c7ab64fe39da00c2e` (mixed-ca
 - The test covers both a nearest ancestor `enableBackgroundNew` frame with `available=false` and one with `available=true` but no initialized surface. In both cases, seeding the inner new scope does not fall through to an older initialized new ancestor; the outer surface remains unchanged.
 - Static review of `seedCurrentBackgroundScope` confirms the implementation stops at the first ancestor whose mode is `enableBackgroundNew`, independently of its availability or surface state. The passing regression protects this hard boundary.
 - This is a focused user-reported PASS only. It does not validate the separate affine `filterRes` failures or the nested feImage rollback/retry failures. No additional production code change or protocol coverage claim is made. CI ignored.
+
+### DEV-1043 — Go toolchain command availability checkpoint（2026-12-28）
+
+- User reported `go version` completed successfully (exit 0). The actual stdout/version string was not included, so this confirms command availability only, not that the installed SDK is Go 1.26.
+- Next validation: capture `go version` output and then run the focused Background/feImage regression group. A version command PASS does not imply compilation or rendering tests pass.
+- No production code changed; no SVG coverage increase claimed. CI ignored.
