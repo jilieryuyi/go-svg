@@ -15279,3 +15279,49 @@ func TestCSSAbsoluteLengthConvertsAbsoluteUnitsToCSSPixels(t *testing.T) {
 		t.Fatalf("invalid absolute length fallback = %v, want 17", got)
 	}
 }
+
+
+// DEV-1016: refX/refY var() substitution uses the marker's computed custom
+// property environment and resolves em against the marker's computed font size.
+func TestComputedMarkerReferenceCoordinateResolvesLocalCustomProperty(t *testing.T) {
+	root := &svgNode{name: "svg", attrs: map[string]string{"style": "font-size: 20px; --marker-ref: 1em"}}
+	marker := &svgNode{
+		name: "marker",
+		parent: root,
+		attrs: map[string]string{
+			"style": "font-size: 12px; --marker-ref: calc(50% + 2px); refX: var(--marker-ref)",
+		},
+	}
+	got := computedMarkerReferenceCoordinate(marker, "refX", 8, 10, -1, 12, 20)
+	// 50% of the viewBox extent (4) plus 2px, then the non-zero
+	// viewBox origin (10). The marker's local custom property overrides
+	// the inherited 1em declaration.
+	if math.Abs(got-16) > 1e-9 {
+		t.Fatalf("computed refX with local custom property = %v, want 16", got)
+	}
+}
+
+// An inherited custom property remains available when the refX declaration
+// itself is specified on a descendant Marker; relative lengths are computed
+// with the descendant's font metrics, not the ancestor's.
+func TestComputedMarkerReferenceCoordinateResolvesInheritedCustomProperty(t *testing.T) {
+	root := &svgNode{
+		name: "svg",
+		attrs: map[string]string{
+			"style": "font-size: 20px; --marker-ref: calc(25% + 1em)",
+		},
+	}
+	marker := &svgNode{
+		name: "marker",
+		parent: root,
+		attrs: map[string]string{
+			"style": "font-size: 12px; refX: var(--marker-ref)",
+		},
+	}
+	got := computedMarkerReferenceCoordinate(marker, "refX", 8, 10, -1, 12, 20)
+	// 25% of 8 is 2; 1em is computed using the marker's 12px font size;
+	// the percentage contribution is then translated by viewBox min-x=10.
+	if math.Abs(got-24) > 1e-9 {
+		t.Fatalf("computed refX with inherited custom property = %v, want 24", got)
+	}
+}
