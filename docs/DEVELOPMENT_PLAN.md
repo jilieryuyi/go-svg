@@ -6432,3 +6432,13 @@ CI is fully ignored and is not a validation gate.
 - 本轮重新读取的生产文件 blob：pattern.go `163e9c913fc7cc8d3f2bf2dd6afbb192e0c7c7ec`、engine.go `941a0012176f8f2cd6bc2bd4495e172f042fe6e9`、pattern_test.go `3653739f258b9e52e6094d200f4bbee7861cffd3`。因此先前记录的生产源码提交基线 `4f6225ba7071b770cd7fca6397ddcd38fab7cc82` 仍是当前生产源码基线；分支 HEAD 则应记为 `eea77d3...`，两者不可混称。
 - 当前静态调用链复核没有新增生产修复证据。下一步继续使用已有 trace：对 `content-complete` 判断 tile 内容覆盖，对 `sample` 的 localPoint/phase/tilePoint 判断采样位置，对 `content-viewport` 与 nested SVG clip 路径判断视口裁剪；不以缺少 trace 为由修改矩阵或测试期望。
 - 远程接口不能执行 Go 测试；本轮未运行测试、未检查 CI。
+## DEV-1009 — Pattern 内容 Filter 的嵌套 Group 背景输入（2026-12-28 续）
+
+- [x] 从既有本地日志恢复最新故障：`direct_child` 的 BackgroundImage / BackgroundAlpha 已通过；`nested_group` 两项仍失败，最终颜色保留为不透明绿色。
+- [x] 确认当前源码已包含 `patternContentContext` 状态、共享 Pattern tile 与 contextual tile 两条路径均设置该状态；`styleForWithBudget` 从 parent 复制 style，普通 Group 计算样式保留该标记。
+- [x] 确认 `applySVGFilter` 仅在 `patternContentContext` 与 `paintUserSampleTransformSet` 同时成立时执行 Pattern 背景栅格重采样；已有 trace 显示 nested Group Filter 进入该路径且 Background frame 可用。
+- [x] 记录关键异常：nested Group trace 中 `filter-background` 的 surface 为 `(0,0)-(8,8)`，而外层文档背景应为 `(0,0)-(2,2)`。这说明当前首要问题是 Filter 调用时实际取得的背景 surface / 坐标空间，不是单纯丢失 Pattern context flag。
+- [ ] 继续追踪 Background surface 首次分配/替换路径：`ensureBackgroundSurface`、`seedCurrentBackgroundScope`、`renderNodeWithBackgroundCapture`、`synchronizeBackgroundSurface`。特别确认 Pattern tile 内容不会把 8×8 tile destination 当作文档设备空间背景发布；不要在没有证据时更改 `paintUserSampleTransform`。
+- [ ] 增加或使用 trace 比较 direct_child 与 nested_group 的 `frame.surface.Bounds()`、Filter `deviceBounds`、`rasterBounds`、`rasterToUser`、Pattern sample transform 及 resampled Background 输入像素；确认 8×8 surface 的实际创建者后实施最小修复。
+- [ ] 复测现有 `background_test.go` 中 `TestPatternContentFilterRefreshesAfterBackgroundSnapshotChanges` 与 `TestPatternContentFilterRefreshesAfterBackgroundAlphaChanges` 的两个子用例；再扩展 nested SVG / use / transform / filterRes。
+- 状态：Pattern context 传递和 Filter 映射分支已存在；nested Group 背景 surface 尺寸/发布边界仍未定位；本轮未修改生产代码或测试 oracle；远程接口未运行 Go 测试；CI 忽略。
