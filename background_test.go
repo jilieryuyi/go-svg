@@ -6442,6 +6442,53 @@ func TestRenderFeImageFragmentNeverPublishesNestedBackdropWrites(t *testing.T) {
 	}
 }
 
+
+func TestRenderFeImageFragmentPreservesSnapshotCleanupCallbacks(t *testing.T) {
+	bounds := image.Rect(0, 0, 1, 1)
+	budget := &temporarySurfaceBudget{
+		viewportWidth: 1, viewportHeight: 1,
+		filterStack: make(map[string]bool),
+	}
+	restoreOwner := budget.pushBackgroundScope(enableBackground{
+		mode: enableBackgroundNew, regionValid: true,
+	})
+	defer restoreOwner()
+	owner := budget.background
+	baseline := budget.usedPixels
+	cleanupCalls := 0
+
+	err := renderFeImageFragment(
+		image.NewRGBA(bounds), bounds, make(map[string]bool),
+		"snapshot-cleanup-chain", nil,
+		func() error {
+			snapshot := budget.background
+			if snapshot == nil || snapshot == owner {
+				t.Fatal("feImage did not establish an isolated Background snapshot")
+			}
+			appendBackgroundAfterRestore(snapshot, func() {
+				cleanupCalls++
+			})
+			return nil
+		},
+		budget,
+	)
+	if err != nil {
+		t.Fatalf("renderFeImageFragment: %v", err)
+	}
+	if budget.background != owner {
+		t.Fatalf("Background frame after feImage = %p, want owner %p", budget.background, owner)
+	}
+	if owner.surface != nil || owner.release != nil {
+		t.Fatal("feImage did not roll back its lazily-created owner surface")
+	}
+	if cleanupCalls != 1 {
+		t.Fatalf("additional snapshot cleanup calls = %d, want 1", cleanupCalls)
+	}
+	if budget.usedPixels != baseline {
+		t.Fatalf("temporary pixels after feImage = %d, want %d", budget.usedPixels, baseline)
+	}
+}
+
 func TestRenderFeImageFragmentPanicRestoresBackgroundAndReleasesSurface(t *testing.T) {
 	bounds := image.Rect(0, 0, 2, 1)
 	budget := &temporarySurfaceBudget{
