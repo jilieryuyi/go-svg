@@ -257,3 +257,17 @@ go test -run '^(TestMixedNewAccumulateScopesRestoreAfterNestedFeImageOuterFailur
 - **Scope:** five tests directly exercise deferred rollback ordering, nested snapshot unwind, owner-surface rollback, skipped snapshot restore isolation, and deferred Background scope restoration. This is a focused runtime regression pass only; it does not establish the nested feImage retry, multi-level backdrop isolation, full package, full suite, race, or SVG conformance status.
 - **Execution evidence boundary:** the command output was summarized by the user; no local Go command was executed by the remote GitHub editing environment, and no exact HEAD/Go-version stdout accompanied the report.
 - **Next test:** exercise the callback-chain regression introduced by DEV-1057: `go test -run '^TestRenderFeImageFragmentPreservesSnapshotCleanupCallbacks$' -count=1 -parallel=1 -v -timeout=180s .`
+
+## User-reported feImage cleanup callback verification (2026-12-29, DEV-1064)
+
+- **Callback regression:** `go test -run '^TestRenderFeImageFragmentPreservesSnapshotCleanupCallbacks$' -count=1 -parallel=1 -v -timeout=180s .` — PASS, exit code 0, as reported by the user.
+- **Related lifecycle group:** `go test -run '^(TestBackgroundCaptureRollbackWaitsForNestedSnapshotUnwind|TestBackgroundCaptureRollbackRunsAfterDirectChildScopeUnwinds|TestBackgroundCaptureFailureRollsBackNewOwnerSurface|TestFeImageSkippedSnapshotRestoreDoesNotRollbackOwnerSurface|TestBackgroundScopeRestoreDefersUntilChildScopeUnwinds)$' -count=1 -parallel=1 -v -timeout=180s .` — PASS, exit code 0, as reported by the user.
+- The callback test checks preservation and exactly-once execution of an additional snapshot cleanup callback, caller-frame restoration, owner surface/release rollback, and temporary pixel budget restoration. The five-test group checks deferred scope/snapshot unwind and owner rollback paths.
+- These are focused user-reported runtime passes only. They do not establish the nested feImage retry allocation, multi-level backdrop isolation, full package/full suite, race, fuzz, benchmark, or SVG conformance status. No local Go command was executed by the remote GitHub editing environment; exact local HEAD and Go version stdout were not included in the report.
+- Next: run the combined callback/rollback lifecycle group, then resume the previously failing nested feImage retry and backdrop-isolation diagnostics. Do not raise the pixel budget or weaken pixel assertions.
+
+**Next test:**
+
+```bash
+go test -run '^(TestBackgroundAfterRestoreCallbacksPreserveRegistrationOrder|TestRenderFeImageFragmentPreservesSnapshotCleanupCallbacks|TestBackgroundCaptureRollbackWaitsForNestedSnapshotUnwind|TestBackgroundCaptureRollbackRunsAfterDirectChildScopeUnwinds|TestBackgroundCaptureFailureRollsBackNewOwnerSurface|TestFeImageSkippedSnapshotRestoreDoesNotRollbackOwnerSurface|TestBackgroundScopeRestoreDefersUntilChildScopeUnwinds)$' -count=1 -parallel=1 -v -timeout=240s .
+```
