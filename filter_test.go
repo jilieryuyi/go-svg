@@ -31832,7 +31832,7 @@ func TestFeMergePreservesBackgroundImageAndAlphaInputOrder(t *testing.T) {
 	assertPixelNear := func(label string, got, want color.RGBA) {
 		t.Helper()
 		const tolerance = 2
-		for channel, values := range []struct{name string; got, want uint8}{
+		for _, values := range []struct{name string; got, want uint8}{
 			{name: "red", got: got.R, want: want.R},
 			{name: "green", got: got.G, want: want.G},
 			{name: "blue", got: got.B, want: want.B},
@@ -31842,7 +31842,6 @@ func TestFeMergePreservesBackgroundImageAndAlphaInputOrder(t *testing.T) {
 			if delta < -tolerance || delta > tolerance {
 				t.Fatalf("%s %s channel = %d, want %d ± %d (RGBA=%#v)", label, values.name, values.got, values.want, tolerance, got)
 			}
-			_ = channel
 		}
 	}
 	assertPixelNear("BackgroundImage over BackgroundAlpha", imageOverAlpha, color.RGBA{R: 191, A: 224})
