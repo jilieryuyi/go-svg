@@ -6725,3 +6725,13 @@ Test commit: c51610d8a0721b5e500fe14ef11b9edfa5f41876. Not executed here; no pas
 - [ ] 若修正夹具后仍失败，再基于新诊断追踪生产代码中的失败 generation 与缓存发布路径；当前不把推测性缓存改动混入本次提交。
 
 **测试提交**：5c2efa3540780f350c96e6665e62e6de0cd5a0b5。本次仅修正手工测试夹具的 computed initial paint opacity；未修改生产代码。远程 GitHub 编辑环境不能执行 Go 测试，故状态为 authored / unverified，不宣称该用例通过，也不提升 SVG 协议覆盖或 VERIFIED 统计。CI 忽略。
+
+
+## DEV-1030 — Go 标准库目录缺失，隔离缓存未能绕过（2026-12-28）
+
+- [x] 用户使用独立 GOCACHE 后执行 `go test -run '^$' -count=1 -timeout=60s .`，仍在 Go 标准库加载阶段失败。
+- [x] 当前 GOROOT 为 `C:\\Program Files\\Go`；编译器引用 `runtime/rand.go`、`runtime/mprof.go`、`runtime/mgcmark_greenteagc.go`，但对应的 `src/internal/chacha8rand`、`src/internal/profilerecord`、`src/internal/runtime/gc/scan` 不存在或无法被当前 Go 工具链识别。
+- [ ] 暂停所有 Go-SVG 测试执行与缓存清理。该错误已排除“仅共享 GOCACHE 锁定”这一解释，指向 GOROOT 标准库源码树不完整、Go 安装损坏或 go.exe 与 GOROOT 版本混用。
+- [ ] 用户检查 `where.exe go`、`go version`、`go env GOROOT GOTOOLDIR GOVERSION`，并验证上述三个目录存在；确认后从官方安装包修复/重装同一版本 Go，确保 go.exe、GOROOT 和工具链来自同一安装目录。
+- [ ] 修复后先执行 `go test -run '^$' -count=1 -timeout=60s .`；只有编译检查成功后，才执行 DEV-1029 Pattern 恢复用例、Marker focused tests 和模块回归。
+- 本轮没有 Go-SVG 源码或测试 oracle 变更；项目测试主体未运行；不提升协议覆盖或 VERIFIED 状态。CI 忽略。
