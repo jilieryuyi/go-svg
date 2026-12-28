@@ -449,6 +449,7 @@ func (b *temporarySurfaceBudget) publishCurrentBackgroundSnapshot() {
 	// nested rendering may synchronize that snapshot for sibling reads, but
 	// must never publish those intermediate pixels into the caller's frame.
 	if snapshot.discardPublication {
+		traceBackgroundStack("snapshot-publication-discarded", b, snapshot, snapshot.parent)
 		return
 	}
 	owner := nearestBackgroundNewFrameIn(snapshot.parent)
@@ -467,6 +468,7 @@ func (b *temporarySurfaceBudget) publishCurrentBackgroundSnapshot() {
 		}
 	}
 	owner.generation++
+	traceBackgroundStack("snapshot-published", b, snapshot, owner)
 }
 
 // ensureBackgroundSurface lazily creates the destination-sized canvas
