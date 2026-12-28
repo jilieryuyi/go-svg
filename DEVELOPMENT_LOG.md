@@ -1513,3 +1513,5 @@ go test -run '^TestMixedNewAccumulateScopesRestoreAfterNestedFeImageOuterFailure
 - 回归测试现断言该不平衡场景必须显式失败，同时确认 owner surface 在活动子 snapshot 存续期间不被释放；随后手动 LIFO unwind 并确认预算归零。
 - 新提交：`d89603f590e242de5f4e2c22e92282a1c8413edf`（实现）、`19d64775aa794eba4b6395b0228f5ac8cb900714`（测试）。
 - 未运行 gofmt、Go 编译或测试；Go 1.26 验证仍待执行。
+
+- **静态复核更正**：将 `snapshotPushed` 与 `snapshotFrame` 声明提升到 feImage render callback 的完整作用域，再在预算分支内赋值，确保 callback 末尾的栈平衡检查可正确访问；提交 `5edea9ad600277a2f73ee254f76d0bf12099eaa6`。这次检查也说明远程 GitHub 文件编辑不等同于 Go 编译，仍需本地编译验证。
