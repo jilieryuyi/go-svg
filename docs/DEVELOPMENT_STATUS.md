@@ -5199,3 +5199,9 @@ The test-oracle updates are `14317ca209a1053ac773855c7ab64fe39da00c2e` (mixed-ca
 - 用户报告 `go env GOVERSION` exit 0；但没有提供 stdout 版本值，因此 Go 1.26 基线尚未确认。
 - 之前五项 nested feImage / Background 回归失败尚未收到带 trace 的新结果，不得标记为修复。
 - 本检查不涉及生产代码；没有编译、渲染测试或 SVG 覆盖率提升声明。CI ignored。
+
+### DEV-1046 — 修复 Background trace 编译错误（2026-12-28）
+
+- 用户测试在 vet 阶段报 `filter.go:8586:35: expected ';', found '{'。根因是诊断语句中使用了非法 Go 声明 `var tap color.RGBA{}`。
+- 已改为 `var tap color.RGBA`，并展开 trace 条件块，提交 `be565bba9c1851976e98030c44b0b122fa20febb`。
+- 尚待用户执行空测试编译检查与五项回归。远程未运行 Go 编译/测试；不宣称渲染问题修复。CI ignored。
