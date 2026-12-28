@@ -316,3 +316,19 @@ go test -run '^(TestMixedNewAccumulateScopesRestoreAfterNestedFeImageOuterFailur
 ```bash
 go test -run '^(TestInvalidNestedNewPublishesCompletedGroupBeforeFollowingBackgroundImageFilter|TestInvalidNestedNewPublishesCompletedGroupBeforeFollowingBackdropFilter|TestFirstFeMergeImplicitSourceGraphicAndBackgroundImageRespectSubregion|TestFeMergePreservesBackgroundImageAndAlphaInputOrder|TestFeCompositeArithmeticCanCopyBackgroundImageWithBackgroundAlphaInput)$' -count=1 -parallel=1 -v -timeout=300s .
 ```
+
+
+## User-reported feMerge BackgroundImage/BackgroundAlpha order failure (2026-12-29)
+
+- **Command:** `go test -run '^(TestInvalidNestedNewPublishesCompletedGroupBeforeFollowingBackgroundImageFilter|TestInvalidNestedNewPublishesCompletedGroupBeforeFollowingBackdropFilter|TestFirstFeMergeImplicitSourceGraphicAndBackgroundImageRespectSubregion|TestFeMergePreservesBackgroundImageAndAlphaInputOrder|TestFeCompositeArithmeticCanCopyBackgroundImageWithBackgroundAlphaInput)$' -count=1 -parallel=1 -v -timeout=300s .`
+- **User-reported result:** four tests passed; `TestFeMergePreservesBackgroundImageAndAlphaInputOrder` failed because the BackgroundImage-over-BackgroundAlpha output red channel was 191, expected near 255.
+- The two nested-group publication tests, the feMerge subregion test, and the feComposite arithmetic test all passed in the same run.
+- **Investigation status:** the dependency planner records each feMergeNode input as a separate `merge` edge, and both filter-level and capture-wrapper replacement classifiers scan the dependency plan for BackgroundAlpha. The observed value therefore must not be attributed to the already-fixed feComposite classification without further evidence.
+- **Diagnostic instrumentation committed:** the failing test now enables its trace internally with `t.Setenv`, records complete output RGBA for both input orders, and emits BackgroundAlpha input and per-node feMerge accumulation pixels through the existing diagnostic channel. Final compositor traces also expose the replacement flag. Assertions are unchanged.
+- **No production rendering behavior changed in this diagnostic step.** Do not weaken the expected pixel checks. Use the next test output to distinguish input-surface alpha/color, linearRGB merge accumulation, and final backdrop compositing before making a behavioral fix.
+
+**Next test:**
+
+```bash
+go test -run '^TestFeMergePreservesBackgroundImageAndAlphaInputOrder$' -count=1 -parallel=1 -v -timeout=300s .
+```
