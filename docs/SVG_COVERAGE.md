@@ -1,0 +1,30 @@
+# SVG coverage index
+
+## Purpose
+
+This file is the repository-facing entry point for SVG standards coverage. It is an index, not a conformance percentage and not a substitute for clause-level evidence.
+
+## Normative ledgers
+
+- SVG 2 primary baseline: [SVG2_CONFORMANCE_LEDGER.md](SVG2_CONFORMANCE_LEDGER.md).
+- SVG 1.1 compatibility baseline: [SVG11_CONFORMANCE_LEDGER.md](SVG11_CONFORMANCE_LEDGER.md).
+- Historical/source feature inventories: [SVG_FEATURE_COVERAGE.md](SVG_FEATURE_COVERAGE.md) and [SVG_PROTOCOL_COVERAGE.md](SVG_PROTOCOL_COVERAGE.md), where present. These inventories are evidence pointers, not normative denominators.
+
+## Status rules
+
+- Keep SVG 2 and SVG 1.1 classifications separate.
+- Do not mark a requirement verified because source code or a test exists.
+- A verified visual requirement needs executed regression evidence and an independent rendering oracle where visual interoperability is relevant.
+- Record unsupported and out-of-profile behavior explicitly; do not count it as implemented.
+- Do not calculate a percentage until the applicable normative clause denominator has been enumerated and every counted row has evidence.
+
+## Current checkpoint (2026-12-28)
+
+- SVG 2 and SVG 1.1 ledgers exist and both explicitly distinguish implementation from verification.
+- The SVG 1.1 ledger states that the clause-level denominator and accepted-clause count are not yet complete; it does not claim full Static SVG Viewer conformance.
+- The current P0 verification focus is nested Background / feImage snapshot cleanup and resource rollback. See `docs/TESTING.md` and the latest `TEST-*` entry in `docs/DEVELOPMENT_PLAN.md`.
+- No SVG coverage percentage is asserted by this index. Runtime test evidence on Go 1.26.5 is still required before any relevant clause can be upgraded.
+
+## Maintenance
+
+When a requirement changes, update the appropriate normative ledger with its exact clause, implementation path, test names, execution evidence, compatibility notes, and remaining gaps. Keep this index synchronized with the two ledgers.
