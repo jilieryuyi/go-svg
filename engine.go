@@ -141,6 +141,7 @@ type backgroundContext struct {
 	regionDeviceBounds image.Rectangle
 	regionMapped bool
 	regionEmpty bool
+	discardPublication bool
 }
 
 // configureBackgroundRegion maps an explicit user-space region through
@@ -322,7 +323,7 @@ func (b *temporarySurfaceBudget) pushBackgroundScope(value enableBackground) fun
 // nearest new-scope canvas. Canvas isolation is independent of Background
 // input availability: an unavailable new scope still owns a child-paint
 // surface, and nested fragment rendering must not publish into its caller.
-func (b *temporarySurfaceBudget) pushBackgroundSnapshot(bounds image.Rectangle) (func(), error) {
+func (b *temporarySurfaceBudget) pushBackgroundSnapshot(bounds image.Rectangle, discardPublication ...bool) (func(), error) {
 	if b == nil {
 		return func() {}, nil
 	}
@@ -391,6 +392,7 @@ func (b *temporarySurfaceBudget) pushBackgroundSnapshot(bounds image.Rectangle) 
 		regionDeviceBounds: owner.regionDeviceBounds,
 		regionMapped: owner.regionMapped,
 		regionEmpty: owner.regionEmpty,
+		discardPublication: len(discardPublication) > 0 && discardPublication[0],
 	}
 	b.background = snapshot
 	restored := false
@@ -421,6 +423,12 @@ func (b *temporarySurfaceBudget) publishCurrentBackgroundSnapshot() {
 		return
 	}
 	snapshot := b.background
+	// ClipPath, Mask, and feImage consume a private read snapshot. Their
+	// nested rendering may synchronize that snapshot for sibling reads, but
+	// must never publish those intermediate pixels into the caller's frame.
+	if snapshot.discardPublication {
+		return
+	}
 	owner := nearestBackgroundNewFrameIn(snapshot.parent)
 	if owner == nil || owner.surface == nil || owner.surface == snapshot.surface {
 		return
@@ -13428,7 +13436,7 @@ func renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients ma
 		}
 		if targetReadsBackground && nearestBackgroundNewFrame(budget) != nil {
 			var snapshotErr error
-			restoreClipBackground, snapshotErr = budget.pushBackgroundSnapshot(dst.Bounds())
+			restoreClipBackground, snapshotErr = budget.pushBackgroundSnapshot(dst.Bounds(), true)
 			if snapshotErr != nil {
 				return snapshotErr
 			}
@@ -13708,7 +13716,7 @@ func renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients ma
 		// only the resulting mask alpha is consumed by the masked element.
 		if subtreeHasBackgroundFilter(maskNode, ids) &&
 			nearestBackgroundNewFrame(budget) != nil {
-			restoreMaskBackground, snapshotErr := budget.pushBackgroundSnapshot(surfaceBounds)
+			restoreMaskBackground, snapshotErr := budget.pushBackgroundSnapshot(surfaceBounds, true)
 			if snapshotErr != nil {
 				return snapshotErr
 			}
