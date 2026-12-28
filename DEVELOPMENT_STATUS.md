@@ -1828,3 +1828,11 @@ go test \
 - 所有新台账行初始状态统一为 `NOT_ASSESSED`，不推断现有代码没有实现，也不虚报覆盖率；每行要求规范条款、源码路径、测试、Go 1.26 Bash 实际结果及必要互操作证据。
 - 已更新 `docs/DEVELOPMENT_PLAN.md`，将 SVG 2 台账设为主台账，并与 SVG 1.1 兼容性台账、历史增量记录分离。
 - 本轮只提交规范台账与开发文档，没有改动渲染器源码。当前执行容器 Go 版本为 1.23.2，仓库未挂载到本地容器；因此未执行仓库测试、build 或 vet，DEV-1044 的五项回归仍待用户 Go 1.26 Bash 环境提供运行轨迹。
+
+
+### DEV-1047 — 动态 viewport 百分比 Pattern 全透明回归（2026-12-28）
+
+- 用户最新全量命令：`go test ./... -json -timeout=300s`，exit 1，报告失败用例 1044 个；当前消息保留的失败样本包括 `TestPatternViewportCacheSeparatesMultipleNestedViewBoxes` 与 `TestPatternViewportCacheSeparatesSiblingViewportsWithSameSizeAndDifferentOrigins`。
+- 两个测试均在嵌套 viewport 和根 viewport 中观察到 Pattern 标记像素全透明，涉及同一个 `userSpaceOnUse` Pattern 的百分比 x/width/height 在不同 viewport 中解析与采样。现有测试源码分别覆盖默认 `patternContentUnits` 与显式 `userSpaceOnUse` 内容单位；因此不能仅将问题归结为一种 contentUnits 转换。
+- 静态审查确认动态百分比在 `sampleWithContext` 中根据 `temporarySurfaceBudget.viewportWidth/Height` 延迟解析，再由 `contextualTile` 构建 viewport-specific tile；目前缺少运行轨迹，无法判断失败发生于 viewport 值、百分比解析、tile 构建/内容绘制、采样逆变换还是 cache key/fast path。
+- 不据此盲目修改缓存键或扩大像素预算。下一步仅运行两个失败测试，并设置 `GO_SVG_PATTERN_TRACE_ID=p`，收集 resolve/build/content-complete/contextual-build-failed/sample 事件；以第一个缺失或异常事件定位生产修复。该回归尚未修复，Go 1.26 验证结果以用户实际环境为准。
