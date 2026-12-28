@@ -6983,3 +6983,12 @@ Test commit: c51610d8a0721b5e500fe14ef11b9edfa5f41876. Not executed here; no pas
 - User-reported PASS: the five focused Background rollback/snapshot lifecycle tests recorded in DEV-1063 all passed in one run.
 - This closes only that five-test verification slice; it does not close DEV-1057 callback chaining or the nested feImage retry/backdrop-isolation investigations.
 - Next priority: run `TestRenderFeImageFragmentPreservesSnapshotCleanupCallbacks` independently, then its related callback/lifecycle group. Keep all remaining retry and backdrop failures open until independently reproduced and resolved.
+
+## 2026-12-29 verification checkpoint — feImage cleanup callback chain
+
+- User-reported PASS: `TestRenderFeImageFragmentPreservesSnapshotCleanupCallbacks` passed independently. It verifies the feImage snapshot callback chain retains an additional nested-render cleanup, invokes it exactly once, restores the caller Background frame, rolls back the lazily allocated owner surface, and returns temporary pixel accounting to baseline.
+- User-reported PASS: the five Background rollback/snapshot lifecycle tests passed again, including direct-child and nested-snapshot unwind behavior.
+- Static source review: `appendBackgroundAfterRestore` preserves registration order by invoking the previous callback before the newly appended callback. Background scope and snapshot restore paths detach the callback chain before invoking it.
+- This closes the focused callback-preservation verification slice only. It does not close DEV-1041 nested feImage retry/backdrop isolation, nor does it establish full-suite, race, fuzz, benchmark, SVG 2, or SVG 1.1 conformance.
+- Next: execute the combined callback/rollback group. After that, resume the previously failing nested feImage retry and multi-level backdrop isolation tests; capture the first temporary-pixel rejection and first incorrect Background frame transition before changing production behavior.
+- Evidence: test results are user-reported. No Go command was executed in the remote GitHub editing environment. No conformance percentage or normative ledger row is upgraded.
