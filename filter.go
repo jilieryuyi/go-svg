@@ -4624,32 +4624,26 @@ func renderFeImageFragment(out *image.RGBA, region image.Rectangle, useStack map
 			}
 			snapshotPushed = budget.background != previousFrame
 			snapshotFrame = budget.background
+			if snapshotPushed {
+				// Owner scaffolding must be rolled back when the snapshot is
+				// actually popped, including a deferred pop after a child frame
+				// finishes unwinding.
+				snapshotFrame.afterRestore = func() {
+					if owner != nil && !ownerHadSurface && owner.surface != nil {
+						if owner.release != nil {
+							owner.release()
+							owner.release = nil
+						}
+						owner.surface = nil
+						owner.generation = ownerGeneration
+						traceBackgroundSurface("feimage-owner-surface-rollback", owner, snapshotBounds)
+						traceBackgroundStack("feimage-owner-surface-rollback", budget, owner, previousFrame)
+					}
+				}
+			}
 			defer func() {
 				restore()
 				traceBackgroundStack("feimage-snapshot-exit", budget, budget.background, previousFrame)
-				// The owner surface is scaffolding only when this snapshot
-				// actually unwound to its caller. If a deeper snapshot is still
-				// active, restore deliberately refuses to pop it; releasing the
-				// owner's surface here would invalidate a live ancestor in that
-				// still-active snapshot chain.
-				if snapshotPushed && budget.background != previousFrame {
-					traceBackgroundStack("feimage-owner-surface-rollback-skipped", budget, owner, previousFrame)
-					return
-				}
-				// pushBackgroundSnapshot lazily initializes the owner surface.
-				// For feImage that allocation is only scaffolding for the
-				// temporary snapshot; roll it back after a successful unwind
-				// when the caller had no backdrop surface before this read.
-				if snapshotPushed && owner != nil && !ownerHadSurface && owner.surface != nil {
-					if owner.release != nil {
-						owner.release()
-						owner.release = nil
-					}
-					owner.surface = nil
-					owner.generation = ownerGeneration
-					traceBackgroundSurface("feimage-owner-surface-rollback", owner, snapshotBounds)
-					traceBackgroundStack("feimage-owner-surface-rollback", budget, owner, previousFrame)
-				}
 			}()
 		}
 		renderErr := render()
