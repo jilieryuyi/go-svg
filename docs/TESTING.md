@@ -333,3 +333,12 @@ go test -run '^(TestInvalidNestedNewPublishesCompletedGroupBeforeFollowingBackgr
 ```bash
 go test -run '^TestFeMergePreservesBackgroundImageAndAlphaInputOrder$' -count=1 -parallel=1 -v -timeout=300s .
 ```
+
+
+## feMerge BackgroundImage/BackgroundAlpha order regression — resolution (2026-12-29)
+
+The corrected device-pixel trace established that both inputs are populated: BackgroundAlpha is transparent black with alpha 128, and BackgroundImage is premultiplied half-alpha red `RGBA{128,0,0,128}`. Each feMergeNode receives the corresponding input in document order. The primitive uses the SVG initial `color-interpolation-filters: linearRGB` behavior; its source-over accumulation is converted back to premultiplied sRGB before the filter output is composited over the original backdrop.
+
+The user's rerun reported final `RGBAAt(0,0)` values of `RGBA{191,0,0,224}` for BackgroundAlpha then BackgroundImage, and `RGBA{148,0,0,224}` for the reverse order. These values preserve the expected painter-order difference. The previous test expected red channels near 255 and 109, incorrectly treating premultiplied output channels as though they were unassociated colors and not accounting for linearRGB blending.
+
+The regression now checks the complete premultiplied RGBA pixels with a ±2 channel tolerance and retains an order-difference assertion. The temporary feMerge-specific trace and test-only environment toggle have been removed. No production rendering behavior was changed. The result is user-reported; the remote editing environment did not run Go tests, build, or vet.
