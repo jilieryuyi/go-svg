@@ -1649,3 +1649,14 @@ go test -run '^TestMixedNewAccumulateScopesRestoreAfterNestedFeImageOuterFailure
 - **retry：** 同一预算下重跑嵌套 feImage 链，nested snapshots 和临时 surface 正常申请/释放；retry 输入移除了触发预期预算拒绝的 outer 末尾 primitive，最终成功。没有发现资源残留或额外预算拒绝。
 - **结论：** 本次单项复测与此前六项联合 PASS 的 trace 一致，DEV-1067 mixed-scope rollback/retry 可标记为已验证。此前一次单项失败已被这次带诊断的 PASS 复测覆盖；不代表其他 DEV-1041/Pattern cache/dual-backdrop 测试通过。
 - **生产代码未修改；** 没有提高预算、降低断言或跳过测试。Go 测试由用户本地执行。
+
+
+## 2026-12-29 — DEV-1041：多层 BackgroundAlpha 失败回滚与同预算重试 PASS
+
+- **用户本地定向测试 PASS：** `TestMultiLevelFeImageBackgroundAlphaFailureRestoresAllScopesForRetry`（exit 0）。
+- **首次失败阶段得到 trace 证实：** outer 与 middle feImage 各自分配输出 surface 和 Background snapshot；inner filter 的 BackgroundAlpha 输入成功分配最后 4 pixels，随后 inner `feFlood` 的 4-pixel 中间 surface 因 remaining=0 被正确拒绝。这与测试设计的预期失败阶段一致。
+- **失败回滚：** inner/middle/outer 的临时 surface 逐层释放；snapshot 按 LIFO 恢复；Background scope 指针恢复。日志显示首次失败后 usedPixels 回到重试前基线。
+- **retry：** 同一预算下再次执行时，inner feFlood 成功分配，三层 feImage 正常完成，最终 surface 释放；测试 PASS。没有提高全局像素预算、降低断言或修改生产逻辑。
+- **状态边界：** 该结果关闭 DEV-1041 的 BackgroundAlpha retry 单项验证，但不代表 Pattern cache entry 保留、Backdrop scope isolation 或 dual BackgroundAlpha/BackgroundImage 读取隔离已通过。
+- **验证来源：** Go 测试由用户本地执行；远程 GitHub 编辑环境未执行 Go。无新的 build/vet/coverage 结果，不推断覆盖率变化。
+- **下一步：** 单独运行 `TestNestedFeImageFailurePreservesMixedScopePatternCacheEntries`，验证嵌套 feImage 失败后仍存活的祖先 Pattern cache entry 与 fast path 是否保留，并确认 scope unwind 后缓存资源正确释放。
