@@ -30960,3 +30960,14 @@ Remove-Item Env:GO_SVG_PATTERN_TRACE_ID
   ```
 - **日志判读**：比较修复后第二轮的 inner `content-complete`、inner `sample` 的 `pixelColor`、outer `content-complete` 的 `paintedPixels`，以及两层 `contextual-build-failed` 的 generation/error。若 inner tile 已完成但没有 inner sample，追查 outer child 的 paint URL/Pattern lookup；若 sample 命中透明像素，追查 inner content transform 与采样相位；若 inner sample 有色而 outer 仍透明，追查颜色返回/opacity 与 outer child rasterization。
 - **验证状态**：用户提供的定向测试 FAIL；源码静态检查完成；配对运行时 trace 待获取；生产修复 0%；本环境不能执行 Go 1.26 测试，不标记 PASS。CI 忽略。
+
+### DEV-1038 补充静态审计（2026-12-28）
+
+- 已定位失败表驱动用例：`pattern_test.go:14632-14765`。失败子用例将内层 `contentUnits` 从非法值修复为 `objectBoundingBox`；外层 child 是 `rect width=1 height=1 fill=url(#inner)`，外层和内层都使用同一个 render budget，初始 bounds 为 (0,0)-(2,2)。测试随后直接调用 `inner.contextualTile(bounds, identity())`，得到 4 个非透明像素。这证明内层定义在修复后可独立构建，但不证明外层子元素的 paint sampling 使用相同 bounds/transform。
+- 已复核 `paint.go`：一般 Pattern paint 通过 `svgPaint.colorAt` 进入 Pattern 采样；contextual paint wrapper 则通过 `sampleWithContext(..., &contextStyle)`。当前 trace 已在 `sampleWithContext` 输出最终 tile 像素颜色，并在 contextual builder 输出内容 alpha 统计。故本次最有价值的证据是同一测试进程内 outer/inner 两个 ID 的完整 trace；不应只看独立 inner tile 的像素数。
+- trace helper 对 `GO_SVG_PATTERN_TRACE_ID` 支持逗号分隔的精确 ID；未设置 `GO_SVG_PATTERN_TRACE_POINT` 时会记录所选 Pattern 的全部采样点。建议串行运行并保存 stderr/stdout：
+  ```bash
+  set -o pipefail
+  GO_SVG_PATTERN_TRACE_ID='outer-around-unsupported content units,invalid-inner-unsupported content units' go test -run '^TestInvalidNestedContextualPatternSamplingAbortsOuterCache/unsupported_content_units$' -count=1 -parallel=1 -v -timeout=120s . 2>&1 | tee /tmp/go-svg-dev-1038-pattern-trace.log
+  ```
+- 当前判定仍是：未证实根因，未改生产代码/断言；不以独立 inner tile 的 4 个像素推断外层采样成功。等待完整 trace 后按 inner sample 是否出现、pixelColor、outer paintedPixels 分层定位。
