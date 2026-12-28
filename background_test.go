@@ -19507,6 +19507,33 @@ func TestBackgroundCaptureRollbackWaitsForNestedSnapshotUnwind(t *testing.T) {
 }
 
 
+func TestBackgroundAfterRestoreCallbacksPreserveRegistrationOrder(t *testing.T) {
+	budget := &temporarySurfaceBudget{}
+	restore := budget.pushBackgroundScope(enableBackground{
+		mode: enableBackgroundNew, regionValid: true,
+	})
+	frame := budget.background
+	var calls []int
+	appendBackgroundAfterRestore(frame, func() {
+		calls = append(calls, 1)
+	})
+	appendBackgroundAfterRestore(frame, func() {
+		calls = append(calls, 2)
+	})
+
+	restore()
+	if budget.background != nil {
+		t.Fatalf("restored callback frame left Background frame %p active", budget.background)
+	}
+	if len(calls) != 2 || calls[0] != 1 || calls[1] != 2 {
+		t.Fatalf("afterRestore callbacks = %v, want registration order [1 2]", calls)
+	}
+	if frame.afterRestore != nil {
+		t.Fatal("restored frame retained its afterRestore callback chain")
+	}
+}
+
+
 func TestBackgroundCaptureRollbackRunsAfterDirectChildScopeUnwinds(t *testing.T) {
 	bounds := image.Rect(0, 0, 2, 2)
 	budget := &temporarySurfaceBudget{}
