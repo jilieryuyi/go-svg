@@ -28,3 +28,9 @@ This file is the repository-facing entry point for SVG standards coverage. It is
 ## Maintenance
 
 When a requirement changes, update the appropriate normative ledger with its exact clause, implementation path, test names, execution evidence, compatibility notes, and remaining gaps. Keep this index synchronized with the two ledgers.
+
+## Verification note (2026-12-29)
+
+- The user reported PASS for the focused Background rollback/snapshot lifecycle group and `TestRenderFeImageFragmentPreservesSnapshotCleanupCallbacks`.
+- This is supporting runtime evidence for Filter Effects / feImage / enable-background resource-lifecycle regressions only. It does not independently verify a normative SVG clause or visual interoperability, and no SVG 2 or SVG 1.1 ledger row or coverage percentage is upgraded.
+- Nested feImage retry allocation and multi-level BackgroundImage/BackgroundAlpha isolation remain open; see `DEVELOPMENT_STATUS.md` DEV-1041 / DEV-1064 and `docs/TESTING.md`.
