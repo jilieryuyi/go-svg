@@ -1660,3 +1660,13 @@ go test -run '^TestMixedNewAccumulateScopesRestoreAfterNestedFeImageOuterFailure
 - **状态边界：** 该结果关闭 DEV-1041 的 BackgroundAlpha retry 单项验证，但不代表 Pattern cache entry 保留、Backdrop scope isolation 或 dual BackgroundAlpha/BackgroundImage 读取隔离已通过。
 - **验证来源：** Go 测试由用户本地执行；远程 GitHub 编辑环境未执行 Go。无新的 build/vet/coverage 结果，不推断覆盖率变化。
 - **下一步：** 单独运行 `TestNestedFeImageFailurePreservesMixedScopePatternCacheEntries`，验证嵌套 feImage 失败后仍存活的祖先 Pattern cache entry 与 fast path 是否保留，并确认 scope unwind 后缓存资源正确释放。
+
+
+## 2026-12-29 — DEV-1041：嵌套 feImage 失败后的 Pattern cache entry 保留 PASS
+
+- **用户本地定向测试 PASS：** `TestNestedFeImageFailurePreservesMixedScopePatternCacheEntries`，exit 0（0.398s）。
+- **验证范围：** 该回归用例通过，确认其覆盖的嵌套 feImage 失败场景下，mixed-scope Pattern cache entry 保留断言成立。
+- **结论边界：** 此单项结果不自动证明 Pattern cache 所有 fast path 生命周期、嵌套 Background scope isolation、BackgroundAlpha/BackgroundImage 双输入隔离均已通过；这些仍需独立用例验证。
+- **生产代码：** 本轮没有生产代码修改；没有调整预算、弱化断言或跳过测试。
+- **验证来源：** Go 测试由用户本地执行；远程 GitHub 编辑环境未运行 Go build/vet/test。无新的 coverage 数据。
+- **下一步：** 单独运行 `TestMultilevelNestedFeImageBackdropScopesRemainIsolated`，检查多层 feImage Background scope 隔离；之后再验证 dual backdrop reads。
