@@ -6283,8 +6283,17 @@ func TestMixedNewAccumulateScopesRestoreAfterNestedFeImageOuterFailure(t *testin
 	outerFilter := &svgNode{name: "filter", attrs: map[string]string{
 		"filterUnits": "userSpaceOnUse", "x": "0", "y": "0", "width": "2", "height": "2",
 	}, children: []*svgNode{
-		{name: "feImage", attrs: map[string]string{"href": "#middle-target", "x": "0", "y": "0", "width": "2", "height": "2"}},
-		{name: "feFlood", attrs: map[string]string{"flood-color": "blue"}},
+		{name: "feImage", attrs: map[string]string{
+			"href": "#middle-target", "x": "0", "y": "0", "width": "2", "height": "2", "result": "nested",
+		}},
+		{name: "feFlood", attrs: map[string]string{"flood-color": "blue", "result": "flood-a"}},
+		{name: "feComposite", attrs: map[string]string{
+			"in": "nested", "in2": "flood-a", "operator": "over", "result": "mixed-a",
+		}},
+		{name: "feFlood", attrs: map[string]string{"flood-color": "red", "result": "flood-b"}},
+		{name: "feComposite", attrs: map[string]string{
+			"in": "mixed-a", "in2": "flood-b", "operator": "over",
+		}},
 	}}
 	innerTarget := &svgNode{name: "rect", attrs: map[string]string{"width": "2", "height": "2", "fill": "lime", "filter": "url(#inner)"}}
 	middleTarget := &svgNode{name: "rect", attrs: map[string]string{"width": "2", "height": "2", "fill": "red", "filter": "url(#middle)"}}
@@ -6295,7 +6304,7 @@ func TestMixedNewAccumulateScopesRestoreAfterNestedFeImageOuterFailure(t *testin
 	}
 
 	// Reserve room for the nested feImage chain to finish and force failure
-	// only when the outer Filter reaches its final feFlood allocation.
+	// only when the outer Filter reaches its final dependent feComposite allocation.
 	baseline := int64(maxTemporarySurfacePixels) - 19
 	budget := &temporarySurfaceBudget{background: root, usedPixels: baseline, filterStack: make(map[string]bool)}
 	restoreAccumulate := budget.pushBackgroundScope(enableBackground{mode: enableBackgroundAccumulate, regionValid: true})
