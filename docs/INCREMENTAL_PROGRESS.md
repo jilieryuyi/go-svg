@@ -9615,3 +9615,10 @@ undefinedundefined
 - Added diagnostic-only instrumentation to the existing nested Pattern recovery regression. When the recovered outer tile is transparent, the test independently builds the repaired inner tile and reports inner painted-pixel count, bounds, and failure generation.
 - Commit: `c96df1b56b5bdadc18598e059951886f75ffa797`.
 - User's latest `go test ./... -json` reached test execution (unlike earlier SDK setup failures) and reported 1,056 failures; the supplied three are invalid viewport percentage, unsupported content units, and non-invertible transform subtests of one recovery test. Root cause is not yet established. Focused follow-up is required before production changes; no PASS/coverage increase claimed. CI ignored.
+
+## DEV-1026 — repair incorrect Marker raster expectations
+
+- Enlarged three context-paint triangle fixtures so their pixel assertions test opaque interiors instead of edge antialias coverage.
+- Corrected the overflow hidden/visible test's viewport origin and overhang sample range. A marker-end viewport is anchored at the final path vertex, so this fixture's width-4 viewport is x=[12,16), and overflow begins at x=16.
+- Commit: c51610d8a0721b5e500fe14ef11b9edfa5f41876.
+- Test-only correction; not executed here. Remaining closed-path, clip, Pattern-context and other Marker failures are still open. No verified coverage increase. CI ignored.
