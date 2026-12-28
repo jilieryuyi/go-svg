@@ -25,8 +25,8 @@ func TestClosedPathMarkerVerticesIncludeClosingPoint(t *testing.T) {
 func TestMarkerContextStrokePaintsMarkerGeometry(t *testing.T) {
 	src:=[]byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="4" viewBox="0 0 8 4">
 		<defs>
-			<marker id="tip" markerUnits="userSpaceOnUse" orient="auto" refX="0" refY="0">
-				<path d="M0 -1 L3 0 L0 1 Z" fill="context-stroke"/>
+			<marker id="tip" markerUnits="userSpaceOnUse" markerWidth="6" markerHeight="8" orient="auto" refX="0" refY="0">
+				<path d="M0 -3 L6 0 L0 3 Z" fill="context-stroke"/>
 			</marker>
 		</defs>
 		<path d="M1 2 L4 2" fill="none" stroke="red" marker-end="url(#tip)"/>
@@ -270,9 +270,9 @@ func TestMarkerOpacityCompositesOverlappingChildrenOnce(t *testing.T) {
 func TestMarkerContextFillSurvivesNestedUseInstances(t *testing.T) {
 	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="4" viewBox="0 0 8 4">
 		<defs>
-			<path id="context-shape" d="M0 -1 L3 0 L0 1 Z" fill="context-fill"/>
+			<path id="context-shape" d="M0 -3 L6 0 L0 3 Z" fill="context-fill"/>
 			<g id="nested-instance"><use href="#context-shape"/></g>
-			<marker id="tip" markerUnits="userSpaceOnUse" orient="auto" refX="0" refY="0">
+			<marker id="tip" markerUnits="userSpaceOnUse" markerWidth="6" markerHeight="8" orient="auto" refX="0" refY="0">
 				<use href="#nested-instance"/>
 			</marker>
 		</defs>
@@ -293,9 +293,9 @@ func TestMarkerContextFillSurvivesNestedUseInstances(t *testing.T) {
 func TestMarkerContextStrokeSurvivesNestedUseInstances(t *testing.T) {
 	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="4" viewBox="0 0 8 4">
 		<defs>
-			<path id="context-shape" d="M0 -2 L3 0 L0 2 Z" fill="context-stroke"/>
+			<path id="context-shape" d="M0 -4 L6 0 L0 4 Z" fill="context-stroke"/>
 			<g id="nested-instance"><use href="#context-shape"/></g>
-			<marker id="tip" markerUnits="userSpaceOnUse" orient="auto" refX="0" refY="0" markerWidth="4" markerHeight="4" viewBox="-2 -2 4 4">
+			<marker id="tip" markerUnits="userSpaceOnUse" orient="auto" refX="0" refY="0" markerWidth="8" markerHeight="8" viewBox="-4 -4 8 8">
 				<use href="#nested-instance"/>
 			</marker>
 		</defs>
@@ -6923,9 +6923,10 @@ func TestMarkerOverflowVisibleVersusHidden(t *testing.T) {
 	if err != nil { t.Fatalf("Render(overflow hidden): %v", err) }
 	visible, err := render("visible")
 	if err != nil { t.Fatalf("Render(overflow visible): %v", err) }
-	// The marker viewport spans x=[8,12); its 8-unit child extends to x=16.
+	// The marker is anchored at the path final vertex x=12, so its
+	// viewport spans [12,16) and the child extends to x=20.
 	for y := 8; y < 12; y++ {
-		for x := 12; x < 16; x++ {
+		for x := 16; x < 20; x++ {
 			clipped := color.NRGBAModel.Convert(hidden.At(x,y)).(color.NRGBA)
 			painted := color.NRGBAModel.Convert(visible.At(x,y)).(color.NRGBA)
 			if clipped != (color.NRGBA{}) { t.Fatalf("overflow=hidden painted outside Marker viewport at (%d,%d): %#v",x,y,clipped) }
