@@ -393,3 +393,20 @@ go test -run '^(TestMixedNewAccumulateScopesRestoreAfterNestedFeImageOuterFailur
 ```bash
 go test -run '^(TestMixedNewAccumulateScopesRestoreAfterNestedFeImageOuterFailure|TestMultiLevelFeImageBackgroundAlphaFailureRestoresAllScopesForRetry)$' -count=1 -parallel=1 -v -timeout=240s .
 ```
+
+
+## 2026-12-29 — DEV-1041 mixed-scope retry failure reproduced
+
+- **User-reported command:** `go test -run '^(TestBackgroundCaptureRollbackWaitsForNestedSnapshotUnwind|TestBackgroundCaptureRollbackRunsAfterDirectChildScopeUnwinds|TestBackgroundCaptureFailureRollsBackNewOwnerSurface|TestFeImageSkippedSnapshotRestoreDoesNotRollbackOwnerSurface|TestBackgroundScopeRestoreDefersUntilChildScopeUnwinds|TestMixedNewAccumulateScopesRestoreAfterNestedFeImageOuterFailure)$' -count=1 -parallel=1 -v -timeout=180s .`
+- **Result:** FAIL, exit code 1. The reported failing assertion is `background_test.go:6359` in `TestMixedNewAccumulateScopesRestoreAfterNestedFeImageOuterFailure`: retry failed to allocate an SVG filter intermediate raster because the temporary surface pixel budget was exceeded.
+- **Evidence boundary:** the supplied output contains the retry error but not the preceding `[temporary-pixel-trace] reject` stack/allocation sequence. It therefore establishes a retry allocation failure, but does not establish a leaked reservation or identify which still-live surface caused the peak.
+- **Historical correction:** this result supersedes the earlier user-reported PASS entry for this test. The earlier PASS remains a valid report for that earlier run only; the current state is failing and must not be treated as closed.
+- **Source review:** the current fixture sets `baseline = maxTemporarySurfacePixels - 27`, performs the first intentionally failing outer filter invocation, verifies the budget returns to baseline, truncates the outer filter to its first `feImage`, and retries under the same mixed New/Accumulate scope chain. Filter invocation-owned surfaces are released by `Close()`; Background snapshots and capture-owner rollback may be deferred until descendants unwind. No production change is justified from the final error alone.
+- **Next diagnostic:** run the failing test alone. Its test body enables `GO_SVG_TEMP_PIXEL_TRACE` and Pattern tracing with `t.Setenv`; no shell environment setup is required. Preserve the first reject stack and all surrounding reserve/release and Background-frame trace lines. Do not change the pixel budget, fixture headroom, or assertions before identifying the retry allocation's live owners.
+- **Remote execution boundary:** GitHub source inspection was performed against `main`; this environment did not execute Go commands. No local test/build/vet PASS is claimed for this round.
+
+**Next test:**
+
+```bash
+go test -run '^TestMixedNewAccumulateScopesRestoreAfterNestedFeImageOuterFailure$' -count=1 -parallel=1 -v -timeout=180s .
+```
