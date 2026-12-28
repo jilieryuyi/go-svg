@@ -1542,3 +1542,18 @@ go test -run '^TestMixedNewAccumulateScopesRestoreAfterNestedFeImageOuterFailure
 - **回归测试：** 新增 `TestRenderFeImageFragmentPreservesSnapshotCleanupCallbacks`，通过真实 `renderFeImageFragment` 路径，在 snapshot 活动期间追加另一项 cleanup，并验证 owner surface 回滚、追加回调执行一次、Background frame 恢复及临时像素预算归零。
 - **验证状态：** 远程源码已更新；本环境没有 Go 1.26.5 Bash 工作树，尚未执行 gofmt、测试、build 或 vet，不标记 PASS。CI ignored。
 - **下一步：** 在 Go 1.26.5 下执行 DEV-1056/1057 新增测试及 DEV-1051/1054/1055 嵌套回归组。
+
+
+## 2026-12-29 — DEV-1062：混合 Background scope 下 nested feImage retry 仍触发像素预算拒绝
+
+- **用户报告：** `go test -run '^TestMixedNewAccumulateScopesRestoreAfterNestedFeImageOuterFailure$' -count=1 -parallel=1 -v -timeout=240s .` 失败，exit 1；`background_test.go:6359` 的 retry 返回 `allocate SVG filter intermediate raster: svg2image: temporary rendering surfaces exceed pixel budget`。
+- **夹具历史：** main 最近提交已将 inner Filter region/target 收窄到 1×1、移除不必要的 SourceGraphic 输入，并限制 nested feImage raster；预算保留 27 pixels headroom。用户最新结果表明 retry 仍未成功。
+- **已知边界：** 首次失败后的测试断言检查 `budget.usedPixels == baseline`，所以不能仅凭当前输出归因于失败事务留下 reservation。Filter invocation 仍可能在 retry 中同时持有多个已提交 primitive surface，必须以实际峰值轨迹确认。
+- **缺失证据：** 用户摘要没有包含 `[temporary-pixel-trace] reject` 的 requested/used/remaining 数值及 Go stack，也没有前序 allocation/release 事件。当前无法判断是 retry 工作集确实超过 27 pixels，还是某个 surface 生命周期/所有权不正确。
+- **处理决定：** 不改 `maxTemporarySurfacePixels`，不修改生产逻辑，不降低测试断言。要求先取得首次 reject 的完整诊断记录。
+- **验证：** 用户报告该定向测试 FAIL；远程 GitHub 编辑环境没有执行 Go 1.26 命令。本轮只更新测试记录/开发计划，没有生产代码修改，也没有新的 PASS。CI ignored。
+- **下一步：** 用户重跑同一条单测并提供 `[temporary-pixel-trace] reject` 附近完整输出；根据 requested、used、stack 与此前 allocate/release 配对定位第一个超出预期的 live surface。
+
+```bash
+go test -run '^TestMixedNewAccumulateScopesRestoreAfterNestedFeImageOuterFailure$' -count=1 -parallel=1 -v -timeout=240s .
+```
