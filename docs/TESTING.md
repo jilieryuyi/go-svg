@@ -1,0 +1,100 @@
+# Go-SVG testing guide
+
+## Scope and baseline
+
+- Repository: https://github.com/jilieryuyi/go-svg
+- Required branch: `main`
+- Go module baseline: `go 1.26.0` (use the project's supported Go 1.26 toolchain)
+- Standards: SVG 2 primary; SVG 1.1 Second Edition tracked separately.
+- This guide records test commands and evidence status. A source file or test existing is not a passing test.
+
+## Required preflight (Bash)
+
+Run from the repository root and preserve the complete output:
+
+```bash
+git rev-parse --show-toplevel
+git branch --show-current
+git status --short
+git rev-parse HEAD
+git log -5 --oneline
+go version
+go env GOVERSION
+go env GOMOD
+gofmt -l .
+```
+
+Do not reset, clean, stash, or overwrite pre-existing user modifications. Stop before writing if the branch is not `main` or if the worktree contains changes that have not been identified and protected.
+
+## Focused P0 regression group: Background / feImage lifecycle
+
+The current high-priority verification target is nested snapshot restoration, deferred cleanup ordering, owner-surface rollback, and temporary pixel-budget balance. Run the exact new callback regression first:
+
+```bash
+go test -run '^TestRenderFeImageFragmentPreservesSnapshotCleanupCallbacks$' -count=1 -parallel=1 -v -timeout=180s .
+```
+
+Then run the related lifecycle regressions:
+
+```bash
+go test -run '^(TestBackgroundAfterRestoreCallbacksPreserveRegistrationOrder|TestRenderFeImageFragmentPreservesSnapshotCleanupCallbacks|TestBackgroundCaptureRollbackWaitsForNestedSnapshotUnwind|TestBackgroundCaptureRollbackRunsAfterDirectChildScopeUnwinds|TestBackgroundCaptureFailureRollsBackNewOwnerSurface|TestFeImageSkippedSnapshotRestoreDoesNotRollbackOwnerSurface|TestBackgroundScopeRestoreDefersUntilChildScopeUnwinds|TestMixedNewAccumulateScopesRestoreAfterNestedFeImageOuterFailure)$' -count=1 -parallel=1 -v -timeout=180s .
+```
+
+After focused tests pass, continue with:
+
+```bash
+go build ./...
+go vet ./...
+go test ./... -count=1 -timeout=300s
+go test -race ./... -count=1 -timeout=300s
+```
+
+Race testing should be interpreted against documented API concurrency guarantees; do not assume arbitrary mutable renderer objects are safe for concurrent use.
+
+## Coverage
+
+```bash
+go test ./... -coverprofile=coverage.out -count=1
+go tool cover -func=coverage.out
+go tool cover -html=coverage.out -o coverage.html
+```
+
+Review uncovered core and error-handling paths; do not treat a percentage alone as acceptance.
+
+## Fuzzing
+
+Discover actual fuzz targets before running them:
+
+```bash
+go test ./... -list '^Fuzz'
+```
+
+For each implemented target, run a bounded campaign, for example:
+
+```bash
+go test . -run '^$' -fuzz '^FuzzParseSVG$' -fuzztime=30s
+```
+
+Replace the example target only with an existing target name. Preserve every crashing input as a regression corpus entry.
+
+## Benchmarks
+
+Discover and run actual benchmarks rather than assuming names:
+
+```bash
+go test ./... -run '^$' -bench=. -benchmem
+```
+
+Keep setup outside the measured loop where appropriate and compare results against a recorded baseline.
+
+## Result recording rules
+
+For each run record: timestamp, exact HEAD, Go version, exact command, exit code, complete log path, and status (`PASS`, `FAIL`, or `NOT RUN`). Timeouts, environment failures, interrupted runs, and unavailable tools are `NOT RUN` or `FAIL` as appropriate, never `PASS`. A targeted pass does not imply package-wide or full-suite success.
+
+## Current execution checkpoint (2026-12-28)
+
+- Remote source inspection confirmed the `main` branch ref and HEAD `00efab111ecb16fa514cf4e443ca8d7009679a3f` at inspection time.
+- `go.mod` declares Go 1.26.0.
+- Source/test audit found `appendBackgroundAfterRestore` in `engine.go`, plus `TestBackgroundAfterRestoreCallbacksPreserveRegistrationOrder` and `TestRenderFeImageFragmentPreservesSnapshotCleanupCallbacks` in `background_test.go`.
+- **No Go command was executed in this remote GitHub editing environment.** Focused tests, build, vet, full suite, race, coverage, fuzz, and benchmarks remain unverified. The user's reported local Go 1.26.5 availability is not evidence that these current HEAD tests passed.
+- The latest commits do not establish runtime acceptance. Do not increase SVG 2 or SVG 1.1 conformance status from this checkpoint.
