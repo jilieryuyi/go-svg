@@ -6884,3 +6884,11 @@ Test commit: c51610d8a0721b5e500fe14ef11b9edfa5f41876. Not executed here; no pas
 - [ ] 版本字符串 stdout 未提供，仍需确认实际为 `go1.26.x`；命令成功本身不证明具体版本。
 - [ ] 多层 feImage / Background 原失败组仍待带 trace 重跑；此前五项失败状态未改变。
 - **验证范围：** 仅环境变量查询通过；未进行编译、渲染测试或 SVG 覆盖率验证。CI ignored。
+
+### DEV-1046 — 修复 Background trace 编译错误（2026-12-28）
+
+- [x] 用户报告定向测试在 vet 阶段失败：`filter.go:8586:35: expected ';', found '{'。
+- [x] 定位到既有 Background resample trace 中非法 Go 声明 `var tap color.RGBA{}`；改为合法零值声明 `var tap color.RGBA` 并展开 trace 条件块。
+- [ ] 用户环境重新执行 `go test -run '^$' -count=1 -timeout=60s .`，确认编译/vet 已通过，再重跑五项 nested feImage 回归。
+- **提交：** `be565bba9c1851976e98030c44b0b122fa20febb`。
+- **验证：** GitHub 文件已更新；远程环境未运行 gofmt、编译或测试。该提交只修复诊断代码语法，不表示五项渲染回归已解决。CI ignored。
