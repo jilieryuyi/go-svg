@@ -448,7 +448,7 @@ func (b *temporarySurfaceBudget) pushBackgroundSnapshot(bounds image.Rectangle, 
 	}
 	snapshot.restore = restore
 	return restore, nil
-
+}
 
 // publishCurrentBackgroundSnapshot commits a successfully rendered nested
 // accumulate-container snapshot to the enclosing new-scope backdrop. The
