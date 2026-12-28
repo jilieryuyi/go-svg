@@ -925,7 +925,22 @@ func patternContextTileBounds(width, height, scaleX, scaleY float64) (image.Rect
 }
 
 func patternTraceMatchesID(p *svgPattern) bool {
-	return p != nil && p.definitionID != "" && os.Getenv("GO_SVG_PATTERN_TRACE_ID") == p.definitionID
+	if p == nil || p.definitionID == "" {
+		return false
+	}
+	raw := strings.TrimSpace(os.Getenv("GO_SVG_PATTERN_TRACE_ID"))
+	if raw == "" {
+		return false
+	}
+	// Nested contextual Pattern failures require observing both the outer
+	// consumer and inner paint server in one run. Preserve the original
+	// single-ID form while accepting a comma-separated set of exact IDs.
+	for _, id := range strings.Split(raw, ",") {
+		if strings.TrimSpace(id) == p.definitionID {
+			return true
+		}
+	}
+	return false
 }
 
 func patternTraceMatchesPoint(x, y float64) bool {
