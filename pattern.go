@@ -1822,6 +1822,15 @@ func containerHasDescendantBackgroundFilter(root *svgNode, ids map[string]*svgNo
 			}
 		}
 		for _, child := range node.children {
+			// Definitions and resource subtrees are inert when they appear as
+			// ordinary Pattern descendants. A symbol is inspected only through
+			// the explicit <use> branch above, where its instantiated children
+			// participate in the dependency decision.
+			switch child.name {
+			case "defs", "symbol", "clipPath", "filter", "linearGradient",
+				"radialGradient", "pattern", "mask", "marker":
+				continue
+			}
 			if visit(child) {
 				return true
 			}
