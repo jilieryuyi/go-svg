@@ -9645,3 +9645,13 @@ undefinedundefined
 - Conclusion: this is no longer explained by the locked shared cache alone. The Go installation/source tree is incomplete or the selected go.exe and GOROOT are from mismatched installations/versions. Do not run `go clean -cache`, delete caches, or change Go-SVG code to compensate.
 - Next: inspect `where.exe go`, `go version`, `go env GOROOT GOTOOLDIR GOVERSION`, and `Test-Path` for the three package directories; repair/reinstall one consistent official Go SDK. Then retry compile-only before any focused project tests.
 - No Go-SVG source/test change, no test body executed, no pass or coverage increase claimed. CI ignored.
+
+
+## DEV-1031 — 标准库公开包和内部包同时无法解析（2026-12-28）
+
+- User's isolated-cache compile-only run still fails before Go-SVG tests execute. Missing standard-library imports now include `internal/runtime/maps`, `internal/testlog`, `hash/adler32`, and `crypto/cipher`.
+- `hash/adler32` and `crypto/cipher` are public standard-library packages. Their failure alongside several missing internal packages strongly indicates an incomplete/damaged/mixed-version GOROOT source tree at `C:\\Program Files\\Go`, not a project compile error and not merely a shared-cache lock.
+- Stop retrying `go clean -cache`; do not alter Go-SVG production code to compensate for missing SDK packages.
+- Inspect `where.exe go`, `go version`, `go env GOROOT GOTOOLDIR GOVERSION`, and verify the corresponding source directories/files for all four packages. Repair/reinstall one consistent official Windows Go SDK and ensure PATH selects its matching `go.exe`.
+- After SDK repair, run compile-only `go test -run '^$' -count=1 -timeout=60s .`; only then resume focused Pattern/Marker tests.
+- No project source/test change, no test body executed, no pass or coverage increase claimed. CI ignored.
