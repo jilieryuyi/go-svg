@@ -7000,3 +7000,12 @@ Test commit: c51610d8a0721b5e500fe14ef11b9edfa5f41876. Not executed here; no pas
 - This gives focused build/vet/runtime evidence for the Background cleanup slice, but does not establish the full test suite, race/fuzz/benchmark results, or SVG 2 / SVG 1.1 conformance.
 - The nested feImage retry allocation and multi-level BackgroundImage/BackgroundAlpha caller-backdrop isolation defects remain P0 and open. The relevant tests set their diagnostic switches internally; next run the three focused retry/isolation cases and inspect the first pixel-budget reject and the first unexpected Background frame/publication event.
 - Evidence is user-reported. The remote GitHub editing environment did not execute build, vet, or tests; no local HEAD or Go version stdout was provided. No normative ledger row or coverage percentage is upgraded.
+
+
+## DEV-1041 update — mixed-scope nested feImage retry regression passes (2026-12-29)
+
+- User-reported PASS for `TestMixedNewAccumulateScopesRestoreAfterNestedFeImageOuterFailure` using the focused command recorded in `docs/TESTING.md`.
+- The trace confirms the first outer `feBlend` allocation rejection is intentional: the test seeds the budget near its limit and expects `ErrTemporaryPixelLimit`. All failure rollback assertions pass; after removing the injected outer failure, retry succeeds with the same nested mixed-scope chain and returns pixel reservations and scope ownership to baseline.
+- This supersedes the earlier statement that this specific retry still fails. Do not classify the logged first-attempt `reject` as a test failure.
+- DEV-1041 remains open: the separate multi-level BackgroundAlpha retry and dual BackgroundImage/BackgroundAlpha isolation regressions have not yet been shown passing by this result.
+- Evidence is user-reported; exact local HEAD and Go version stdout were not supplied. No Go command was executed in the remote GitHub editing environment. No SVG conformance ledger row or percentage is upgraded.
