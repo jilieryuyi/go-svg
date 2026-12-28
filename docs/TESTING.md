@@ -325,7 +325,8 @@ go test -run '^(TestInvalidNestedNewPublishesCompletedGroupBeforeFollowingBackgr
 - The two nested-group publication tests, the feMerge subregion test, and the feComposite arithmetic test all passed in the same run.
 - **Investigation status:** the dependency planner records each feMergeNode input as a separate `merge` edge, and both filter-level and capture-wrapper replacement classifiers scan the dependency plan for BackgroundAlpha. The observed value therefore must not be attributed to the already-fixed feComposite classification without further evidence.
 - **Diagnostic instrumentation committed:** the failing test now enables its trace internally with `t.Setenv`, records complete output RGBA for both input orders, and emits BackgroundAlpha input and per-node feMerge accumulation pixels through the existing diagnostic channel. Final compositor traces also expose the replacement flag. Assertions are unchanged.
-- **No production rendering behavior changed in this diagnostic step.** Do not weaken the expected pixel checks. Use the next test output to distinguish input-surface alpha/color, linearRGB merge accumulation, and final backdrop compositing before making a behavioral fix.
+- **Follow-up diagnostic correction:** the first trace sampled `Bounds().Min` (`(-1,-1)`), which is outside the captured device backdrop `(0,0)-(2,2)` and therefore misleadingly reported transparent input pixels. The trace now samples device pixel `(0,0)` for BackgroundAlpha and each merge node, matching the pixel asserted by the test. The generic BackgroundImage trace had already shown a half-alpha red pixel at `(0,0)`.
+- **No production rendering behavior changed in this diagnostic step.** Do not weaken the expected pixel checks. Re-run the focused test and use the corrected samples to distinguish captured input alpha/color, linearRGB merge accumulation, and final backdrop compositing before making a behavioral fix.
 
 **Next test:**
 
