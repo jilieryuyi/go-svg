@@ -1675,3 +1675,10 @@ go test -count=1 -run '^TestPatternTransformKeepsObjectBoundingBoxContentMapping
 - Standards references: W3C SVG 2 Paint Servers §14.3.1; MDN patternContentUnits. Correct the fixtures by aligning content coordinates or adding an explicit Pattern viewBox; do not change userSpaceOnUse semantics to satisfy an implicit tile-local assumption.
 - No production code or test assertions changed; no local Go test execution. Next focus is the third, coordinate-consistent failure and its resolve/build/sample trace. CI ignored.
 - Progress: spec review 100%; failure triage 100%; third-case runtime root cause 0%; production fix 0%; focused validation 0%; DEV-990 overall 45%.
+
+## 2026-12-28 — DEV-1038：unsupported contentUnits 修复后外层 Pattern 仍透明
+
+- 用户定向测试仍失败：修复内层 `contentUnits` 后，外层重试返回非 nil 但全透明 tile；独立内层 tile 有 4 个绘制像素，failureGeneration=2。
+- 静态复核确认缓存仅成功发布、失败释放资源、失败后清除 fast-path，外层逐 child 检查 failure generation；现有证据不足以确定透明发生在 Pattern 查找、内层采样坐标/像素，还是颜色回传/外层 rasterization。
+- 下一步使用 `GO_SVG_PATTERN_TRACE_ID='outer-around-unsupported content units,invalid-inner-unsupported content units'` 对该单一子用例同时追踪两层 Pattern。暂不修改生产采样矩阵或 generation 语义。
+- 用户测试：FAIL；本远程 GitHub 编辑环境未执行 Go 测试；不标记 PASS；CI 忽略。
