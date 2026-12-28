@@ -19323,8 +19323,8 @@ func TestFeImageSkippedSnapshotRestoreDoesNotRollbackOwnerSurface(t *testing.T) 
 		},
 		budget,
 	)
-	if err != nil {
-		t.Fatalf("render nested feImage fragment: %v", err)
+	if err == nil || !strings.Contains(err.Error(), "unbalanced Background snapshot") {
+		t.Fatalf("render nested feImage fragment error = %v, want unbalanced Background snapshot", err)
 	}
 	if outerSnapshot == nil || budget.background == outerSnapshot ||
 		budget.background == nil || budget.background.parent != outerSnapshot {
