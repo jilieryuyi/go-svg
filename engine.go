@@ -330,6 +330,11 @@ func (b *temporarySurfaceBudget) pushBackgroundScope(value enableBackground) fun
 		frame.restore = nil
 		b.background = previous
 		traceBackgroundStack("scope-restored", b, frame, previous)
+		if frame.afterRestore != nil {
+			after := frame.afterRestore
+			frame.afterRestore = nil
+			after()
+		}
 		if previous != nil && previous.restorePending && previous.restore != nil {
 			previous.restore()
 		}
@@ -16563,6 +16568,55 @@ func subtreeHasBackgroundFilter(n *svgNode, ids map[string]*svgNode) bool {
 // and published to the visible destination and the nearest background owner
 // only after successful completion. Region-bearing owners clip only their
 // backdrop contribution; normal visible painting remains unaffected.
+// appendBackgroundAfterRestore chains cleanup onto a frame without
+// replacing cleanup already registered by another nested rendering operation.
+func appendBackgroundAfterRestore(frame *backgroundContext, cleanup func()) {
+	if frame == nil || cleanup == nil {
+		return
+	}
+	previous := frame.afterRestore
+	frame.afterRestore = func() {
+		if previous != nil {
+			previous()
+		}
+		cleanup()
+	}
+}
+
+// rollbackBackgroundOwnerSurfaceAfterDescendants defers owner scaffolding
+// rollback until the direct child of owner has unwound. A nested feImage may
+// leave that child restore-pending while deeper snapshots are still active;
+// freeing owner.surface immediately would invalidate the frame restored to
+// the caller after those descendants unwind.
+func rollbackBackgroundOwnerSurfaceAfterDescendants(
+	budget *temporarySurfaceBudget,
+	owner *backgroundContext,
+	ownerHadSurface bool,
+	ownerGeneration uint64,
+	rollback func(),
+) {
+	if rollback == nil {
+		return
+	}
+	if budget == nil || owner == nil || budget.background == owner {
+		rollback()
+		return
+	}
+	child := budget.background
+	for child != nil && child.parent != owner {
+		child = child.parent
+	}
+	if child == nil {
+		rollback()
+		return
+	}
+	appendBackgroundAfterRestore(child, func() {
+		_ = ownerHadSurface
+		_ = ownerGeneration
+		rollback()
+	})
+}
+
 func renderNodeWithBackgroundCapture(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, gradients map[string]*svgGradient, patterns map[string]*svgPattern, ids map[string]*svgNode, useStack map[string]bool, clipStack map[string]bool, budget *temporarySurfaceBudget) error {
 	owner := nearestBackgroundNewFrame(budget)
 	traceBackgroundSurface(fmt.Sprintf("capture-enter node=%s nodeID=%s patternContext=%t", n.name, n.attrs["id"], parent.patternContentContext), owner, dst.Bounds())
@@ -16598,7 +16652,9 @@ func renderNodeWithBackgroundCapture(dst *image.RGBA, n *svgNode, parent svgStyl
 	committed := false
 	defer func() {
 		if !committed {
-			rollbackNewOwnerSurface()
+			rollbackBackgroundOwnerSurfaceAfterDescendants(
+				budget, owner, ownerHadSurface, ownerGeneration, rollbackNewOwnerSurface,
+			)
 		}
 	}()
 	previousCaptureOwner := budget.backgroundCaptureOwner
