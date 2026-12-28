@@ -6658,3 +6658,12 @@ go test -run '^(TestComputedMarkerReferenceCoordinateResolvesLocalCustomProperty
 **代码提交**：`de34193aa5c945766a405811e318168da2f590dc`；**测试提交**：`0137b266a2d94c42003bc30fe13bcad335d45deb`。
 
 **标准依据**：SVG 2 §13.7.1–13.7.4；`auto-start-reverse` 在 marker-start 上相对 auto 旋转 180°。本次为源码级修复和测试编写，尚未在 Go 环境执行，不提升 VERIFIED 状态。CI 忽略。
+
+## DEV-1022 — Closed-seam auto-start-reverse raster oracle and Go toolchain blocker (2026-12-28)
+
+- [x] Extend the existing closed-continuation Marker fixture with raster comparisons: `auto-start-reverse` must match the explicit orientation exactly 180° from the `auto` seam angle for implicit continuation, zero-length continuation, and explicit-moveto closed subpaths.
+- [ ] Run DEV-1021/1022 focused tests and the full Marker group after restoring a complete Go standard-library tree.
+- [ ] User's latest `go test -run '^$'` fails before package tests: the selected GOROOT contains `crypto/cipher/cbc.go` and `crypto/internal/boring/notboring.go` importing internal FIPS140 packages that are absent from that same GOROOT. This is a Go installation/source-tree mismatch or incomplete installation, not a go-svg compile diagnostic.
+- [ ] Verify `where.exe go`, `go version`, `go env GOROOT GOVERSION GOTOOLDIR`, and the presence of `%GOROOT%\\src\\crypto\\internal\\fips140\\aes`, `alias`, and `%GOROOT%\\src\\crypto\\internal\\boring\\sig`. Repair/reinstall the exact Go version so the compiler and complete standard library come from one installation; do not try to repair this with GOCACHE deletion.
+
+**Test commit**: pending. This is an authored raster oracle, not a verified test. CI remains ignored.
