@@ -1947,3 +1947,21 @@ go test -run '^(TestMixedNewAccumulateScopesRestoreAfterNestedFeImageOuterFailur
 本次命令没有显示启用 `GO_SVG_TEMP_PIXEL_TRACE=1` 或 `GO_SVG_PATTERN_TRACE_ID`，因此仍然没有拒绝分配调用栈、分配/释放配对或 Background snapshot/Pattern cache 事件。当前源码的诊断开关已经存在；这轮不再增加重复诊断代码，也不根据像素结果猜测生产修复。
 
 **下一步**：在同步最新 `main` 后，用两个环境变量运行五项测试并保留完整日志；优先定位第一个预算 reject、异常 snapshot restore/publication、祖先 cache invalidation 或背景 surface 写入事件。禁止提高 `maxTemporarySurfacePixels`、放宽像素断言、删测或跳过。当前没有生产代码修复，也没有新的功能 PASS。CI ignored。
+
+
+### DEV-1060 — 全量 Go 测试暴露 Background/feImage/仿射回归（2026-12-28）
+
+用户报告 `go test ./... -count=1 -timeout=300s` exit 1。当前消息可见的失败至少包括：
+
+- `TestComposedAffineNestedSVGRegionScopesBackgroundAlpha`：`filterRes-raster` 与 `anisotropic-fractional-filterRes` 像素颜色分别为 `RGBA(0x65,0x4d,0,0xb2)`、`RGBA(0x7a,0x42,0,0xbd)`，预期均为 `RGBA(0x80,0x40,0,0xc0)`。
+- `TestComposedAffineNestedSVGRegionScopesBackgroundImage`：两种 filterRes 子用例输出分别为 `RGBA(0,0x5e,0x52,0xff)`、`RGBA(0,0x13,0x15,0xff)`，预期 opaque black。
+- `TestInvalidNestedNewPublishesCompletedGroupBeforeFollowingBackgroundImageFilter`：following sibling alpha 为 192，预期约 239，表明 nested New group 的完成结果没有按测试预期发布给后续 BackgroundImage 消费者。
+- `TestMixedNewAccumulateScopesRestoreAfterNestedFeImageOuterFailure` 与 `TestMultiLevelFeImageBackgroundAlphaFailureRestoresAllScopesForRetry`：retry 仍因 `ErrTemporaryPixelLimit` 失败。
+- `TestMultilevelNestedFeImageBackdropScopesRemainIsolated` 与 `TestMultilevelNestedFeImageDualBackdropReadsRemainIsolated`：调用方半透明红色 backdrop 被污染，实际分别为 `RGBA(0x83,0x46,0x86,0xc3)` 和 `RGBA(0xac,0x60,0x68,0xb4)`。
+- `TestNestedBackgroundAlphaPublicationUsesComposedRotationShearRegion`：边界像素 alpha 为 210，预期约 220。
+- `TestNestedFeImageBackgroundAlphaFailureReleasesCachesAndStacksForRetry`：cleanup 后 retry 仍因 `ErrTemporaryPixelLimit` 失败。
+- `TestNestedFeImageBackgroundImageFailureReleasesSurfacesAndStacksForRetry`：用户报告截断发生于该测试附近，当前消息没有完整断言与最终测试状态，故暂不记录具体结果。
+
+**初步归类（不是根因结论）**：这些失败同时覆盖 (1) composed affine/filterRes 下 Background region 的设备像素采样/合成；(2) nested New scope 完成后的父级 publication；(3) feImage 私有读取 snapshot 对 caller backdrop 的隔离；(4) nested retry 临时 surface 峰值/释放。它们可能共享 Background frame/snapshot 生命周期，但现有失败摘要不足以证明单一根因。不得把不同症状合并为未经证实的单点修复。
+
+本次全量命令没有启用 opt-in trace，且输出被截断；尚无 reject 调用栈、allocate/release 账本或 snapshot publication 顺序。下一步先运行精简定向组，同时启用 `GO_SVG_TEMP_PIXEL_TRACE=1` 与 `GO_SVG_PATTERN_TRACE_ID=feimage`，并保留完整日志。不要直接重跑全量测试，不提高预算，不放宽像素断言，不删测/跳过。当前无生产修复、无新增功能 PASS；CI ignored。
