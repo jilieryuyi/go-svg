@@ -880,6 +880,34 @@ func TestMarkerReferenceCoordinateKeywordsAndPercentagesRenderLikeLengths(t *tes
 	}
 }
 
+func renderMarkerReferenceNonZeroOriginFixture(t *testing.T, refX, refY string) []byte {
+	t.Helper()
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="16" height="12" viewBox="0 0 16 12">
+		<defs>
+			<marker id="tip" markerUnits="userSpaceOnUse" markerWidth="4" markerHeight="4"
+				viewBox="10 20 8 4" refX="` + refX + `" refY="` + refY + `" orient="0">
+				<path d="M10 20 L18 22 L10 24 Z" fill="red"/>
+			</marker>
+		</defs>
+		<path d="M6 6 L10 6" fill="none" stroke="none" marker-end="url(#tip)"/>
+	</svg>`)
+	img, err := Render(src, Options{Width: 16, Height: 12})
+	if err != nil {
+		t.Fatalf("Render(non-zero-origin refX=%q, refY=%q) error = %v", refX, refY, err)
+	}
+	return append([]byte(nil), img.Pix...)
+}
+
+// CSS math percentages are relative to the viewBox extent, then translated
+// by its non-zero origin. Compare the raster to the equivalent absolute refs.
+func TestMarkerReferenceCSSMathWithNonZeroViewBoxOrigin(t *testing.T) {
+	got := renderMarkerReferenceNonZeroOriginFixture(t, "calc(25% + 1px)", "calc(75% + 1px)")
+	want := renderMarkerReferenceNonZeroOriginFixture(t, "13", "24")
+	if !bytes.Equal(got, want) {
+		t.Fatal("CSS math refX/refY with non-zero viewBox origin differs from equivalent absolute user-space coordinates")
+	}
+}
+
 func renderMarkerReferenceViewBoxFixture(t *testing.T, refX, refY string) []byte {
 	t.Helper()
 	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="16" height="12" viewBox="0 0 16 12">
