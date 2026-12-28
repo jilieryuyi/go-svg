@@ -610,6 +610,7 @@ type foreignLayoutBox struct {
 	source *svgNode
 	style map[string]string
 	x, y, width, height float64
+	containingWidth, containingHeight float64
 	flowEndY float64
 	clip bool
 	clipX, clipY, clipWidth, clipHeight float64
@@ -1346,6 +1347,18 @@ type foreignNestedSVGViewportContext struct {
 	metrics foreignLayoutMetrics
 }
 
+// isForeignNestedSVGNode accepts the SVG/HTML integration point in both the
+// native SVG namespace and the expanded XHTML name retained by the parser.
+func isForeignNestedSVGNode(node *svgNode) bool {
+	if node == nil {
+		return false
+	}
+	if node.name == "svg" && node.namespaceURI == svgNamespaceURI {
+		return true
+	}
+	return node.namespaceURI == xhtmlNamespaceURI && node.name == "{"+xhtmlNamespaceURI+"}svg"
+}
+
 func foreignNestedSVGFixedViewport(node *svgNode, contexts ...foreignNestedSVGViewportContext) (float64, float64, error) {
 	if len(contexts) > 1 {
 		return 0, 0, fmt.Errorf("%w: nested SVG viewport accepts at most one layout context", ErrUnsupportedElement)
@@ -1355,7 +1368,7 @@ func foreignNestedSVGFixedViewport(node *svgNode, contexts ...foreignNestedSVGVi
 	if len(contexts) == 1 {
 		containingWidth, containingHeight, metrics = contexts[0].width, contexts[0].height, contexts[0].metrics
 	}
-	if node == nil || node.name != "svg" || node.namespaceURI != svgNamespaceURI {
+	if node == nil || !isForeignNestedSVGNode(node) {
 		return 0, 0, fmt.Errorf("%w: nested foreignObject SVG viewport requires an SVG node", ErrUnsupportedElement)
 	}
 	widthRaw, widthOK := node.attrs["width"]
@@ -2274,7 +2287,7 @@ func layoutForeignObjectWithMetricsAndBudget(root *foreignLayoutNode, width, hei
 			// Keep the foreign layout box at the inline-flow origin. The SVG
 			// renderer resolves the nested root's x/y viewport position itself;
 			// applying it here as well would translate the viewport twice.
-			box := &foreignLayoutBox{tag:"svg", source:node.source, x:x, y:y, width:width, height:height, flowEndY:flowEndY}
+			box := &foreignLayoutBox{tag:"svg", source:node.source, x:x, y:y, width:width, height:height, containingWidth:available, containingHeight:containingHeight, flowEndY:flowEndY}
 			return box, nil
 		}
 		metrics,err:=foreignNodeMetrics(node,parent,budget);if err!=nil{return nil,err}
@@ -2639,7 +2652,12 @@ func buildForeignLayoutTree(root *svgNode) (*foreignLayoutNode, error) {
 		if count > maxForeignObjectLayoutNodes || depth > maxForeignObjectLayoutDepth {
 			return nil, ErrDocumentTooComplex
 		}
-		localName := strings.TrimPrefix(node.name, "{"+node.namespaceURI+"}")
+		localName := ""
+	if node.namespaceURI != "" {
+		localName = strings.TrimPrefix(node.name, "{"+node.namespaceURI+"}")
+	} else {
+		localName = node.name
+	}
 		if node.namespaceURI == svgNamespaceURI || node.namespaceURI == xhtmlNamespaceURI && strings.EqualFold(localName, "svg") {
 			if !strings.EqualFold(localName, "svg") { return nil, fmt.Errorf("%w: SVG %s inside foreignObject", ErrUnsupportedElement, localName) }
 			return &foreignLayoutNode{kind:foreignLayoutNestedSVG, source:node, tag:"svg"}, nil
@@ -6960,6 +6978,10 @@ func validSVGGeometryLengthValue(key, raw string, presentationAttribute bool) bo
 	return false
 }
 const maxCSSLayerCount = 4096
+// cssUnlayeredImportantLayerRank keeps important unlayered stylesheet
+// declarations below every named layer in the reversed important layer order
+// while staying above presentation hints.
+const cssUnlayeredImportantLayerRank = (1 << 30) - maxCSSLayerCount - 1
 // Canonical layer identities retain every ancestor path. Their aggregate
 // storage can be quadratic in the number of dotted segments, so account for
 // it separately from the stylesheet token-scan budget.
@@ -7326,6 +7348,29 @@ func markerCascadeCandidates(n *svgNode, key string) []cssCascadeCandidate {
 }
 
 
+// markerReferenceCascadeCandidates gathers declarations for marker reference
+// coordinates (refX/refY). These are CSS geometry properties, so they reuse the
+// author cascade and host presentation attributes without the Marker URL
+// specified-value grammar used by marker-start/mid/end and the shorthand.
+func markerReferenceCascadeCandidates(n *svgNode, key string) []cssCascadeCandidate {
+	if n == nil {
+		return nil
+	}
+	cssKey := strings.ToLower(key)
+	attributeName := key
+	if attr, ok := markerPresentationAttributes[cssKey]; ok {
+		attributeName = attr
+	}
+	candidates := cssCascadeCandidates(n, cssKey)
+	if value, ok := n.attrs[attributeName]; ok {
+		candidates = append(candidates, cssCascadeCandidate{
+			value: value, layer: "\x00presentation", layerRank: -1,
+			declarationOrder: 0,
+		})
+	}
+	return candidates
+}
+
 func markerCascadeProperty(n *svgNode, key, inherited string) string {
 	winner, ok := resolveCSSCascadeCandidates(markerCascadeCandidates(n, key), func(value string) (string, bool) {
 		return value, true
@@ -7371,7 +7416,7 @@ func stylesheetWinningLayer(n *svgNode, key string, excludedLayers map[string]bo
 		if rule.layer != "" {
 			rank = rule.layerOrder
 			if ri { rank = (1 << 30) - rule.layerOrder }
-		} else if ri { rank = -1 }
+		} else if ri { rank = cssUnlayeredImportantLayerRank }
 		better := !found || ri && !important || ri == important &&
 			(rank > bestRank || rank == bestRank &&
 			(ids > bestID || ids == bestID &&
@@ -7853,7 +7898,7 @@ case "path-length":
 	// subject to the normal SVG applicability rules.
 	presentationAttributeApplies = true
  }
- if found && key != "enable-background" && key != "preserveaspectratio" &&
+ if found && key != "preserveaspectratio" &&
 	!presentationAttributeApplies {
 	value,found = "",false
  }
@@ -7861,16 +7906,15 @@ case "path-length":
  // An !important token therefore makes the attribute value invalid; it must
  // not promote the attribute above author stylesheet declarations.
 	if found {
-	if isSVGGeometryLengthProperty(key) && !validSVGGeometryLengthValue(key, value, true) {
-		// Invalid presentation attributes contribute the property's initial
-		// value at presentation-hint origin; valid author CSS may override it.
-		value = ""
-		found = false
+		if isSVGGeometryLengthProperty(key) && !validSVGGeometryLengthValue(key, value, true) {
+			// Invalid presentation attributes contribute the property's initial
+			// value at presentation-hint origin; valid author CSS may override it.
+			value = ""
+		}
+		if _, important := stripCSSImportantDeclaration(value); important {
+			value = ""
+		}
 	}
-	if _, important := stripCSSImportantDeclaration(value); important {
-		value = ""
-	}
-}
  sheet,sheetOK,_,_,_,_,_,_:=stylesheetProperty(n,key)
  inlineValue,inlineOK,inlineImportant:=cssDeclarationValue(n.attrs["style"],key)
  if key == "path-length" {
@@ -7886,11 +7930,10 @@ case "path-length":
  if sheetOK && isSVGGeometryLengthProperty(key) && !validSVGGeometryLengthValue(key, sheet, false) {
   sheetOK = false
  }
- // An invalid presentation attribute (e.g. a negative r) must not be reused
- // when no valid author declaration overrides it.
+ // An invalid presentation attribute (e.g. a negative r) computes to the
+ // property's initial value while retaining its presentation-hint slot.
  if found && isSVGGeometryLengthProperty(key) && !validSVGGeometryLengthValue(key, value, true) {
   value = ""
-  found = false
  }
  // Compare the inline declaration against the actual winning
  // stylesheet candidate. Geometry properties give an element-attached
@@ -8006,7 +8049,11 @@ func cssCascadeCandidates(n *svgNode, name string) []cssCascadeCandidate {
    layerRank = rule.layerOrder
    if important { layerRank = (1 << 30) - rule.layerOrder }
   } else if important {
-   layerRank = 1 << 30
+   // Unlayered important declarations are the last explicit layer in
+   // normal order, so reversed importance makes them lose to every
+   // named layer's important declarations. Keep them strictly above
+   // the presentation-hint rank while never tying with named layers.
+   layerRank = cssUnlayeredImportantLayerRank
   }
   candidates = append(candidates, cssCascadeCandidate{
    value:value, important:important, layerRank:layerRank, layer:rule.layer,
@@ -8168,13 +8215,10 @@ func cssCustomPropertyValueWithNode(n *svgNode, name string) (string, bool, *svg
 				// has been exhausted, matching the ordinary property cascade.
 				// Inline style is an element-attached cascade step, not the
 				// unlayered stylesheet layer. Reverting an inline custom-property
-				// declaration must expose unlayered stylesheet declarations of
-				// the same importance instead of discarding them as one bucket.
+				// declaration only rolls back that style declaration (CSSWG #6743),
+				// leaving unlayered stylesheet declarations of the same importance
+				// eligible. The opposite importance tier is unaffected.
 				if winner.inline {
-					// Inline declarations occupy the unlayered author bucket.
-					// Reverting that bucket removes same-importance unlayered
-					// stylesheet declarations too, while named layers remain
-					// eligible. The opposite importance tier is unaffected.
 					if candidate.important != winner.important || !candidate.inline {
 						kept = append(kept, candidate)
 					}
@@ -8184,13 +8228,12 @@ func cssCustomPropertyValueWithNode(n *svgNode, name string) (string, bool, *svg
 			}
 			candidates = kept
 			continue
-		case "revert":
-			// The renderer does not model lower cascade origins. An author
-			// revert therefore has no declaration to expose and computes as
-			// invalid for this custom-property lookup; var() may use its
-			// explicit fallback, but must not inherit the parent's value.
-			return "", false, nil
-		case "inherit", "unset":
+		case "revert", "inherit", "unset":
+			// With no modeled user-origin declarations, author revert rolls
+			// back to the earlier origin as if no author declaration existed.
+			// Unregistered custom properties inherit, so this exposes the
+			// parent's already-computed value (or the guaranteed-invalid value
+			// when no ancestor provides one).
 			if n.styleInheritanceBoundary {
 				return "", false, nil
 			}
@@ -9055,21 +9098,45 @@ func resolveSVGMaskTypeCascade(n *svgNode, parent svgStyle) (string, bool) {
 // rendering path). The property remains non-inherited unless a declaration
 // explicitly requests inherit.
 func computedSVGClipFromTree(n *svgNode) string {
+	value, _ := computedSVGClipFromTreeDeclared(n)
+	return value
+}
+
+// computedSVGClipFromTreeDeclared reports the computed clip value along the
+// DOM ancestry, plus whether any element in that chain declared clip at all.
+func computedSVGClipFromTreeDeclared(n *svgNode) (string, bool) {
 	if n == nil {
-		return "auto"
+		return "auto", false
 	}
 	var ancestors []*svgNode
 	for current := n; current != nil; current = current.parent {
 		ancestors = append(ancestors, current)
 	}
 	style := svgStyle{clip: "auto", fontSize: 16}
+	declared := false
 	for i := len(ancestors) - 1; i >= 0; i-- {
-		style = styleFor(ancestors[i], style)
+		current := ancestors[i]
+		style = styleFor(current, style)
+		if !declared && svgNodeDeclaresClip(current) {
+			declared = true
+		}
 	}
 	if strings.TrimSpace(style.clip) == "" {
-		return "auto"
+		return "auto", declared
 	}
-	return style.clip
+	return style.clip, declared
+}
+
+// svgNodeDeclaresClip reports whether an element has an author clip
+// declaration or presentation attribute.
+func svgNodeDeclaresClip(n *svgNode) bool {
+	if n == nil {
+		return false
+	}
+	if _, exists := n.attrs["clip"]; exists {
+		return true
+	}
+	return len(cssCascadeCandidates(n, "clip")) > 0
 }
 
 func resolveSVGClipCascade(n *svgNode, parent svgStyle) (string, bool) {
@@ -9121,13 +9188,17 @@ func resolveSVGClipCascade(n *svgNode, parent svgStyle) (string, bool) {
 		return "auto", true
 	case "inherit":
 		// The explicit CSS-wide keyword is defined against the parent's
-		// computed value. Prefer the actual DOM ancestry when available:
-		// staged rendering paths can pass a style snapshot that predates the
-		// parent's own non-inherited clip declaration. Reconstructing the
-		// ancestor chain also preserves an intervening clip:auto/initial.
+		// computed value. A staged rendering path can pass a style snapshot
+		// that predates the parent's own non-inherited clip declaration, so
+		// prefer the DOM ancestry whenever it actually declares clip.
+		// Reconstructing the ancestor chain also preserves an intervening
+		// clip:auto/initial. Otherwise honor the supplied snapshot: it is the
+		// only source when the tree carries no clip declaration.
 		inherited := ""
 		if n.parent != nil {
-			inherited = strings.TrimSpace(computedSVGClipFromTree(n.parent))
+			if resolved, declared := computedSVGClipFromTreeDeclared(n.parent); declared {
+				inherited = strings.TrimSpace(resolved)
+			}
 		}
 		if inherited == "" {
 			inherited = strings.TrimSpace(parent.clip)
@@ -12131,7 +12202,14 @@ func svgStrokeBoundsExpansion(n *svgNode, parent svgStyle) (float64, bool) {
 		if !finiteMatrixValue(style.miterLimit) || style.miterLimit < 1 {
 			return 0, false
 		}
-		if !strings.EqualFold(strings.TrimSpace(style.lineCap), "square") {
+		// Rectangles, circles, and ellipses have no author-defined path
+		// vertices whose miter joins can extend the stroke AABB. Applying
+		// the miter limit to these primitives grossly overestimates their
+		// painted bounds (the default limit of four turns a 2px stroke into
+		// 4px of padding). Keep the half-width bound for these primitives;
+		// retain the conservative miter-limit bound for path-like geometry.
+		if n.name != "rect" && n.name != "circle" && n.name != "ellipse" &&
+			!strings.EqualFold(strings.TrimSpace(style.lineCap), "square") {
 			expansion *= style.miterLimit
 		}
 	} else if style.lineJoin != "" && !strings.EqualFold(strings.TrimSpace(style.lineJoin), "round") &&
@@ -14146,10 +14224,13 @@ func (p *svgCSSMathParser) primary() (svgCSSMathValue, bool) {
 	if p.pos < len(p.raw) && (p.raw[p.pos] == '.' || p.raw[p.pos] >= '0' && p.raw[p.pos] <= '9') {
 		for p.pos < len(p.raw) && (p.raw[p.pos] >= '0' && p.raw[p.pos] <= '9' || p.raw[p.pos] == '.') { p.pos++ }
 		if p.pos < len(p.raw) && (p.raw[p.pos] == 'e' || p.raw[p.pos] == 'E') {
-			p.pos++
-			if p.pos < len(p.raw) && (p.raw[p.pos] == '+' || p.raw[p.pos] == '-') { p.pos++ }
+		probe := p.pos + 1
+		if probe < len(p.raw) && (p.raw[probe] == '+' || p.raw[probe] == '-') { probe++ }
+		if probe < len(p.raw) && p.raw[probe] >= '0' && p.raw[probe] <= '9' {
+			p.pos = probe
 			for p.pos < len(p.raw) && p.raw[p.pos] >= '0' && p.raw[p.pos] <= '9' { p.pos++ }
 		}
+	}
 	}
 	if p.pos == numStart { return svgCSSMathValue{}, false }
 	n, err := strconv.ParseFloat(p.raw[numStart:p.pos], 64)
@@ -14322,15 +14403,22 @@ func svgGeometrySizeConstraintValues(n *svgNode, axis string, viewportSize, font
 		resolved = strings.TrimSpace(resolved)
 		lower := strings.ToLower(resolved)
 		var value float64
-		if strings.HasPrefix(lower, "calc(") || strings.HasPrefix(lower, "min(") ||
-			strings.HasPrefix(lower, "max(") || strings.HasPrefix(lower, "clamp(") {
+		isMath := strings.HasPrefix(lower, "calc(") || strings.HasPrefix(lower, "min(") ||
+			strings.HasPrefix(lower, "max(") || strings.HasPrefix(lower, "clamp(")
+		if isMath {
 			var valid bool
 			value, valid = svgCSSMathLength(resolved, viewportSize, fontSize, rootFontSize,xHeight...)
 			if !valid { return 0, false }
+			if value < 0 {
+				// A computed math result contributes a zero-valued constraint;
+				// negative literals and negative custom-property substitutions
+				// remain invalid values instead.
+				return 0, true
+			}
 		} else {
 			value = nestedSVGLengthWithFont(resolved, math.NaN(), viewportSize, fontSize, rootFontSize,xHeight...)
+			if !finiteMatrixValue(value) || value < 0 { return 0, false }
 		}
-		if !finiteMatrixValue(value) || value < 0 { return 0, false }
 		return value, true
 	}
 	minimum, hasMinimum = resolveConstraint(n, minProperty)
@@ -14486,11 +14574,12 @@ func svgGeometryCSSPropertyApplies(n *svgNode, key string) bool {
 		case "rect", "image", "foreignObject":
 			return true
 		case "svg":
-			// A symbol promoted to an SVG instance viewport keeps the symbol's
-			// XML width/height attributes; CSS sizing declarations on the source
-			// symbol do not become applicable merely because it is instantiated.
-			if n.useInstanceStyleRoot != nil && n.useInstanceStyleRoot.name == "symbol" {
-				return false
+			// A <use>-instantiated SVG or promoted symbol establishes its own
+			// instance viewport root, which accepts CSS sizing and min/max
+			// constraints even though the source element remains nested in the
+			// original document tree.
+			if n.useInstanceStyleRoot != nil {
+				return true
 			}
 			// SVG 2 §7.8 restricts CSS width/height sizing properties to the
 			// outermost <svg>. Nested <svg> elements still accept the XML
@@ -14616,10 +14705,14 @@ func svgCornerRadii(rawRX, rawRY string, viewportWidth, viewportHeight, width, h
 		} else {
 			value = nestedSVGLengthWithFont(raw, math.NaN(), reference, fontSize, rootFontSize,xHeight...)
 		}
-		if !finiteMatrixValue(value) || value < 0 {
+		if !finiteMatrixValue(value) {
 			// Preserve the distinction between an invalid authored value and
 			// an absent/auto radius (the latter alone participates in copying).
 			return 0, true
+		}
+		if value < 0 {
+			// A negative-authored radius resolves as the initial auto value.
+			return 0, false
 		}
 		return value, true
 	}
@@ -14901,8 +14994,8 @@ func nestedSVGViewportSizeInParent(n *svgNode, parentWidth, parentHeight, fontSi
 	if svgDimensionIsNegative(rawHeight, parentHeight, fontSize, rootFontSize) { height = parentHeight }
 	// SVG viewport dimensions are geometry properties; resolve min/max against
 	// the containing viewport just like other SVG geometry dimensions.
-	width = svgConstrainGeometrySize(n, "width", width, parentWidth, fontSize, rootFontSize)
-	height = svgConstrainGeometrySize(n, "height", height, parentHeight, fontSize, rootFontSize)
+	width = svgConstrainGeometrySize(n, "width", width, parentWidth, fontSize, rootFontSize,xHeight...)
+	height = svgConstrainGeometrySize(n, "height", height, parentHeight, fontSize, rootFontSize,xHeight...)
 	return width, height
 }
 
@@ -15571,8 +15664,12 @@ func renderNodeContent(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradi
 	// consumers needs a private, incrementally updated snapshot. The completed
 	// container contribution is published to its enclosing snapshot only once,
 	// after all child-level filters have observed their preceding siblings.
+	// Pattern tile content is paint-server input, not a visible contribution to
+	// the enclosing document backdrop. Publishing a private snapshot from inside
+	// tile rasterization would write tile pixels into the outer Background
+	// surface and advance its generation, invalidating the tile being built.
 	backgroundSnapshotActive := false
-	if backgroundFrame != nil && backgroundFrame.mode == enableBackgroundAccumulate &&
+	if !parent.patternContentContext && backgroundFrame != nil && backgroundFrame.mode == enableBackgroundAccumulate &&
 		subtreeHasBackgroundFilter(n, ids) && nearestBackgroundNewFrame(budget) != nil {
 		restoreSnapshot, snapshotErr := budget.pushBackgroundSnapshot(dst.Bounds())
 		if snapshotErr != nil {
@@ -16044,6 +16141,16 @@ func renderNodeContent(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradi
 				nestedClipStack := make(map[string]bool, len(clipStack))
 				for id, active := range clipStack {
 					if active { nestedClipStack[id] = true }
+				}
+				if box.containingWidth > 0 && box.containingHeight > 0 {
+					previousViewportWidth, previousViewportHeight := shared.viewportWidth, shared.viewportHeight
+					previousViewportOriginX, previousViewportOriginY := shared.viewportOriginX, shared.viewportOriginY
+					shared.viewportWidth, shared.viewportHeight = box.containingWidth, box.containingHeight
+					shared.viewportOriginX, shared.viewportOriginY = 0, 0
+					defer func() {
+						shared.viewportWidth, shared.viewportHeight = previousViewportWidth, previousViewportHeight
+						shared.viewportOriginX, shared.viewportOriginY = previousViewportOriginX, previousViewportOriginY
+					}()
 				}
 				if err := renderNode(stage, box.source, s, nestedTransform, nestedGradients, nestedPatterns, nestedIDs, nestedUseStack, nestedClipStack, shared); err != nil { return err }
 				mask, releaseMask, maskErr := rasterizeForeignLayoutClipMask(target.Bounds(), inheritedClip, shared)

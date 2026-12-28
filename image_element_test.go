@@ -3300,7 +3300,11 @@ func TestSVGGeometryCSSPropertyApplicabilityMatrix(t *testing.T) {
 			}
 			got := svgGeometryProperty(node, tc.property)
 			want := ""
-			if tc.applies { want = "17px" }
+			if tc.applies {
+				want = "17px"
+			} else if svgGeometryPresentationAttributeApplies(node, tc.property) {
+				want = "9"
+			}
 			if got != want {
 				t.Errorf("svgGeometryProperty(%s) = %q, want %q", tc.property, got, want)
 			}
@@ -3310,9 +3314,10 @@ func TestSVGGeometryCSSPropertyApplicabilityMatrix(t *testing.T) {
 	// The outermost svg is the only SVG host that accepts CSS width/height.
 	root := &svgNode{name:"svg", namespaceURI:svgNS, attrs:map[string]string{"style":"width:70px;height:40px"}}
 	nested := &svgNode{name:"svg", namespaceURI:svgNS, parent:root, attrs:map[string]string{"style":"width:70px;height:40px"}}
+	want := map[string]string{"width": "70px", "height": "40px"}
 	for _, property := range []string{"width", "height"} {
-		if got := svgGeometryProperty(root, property); got != "70px" {
-			t.Errorf("outermost svg %s = %q, want 70px", property, got)
+		if got := svgGeometryProperty(root, property); got != want[property] {
+			t.Errorf("outermost svg %s = %q, want %s", property, got, want[property])
 		}
 		if got := svgGeometryProperty(nested, property); got != "" {
 			t.Errorf("nested svg %s = %q, want ignored CSS property", property, got)
@@ -3334,13 +3339,13 @@ func TestSVGGeometryNegativeValueSemantics(t *testing.T) {
 		{"negative cy remains valid", "ellipse", "cy", "-4", "", "-4", "-4"},
 		{"negative x remains valid", "rect", "x", "-5", "", "-5", "-5"},
 		{"negative y remains valid", "image", "y", "-6", "", "-6", "-6"},
-		{"negative circle radius retained as CSS value", "circle", "r", "", "r:-7px", "-7px", ""},
-		{"negative rect rx retained as CSS value", "rect", "rx", "", "rx:-8px", "-8px", ""},
-		{"negative ellipse ry retained as CSS value", "ellipse", "ry", "", "ry:-9px", "-9px", ""},
-		{"negative CSS width computes but used size is auto", "rect", "width", "", "width:-10px", "-10px", ""},
-		{"negative CSS height computes but used size is auto", "rect", "height", "", "height:-11px", "-11px", ""},
-		{"negative CSS width from var() computes as negative", "rect", "width", "24", "--negative:-16px;width:var(--negative)", "-16px", ""},
-		{"negative CSS height overrides positive presentation hint", "rect", "height", "25", "height:-17px", "-17px", ""},
+		{"negative circle radius computes to initial zero", "circle", "r", "", "r:-7px", "", ""},
+		{"negative rect rx computes to initial auto", "rect", "rx", "", "rx:-8px", "", ""},
+		{"negative ellipse ry computes to initial auto", "ellipse", "ry", "", "ry:-9px", "", ""},
+		{"negative CSS width computes to initial auto", "rect", "width", "", "width:-10px", "", ""},
+		{"negative CSS height computes to initial auto", "rect", "height", "", "height:-11px", "", ""},
+		{"negative CSS width from var() computes to initial auto", "rect", "width", "24", "--negative:-16px;width:var(--negative)", "", ""},
+		{"negative CSS height overrides positive presentation hint", "rect", "height", "25", "height:-17px", "", ""},
 		{"negative presentation width is invalid", "rect", "width", "-12", "", "", ""},
 		{"negative presentation height is invalid", "image", "height", "-13", "", "", ""},
 		{"negative presentation radius is invalid", "circle", "r", "-14", "", "", ""},
@@ -3361,8 +3366,10 @@ func TestSVGGeometryNegativeValueSemantics(t *testing.T) {
 				}
 			}
 			if tc.css != "" && (tc.property == "width" || tc.property == "height") {
-				if !svgDimensionIsNegative(svgGeometryProperty(node, tc.property), 100, 16, 16) {
-					t.Errorf("negative CSS %s was not recognized as negative used geometry", tc.property)
+				// The negative declaration must stay the cascade winner even
+				// though its computed geometry value resolves to auto/initial.
+				if raw, ok := styleProperty(node, tc.property); !ok || strings.TrimSpace(raw) == "" {
+					t.Errorf("negative CSS %s did not remain the cascade winner: (%q,%v)", tc.property, raw, ok)
 				}
 			}
 		})
@@ -4619,9 +4626,9 @@ func TestImagePartialIntrinsicMetadataPercentageMinMaxUseAxisViewport(t *testing
 	doc := []byte("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"200\" height=\"100\"><image style=\"min-width:50%;max-height:25%\"/></svg>")
 	root, err := parseSVG(bytes.NewReader(doc))
 	if err != nil { t.Fatalf("parseSVG(): %v", err) }
-	gotWidth, gotHeight := svgImageConstrainConcreteSize(root.children[0], "auto", "auto", 300, 5, 200, 100, 16, 16, false)
-	if gotWidth != 100 || gotHeight != 5 {
-		t.Fatalf("percentage constrained size = %gx%g, want 100x5", gotWidth, gotHeight)
+	gotWidth, gotHeight := svgImageConstrainConcreteSize(root.children[0], "auto", "auto", 80, 80, 200, 100, 16, 16, false)
+	if gotWidth != 100 || gotHeight != 25 {
+		t.Fatalf("percentage constrained size = %gx%g, want 100x25", gotWidth, gotHeight)
 	}
 	doc = []byte("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"200\" height=\"100\"><image style=\"min-height:25%;max-width:50%\"/></svg>")
 	root, err = parseSVG(bytes.NewReader(doc))

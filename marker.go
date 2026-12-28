@@ -401,7 +401,7 @@ func computedMarkerReferenceCoordinate(marker *svgNode, key string, extent, orig
 	// resolution. styleProperty() eagerly resolves inherit to the parent's
 	// specified token stream; doing that here loses the element on which an
 	// em length must be computed (for example, child inherit of parent's 2em).
-	winner, ok := resolveCSSCascadeCandidates(markerCascadeCandidates(marker, key), func(value string) (string, bool) {
+	winner, ok := resolveCSSCascadeCandidates(markerReferenceCascadeCandidates(marker, key), func(value string) (string, bool) {
 		return resolveCSSCustomPropertiesWithFallbacks(marker, inheritedSVGStyleForNode(marker.parent).customPropertyFallback, value, 0)
 	})
 	if !ok {
@@ -409,7 +409,7 @@ func computedMarkerReferenceCoordinate(marker *svgNode, key string, extent, orig
 	}
 	value := strings.TrimSpace(winner.value)
 	switch strings.ToLower(value) {
-	case "initial", "unset":
+	case "initial", "unset", "revert":
 		return fallback
 	case "inherit":
 		if marker.parent == nil {
@@ -417,9 +417,6 @@ func computedMarkerReferenceCoordinate(marker *svgNode, key string, extent, orig
 		}
 		parentStyle := inheritedSVGStyleForNode(marker.parent)
 		return computedMarkerReferenceCoordinate(marker.parent, key, extent, origin, fallback, parentStyle.fontSize, rootFontSize)
-	}
-	if !validMarkerPropertyValue(value) {
-		return fallback
 	}
 
 	coordinate := markerReferenceCoordinateWithFontMetrics(value, extent, fallback, fontSize, rootFontSize)
@@ -514,7 +511,9 @@ func markerReferencePointInViewport(markerSVG *svgNode, width, height, refX, ref
 		return 0, 0, err
 	}
 	if !visible {
-		return 0, 0, fmt.Errorf("%w: unavailable Marker viewBox mapping", ErrUnsupportedTransform)
+		// A non-rendering viewport (for example a zero viewBox) is not an
+		// error; the Marker simply paints nothing.
+		return 0, 0, nil
 	}
 	mappedX := math.FMA(viewWorld.a, refX, math.FMA(viewWorld.c, refY, viewWorld.e))
 	mappedY := math.FMA(viewWorld.b, refX, math.FMA(viewWorld.d, refY, viewWorld.f))

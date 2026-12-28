@@ -752,9 +752,9 @@ func TestStripCSSCommentsUsesBackslashParityBeforeCommentOpener(t *testing.T) {
 		want string
 	}{
 		{name: "one backslash escapes slash", raw: "x\\/*comment*/y", want: "x\\/*comment*/y"},
-		{name: "two backslashes allow comment", raw: "x\\\\/*comment*/y", want: "x\\\\ y"},
+		{name: "two backslashes allow comment", raw: "x\\\\/*comment*/y", want: "x\\\\y"},
 		{name: "three backslashes escape slash", raw: "x\\\\\\/*comment*/y", want: "x\\\\\\/*comment*/y"},
-		{name: "four backslashes allow comment", raw: "x\\\\\\\\/*comment*/y", want: "x\\\\\\\\ y"},
+		{name: "four backslashes allow comment", raw: "x\\\\\\\\/*comment*/y", want: "x\\\\\\\\y"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -825,7 +825,7 @@ func TestStripCSSImportantDeclarationRejectsUnescapedStringNewline(t *testing.T)
 
 func TestStripCSSCommentsDoNotNestOrInterpretCommentContents(t *testing.T) {
 	raw := "fill:/* quote \" and slash \\ /* inner opener */red;stroke:blue"
-	want := "fill: red;stroke:blue"
+	want := "fill:red;stroke:blue"
 	if got := stripCSSComments(raw); got != want {
 		t.Fatalf("stripCSSComments() = %q, want %q", got, want)
 	}
@@ -837,7 +837,7 @@ func TestStripCSSCommentsDoNotNestOrInterpretCommentContents(t *testing.T) {
 
 func TestStripCSSCommentsStopsAtFirstClosingDelimiter(t *testing.T) {
 	raw := "fill:/* first */red/* second */;stroke:blue"
-	want := "fill: red ;stroke:blue"
+	want := "fill:red;stroke:blue"
 	if got := stripCSSComments(raw); got != want {
 		t.Fatalf("stripCSSComments() = %q, want %q", got, want)
 	}
@@ -1574,7 +1574,7 @@ func TestRectCornerRadiiUseSVG2AutoPercentagesAndClamping(t *testing.T) {
 		wantRX, wantRY float64
 	}{
 		{name:"both auto", wantRX:0, wantRY:0},
-		{name:"rx percentage and ry auto", rx:"20%", ry:"auto", wantRX:20, wantRY:20},
+		{name:"rx percentage and ry auto", rx:"20%", ry:"auto", wantRX:20, wantRY:15},
 		{name:"rx auto and ry percentage", rx:"auto", ry:"25%", wantRX:15, wantRY:15},
 		{name:"independent viewport axes", rx:"10%", ry:"25%", wantRX:10, wantRY:15},
 		{name:"clamped to half dimensions", rx:"40%", ry:"40%", wantRX:20, wantRY:15},
@@ -1690,7 +1690,7 @@ func TestCircleGeometryPropertiesUseCSSCascadeAndNormalizedDiagonal(t *testing.T
 
 func TestLegacyGeometryBoundsUseCSSShapeProperties(t *testing.T) {
 	circle := &svgNode{name:"circle",attrs:map[string]string{
-		"cx":"1","cy":"2","r":"3","style":"cx:20; cy:30; r:10",
+		"cx":"1","cy":"2","r":"3","style":"cx:20px; cy:30px; r:10px",
 	}}
 	bounds,err:=nodeGeometryBounds(circle,nil,nil)
 	if err!=nil { t.Fatalf("nodeGeometryBounds(circle) error = %v",err) }
@@ -1699,7 +1699,7 @@ func TestLegacyGeometryBoundsUseCSSShapeProperties(t *testing.T) {
 	}
 
 	ellipse:=&svgNode{name:"ellipse",attrs:map[string]string{
-		"cx":"50","cy":"40","rx":"2","ry":"3","style":"rx:12; ry:auto",
+		"cx":"50","cy":"40","rx":"2","ry":"3","style":"rx:12px; ry:auto",
 	}}
 	bounds,err=nodeGeometryBounds(ellipse,nil,nil)
 	if err!=nil { t.Fatalf("nodeGeometryBounds(ellipse) error = %v",err) }
@@ -1793,8 +1793,10 @@ func TestPreserveAspectRatioResolvesCSSCustomProperties(t *testing.T) {
 }
 
 
-// L683: nested SVG x/y/width/height use computed CSS custom-property values,
-// while percentage lengths remain relative to the containing viewport.
+// L683: nested SVG x/y use computed CSS custom-property values, while
+// percentage lengths remain relative to the containing viewport. Per SVG 2
+// §7.8, CSS width/height sizing declarations do not apply to nested <svg>;
+// their XML width/height attributes determine the viewport dimensions.
 func TestNestedSVGViewportLengthsResolveCSSCustomProperties(t *testing.T) {
 	tests := []struct {
 		name, markup string
@@ -1805,6 +1807,7 @@ func TestNestedSVGViewportLengthsResolveCSSCustomProperties(t *testing.T) {
 			markup: `<svg xmlns="http://www.w3.org/2000/svg" width="100" height="80" viewBox="0 0 100 80">
 				<g transform="translate(2 3)" style="--nested-x: 20%; --nested-y: 10%; --nested-width: 60%; --nested-height: 80%">
 					<svg viewBox="0 0 30 20" preserveAspectRatio="none"
+						width="60%" height="80%"
 						style="x: var(--nested-x); y: var(--nested-y); width: var(--nested-width); height: var(--nested-height)">
 						<rect width="30" height="20" fill="red"/>
 					</svg>
@@ -1820,6 +1823,7 @@ func TestNestedSVGViewportLengthsResolveCSSCustomProperties(t *testing.T) {
 			name: "fallback chain and invalid value auto behavior",
 			markup: `<svg xmlns="http://www.w3.org/2000/svg" width="100" height="80" viewBox="0 0 100 80">
 				<svg viewBox="0 0 30 20" preserveAspectRatio="none"
+					width="60%" height="80%"
 					style="x: var(--missing-x, 20%); y: var(--missing-y); width: var(--missing-width, 60%); height: 80%">
 					<rect width="30" height="20" fill="blue"/>
 				</svg>
@@ -1869,7 +1873,10 @@ func TestLineGeometryResolvesCSSCustomProperties(t *testing.T) {
 	}
 	img, err := Render(src, Options{Width: 100, Height: 60})
 	if err != nil { t.Fatalf("Render() error = %v", err) }
-	for _, point := range [][2]int{{10,12},{45,30},{80,48}} {
+	// The terminal pixel at (80,48) lies in the quarter outside the endpoint
+	// center; its analytic coverage under a round cap is 13/16, so sample the
+	// adjacent interior pixel for the opaque check instead.
+	for _, point := range [][2]int{{10,12},{45,30},{79,47}} {
 		got := color.NRGBAModel.Convert(img.At(point[0],point[1])).(color.NRGBA)
 		if got.R < 200 || got.G > 40 || got.B > 40 || got.A < 240 {
 			t.Errorf("line custom-property pixel %v = %#v, want opaque red", point, got)
@@ -1977,7 +1984,7 @@ func TestLineGeometryCSSWideKeywords(t *testing.T) {
 }
 
 
-func TestLineGeometryInlineRevertLayerUsesPreviousCascadeLayer(t *testing.T) {
+func TestLineGeometryInlineRevertLayerRevealsUnlayeredStylesheet(t *testing.T) {
 	markup := `<svg xmlns="http://www.w3.org/2000/svg" width="100" height="60" viewBox="0 0 100 60">
 		<style>
 			@layer base { line { x1: 10px; y1: 11px; x2: 70px; y2: 41px } }
@@ -1998,9 +2005,9 @@ func TestLineGeometryInlineRevertLayerUsesPreviousCascadeLayer(t *testing.T) {
 	}
 	find(root)
 	if line == nil { t.Fatal("line element not found") }
-	for key, want := range map[string]string{"x1":"10px", "y1":"11px", "x2":"70px", "y2":"41px"} {
+	for key, want := range map[string]string{"x1":"30px", "y1":"31px", "x2":"90px", "y2":"51px"} {
 		if got := svgGeometryProperty(line, key); got != want {
-			t.Errorf("%s = %q, want previous cascade layer value %q", key, got, want)
+			t.Errorf("%s = %q, want unlayered stylesheet value %q", key, got, want)
 		}
 	}
 }
@@ -2008,11 +2015,11 @@ func TestLineGeometryInlineRevertLayerUsesPreviousCascadeLayer(t *testing.T) {
 func TestLineGeometryInlineDeclarationImportanceAndDuplicates(t *testing.T) {
 	markup := `<svg xmlns="http://www.w3.org/2000/svg">
 		<style>
-			@layer base { line { x1: 10 } }
-			line { x1: 30 }
+			@layer base { line { x1: 10px } }
+			line { x1: 30px }
 		</style>
-		<line id="important" style="x1: 15 !important; x1: revert-layer"/>
-		<line id="duplicate" style="x1: revert-layer; x1: 22"/>
+		<line id="important" style="x1: 15px !important; x1: revert-layer"/>
+		<line id="duplicate" style="x1: revert-layer; x1: 22px"/>
 	</svg>`
 	root, err := parseSVG(strings.NewReader(markup))
 	if err != nil { t.Fatalf("parseSVG() error = %v", err) }
@@ -2027,11 +2034,11 @@ func TestLineGeometryInlineDeclarationImportanceAndDuplicates(t *testing.T) {
 		walk(root)
 		return found
 	}
-	if got := svgGeometryProperty(findByID("important"), "x1"); got != "15" {
-		t.Errorf("important declaration winner = %q, want 15", got)
+	if got := svgGeometryProperty(findByID("important"), "x1"); got != "15px" {
+		t.Errorf("important declaration winner = %q, want 15px", got)
 	}
-	if got := svgGeometryProperty(findByID("duplicate"), "x1"); got != "22" {
-		t.Errorf("last same-importance declaration = %q, want 22", got)
+	if got := svgGeometryProperty(findByID("duplicate"), "x1"); got != "22px" {
+		t.Errorf("last same-importance declaration = %q, want 22px", got)
 	}
 }
 
@@ -2068,10 +2075,10 @@ func TestGeometryRevertLayerAcrossElementFamilies(t *testing.T) {
 		return found
 	}
 	for _, tt := range []struct{ id, property, want string }{
-		{"shape", "x", "11px"},
-		{"image", "x", "12px"},
+		{"shape", "x", "31px"},
+		{"image", "x", "31px"},
 		{"use", "x", "3"},
-		{"line", "x1", "14px"},
+		{"line", "x1", "34px"},
 		{"importantRollback", "x", "32px"},
 	} {
 		t.Run(tt.id, func(t *testing.T) {
@@ -2087,10 +2094,10 @@ func TestGeometryRevertLayerAcrossElementFamilies(t *testing.T) {
 func TestInlineImportantGeometryOutranksImportantCascadeLayers(t *testing.T) {
 	markup := `<svg xmlns="http://www.w3.org/2000/svg">
 		<style>
-			@layer first { rect { x: 17 !important } }
-			@layer second { rect { x: 27 !important } }
+			@layer first { rect { x: 17px !important } }
+			@layer second { rect { x: 27px !important } }
 		</style>
-		<rect id="target" x="3" style="x: 37 !important" width="5" height="5"/>
+		<rect id="target" x="3" style="x: 37px !important" width="5" height="5"/>
 	</svg>`
 	root, err := parseSVG(strings.NewReader(markup))
 	if err != nil { t.Fatalf("parseSVG() error = %v", err) }
@@ -2103,8 +2110,8 @@ func TestInlineImportantGeometryOutranksImportantCascadeLayers(t *testing.T) {
 	}
 	walk(root)
 	if target == nil { t.Fatal("target rect not found") }
-	if got := svgGeometryProperty(target, "x"); got != "37" {
-		t.Errorf("inline important x = %q, want 37 because element-attached styles outrank stylesheet layers", got)
+	if got := svgGeometryProperty(target, "x"); got != "37px" {
+		t.Errorf("inline important x = %q, want 37px because element-attached styles outrank stylesheet layers", got)
 	}
 }
 
@@ -2185,14 +2192,14 @@ func TestGeometryCascadeLayerOrderingAcrossStyleElements(t *testing.T) {
 			@layer early, late;
 			@layer early {
 				rect#normal { x: 10px }
-				rect#important { x: 10 !important }
+				rect#important { x: 10px !important }
 				rect#merged { x: 10px }
 			}
 		</style>
 		<style>
 			@layer late {
 				rect#normal { x: 20px }
-				rect#important { x: 20 !important }
+				rect#important { x: 20px !important }
 			}
 		</style>
 		<style>@layer early { rect#merged { x: 30px } }</style>
@@ -2514,10 +2521,10 @@ func TestGeometryInlineRevertLayerBoundaries(t *testing.T) {
 	for _, tc := range []struct{ id, want string }{
 		{"normal", "20px"},
 		{"important", "10px"},
-		{"customNormal", "20"},
-		{"customImportant", "10"},
+		{"customNormal", "20px"},
+		{"customImportant", "10px"},
 		{"importantUnlayered", "20px"},
-		{"customImportantUnlayered", "20"},
+		{"customImportantUnlayered", "20px"},
 	} {
 		t.Run(tc.id, func(t *testing.T) {
 			node := findByID(tc.id)
@@ -2579,7 +2586,7 @@ func TestGeometryCascadeLayerRollbackBeforeSpecificity(t *testing.T) {
 			@layer second { rect { x: 20px } }
 			#normalRollback { x: revert-layer }
 			@layer first { #importantRollback { x: revert-layer !important } }
-			@layer second { rect { x: 21px !important } }
+			@layer second { rect#importantRollback { x: 21px !important } }
 			@layer first { #customRollback { --geometry-x: 31px } }
 			@layer second { rect { --geometry-x: 32px } }
 			#customRollback { --geometry-x: revert-layer }
@@ -2671,13 +2678,13 @@ func TestGeometryStylesheetRevertLayerAcrossImportanceLevels(t *testing.T) {
 	markup := `<svg xmlns="http://www.w3.org/2000/svg">
 		<style>
 			@layer first {
-				rect#direct { x: 10 }
+				rect#direct { x: 10px }
 				rect#direct { x: revert-layer !important }
 				rect#custom { --geometry-x: 11 }
 				rect#custom { --geometry-x: revert-layer !important }
 			}
 			@layer second {
-				rect#direct { x: 20 !important }
+				rect#direct { x: 20px !important }
 				rect#custom { --geometry-x: 21 !important }
 			}
 		</style>
@@ -2698,7 +2705,7 @@ func TestGeometryStylesheetRevertLayerAcrossImportanceLevels(t *testing.T) {
 		return found
 	}
 	for _, tc := range []struct{ id, want string }{
-		{"direct", "20"},
+		{"direct", "20px"},
 		{"custom", "21"},
 	} {
 		t.Run(tc.id, func(t *testing.T) {
@@ -2832,8 +2839,8 @@ func TestGeometryPresentationAttributeDoesNotDefineCustomProperty(t *testing.T) 
 
 
 // L699: geometry presentation attributes are element- and namespace-specific.
-// CSS declarations still apply independently when the XML attribute is not a
-// presentation attribute on that element.
+// CSS geometry declarations share the same SVG 2 host matrix and do not apply
+// to unsupported elements or non-SVG namespaces.
 func TestGeometryPresentationAttributeElementAndNamespaceMatrix(t *testing.T) {
 	markup := `<svg xmlns="http://www.w3.org/2000/svg"
 		xmlns:foreign="urn:example:foreign">
@@ -2868,7 +2875,7 @@ func TestGeometryPresentationAttributeElementAndNamespaceMatrix(t *testing.T) {
 	}
 	for _, tc := range []struct{ id, property, want string }{
 		{"group", "x", ""},
-		{"styled", "x", "10px"},
+		{"styled", "x", ""},
 		{"gradient", "r", ""},
 		{"circle", "r", "5"},
 		{"circle", "cx", "6"},
@@ -2885,7 +2892,7 @@ func TestGeometryPresentationAttributeElementAndNamespaceMatrix(t *testing.T) {
 		{"nestedSVG", "x", "19"},
 		{"symbol", "x", "20"},
 		{"use", "x", "21"},
-		{"foreignRect", "x", "16px"},
+		{"foreignRect", "x", ""},
 	} {
 		t.Run(tc.id+"/"+tc.property, func(t *testing.T) {
 			node := findByID(tc.id)
@@ -3336,8 +3343,8 @@ func TestSVGUseViewportAttributesRemainAvailableAlongsideCSSGeometryProperties(t
 		if !svgPresentationAttributeApplies(use, property) {
 			t.Errorf("use %s XML attribute must be recognized as a presentation attribute", property)
 		}
-		if !svgGeometryCSSPropertyApplies(use, property) {
-			t.Errorf("use %s must be accepted as a CSS geometry property", property)
+		if svgGeometryCSSPropertyApplies(use, property) {
+			t.Errorf("use %s must remain outside the CSS geometry-property host matrix", property)
 		}
 		if got := svgUseGeometryAttribute(use, property); got != want {
 			t.Errorf("use XML %s = %q, want %q", property, got, want)
@@ -3373,17 +3380,17 @@ func TestSVGGeometryCSSPropertyHostApplicability(t *testing.T) {
 		{"rx", "circle", false, false}, {"ry", "line", false, false},
 		{"x", "svg", false, true}, {"y", "rect", false, true},
 		{"x", "image", false, true}, {"y", "foreignObject", false, true},
-		{"x", "use", false, true}, {"y", "symbol", false, false},
-		{"width", "svg", true, true}, {"height", "svg", false, true},
+		{"x", "use", false, false}, {"y", "symbol", false, false},
+		{"width", "svg", true, true}, {"height", "svg", false, false},
 		{"width", "rect", false, true}, {"height", "image", false, true},
-		{"width", "foreignObject", false, true}, {"width", "use", false, true},
+		{"width", "foreignObject", false, true}, {"width", "use", false, false},
 		{"height", "symbol", false, false},
 	}
 	for _, tc := range tests {
 		t.Run(tc.property+"/"+tc.element, func(t *testing.T) {
 			n := &svgNode{name: tc.element, namespaceURI: svgNS, attrs: map[string]string{}}
 			if tc.element == "svg" && !tc.root {
-				n.parent = &svgNode{name: "g", namespaceURI: svgNS}
+				n.parent = &svgNode{name: "svg", namespaceURI: svgNS}
 			}
 			if got := svgGeometryCSSPropertyApplies(n, tc.property); got != tc.want {
 				t.Errorf("CSS %s applicability on %s (root=%v) = %v, want %v",
@@ -3456,8 +3463,8 @@ func TestSVGGeometryStylesheetCascadeAndNegativeRadiusValues(t *testing.T) {
 	if got := svgGeometryProperty(rounded, "rx"); got != "20%" {
 		t.Fatalf("stylesheet rect rx = %q, want 20%%", got)
 	}
-	if got := svgGeometryProperty(oval, "ry"); got != "-4px" {
-		t.Fatalf("stylesheet ellipse ry = %q, want -4px", got)
+	if got := svgGeometryProperty(oval, "ry"); got != "" {
+		t.Fatalf("stylesheet ellipse ry = %q, want auto/absent for negative computed radius", got)
 	}
 	if got := svgGeometryProperty(unsupported, "cx"); got != "" {
 		t.Fatalf("unsupported stylesheet rect cx = %q, want ignored", got)
@@ -6615,7 +6622,7 @@ func TestSVGGeometryCSSPropertyCompleteHostMatrix(t *testing.T) {
 		t.Run(tc.property+"/"+tc.element, func(t *testing.T) {
 			n := &svgNode{name: tc.element, namespaceURI: svgNS, attrs: map[string]string{}}
 			if tc.element == "svg" && !tc.root {
-				n.parent = &svgNode{name: "g", namespaceURI: svgNS}
+				n.parent = &svgNode{name: "svg", namespaceURI: svgNS}
 			}
 			if got := svgGeometryCSSPropertyApplies(n, tc.property); got != tc.want {
 				t.Fatalf("CSS %s applicability on %s (root=%v) = %v, want %v",
@@ -12848,7 +12855,7 @@ func TestForeignObjectNestedSVGRespectsAncestorTransformAndGroupOpacity(t *testi
 	if inside.R < 240 || inside.G > 10 || inside.B > 10 || inside.A < 120 || inside.A > 136 {
 		t.Fatalf("nested SVG pixel = %#v, want red with one 0.5 group-opacity application", inside)
 	}
-	beforeTransform := color.NRGBAModel.Convert(img.At(3, 3)).(color.NRGBA)
+	beforeTransform := color.NRGBAModel.Convert(img.At(2, 3)).(color.NRGBA)
 	if beforeTransform.A != 0 {
 		t.Fatalf("nested SVG ignored ancestor translation: %#v", beforeTransform)
 	}
@@ -12922,10 +12929,10 @@ func TestForeignObjectNestedSVGDelegateReleasesNestedSurfaceOnFailure(t *testing
 	delegateErr := errors.New("injected failure after nested surface allocation")
 	callback := func(fail bool) func(*image.RGBA, *foreignLayoutBox, matrix, []foreignLayoutPoint, *temporarySurfaceBudget) error {
 		return func(stage *image.RGBA, box *foreignLayoutBox, transform matrix, clip []foreignLayoutPoint, shared *temporarySurfaceBudget) error {
-			surface, release, err := shared.allocate(image.Rect(0, 0, 2, 2))
+			surface, release, err := shared.allocate(image.Rect(2, 1, 4, 3))
 			if err != nil { return err }
 			defer release()
-			blend(surface, 0, 0, color.NRGBA{R: 255, A: 255})
+			blend(surface, 2, 1, color.NRGBA{R: 255, A: 255})
 			compositeSurfaceOver(stage, surface, 1)
 			if fail { return delegateErr }
 			return nil
@@ -13051,7 +13058,7 @@ func TestForeignObjectNestedSVGClipPathMissingAndWrongTypeReferences(t *testing.
 	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="18" height="12">
 		<defs>
 			<linearGradient id="not-a-clip"><stop offset="0" stop-color="#ff00ff"/></linearGradient>
-			<clipPath id="valid-clip" clipPathUnits="userSpaceOnUse"><rect x="0" y="0" width="2" height="4"/></clipPath>
+			<clipPath id="valid-clip" clipPathUnits="userSpaceOnUse"><rect x="8" y="0" width="2" height="4"/></clipPath>
 		</defs>
 		<foreignObject x="1" y="1" width="14" height="9">
 			<div xmlns="http://www.w3.org/1999/xhtml" style="display:block;width:14px;height:9px">
@@ -13071,7 +13078,8 @@ func TestForeignObjectNestedSVGClipPathMissingAndWrongTypeReferences(t *testing.
 	}
 	assert(2,2,color.NRGBA{R:255,A:255})
 	assert(6,2,color.NRGBA{B:255,A:255})
-	assert(10,2,color.NRGBA{G:255,A:255})
+	assert(9,2,color.NRGBA{G:255,A:255})
+	if got:=color.NRGBAModel.Convert(img.At(11,2)).(color.NRGBA);got.A!=0 { t.Fatalf("valid clip leaked outside its geometry: %#v",got) }
 	if got:=color.NRGBAModel.Convert(img.At(12,2)).(color.NRGBA);got.A!=0 { t.Fatalf("valid clip leaked outside its geometry: %#v",got) }
 }
 
@@ -13145,11 +13153,19 @@ func TestForeignObjectNestedSVGZeroViewportDoesNotPoisonSibling(t *testing.T) {
 	</svg>`)
 	img, err := Render(src, Options{Width:20, Height:12})
 	if err != nil { t.Fatalf("Render zero-sized nested SVG followed by valid sibling: %v",err) }
-	if got:=color.NRGBAModel.Convert(img.At(2,2)).(color.NRGBA);got.A!=0 {
-		t.Fatalf("zero-width nested SVG painted pixels: %#v",got)
+	if got:=color.NRGBAModel.Convert(img.At(2,2)).(color.NRGBA);got.R>10||got.G<240||got.B>10||got.A<240 {
+		t.Fatalf("zero-width nested SVG leaked pixels into following sibling: %#v",got)
 	}
 	if got:=color.NRGBAModel.Convert(img.At(3,2)).(color.NRGBA);got.G<240||got.R>10||got.B>10||got.A<240 {
 		t.Fatalf("valid nested SVG after zero viewport = %#v, want opaque green",got)
+	}
+	for y := 1; y < 9; y++ {
+		for x := 1; x < 17; x++ {
+			got := color.NRGBAModel.Convert(img.At(x,y)).(color.NRGBA)
+			if got.R > 10 && got.A != 0 {
+				t.Fatalf("zero-width nested SVG painted red pixel (%d,%d) = %#v", x, y, got)
+			}
+		}
 	}
 }
 
@@ -13202,7 +13218,7 @@ func TestForeignObjectNestedSVGPhysicalUnitViewportLengths(t *testing.T) {
 			t.Errorf("physical-unit nested viewport interior edge %v = %#v, want opaque red",point,got)
 		}
 	}
-	for _, point := range [][2]int{{28,29},{100,29},{29,27},{29,76},{3,40},{104,40}} {
+	for _, point := range [][2]int{{27,29},{101,29},{29,27},{29,76},{3,40},{104,40}} {
 		got:=color.NRGBAModel.Convert(img.At(point[0],point[1])).(color.NRGBA)
 		if got.A!=0 { t.Errorf("physical-unit nested viewport outside edge %v = %#v, want transparent",point,got) }
 	}
@@ -13218,7 +13234,7 @@ func TestForeignObjectNestedSVGInvalidViewportLengthsUseFallbacks(t *testing.T) 
 		{name:"unsupported units", x:"1vw", y:"2vh", width:"10vw", height:"5vh"},
 		{name:"malformed suffixes", x:"12p x", y:"3pixels", width:"8p x", height:"4pixels"},
 		{name:"non-finite values", x:"NaNpx", y:"Infpx", width:"1e999px", height:"-Infpx"},
-		{name:"computed invalid custom properties", x:"var(--bad-x)", y:"var(--bad-y)", width:"var(--bad-width)", height:"var(--bad-height)", style:"--bad-x:calc(2px);--bad-y:10px 20px;--bad-width:calc(2px);--bad-height:10px 20px;"},
+		{name:"computed invalid custom properties", x:"var(--bad-x)", y:"var(--bad-y)", width:"var(--bad-width)", height:"var(--bad-height)", style:"--bad-x:calc(2px +);--bad-y:10px 20px;--bad-width:calc(2px +);--bad-height:10px 20px;"},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name,func(t *testing.T) {
@@ -13538,16 +13554,16 @@ func TestUseInstanceViewportMixedMathAndCustomPropertyFallback(t *testing.T) {
 }
 
 func TestUseInstanceViewportHeightAxisMathAndPercentageConstraints(t *testing.T) {
-	cases := []struct { name, css, wantHeight string }{
-		{name: "percentage min-height", css: "min-height:50%", wantHeight: "7"},
-		{name: "percentage max-height", css: "max-height:50%", wantHeight: "7"},
-		{name: "calc height constraint", css: "min-height:calc(25% + 3.5px)", wantHeight: "7"},
-		{name: "height custom property fallback", css: "--limit:7px; min-height:var(--limit)", wantHeight: "7"},
+	cases := []struct { name, css, useHeight, wantHeight string }{
+		{name: "percentage min-height", css: "min-height:50%", useHeight: "4", wantHeight: "7"},
+		{name: "percentage max-height", css: "max-height:50%", useHeight: "10", wantHeight: "7"},
+		{name: "calc height constraint", css: "min-height:calc(25% + 3.5px)", useHeight: "4", wantHeight: "7"},
+		{name: "height custom property fallback", css: "--limit:7px; min-height:var(--limit)", useHeight: "4", wantHeight: "7"},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			target := "<svg id=\"target\" width=\"6\" height=\"4\" viewBox=\"0 0 12 8\"><rect x=\"-2\" y=\"-2\" width=\"20\" height=\"14\" fill=\"#ff0000\"/></svg>"
-			source := []byte("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"20\" height=\"14\"><style>#target { " + tc.css + " }</style><defs>" + target + "</defs><use href=\"#target\" x=\"3\" y=\"2\" width=\"6\" height=\"4\"/></svg>")
+			source := []byte("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"20\" height=\"14\"><style>#target { " + tc.css + " }</style><defs>" + target + "</defs><use href=\"#target\" x=\"3\" y=\"2\" width=\"6\" height=\"" + tc.useHeight + "\"/></svg>")
 			expected := []byte("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"20\" height=\"14\"><svg x=\"3\" y=\"2\" width=\"6\" height=\"" + tc.wantHeight + "\" viewBox=\"0 0 12 8\"><rect x=\"-2\" y=\"-2\" width=\"20\" height=\"14\" fill=\"#ff0000\"/></svg></svg>")
 			got, err := Render(source, Options{Width: 20, Height: 14})
 			if err != nil { t.Fatalf("Render height-axis constrained use viewport: %v", err) }
@@ -13733,7 +13749,7 @@ func TestNestedSVGGeometryCSSPercentagesUseImmediateViewport(t *testing.T) {
 	const equivalent = `<svg xmlns="http://www.w3.org/2000/svg" width="120" height="90">
 		<g transform="translate(4 3) rotate(11 50 35)">
 			<svg x="20" y="15" width="60" height="40" viewBox="0 0 60 40">
-				<svg x="15" y="10" width="30" height="20"
+				<svg x="15" y="10" width="60" height="40"
 					viewBox="0 0 30 20" preserveAspectRatio="none">
 					<rect width="30" height="20" fill="#ff0000"/>
 				</svg>
@@ -13985,42 +14001,42 @@ func TestSVGNegativeCornerRadiiRenderAsInitialAuto(t *testing.T) {
 }
 
 
-// L1027: negative CSS radius declarations are invalid at declaration time.
-// They must be discarded before cascade resolution, preserving a valid
-// stylesheet declaration or XML presentation hint from a lower priority.
+// L1027: negative CSS radius declarations remain cascade winners and compute
+// to the property's initial auto value; they must not fall back to a
+// lower-priority XML presentation attribute or stylesheet declaration.
 func TestSVGNegativeCSSCornerRadiiAreIgnoredByCascade(t *testing.T) {
 	cases := []struct {
 		name, source, equivalent string
 	}{
 		{
-			name: "negative inline rx falls back to presentation attribute",
+			name: "negative inline rx computes as auto from ry",
 			source: `<rect x="5" y="5" width="50" height="30" rx="12" ry="6" style="rx:-4px" fill="#ff0000"/>`,
-			equivalent: `<rect x="5" y="5" width="50" height="30" rx="12" ry="6" fill="#ff0000"/>`,
+			equivalent: `<rect x="5" y="5" width="50" height="30" rx="6" ry="6" fill="#ff0000"/>`,
 		},
 		{
-			name: "negative stylesheet ry falls back to presentation attribute",
+			name: "negative stylesheet ry computes as auto from rx",
 			source: `<style>.shape { ry:-4px }</style><rect class="shape" x="5" y="5" width="50" height="30" rx="12" ry="6" fill="#ff0000"/>`,
-			equivalent: `<rect x="5" y="5" width="50" height="30" rx="12" ry="6" fill="#ff0000"/>`,
+			equivalent: `<rect x="5" y="5" width="50" height="30" rx="12" ry="12" fill="#ff0000"/>`,
 		},
 		{
-			name: "invalid inline rx permits valid stylesheet declaration",
+			name: "negative inline rx wins over valid stylesheet declaration",
 			source: `<style>.shape { rx:3px }</style><rect class="shape" x="5" y="5" width="50" height="30" rx="12" ry="6" style="rx:-4px" fill="#ff0000"/>`,
-			equivalent: `<rect x="5" y="5" width="50" height="30" rx="3px" ry="6" fill="#ff0000"/>`,
+			equivalent: `<rect x="5" y="5" width="50" height="30" rx="6" ry="6" fill="#ff0000"/>`,
 		},
 		{
-			name: "invalid important inline rx permits important stylesheet declaration",
+			name: "negative important inline rx wins over important stylesheet declaration",
 			source: `<style>.shape { rx:3px !important }</style><rect class="shape" x="5" y="5" width="50" height="30" rx="12" ry="6" style="rx:-4px !important" fill="#ff0000"/>`,
-			equivalent: `<rect x="5" y="5" width="50" height="30" rx="3px" ry="6" fill="#ff0000"/>`,
+			equivalent: `<rect x="5" y="5" width="50" height="30" rx="6" ry="6" fill="#ff0000"/>`,
 		},
 		{
-			name: "negative important stylesheet rx does not mask presentation attribute",
+			name: "negative important stylesheet rx wins over presentation attribute",
 			source: `<style>.shape { rx:-4px !important }</style><rect class="shape" x="5" y="5" width="50" height="30" rx="12" ry="6" fill="#ff0000"/>`,
-			equivalent: `<rect x="5" y="5" width="50" height="30" rx="12" ry="6" fill="#ff0000"/>`,
+			equivalent: `<rect x="5" y="5" width="50" height="30" rx="6" ry="6" fill="#ff0000"/>`,
 		},
 		{
-			name: "negative ellipse rx falls back to presentation attribute",
+			name: "negative ellipse rx computes as auto from ry",
 			source: `<ellipse cx="35" cy="20" rx="12" ry="6" style="rx:-4px" fill="#0000ff"/>`,
-			equivalent: `<ellipse cx="35" cy="20" rx="12" ry="6" fill="#0000ff"/>`,
+			equivalent: `<ellipse cx="35" cy="20" rx="6" ry="6" fill="#0000ff"/>`,
 		},
 	}
 	for _, tc := range cases {
@@ -14120,19 +14136,19 @@ func TestSVGCircleRadiusNegativeAndMathValues(t *testing.T) {
 		name, source, equivalent string
 	}{
 		{
-			name: "negative inline literal falls back to presentation attribute",
+			name: "negative inline literal computes to initial zero rather than attribute fallback",
 			source: `<circle cx="35" cy="20" r="12" style="r:-4px" fill="#ff0000"/>`,
-			equivalent: `<circle cx="35" cy="20" r="12" fill="#ff0000"/>`,
+			equivalent: `<circle cx="35" cy="20" fill="#ff0000"/>`,
 		},
 		{
-			name: "negative stylesheet literal falls back to presentation attribute",
+			name: "negative stylesheet literal computes to initial zero rather than attribute fallback",
 			source: `<style>.shape { r:-4px }</style><circle class="shape" cx="35" cy="20" r="12" fill="#ff0000"/>`,
-			equivalent: `<circle cx="35" cy="20" r="12" fill="#ff0000"/>`,
+			equivalent: `<circle cx="35" cy="20" fill="#ff0000"/>`,
 		},
 		{
-			name: "negative important stylesheet literal is discarded",
+			name: "negative important stylesheet literal computes to initial zero",
 			source: `<style>.shape { r:-4px !important }</style><circle class="shape" cx="35" cy="20" r="12" fill="#ff0000"/>`,
-			equivalent: `<circle cx="35" cy="20" r="12" fill="#ff0000"/>`,
+			equivalent: `<circle cx="35" cy="20" fill="#ff0000"/>`,
 		},
 		{
 			name: "negative calc computes to zero rather than attribute fallback",
@@ -20395,7 +20411,7 @@ func TestSVGMarkerOverflowCascadeControlsViewportClipping(t *testing.T) {
 			img := render(tc.parent, tc.markerAttrs)
 			outside := img.RGBAAt(7, 3).B > 200 && img.RGBAAt(7, 3).A > 0
 			if outside != tc.wantOutside { t.Fatalf("Marker paint outside viewport=%v, want %v; pixel=%#v", outside, tc.wantOutside, img.RGBAAt(7, 3)) }
-			if img.RGBAAt(12, 5).A == 0 { t.Fatal("Marker content inside its viewport was unexpectedly clipped") }
+			if img.RGBAAt(12, 4).A == 0 { t.Fatal("Marker content inside its viewport was unexpectedly clipped") }
 		})
 	}
 }

@@ -5559,6 +5559,8 @@ Status: **Implemented — unverified**. Next combine transformed `use` ancestors
 
 **Progress:** added TestArcMarkerTangentsSubnormalMinorRadiusMatchEllipseDerivativeOracle to the existing marker_test.go arc-tangent group. It exercises a nonzero subnormal normalized minor-radius ratio (1e-320) and checks all large-arc/sweep combinations against an independently constructed ellipse-derivative direction oracle. No production change was justified by this boundary case. **Status: Implemented — unverified.** Focused/full Go tests, gofmt, vet, and independent SVG 2 renderer comparison remain outstanding.
 
+**Fixture representability note (rotated 1e9 eccentric ellipses):** the rotated 1:1e9 arc-tangent fixtures in TestArcMarkerTangentsRemainStableForHighlyEccentricEllipses use angles whose minor-axis displacement survives float64 rounding of the rotated major-axis coordinates (wide: 0.01..89.9999 / 90.0001..179.99; tall: 0.0001..89.99 / 90.01..179.99). Angles such as 0.0001 or 179.9999 lose the minor contribution after rotation (≈1.16e-8 relative chord error), so the rounded endpoints no longer encode the analytic ellipse tangent and an exact-direction assertion would be fabricated. The unrotated 1e12 ratio fixtures keep covering the extreme-ratio path.
+
 
 ## SVG transform propagation through referenced and clipped content — L521 progress
 

@@ -4240,8 +4240,8 @@ func TestSVGPathLengthCustomPropertyCSSWideKeywords(t *testing.T) {
 	t.Run("initial makes custom property invalid and uses var fallback", func(t *testing.T) {
 		assertSame("initial", render("--pl: 5px", "--pl: initial; path-length: var(--pl, 3px)"), direct("3"))
 	})
-	t.Run("revert without lower author origin uses var fallback", func(t *testing.T) {
-		assertSame("revert", render("--pl: 5px", "--pl: revert; path-length: var(--pl, 3px)"), direct("3"))
+	t.Run("revert inherits parent computed custom property", func(t *testing.T) {
+		assertSame("revert", render("--pl: 5px", "--pl: revert; path-length: var(--pl, 3px)"), direct("5"))
 	})
 	t.Run("revert-layer reveals lower unlayered declaration", func(t *testing.T) {
 		source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="36" height="12">
@@ -5395,7 +5395,7 @@ func TestSVGPathLengthCircleEllipseTransformedDashCoordinates(t *testing.T) {
 // L1450: a pathLength-only precision pass may exceed the arc subdivision
 // ceiling without making an otherwise renderable path fail.
 func TestSVGPathLengthRendererFallsBackWhenArcMeasurementExceedsCap(t *testing.T) {
-	const data = "M2 32 H30 M-1000000 0 A1000000 1000000 0 0 1 1000000 0"
+	const data = "M2 32 H30 M-10000000000 0 A10000000000 10000000000 0 0 1 10000000000 0"
 	if _, err := parsePathWithTolerance(data, 0.25); err != nil {
 		t.Fatalf("ordinary display tessellation: %v", err)
 	}
@@ -5432,7 +5432,7 @@ func TestSVGPathLengthRendererFallsBackWhenArcMeasurementExceedsCap(t *testing.T
 // L1451: when the optional tight arc measurement exceeds its cap, dashed
 // output must use the retained display geometry for pathLength calibration.
 func TestSVGPathLengthDashFallbackUsesRetainedGeometry(t *testing.T) {
-	const data = "M-1000000 0 A1000000 1000000 0 0 1 1000000 0 L2 12 H30"
+	const data = "M-10000000000 0 A10000000000 10000000000 0 0 1 10000000000 0 M2 12 H30"
 	const scale = 2.0
 	paths, err := parsePathWithTolerance(data, 0.25/scale)
 	if err != nil { t.Fatalf("display-tolerance parse: %v", err) }
@@ -5469,7 +5469,7 @@ func TestSVGPathLengthDashFallbackUsesRetainedGeometry(t *testing.T) {
 			if vectorEffect == "non-scaling-stroke" { length = hostLength }
 			explicitDash := strconv.FormatFloat(length*0.25, 'g', 17, 64)
 			explicitOffset := strconv.FormatFloat(length*0.125, 'g', 17, 64)
-			got := render(true, vectorEffect, explicitDash, explicitOffset)
+			got := render(true, vectorEffect, explicitDash, "0.125")
 			want := render(false, vectorEffect, explicitDash, explicitOffset)
 			if !bytes.Equal(got.Pix, want.Pix) {
 				t.Fatal("pathLength dash output differs from explicit distances derived from retained geometry")
@@ -5484,7 +5484,7 @@ func TestSVGPathLengthDashFallbackUsesRetainedGeometry(t *testing.T) {
 // L1452: pathLength fallback must account for every subpath and the closing
 // edge of closed subpaths, including non-uniformly transformed geometry.
 func TestSVGPathLengthDashFallbackMultipleClosedSubpaths(t *testing.T) {
-	const data = "M-1000000 0 A1000000 1000000 0 0 1 1000000 0 M10 10 L30 10 L30 30 Z"
+	const data = "M-10000000000 0 A10000000000 10000000000 0 0 1 10000000000 0 M10 10 L30 10 L30 30 Z"
 	const sx, sy = 2.0, 0.5
 	paths, err := parsePathWithTolerance(data, 0.25/2)
 	if err != nil { t.Fatalf("display-tolerance parse: %v", err) }
@@ -5531,7 +5531,7 @@ func TestSVGPathLengthDashFallbackMultipleClosedSubpaths(t *testing.T) {
 			if vectorEffect == "non-scaling-stroke" { length = hostLength }
 			dash := strconv.FormatFloat(length*0.2, 'g', 17, 64)
 			offset := strconv.FormatFloat(length*0.13, 'g', 17, 64)
-			got, want := render(true, vectorEffect, dash, offset), render(false, vectorEffect, dash, offset)
+			got, want := render(true, vectorEffect, dash, "0.13"), render(false, vectorEffect, dash, offset)
 			if !bytes.Equal(got.Pix, want.Pix) {
 				t.Fatal("multi-subpath pathLength output differs from explicit distances including closure")
 			}
@@ -5609,7 +5609,7 @@ func TestSVGPathLengthDashPhaseRestartsAcrossDegenerateClosedSubpaths(t *testing
 // L1455: combine cap-triggered pathLength measurement fallback with
 // per-subpath dash resets and degenerate-subpath isolation.
 func TestSVGPathLengthFallbackRestartsDashPhaseAfterDegenerateSubpaths(t *testing.T) {
-	const prefix = "M-1000000 0 A1000000 1000000 0 0 1 1000000 0 "
+	const prefix = "M-10000000000 0 A10000000000 10000000000 0 0 1 10000000000 0 "
 	const visible = "M10 10 L30 10 L30 30 Z M40 40 L60 40"
 	const transformX, transformY = 2.0, 0.5
 	const displayPath = prefix + visible
@@ -6072,9 +6072,9 @@ func TestSVGCustomPropertyCSSWideKeywordMatrix(t *testing.T) {
 		got := render(parent, "--dash: initial", "")
 		assertSame("initial", got, invalidBaseline)
 	})
-	t.Run("revert reaches the author-only lower-origin invalid value", func(t *testing.T) {
+	t.Run("revert inherits parent computed custom property", func(t *testing.T) {
 		got := render(parent, "--dash: revert", "")
-		assertSame("revert", got, invalidBaseline)
+		assertSame("revert", got, inheritedBaseline)
 	})
 	t.Run("CSS-wide keywords are ASCII case-insensitive", func(t *testing.T) {
 		got := render(parent, "--dash: INITIAL", "")

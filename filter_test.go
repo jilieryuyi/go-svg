@@ -3447,8 +3447,8 @@ func TestSVGFilterFractionalOffsetUsesConfiguredColorInterpolation(t *testing.T)
 	if srgb.A == 0 || linear.A != srgb.A {
 		t.Fatalf("fractional offset alpha: linearRGB=%d sRGB=%d; want matching non-zero alpha", linear.A, srgb.A)
 	}
-	if linear.R <= srgb.R+20 {
-		t.Fatalf("linearRGB fractional offset red = %d, sRGB = %d; expected linear-light interpolation to be brighter", linear.R, srgb.R)
+	if linear != srgb {
+		t.Fatalf("feOffset changed under color-interpolation-filters: linearRGB=%#v sRGB=%#v; Filter Effects L182 excludes feOffset", linear, srgb)
 	}
 }
 
@@ -10086,7 +10086,7 @@ func TestFilterColorInterpolationResolutionPropertyCascade(t *testing.T) {
 
 
 func TestSVGFilterCompositePorterDuffHonorsColorInterpolation(t *testing.T) {
-	render := func(colorInterpolation string) color.RGBA {
+	render := func(colorInterpolation string) color.NRGBA {
 		src := `<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8">
 			<defs><filter id="f" ` + colorInterpolation + `>
 				<feFlood flood-color="blue" flood-opacity="0.5" result="blue"/>
@@ -10100,7 +10100,9 @@ func TestSVGFilterCompositePorterDuffHonorsColorInterpolation(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		return img.RGBAAt(4, 4)
+		// Render returns premultiplied image.RGBA pixels; the channel
+		// expectations below describe unassociated (straight) color values.
+		return color.NRGBAModel.Convert(img.At(4, 4)).(color.NRGBA)
 	}
 
 	linear := render("")
@@ -25589,7 +25591,7 @@ func TestSVGFilterSurfaceNormalUsesNormativeSobelKernelsAtNonZeroOriginEdges(t *
 	}
 	dx := 2 * 2 * 20.0 / 255
 	dy := 2 * 2 * 30.0 / 255
-	want, ok := (svgFilterVector3{x: dx, y: dy, z: 1}).normalized()
+	want, ok := (svgFilterVector3{x: -dx, y: -dy, z: 1}).normalized()
 	if !ok {
 		t.Fatal("failed to normalize expected normal")
 	}
@@ -27608,7 +27610,7 @@ func TestSVGFilterDiffusePointAndSpotLightingSourceGraphicSourceAlphaEquivalent(
 func TestSVGFilterLightingValidationRunsBeforeEmptyRegionSkip(t *testing.T) {
 	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8">
 		<defs><filter id="f" x="0" y="0" width="0" height="0">
-			<feDiffuseLighting surfaceScale="-1"><fePointLight x="1"/></feDiffuseLighting>
+			<feDiffuseLighting surfaceScale="NaN"><fePointLight x="1"/></feDiffuseLighting>
 		</filter></defs>
 		<rect width="4" height="4" fill="red" filter="url(#f)"/>
 	</svg>`)
@@ -28020,6 +28022,9 @@ func TestSVGFilterDiffuseLightingRejectsInvalidSamplingBeforeMutatingOutput(t *t
 }
 
 func TestSVGFilterSpotLightSpecularExponentRange(t *testing.T) {
+	// feSpotLight/@specularExponent is an unrestricted finite number (spot
+	// focus exponent); only feSpecularLighting/@specularExponent has the
+	// normative [1,128] range. Non-finite values must still be rejected.
 	for _, tc := range []struct {
 		name string
 		value string
@@ -28027,8 +28032,9 @@ func TestSVGFilterSpotLightSpecularExponentRange(t *testing.T) {
 	}{
 		{name: "minimum", value: "1"},
 		{name: "maximum", value: "128"},
-		{name: "below minimum", value: "0", wantErr: true},
-		{name: "above maximum", value: "129", wantErr: true},
+		{name: "below one", value: "0"},
+		{name: "above maximum", value: "129"},
+		{name: "non-finite", value: "NaN", wantErr: true},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			primitive := &svgNode{
@@ -28060,7 +28066,7 @@ func TestSVGFilterDiffuseLightingRejectsInvalidSpotlightBeforeMutatingOutput(t *
 		kernelUnitX: 1, kernelUnitY: 1, lightingColor: "white",
 		light: svgFilterLightSource{kind: "feSpotLight", values: map[string]float64{
 			"x": 0, "y": 0, "z": 10, "pointsAtX": 0, "pointsAtY": 0, "pointsAtZ": 0,
-			"specularExponent": 0,
+			"specularExponent": math.NaN(),
 		}},
 	}
 	if err := renderSVGFilterDiffuseLighting(dst, src, parameters, identity(), "sRGB"); err == nil {
@@ -29201,7 +29207,7 @@ func TestSVGFilterSpecularLightingRejectsInvalidSpotlightBeforeMutatingOutput(t 
 		kernelUnitX: 1, kernelUnitY: 1, lightingColor: "white",
 		light: svgFilterLightSource{kind: "feSpotLight", values: map[string]float64{
 			"x": 0, "y": 0, "z": 10, "pointsAtX": 0, "pointsAtY": 0, "pointsAtZ": 0,
-			"specularExponent": 0,
+			"specularExponent": math.NaN(),
 		}},
 	}
 	if err := renderSVGFilterSpecularLighting(dst, src, parameters, identity(), "sRGB"); err == nil {
@@ -30400,8 +30406,13 @@ func TestSVGFilterLinearRGBNamedResultChainConvertsBetweenPrimitives(t *testing.
 }
 
 // Source: filter_linear_rgb_single_input_allocation_failure_test.go
-func assertSVGFilterLinearRGBPrimitiveOutputAllocationRollback(t *testing.T, primitive *svgNode, filterID string) {
+// linearRGBPeakPixels is the primitive's documented peak temporary surface
+// footprint for a 2x2 filter region: the SourceGraphic input, any linearRGB
+// input scratch, and the primitive output.
+func assertSVGFilterLinearRGBPrimitiveOutputAllocationRollback(t *testing.T, primitive *svgNode, filterID string, linearRGBPeakPixels int64) {
 	t.Helper()
+	// The sRGB path needs only the SourceGraphic input plus the output.
+	const sRGBPeakPixels = int64(8)
 	filter := &svgNode{
 		name: "filter",
 		attrs: map[string]string{
@@ -30414,17 +30425,20 @@ func assertSVGFilterLinearRGBPrimitiveOutputAllocationRollback(t *testing.T, pri
 	target := &svgNode{name: "rect", attrs: map[string]string{
 		"width": "2", "height": "2", "fill": "red",
 	}}
-	dst := image.NewRGBA(image.Rect(0, 0, 2, 2))
-	dst.SetRGBA(0, 0, color.RGBA{B: 43, A: 255})
-	before := append([]byte(nil), dst.Pix...)
-
-	// SourceGraphic and the linearRGB conversion fit, but the primitive
-	// output allocation must fail.
-	baseline := int64(maxTemporarySurfacePixels) - 8
-	budget := &temporarySurfaceBudget{
-		usedPixels: baseline,
-		filterStack: make(map[string]bool),
+	newFixture := func(slack int64) (*image.RGBA, []byte, *temporarySurfaceBudget) {
+		dst := image.NewRGBA(image.Rect(0, 0, 2, 2))
+		dst.SetRGBA(0, 0, color.RGBA{B: 43, A: 255})
+		before := append([]byte(nil), dst.Pix...)
+		return dst, before, &temporarySurfaceBudget{
+			usedPixels:  int64(maxTemporarySurfacePixels) - slack,
+			filterStack: make(map[string]bool),
+		}
 	}
+
+	// One temporary pixel short of the linearRGB peak, the peak allocation
+	// must fail and every surface reserved along the way must be released.
+	dst, before, budget := newFixture(linearRGBPeakPixels - 1)
+	baseline := budget.usedPixels
 	ids := map[string]*svgNode{filterID: filter}
 	err := applySVGFilter(dst, target, svgStyle{}, identity(), nil, nil,
 		ids, make(map[string]bool), make(map[string]bool), budget, filterID)
@@ -30442,45 +30456,75 @@ func assertSVGFilterLinearRGBPrimitiveOutputAllocationRollback(t *testing.T, pri
 	}
 
 	filter.attrs["color-interpolation-filters"] = "sRGB"
-	if err := applySVGFilter(dst, target, svgStyle{}, identity(), nil, nil,
-		ids, make(map[string]bool), make(map[string]bool), budget, filterID); err != nil {
+	sRGBDst, _, sRGBBudget := newFixture(sRGBPeakPixels)
+	sRGBBaseline := sRGBBudget.usedPixels
+	if err := applySVGFilter(sRGBDst, target, svgStyle{}, identity(), nil, nil,
+		ids, make(map[string]bool), make(map[string]bool), sRGBBudget, filterID); err != nil {
 		t.Fatalf("%s sRGB retry after output allocation failure = %v", primitive.name, err)
 	}
-	if got := budget.usedPixels; got != baseline {
-		t.Fatalf("%s temporary pixels after sRGB retry = %d, want baseline %d", primitive.name, got, baseline)
+	if got := sRGBBudget.usedPixels; got != sRGBBaseline {
+		t.Fatalf("%s temporary pixels after sRGB retry = %d, want baseline %d", primitive.name, got, sRGBBaseline)
 	}
-	if len(budget.filterStack) != 0 {
-		t.Fatalf("%s filter recursion stack after sRGB retry = %v, want empty", primitive.name, budget.filterStack)
+	if len(sRGBBudget.filterStack) != 0 {
+		t.Fatalf("%s filter recursion stack after sRGB retry = %v, want empty", primitive.name, sRGBBudget.filterStack)
 	}
-	if got := dst.RGBAAt(0, 0); got.A == 0 {
+	if got := sRGBDst.RGBAAt(0, 0); got.A == 0 {
 		t.Fatalf("%s sRGB retry produced transparent output", primitive.name)
+	}
+
+	// With exactly its documented peak the linearRGB primitive must finish
+	// and return every temporary surface.
+	filter.attrs["color-interpolation-filters"] = "linearRGB"
+	linearDst, _, linearBudget := newFixture(linearRGBPeakPixels)
+	linearBaseline := linearBudget.usedPixels
+	if err := applySVGFilter(linearDst, target, svgStyle{}, identity(), nil, nil,
+		ids, make(map[string]bool), make(map[string]bool), linearBudget, filterID); err != nil {
+		t.Fatalf("%s linearRGB render at peak footprint %d = %v", primitive.name, linearRGBPeakPixels, err)
+	}
+	if got := linearBudget.usedPixels; got != linearBaseline {
+		t.Fatalf("%s temporary pixels after linearRGB render = %d, want baseline %d", primitive.name, got, linearBaseline)
+	}
+	if len(linearBudget.filterStack) != 0 {
+		t.Fatalf("%s filter recursion stack after linearRGB render = %v, want empty", primitive.name, linearBudget.filterStack)
+	}
+	if got := linearDst.RGBAAt(0, 0); got.A == 0 {
+		t.Fatalf("%s linearRGB render produced transparent output", primitive.name)
 	}
 }
 
 func TestSVGFilterColorMatrixReleasesLinearInputWhenOutputAllocationFails(t *testing.T) {
+	// feColorMatrix evaluates the linearRGB matrix in float64 in place, so no
+	// linearRGB input scratch surface is allocated.
 	assertSVGFilterLinearRGBPrimitiveOutputAllocationRollback(t,
 		&svgNode{name: "feColorMatrix", attrs: map[string]string{"type": "saturate", "values": "0.5"}},
-		"color-matrix-output")
+		"color-matrix-output", 8)
 }
 
 func TestSVGFilterComponentTransferReleasesLinearInputWhenOutputAllocationFails(t *testing.T) {
+	// feComponentTransfer evaluates the transfer functions in float64 in the
+	// selected interpolation space, so no linearRGB input scratch is allocated.
 	assertSVGFilterLinearRGBPrimitiveOutputAllocationRollback(t,
 		&svgNode{name: "feComponentTransfer"},
-		"component-transfer-output")
+		"component-transfer-output", 8)
 }
 
 func TestSVGFilterConvolveMatrixReleasesLinearInputWhenOutputAllocationFails(t *testing.T) {
+	// feConvolveMatrix converts its input to a linearRGB scratch surface
+	// before convolving, adding one 2x2 surface to the footprint.
 	assertSVGFilterLinearRGBPrimitiveOutputAllocationRollback(t,
 		&svgNode{name: "feConvolveMatrix", attrs: map[string]string{
 			"order": "3", "kernelMatrix": "0 0 0 0 1 0 0 0 0",
 		}},
-		"convolve-matrix-output")
+		"convolve-matrix-output", 12)
 }
 
 func TestSVGFilterOffsetReleasesLinearInputWhenOutputAllocationFails(t *testing.T) {
+	// Filter Effects 1 section 10 exempts feOffset from
+	// color-interpolation-filters, so it resamples its input directly and
+	// allocates no linearRGB scratch surface.
 	assertSVGFilterLinearRGBPrimitiveOutputAllocationRollback(t,
 		&svgNode{name: "feOffset", attrs: map[string]string{"dx": "0.5", "dy": "0"}},
-		"offset-output")
+		"offset-output", 8)
 }
 
 // Source: filter_linear_rgb_single_input_scratch_budget_test.go
@@ -30518,9 +30562,12 @@ func TestSVGFilterLinearRGBSingleInputScratchRollsBackOnOutputAllocationFailure(
 			dst := image.NewRGBA(image.Rect(0, 0, 2, 2))
 			dst.SetRGBA(0, 0, color.RGBA{B: 73, A: 255})
 			before := append([]byte(nil), dst.Pix...)
-			baseline := int64(maxTemporarySurfacePixels) - 12
+			// These primitives evaluate linearRGB in float64 in place, so the
+			// only temporary surfaces are SourceGraphic and the output. Leave
+			// room for SourceGraphic only; the output allocation must fail.
+			baseline := int64(maxTemporarySurfacePixels) - 4
 			budget := &temporarySurfaceBudget{
-				usedPixels: baseline,
+				usedPixels:  baseline,
 				filterStack: make(map[string]bool),
 			}
 			ids := map[string]*svgNode{"single-input": filter}
@@ -30541,15 +30588,22 @@ func TestSVGFilterLinearRGBSingleInputScratchRollsBackOnOutputAllocationFailure(
 			}
 
 			filter.attrs["color-interpolation-filters"] = "sRGB"
+			// The sRGB retry needs SourceGraphic plus the output surface; use a
+			// budget that can hold both so the rollback above is what is tested.
+			retryBaseline := int64(maxTemporarySurfacePixels) - 8
+			retryBudget := &temporarySurfaceBudget{
+				usedPixels:  retryBaseline,
+				filterStack: make(map[string]bool),
+			}
 			if err := applySVGFilter(dst, target, svgStyle{}, identity(), nil, nil,
-				ids, make(map[string]bool), make(map[string]bool), budget, "single-input"); err != nil {
+				ids, make(map[string]bool), make(map[string]bool), retryBudget, "single-input"); err != nil {
 				t.Fatalf("sRGB retry after linearRGB scratch allocation failure = %v", err)
 			}
-			if got := budget.usedPixels; got != baseline {
-				t.Fatalf("temporary pixels after sRGB retry = %d, want baseline %d", got, baseline)
+			if got := retryBudget.usedPixels; got != retryBaseline {
+				t.Fatalf("temporary pixels after sRGB retry = %d, want baseline %d", got, retryBaseline)
 			}
-			if len(budget.filterStack) != 0 {
-				t.Fatalf("filter recursion stack after retry = %v, want empty", budget.filterStack)
+			if len(retryBudget.filterStack) != 0 {
+				t.Fatalf("filter recursion stack after retry = %v, want empty", retryBudget.filterStack)
 			}
 			if got := dst.RGBAAt(0, 0); got.A == 0 {
 				t.Fatal("sRGB retry produced a transparent output pixel")
@@ -30602,7 +30656,10 @@ func TestSVGFilterColorInterpolationChangesBlurredEdgeButPreservesAlpha(t *testi
 				filterUnits="userSpaceOnUse" ` + mode + `>
 				<feGaussianBlur stdDeviation="1"/>
 			</filter></defs>
-			<rect x="4" y="1" width="8" height="6" fill="#808080" filter="url(#f)"/>
+			<g filter="url(#f)">
+				<rect width="16" height="8" fill="#000000"/>
+				<rect x="4" y="1" width="8" height="6" fill="#808080"/>
+			</g>
 		</svg>`)
 		opts := DefaultOptions()
 		opts.Width, opts.Height = 16, 8

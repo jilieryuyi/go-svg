@@ -3439,7 +3439,7 @@ func TestCSSCustomPropertyWideKeywordSemantics(t *testing.T) {
 		{"inherit", "inherit", "#123456"},
 		{"unset inherits", "unset", "#123456"},
 		{"initial is invalid", "initial", "fallback"},
-		{"revert is invalid without lower origins", "revert", "fallback"},
+		{"revert inherits without lower origins", "revert", "#123456"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			parent := &svgNode{attrs: map[string]string{"style": "--tone: #123456"}}
@@ -3491,14 +3491,16 @@ func TestCSSCustomPropertyImportantRevertLayerUsesReverseLayerOrder(t *testing.T
 }
 
 
-func TestCSSCustomPropertyRevertLayerFromUnlayeredStyleRevealsLastLayer(t *testing.T) {
+// A revert-layer in the style attribute only rolls back the style attribute
+// itself (CSSWG #6743), so the highest-priority stylesheet declaration wins.
+func TestCSSCustomPropertyInlineRevertLayerRevertsOnlyStyleAttribute(t *testing.T) {
 	root := &svgNode{name: "svg", attrs: map[string]string{}}
 	style := &svgNode{name: "style", text: "@layer base { rect { --tone: #123456; } } @layer theme { rect { --tone: #234567; } } rect { --tone: #345678; }", parent: root}
 	target := &svgNode{name: "rect", attrs: map[string]string{"style": "--tone: revert-layer"}, parent: root}
 	root.children = []*svgNode{style, target}
 	got, err := resolveCSSVariables(target, "var(--tone, fallback)")
 	if err != nil { t.Fatalf("resolveCSSVariables() error = %v", err) }
-	if got != "#234567" { t.Fatalf("resolved value = %q, want last named layer #234567", got) }
+	if got != "#345678" { t.Fatalf("resolved value = %q, want unlayered stylesheet declaration #345678", got) }
 }
 
 func TestCSSCustomPropertyRevertDoesNotExposeLowerAuthorLayer(t *testing.T) {

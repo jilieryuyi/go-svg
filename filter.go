@@ -640,7 +640,29 @@ func svgFilterRequiredPrimitiveInputRegionsClipped(viewport, requested image.Rec
 	if clippedOutput.Empty() {
 		return map[int]image.Rectangle{outputPrimitive: image.Rectangle{}}, true, nil
 	}
-	return svgFilterRequiredPrimitiveInputRegionsWithSubregions(filter, outputPrimitive, clippedOutput, transform, filterRegion, primitiveRegions)
+	// Primitive length attributes (stdDeviation, kernelUnitLength, radius,
+	// dx/dy, scale, surfaceScale's kernel support) are expressed in the
+	// filter's primitiveUnits coordinate system. Forward execution composes
+	// that transform with the target/user-space matrix; reverse dependency
+	// planning must use the same effective matrix or it will under- or
+	// over-estimate the required source footprint.
+	primitiveTransform := transform
+	if target != nil {
+		unitBudget := budget
+		if unitBudget == nil && (viewportWidth > 0 || viewportHeight > 0) {
+			// Primitive-unit transforms resolve transform-box:view-box against
+			// the active viewport. The planner receives viewport dimensions
+			// separately from the optional execution budget, so synthesize a
+			// minimal viewport context when no budget was supplied.
+			unitBudget = &temporarySurfaceBudget{viewportWidth: viewportWidth, viewportHeight: viewportHeight}
+		}
+		unitTransform, unitErr := convolvePrimitiveUnitMatrix(target, filter, transform, ids, unitBudget)
+		if unitErr != nil {
+			return nil, false, unitErr
+		}
+		primitiveTransform = unitTransform
+	}
+	return svgFilterRequiredPrimitiveInputRegionsWithSubregionsAndTransform(filter, outputPrimitive, clippedOutput, primitiveTransform, filterRegion, primitiveRegions)
 }
 
 // filterCompleteInputDependencyRegion returns the complete image domain
@@ -659,6 +681,15 @@ func filterCompleteInputDependencyRegion(sourceIndex int, filterRegion image.Rec
 // producer's resolved primitive subregion. Built-in inputs remain bounded by
 // the filter region. Unsupported primitive geometry still requests fallback.
 func svgFilterRequiredPrimitiveInputRegionsWithSubregions(filter *svgNode, outputPrimitive int, output image.Rectangle, transform matrix, filterRegion image.Rectangle, primitiveRegions map[int]image.Rectangle) (map[int]image.Rectangle, bool, error) {
+	return svgFilterRequiredPrimitiveInputRegionsWithSubregionsAndTransform(filter, outputPrimitive, output, transform, filterRegion, primitiveRegions)
+}
+
+// svgFilterRequiredPrimitiveInputRegionsWithSubregionsAndTransform is the
+// implementation behind svgFilterRequiredPrimitiveInputRegionsWithSubregions.
+// transform is the effective primitiveUnits-to-device matrix used to project
+// primitive length attributes (kernelUnitLength, stdDeviation, dx/dy, scale,
+// lighting kernel support) into device space.
+func svgFilterRequiredPrimitiveInputRegionsWithSubregionsAndTransform(filter *svgNode, outputPrimitive int, output image.Rectangle, transform matrix, filterRegion image.Rectangle, primitiveRegions map[int]image.Rectangle) (map[int]image.Rectangle, bool, error) {
 	plan, err := svgFilterDependencyPlan(filter)
 	if err != nil {
 		return nil, false, err
@@ -1460,12 +1491,16 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 		structured := primitive.name == "feMerge" || primitive.name == "feComponentTransfer" ||
 			primitive.name == "feDiffuseLighting" || primitive.name == "feSpecularLighting"
 		for _, child := range primitive.children {
-			if isSVGFilterInertChildElement(child.name) {
+			if isSVGFilterInertChildElement(child.name) || primitive.name == "feImage" && child.name == "animateTransform" {
 				continue
 			}
-			if !structured {
-				return fmt.Errorf("%w: filter primitive %s child %s", ErrUnsupportedElement, primitive.name, child.name)
+			if structured {
+				continue
 			}
+			if isSVGFilterAnimationChildElement(child.name) {
+				continue
+			}
+			return fmt.Errorf("%w: filter primitive %s child %s", ErrUnsupportedElement, primitive.name, child.name)
 		}
 		switch primitive.name {
 		case "title", "desc", "metadata", "feGaussianBlur", "feColorMatrix", "feComponentTransfer",
@@ -2965,30 +3000,15 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 				math.Abs(deviceDX) > float64(dst.Bounds().Dx())*4 || math.Abs(deviceDY) > float64(dst.Bounds().Dy())*4 {
 				return fmt.Errorf("SVG filter offset exceeds viewport limit")
 			}
-			colorSpace, colorErr := filterColorInterpolation(p, filter, inheritedInterpolation)
-			if colorErr != nil { return colorErr }
-			offsetInput := in1
-			var releaseLinearInput func()
-			if colorSpace == "linearRGB" {
-				offsetInput, releaseLinearInput, err = allocateAuxiliarySurface()
-				if err != nil { return err }
-				convertFilterSurfaceColorSpace(offsetInput, in1, true)
-			}
+			// Filter Effects 1 §10: color-interpolation-filters has no effect on
+			// feOffset. Validate the declaration but keep the input surface in
+			// its existing color space while resampling it.
+			if _, colorErr := filterColorInterpolation(p, filter, inheritedInterpolation); colorErr != nil { return colorErr }
 			rasterDX, rasterDY, rasterErr := svgFilterDeviceVectorToRaster(invocation.context, unitTransform, deviceDX, deviceDY)
-			if rasterErr != nil {
-				if releaseLinearInput != nil { releaseLinearInput() }
-				return rasterErr
-			}
+			if rasterErr != nil { return rasterErr }
 			out, release, err = allocatePrimitiveSurface()
-			if err != nil {
-				if releaseLinearInput != nil { releaseLinearInput() }
-				return err
-			}
-			offsetRGBAFloat(out, offsetInput, rasterDX, rasterDY)
-			if releaseLinearInput != nil {
-				releaseLinearInput()
-				convertFilterSurfaceColorSpace(out, out, false)
-			}
+			if err != nil { return err }
+			offsetRGBAFloat(out, in1, rasterDX, rasterDY)
 		case "feFlood":
 			col:=computedSVGFilterFloodColor(p)
 			alpha,e:=computedSVGFilterFloodOpacity(p);if e!=nil{return e}
@@ -7910,6 +7930,14 @@ func compositeFilterSurfacesLinearRGB(dst, a, b *image.RGBA, op string, k [4]flo
 				var value float64
 				if op == "arithmetic" {
 					value = compositeArithmeticChannel(s, d, k)
+				} else if op == "xor" && channel == 3 {
+					// Match compositeFilterSurfaces: XOR alpha quantizes the
+					// two surviving contributions independently before adding,
+					// so symmetric half-unit cases preserve 128 instead of 127.
+					sourceAlpha := filterByte(fa * float64(al[3]))
+					backdropAlpha := filterByte(fb * float64(bl[3]))
+					linear[channel] = filterByte(float64(sourceAlpha) + float64(backdropAlpha))
+					continue
 				} else {
 					value = fa*s + fb*d
 				}

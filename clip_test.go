@@ -6076,7 +6076,8 @@ func TestNestedSVGClipRectExplicitInheritUsesParentComputedValue(t *testing.T) {
 // var() substitution may produce inherit, while an invalid substitution on
 // this non-inherited property resolves to the initial value (auto).
 func TestNestedSVGClipCSSInheritAutoAndVarSubstitution(t *testing.T) {
-	const document = `<svg xmlns="http://www.w3.org/2000/svg" width="32" height="24">
+	const document = `<svg xmlns="http://www.w3.org/2000/svg" width="32" height="24"
+		style="--inherited-clip: ${PARENT_CLIP}">
 		<g style="clip: ${PARENT_CLIP}; --inherited-clip: inherit">
 			<svg x="8" y="5" width="16" height="12" viewBox="-4 -2 8 6"
 				preserveAspectRatio="none" transform="translate(1 0) rotate(7 0 0)"
@@ -6139,14 +6140,23 @@ func TestNestedSVGClipRevertAndRevertLayerCascade(t *testing.T) {
 			<rect x="-4" y="-2" width="8" height="6" fill="#20c040"/>
 		</svg>
 	</svg>`
-	render := func(stylesheet string) *image.RGBA {
+	renderWithClip := func(stylesheet, clipAttr string) *image.RGBA {
 		t.Helper()
 		src := strings.ReplaceAll(document, "${STYLESHEET}", stylesheet)
+		src = strings.Replace(src, `clip="rect(1px, 6px, 5px, 2px)"`, `clip="`+clipAttr+`"`, 1)
 		img, err := Render([]byte(src), Options{Width: 32, Height: 24})
-		if err != nil { t.Fatalf("Render(stylesheet=%q): %v", stylesheet, err) }
+		if err != nil {
+			t.Fatalf("Render(stylesheet=%q, clip=%q): %v", stylesheet, clipAttr, err)
+		}
 		return img
 	}
-	unclipped := render("")
+	render := func(stylesheet string) *image.RGBA {
+		t.Helper()
+		return renderWithClip(stylesheet, "rect(1px, 6px, 5px, 2px)")
+	}
+	// The "auto" baseline must drop the presentation hint too: revert discards
+	// the author presentational hint origin along with author declarations.
+	unclipped := renderWithClip("", "auto")
 	baseClip := render(`@layer base { #nested { clip: rect(1px, 6px, 5px, 2px); } }`)
 	cases := []struct {
 		name, stylesheet string
@@ -6341,6 +6351,7 @@ func TestNestedSVGClipVarFallbackRevertLayerChain(t *testing.T) {
 		return img
 	}
 	rect := "rect(1px, 6px, 5px, 2px)"
+	autoClip := render("", "")
 	base := render("@layer base { #nested { clip: "+rect+"; } }", "")
 	presentation := render("", "", rect)
 	importantBase := render("@layer high, middle, low; @layer low { #nested { clip: "+rect+" !important; } }", "")
@@ -6366,10 +6377,10 @@ func TestNestedSVGClipVarFallbackRevertLayerChain(t *testing.T) {
 				"@layer middle { #nested { clip: var(--missing-middle, revert-layer); } } "+
 				"@layer top { #nested { clip: var(--missing-top, revert-layer); } }",
 			inlineClip: "var(--missing-inline, revert-layer)"},
-		{name: "inline var rollback removes unlayered stylesheet declarations",
+		{name: "inline var rollback exposes unlayered stylesheet declarations",
 			stylesheet: "@layer base { #nested { clip: "+rect+"; } } "+
 				"#nested { clip: auto; }",
-			inlineClip: "var(--missing-inline, revert-layer)"},
+			inlineClip: "var(--missing-inline, revert-layer)", want: autoClip},
 		{name: "stylesheet var rollback removes unlayered stylesheet declarations",
 			stylesheet: "@layer base { #nested { clip: "+rect+"; } } "+
 				"#nested { clip: var(--missing-sheet, revert-layer); }"},
@@ -6542,7 +6553,7 @@ func TestSVGClipComputedRevertAndRevertLayer(t *testing.T) {
 		{name: "inline revert-layer falls through to presentation hint", id: "plain", inline: "clip: revert-layer", want: hint},
 		{name: "important stylesheet revert-layer restores lower important layer", id: "sheet-important-layer", want: lower},
 		{name: "named important stylesheet outranks inline important revert-layer", id: "inline-important-layer", inline: "clip: revert-layer !important", want: lower},
-		{name: "inline important revert-layer rolls back unlayered stylesheet", id: "inline-important-unlayered", inline: "clip: revert-layer !important", want: hint},
+		{name: "inline important revert-layer exposes unlayered stylesheet important", id: "inline-important-unlayered", inline: "clip: revert-layer !important", want: lower},
 		{name: "important stylesheet revert discards author value", id: "sheet-important-revert", want: "auto"},
 	}
 	parent := svgStyle{clip: "auto"}
@@ -6640,7 +6651,7 @@ func TestSVGClipComputedImportantVarRevertLayer(t *testing.T) {
 	}{
 		{name: "stylesheet important var rollback reaches lower important layer", id: "sheet-important-var", want: lower},
 		{name: "inline important var rollback removes unlayered inline layer", id: "plain", inline: "clip: var(--missing-inline, revert-layer) !important", want: hint},
-		{name: "inline important var rollback removes unlayered stylesheet declaration too", id: "inline-important-var", inline: "clip: var(--missing-inline, revert-layer) !important", want: hint},
+		{name: "inline important var rollback exposes unlayered stylesheet declaration", id: "inline-important-var", inline: "clip: var(--missing-inline, revert-layer) !important", want: unlayered},
 		{name: "named important stylesheet outranks inline important var declaration", id: "inline-named-important", inline: "clip: var(--missing-inline, revert-layer) !important", want: lower},
 		{name: "inline important var revert resets author value", id: "plain", inline: "clip: var(--missing-inline, revert) !important", want: "auto"},
 	}
@@ -6709,7 +6720,6 @@ func TestSVGClipComputedRevertLayerExposesInlineDeclaration(t *testing.T) {
 // then continues through named layers and finally the presentation hint.
 func TestSVGClipComputedInlineVarRevertLayerChain(t *testing.T) {
 	const hint = "rect(1px, 7px, 6px, 2px)"
-	const base = "rect(2px, 6px, 5px, 3px)"
 	root := &svgNode{name: "svg", namespaceURI: svgNamespaceURI, children: []*svgNode{
 		{name: "style", namespaceURI: svgNamespaceURI, text: `
 			@layer base, top;
@@ -6728,9 +6738,9 @@ func TestSVGClipComputedInlineVarRevertLayerChain(t *testing.T) {
 	cases := []struct {
 		name, id, want string
 	}{
-		{name: "inline rollback exposes named normal layer", id: "inline-to-base", want: base},
-		{name: "inline rollback continues through a second named layer", id: "inline-chain", want: base},
-		{name: "inline rollback with no remaining author declarations reaches presentation hint", id: "inline-hint", want: hint},
+		{name: "inline custom-property rollback without lower value computes as unset (base layer)", id: "inline-to-base", want: "auto"},
+		{name: "inline custom-property rollback without lower value computes as unset (top layer)", id: "inline-chain", want: "auto"},
+		{name: "inline custom-property rollback without lower value computes as unset (no stylesheet rule)", id: "inline-hint", want: "auto"},
 	}
 	parent := svgStyle{clip: "auto"}
 	for _, tc := range cases {
@@ -6765,7 +6775,8 @@ func TestSVGClipDistinguishesCustomPropertyRollbackFromVarFallback(t *testing.T)
 			@layer top {
 				#custom-sheet-rollback { --clip-value: revert-layer; }
 			}
-			#invalid-inline-clip { clip: rect(4px, 12px, 11px, 4px); }\n\t\t\t@layer base { #custom-var-fallback { clip: rect(3px, 13px, 12px, 3px); } }
+			#invalid-inline-clip { clip: rect(4px, 12px, 11px, 4px); }
+			@layer base { #custom-var-fallback { clip: rect(3px, 13px, 12px, 3px); } }
 		`},
 	}}
 	for _, child := range root.children {
@@ -6881,10 +6892,11 @@ func TestSVGCustomPropertyRollbackAcrossLayersAndComputedInvalidity(t *testing.T
 }
 
 
-// L1368: custom properties are inherited, but the CSS-wide keywords do not
-// all share inheritance semantics. In particular, revert reaches the
-// guaranteed-invalid initial value when no lower origin is modeled, whereas
-// inherit and unset use the parent's computed custom-property value.
+// L1368: custom properties are inherited, so author-origin revert rolls the
+// cascade back to the inherited value when no lower origin is modeled. If the
+// parent has no computed value, the guaranteed-invalid initial value applies.
+// inherit and unset also use the parent's computed custom-property value,
+// whereas initial is always guaranteed-invalid.
 func TestSVGCustomPropertyCSSWideKeywordInheritanceSemantics(t *testing.T) {
 	root := &svgNode{name: "svg", namespaceURI: svgNamespaceURI, children: []*svgNode{
 		{name: "style", namespaceURI: svgNamespaceURI, text: `
@@ -6913,7 +6925,7 @@ func TestSVGCustomPropertyCSSWideKeywordInheritanceSemantics(t *testing.T) {
 		want string
 		ok   bool
 	}{
-		{name: "revert reaches guaranteed-invalid initial value", want: "", ok: false},
+		{name: "revert inherits parent computed value", want: "parent-revert", ok: true},
 		{name: "initial is guaranteed-invalid", want: "", ok: false},
 		{name: "inherit uses parent computed value", want: "parent-inherit", ok: true},
 		{name: "unset inherits inherited custom property", want: "parent-unset", ok: true},
@@ -6951,7 +6963,7 @@ func TestSVGInlineCustomPropertyKeywordsAndInheritedVarReferences(t *testing.T) 
 		name, property, want string
 		ok bool
 	}{
-		{name: "inline revert is guaranteed-invalid", property: "--inline-revert", want: "", ok: false},
+		{name: "inline revert inherits parent value", property: "--inline-revert", want: "parent-revert", ok: true},
 		{name: "inline inherit uses parent value", property: "--inline-inherit", want: "parent-inherit", ok: true},
 		{name: "inline unset inherits parent value", property: "--inline-unset", want: "parent-unset", ok: true},
 		{name: "inline initial is guaranteed-invalid", property: "--inline-initial", want: "", ok: false},
@@ -7102,7 +7114,7 @@ func TestSVGRemainingStylePropertiesResolveCustomProperties(t *testing.T) {
 		{
 			name: "custom values resolve",
 			declarations: "--font: 24px; --width: 5; --effect: none; --filter: linearRGB; font-size: var(--font); stroke-width: var(--width); vector-effect: var(--effect); color-interpolation-filters: var(--filter)",
-			fontSize: 24, strokeWidth: 5, nonScalingStroke: false, colorInterpolationFilters: "linearRGB",
+			fontSize: 24, strokeWidth: 5, nonScalingStroke: false, colorInterpolationFilters: "linearrgb",
 		},
 		{
 			name: "consumer fallbacks resolve",
@@ -7244,9 +7256,9 @@ func TestSVGClipUsesSharedPostSubstitutionCascadeResolver(t *testing.T) {
 		name, stylesheet, inlineStyle, hint, want string
 	}{
 		{
-			name: "stylesheet var rollback removes the winning layer",
+			name:       "stylesheet custom-property rollback without lower value computes as unset",
 			stylesheet: "@layer base, override; @layer base { #target { clip: " + baseClip + "; } } @layer override { #target { --rollback: revert-layer; clip: var(--rollback); } }",
-			want: baseClip,
+			want:       "auto",
 		},
 		{
 			name: "inline var rollback removes the unlayered author layer",

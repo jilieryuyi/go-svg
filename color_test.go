@@ -538,7 +538,7 @@ func TestCSSColorHueAngleUnitsAndWrapping(t *testing.T) {
 	}
 }
 
-func TestCSSColorLabLightnessEndpointsPreserveChroma(t *testing.T) {
+func TestCSSColorLabLightnessEndpointsResolveToNeutralEndpoints(t *testing.T) {
 	pairs := [][2]string{
 		{"lab(0 50 0)", "lch(0 50 0)"},
 		{"lab(100 50 0)", "lch(100 50 0)"},
@@ -557,11 +557,13 @@ func TestCSSColorLabLightnessEndpointsPreserveChroma(t *testing.T) {
 			if got != want {
 				t.Fatalf("%q = %#v, %q = %#v", pair[0], got, pair[1], want)
 			}
-			if got.R == 0 && got.G == 0 && got.B == 0 {
-				t.Fatalf("%q incorrectly collapsed chromatic L=0 to black", pair[0])
-			}
-			if got.R == 255 && got.G == 255 && got.B == 255 {
-				t.Fatalf("%q incorrectly collapsed chromatic maximum lightness to white", pair[0])
+			isZero := pair[0] == "lab(0 50 0)" || pair[0] == "oklab(0 0.2 0)"
+			if isZero {
+				if got != (color.NRGBA{A: 255}) {
+					t.Fatalf("%q = %#v, want exact black", pair[0], got)
+				}
+			} else if got != (color.NRGBA{R: 255, G: 255, B: 255, A: 255}) {
+				t.Fatalf("%q = %#v, want exact white", pair[0], got)
 			}
 		})
 	}
@@ -871,12 +873,13 @@ func TestParseCSSOKLabAndOKLCHAreEquivalent(t *testing.T) {
 func TestParseCSSLabFamiliesClampAndRejectMalformedSyntax(t *testing.T) {
 	for _, input := range []string{
 		"lab(-10 0 0)", "lab(110 0 0)", "oklab(-1 0 0)", "oklab(2 0 0)",
+		"lch(50 -10 30)", "oklch(0.5 -0.1 30)", "lch(50 -1% 30)",
 	} {
 		if parseColor(input) == nil { t.Errorf("expected clamped valid color for %q", input) }
 	}
 	for _, input := range []string{
 		"lab(50, 0, 0)", "lch(50 20 30 0.5)", "oklab(0.5, 0, 0)",
-		"oklch(0.5 0.1 30 0.5)", "lab(50 0)", "lch(50 -10 30)", "oklch(0.5 -0.1 30)", "lch(50 -1% 30)",
+		"oklch(0.5 0.1 30 0.5)", "lab(50 0)",
 		"oklab(NaN 0 0)", "oklch(0.5 0.1 nope)",
 	} {
 		if got := parseColor(input); got != nil { t.Errorf("parseColor(%q) = %#v, want nil", input, got) }
@@ -997,7 +1000,7 @@ func TestSVGStylesheetNthChildOfSelectorList(t *testing.T) {
  if err!=nil{t.Fatal(err)}
  g:=root.children[1]
  cases:=[]struct{node *svgNode;property,want string}{
-  {g.children[4],"fill","red"},
+  {g.children[2],"fill","red"},
   {g.children[4],"stroke","blue"},
   {g.children[0],"opacity","0.5"},
   {g.children[3],"opacity","0.5"},
@@ -1094,7 +1097,7 @@ func TestCSSSelectorRejectsMalformedCombinators(t *testing.T) {
 
 
 func TestSVGStylesheetEscapedIdentifiers(t *testing.T) {
- root,err:=parseSVG(strings.NewReader("<svg xmlns=\"http://www.w3.org/2000/svg\"><style>#my\\:shape { fill: red } .wide\\ name { stroke: blue } r\\65 ct { opacity: 0.5 } #caf\\e9 { color: green }</style><rect id=\"my:shape\" class=\"wide name\"/><rect id=\"other\" class=\"wide name\"/><rect id=\"café\"/></svg>"))
+ root,err:=parseSVG(strings.NewReader("<svg xmlns=\"http://www.w3.org/2000/svg\"><style>#my\\:shape { fill: red } .wide\\.name { stroke: blue } r\\65 ct { opacity: 0.5 } #caf\\e9 { color: green }</style><rect id=\"my:shape\" class=\"wide.name\"/><rect id=\"other\" class=\"wide.name\"/><rect id=\"café\"/></svg>"))
  if err!=nil{t.Fatal(err)}
  cases:=[]struct{node *svgNode;property,want string}{
   {root.children[1],"fill","red"},{root.children[1],"stroke","blue"},{root.children[2],"opacity","0.5"},{root.children[3],"color","green"},

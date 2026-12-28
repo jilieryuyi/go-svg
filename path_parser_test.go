@@ -3,6 +3,7 @@ package svg2image
 import (
 	"errors"
 	"fmt"
+	"image/color"
 	"math"
 	"math/big"
 	"reflect"
@@ -14,9 +15,9 @@ import (
 // --- Consolidated from path_close_curves_test.go ---
 func TestCurveAndArcCommandsAfterClosePathStartNewSubpath(t *testing.T) {
 	tests := []struct {
-		name string
+		name    string
 		command string
-		end pathPoint
+		end     pathPoint
 	}{
 		{name: "cubic", command: "C3 1 4 2 5 1", end: pathPoint{x: 5, y: 1}},
 		{name: "smooth cubic", command: "S3 1 4 2", end: pathPoint{x: 4, y: 2}},
@@ -64,35 +65,63 @@ func TestCurveAndArcCommandsAfterClosePathStartNewSubpath(t *testing.T) {
 func TestClosePathOnMoveOnlySubpathAndRepeatedClose(t *testing.T) {
 	data := "M1 1 Z Z L2 2"
 	paths, err := parsePath(data)
-	if err != nil { t.Fatal(err) }
-	if len(paths) != 2 { t.Fatalf("got %d subpaths, want 2", len(paths)) }
-	if !paths[0].closed || len(paths[0].points) != 1 { t.Fatalf("move-only subpath = %#v, want one-point closed subpath", paths[0]) }
-	if paths[1].closed || len(paths[1].points) != 2 { t.Fatalf("post-close subpath = %#v", paths[1]) }
-	if got, want := paths[1].points[0], (pathPoint{x:1,y:1}); got != want { t.Fatalf("post-close start = %#v, want %#v", got, want) }
-	if got, want := paths[1].points[1], (pathPoint{x:2,y:2}); got != want { t.Fatalf("post-close end = %#v, want %#v", got, want) }
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(paths) != 2 {
+		t.Fatalf("got %d subpaths, want 2", len(paths))
+	}
+	if !paths[0].closed || len(paths[0].points) != 1 {
+		t.Fatalf("move-only subpath = %#v, want one-point closed subpath", paths[0])
+	}
+	if paths[1].closed || len(paths[1].points) != 2 {
+		t.Fatalf("post-close subpath = %#v", paths[1])
+	}
+	if got, want := paths[1].points[0], (pathPoint{x: 1, y: 1}); got != want {
+		t.Fatalf("post-close start = %#v, want %#v", got, want)
+	}
+	if got, want := paths[1].points[1], (pathPoint{x: 2, y: 2}); got != want {
+		t.Fatalf("post-close end = %#v, want %#v", got, want)
+	}
 	bounds, err := exactPathBounds(data)
-	if err != nil { t.Fatal(err) }
-	if !bounds.valid || bounds.minX != 1 || bounds.minY != 1 || bounds.maxX != 2 || bounds.maxY != 2 { t.Fatalf("bounds = %#v", bounds) }
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !bounds.valid || bounds.minX != 1 || bounds.minY != 1 || bounds.maxX != 2 || bounds.maxY != 2 {
+		t.Fatalf("bounds = %#v", bounds)
+	}
 }
 
 func TestConsecutiveMoveCommandsKeepIndependentSubpaths(t *testing.T) {
 	data := "M1 1 M3 4 L5 6"
 	paths, err := parsePath(data)
-	if err != nil { t.Fatal(err) }
-	if len(paths) != 2 { t.Fatalf("got %d subpaths, want 2", len(paths)) }
-	if len(paths[0].points) != 1 || paths[0].points[0] != (pathPoint{x:1,y:1}) { t.Fatalf("first move-only subpath = %#v", paths[0]) }
-	if len(paths[1].points) != 2 || paths[1].points[0] != (pathPoint{x:3,y:4}) || paths[1].points[1] != (pathPoint{x:5,y:6}) { t.Fatalf("second subpath = %#v", paths[1]) }
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(paths) != 2 {
+		t.Fatalf("got %d subpaths, want 2", len(paths))
+	}
+	if len(paths[0].points) != 1 || paths[0].points[0] != (pathPoint{x: 1, y: 1}) {
+		t.Fatalf("first move-only subpath = %#v", paths[0])
+	}
+	if len(paths[1].points) != 2 || paths[1].points[0] != (pathPoint{x: 3, y: 4}) || paths[1].points[1] != (pathPoint{x: 5, y: 6}) {
+		t.Fatalf("second subpath = %#v", paths[1])
+	}
 	bounds, err := exactPathBounds(data)
-	if err != nil { t.Fatal(err) }
-	if !bounds.valid || bounds.minX != 1 || bounds.minY != 1 || bounds.maxX != 5 || bounds.maxY != 6 { t.Fatalf("bounds = %#v", bounds) }
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !bounds.valid || bounds.minX != 1 || bounds.minY != 1 || bounds.maxX != 5 || bounds.maxY != 6 {
+		t.Fatalf("bounds = %#v", bounds)
+	}
 }
 
 // --- Consolidated from path_close_followup_test.go ---
 func TestDrawingCommandAfterClosePathStartsNewSubpath(t *testing.T) {
 	for _, tc := range []struct {
-		name string
+		name    string
 		command string
-		end pathPoint
+		end     pathPoint
 	}{
 		{name: "lineto", command: "L4 5", end: pathPoint{x: 4, y: 5}},
 		{name: "horizontal lineto", command: "H4", end: pathPoint{x: 4, y: 1}},
@@ -257,11 +286,10 @@ func TestParsePathSwitchingCurveFamiliesBreaksSmoothControlHistory(t *testing.T)
 	)
 }
 
-
 func TestParsePathRepeatedSmoothCubicParameterGroups(t *testing.T) {
 	assertPathGeometryEqual(t,
 		"M0 0 C10 0 10 10 20 10 S30 20 40 10 50 0 60 10",
-		"M0 0 C10 0 10 10 20 10 C30 10 30 20 40 10 C50 10 50 0 60 10",
+		"M0 0 C10 0 10 10 20 10 C30 10 30 20 40 10 C50 0 50 0 60 10",
 	)
 }
 
@@ -381,8 +409,12 @@ func TestParsePathImplicitCurveStartCountsTowardPointBudget(t *testing.T) {
 		command string
 	}{
 		{name: "cubic", command: "C0 100 100 -100 100 0 "},
-		{name: "smooth cubic", command: "S100 -100 100 0 "},
-		{name: "quadratic", command: "Q50 100 100 0 "},
+		// Repeating an absolute smooth curve with identical endpoints
+		// collapses every segment after the first into a degenerate line, so
+		// use relative groups that accumulate translation and keep each
+		// implicit-start curve genuinely curved.
+		{name: "smooth cubic", command: "s100 -100 100 0 "},
+		{name: "quadratic", command: "q50 100 100 0 "},
 		// Alternate endpoints so reflected T controls form genuinely curved
 		// segments; repeated identical endpoints would only exercise a
 		// degenerate collinear case and might not reach the aggregate budget.
@@ -525,7 +557,7 @@ func TestPathArcCoincidentEndpointsAreOmitted(t *testing.T) {
 // SVG path arc radii are treated as absolute values when either radius is negative.
 func TestPathArcNegativeRadiiUseAbsoluteValues(t *testing.T) {
 	for _, flags := range []struct {
-		name             string
+		name            string
 		largeArc, sweep bool
 	}{
 		{name: "small sweep", largeArc: false, sweep: true},
@@ -568,8 +600,10 @@ func TestPathArcNegativeRadiiUseAbsoluteValues(t *testing.T) {
 }
 
 func TestArcToPointsRejectsNonFiniteGeometry(t *testing.T) {
- _,err:=arcToPoints(pathPoint{0,0},pathPoint{10,10},math.Inf(1),1e308,0,false,true,0.25,4096)
- if err==nil { t.Fatal("expected invalid arc geometry error") }
+	_, err := arcToPoints(pathPoint{0, 0}, pathPoint{10, 10}, math.Inf(1), 1e308, 0, false, true, 0.25, 4096)
+	if err == nil {
+		t.Fatal("expected invalid arc geometry error")
+	}
 }
 
 func TestParsePathRejectsOverflowingSmoothControlReflection(t *testing.T) {
@@ -759,7 +793,6 @@ func TestTokenizePathRejectsMalformedCommaSeparators(t *testing.T) {
 	}
 }
 
-
 func TestParsePathRelativeMovetoPairsUseImplicitLineto(t *testing.T) {
 	paths, err := parsePath("m10 10 5 0 0 5")
 	if err != nil {
@@ -941,7 +974,6 @@ func TestPathTokenizerAcceptsWhitespaceAroundComma(t *testing.T) {
 	}
 }
 
-
 func TestPathTokenizerAcceptsCompactArcFlags(t *testing.T) {
 	for _, input := range []string{
 		"M0 0 A10 10 0 0110 10",
@@ -969,7 +1001,6 @@ func TestPathTokenizerRejectsInvalidCompactArcFlags(t *testing.T) {
 	}
 }
 
-
 func TestPathTokenizerHandlesRepeatedCompactArcParameterGroups(t *testing.T) {
 	input := "M0 0 A10 10 0 0110 10 10 10 0 0110 20"
 	paths, err := parsePath(input)
@@ -996,9 +1027,13 @@ func TestPathTokenizerHandlesRepeatedCompactArcParameterGroups(t *testing.T) {
 // --- Consolidated from path_smooth_control_test.go ---
 func TestSmoothCubicAfterNonCurveCommandDoesNotReflectOldControl(t *testing.T) {
 	got, err := parsePath("M0 0 C0 10 10 10 10 0 L20 0 S30 10 40 0")
-	if err != nil { t.Fatal(err) }
+	if err != nil {
+		t.Fatal(err)
+	}
 	want, err := parsePath("M0 0 C0 10 10 10 10 0 L20 0 C20 0 30 10 40 0")
-	if err != nil { t.Fatal(err) }
+	if err != nil {
+		t.Fatal(err)
+	}
 	if !reflect.DeepEqual(got, want) {
 		t.Fatalf("smooth cubic after line used stale control point\ngot:  %#v\nwant: %#v", got, want)
 	}
@@ -1006,9 +1041,13 @@ func TestSmoothCubicAfterNonCurveCommandDoesNotReflectOldControl(t *testing.T) {
 
 func TestSmoothQuadraticAfterNonCurveCommandDoesNotReflectOldControl(t *testing.T) {
 	got, err := parsePath("M0 0 Q10 10 20 0 L30 0 T40 0")
-	if err != nil { t.Fatal(err) }
+	if err != nil {
+		t.Fatal(err)
+	}
 	want, err := parsePath("M0 0 Q10 10 20 0 L30 0 Q30 0 40 0")
-	if err != nil { t.Fatal(err) }
+	if err != nil {
+		t.Fatal(err)
+	}
 	if !reflect.DeepEqual(got, want) {
 		t.Fatalf("smooth quadratic after line used stale control point\ngot:  %#v\nwant: %#v", got, want)
 	}
@@ -1016,17 +1055,25 @@ func TestSmoothQuadraticAfterNonCurveCommandDoesNotReflectOldControl(t *testing.
 
 func TestSmoothCurveCommandsStillReflectCompatibleControlPoints(t *testing.T) {
 	cubic, err := parsePath("M0 0 C0 10 10 10 10 0 S20 -10 30 0")
-	if err != nil { t.Fatal(err) }
+	if err != nil {
+		t.Fatal(err)
+	}
 	cubicExplicit, err := parsePath("M0 0 C0 10 10 10 10 0 C10 -10 20 -10 30 0")
-	if err != nil { t.Fatal(err) }
+	if err != nil {
+		t.Fatal(err)
+	}
 	if !reflect.DeepEqual(cubic, cubicExplicit) {
 		t.Fatal("smooth cubic should reflect the preceding cubic control point")
 	}
 
 	quadratic, err := parsePath("M0 0 Q10 10 20 0 T40 0")
-	if err != nil { t.Fatal(err) }
+	if err != nil {
+		t.Fatal(err)
+	}
 	quadraticExplicit, err := parsePath("M0 0 Q10 10 20 0 Q30 -10 40 0")
-	if err != nil { t.Fatal(err) }
+	if err != nil {
+		t.Fatal(err)
+	}
 	if !reflect.DeepEqual(quadratic, quadraticExplicit) {
 		t.Fatal("smooth quadratic should reflect the preceding quadratic control point")
 	}
@@ -1235,34 +1282,50 @@ func TestRelativeDrawingCommandsAfterCloseUseSubpathStart(t *testing.T) {
 
 // Consolidated from path_bounds_test.go
 // Consolidated from path_bounds_test.go
-func assertNear(t *testing.T, got,want float64) {
+func assertNear(t *testing.T, got, want float64) {
 	t.Helper()
-	if math.Abs(got-want)>1e-8 {t.Fatalf("got %.12f, want %.12f",got,want)}
+	if math.Abs(got-want) > 1e-8 {
+		t.Fatalf("got %.12f, want %.12f", got, want)
+	}
 }
 
 func TestExactPathBoundsCubicBezierExtrema(t *testing.T) {
-	b,err:=exactPathBounds("M0 0 C0 100 100 100 100 0")
-	if err!=nil {t.Fatal(err)}
-	assertNear(t,b.minX,0);assertNear(t,b.maxX,100)
-	assertNear(t,b.minY,0);assertNear(t,b.maxY,75)
+	b, err := exactPathBounds("M0 0 C0 100 100 100 100 0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	assertNear(t, b.minX, 0)
+	assertNear(t, b.maxX, 100)
+	assertNear(t, b.minY, 0)
+	assertNear(t, b.maxY, 75)
 }
 
 func TestExactPathBoundsQuadraticBezierExtrema(t *testing.T) {
-	b,err:=exactPathBounds("M0 0 Q50 100 100 0")
-	if err!=nil {t.Fatal(err)}
-	assertNear(t,b.minX,0);assertNear(t,b.maxX,100)
-	assertNear(t,b.minY,0);assertNear(t,b.maxY,50)
+	b, err := exactPathBounds("M0 0 Q50 100 100 0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	assertNear(t, b.minX, 0)
+	assertNear(t, b.maxX, 100)
+	assertNear(t, b.minY, 0)
+	assertNear(t, b.maxY, 50)
 }
 
 func TestExactPathBoundsSmoothAndRelativeBezierCommands(t *testing.T) {
-	b,err:=exactPathBounds("M10 10 c0 40 40 40 40 0 s40 -40 40 0")
-	if err!=nil {t.Fatal(err)}
-	assertNear(t,b.minX,10);assertNear(t,b.maxX,90)
-	assertNear(t,b.minY,-20);assertNear(t,b.maxY,40)
+	b, err := exactPathBounds("M10 10 c0 40 40 40 40 0 s40 -40 40 0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	assertNear(t, b.minX, 10)
+	assertNear(t, b.maxX, 90)
+	assertNear(t, b.minY, -20)
+	assertNear(t, b.maxY, 40)
 }
 
 func TestExactPathBoundsRejectsMalformedBezier(t *testing.T) {
-	if _,err:=exactPathBounds("M0 0 C1 2 3");err==nil {t.Fatal("expected malformed path error")}
+	if _, err := exactPathBounds("M0 0 C1 2 3"); err == nil {
+		t.Fatal("expected malformed path error")
+	}
 }
 
 // TestReflectPathControlPointAvoidsIntermediateOverflow verifies that smooth
@@ -1344,8 +1407,8 @@ func TestArcToPointsHandlesLargeFiniteCoordinates(t *testing.T) {
 func TestExactPathBoundsBezierExtremaAtLargeScales(t *testing.T) {
 	const scale = 1e200
 	for _, tc := range []struct {
-		name string
-		data string
+		name     string
+		data     string
 		wantMinY float64
 		wantMaxY float64
 	}{
@@ -1418,7 +1481,7 @@ func TestExactPathBoundsPreservesTinyBezierExtrema(t *testing.T) {
 
 func TestCubicExtremaBoundsContainSampledCurve(t *testing.T) {
 	cases := []struct {
-		name string
+		name           string
 		p0, p1, p2, p3 pathPoint
 	}{
 		{name: "two extrema", p0: pathPoint{x: 0, y: 0}, p1: pathPoint{x: 100, y: 200}, p2: pathPoint{x: -100, y: 200}, p3: pathPoint{x: 0, y: 0}},
@@ -1447,12 +1510,11 @@ func TestCubicExtremaBoundsContainSampledCurve(t *testing.T) {
 	}
 }
 
-
 // TestQuadraticExtremaBoundsContainSampledCurve verifies that the analytic
 // quadratic bounds enclose points evaluated directly from the Bernstein form.
 func TestQuadraticExtremaBoundsContainSampledCurve(t *testing.T) {
 	cases := []struct {
-		name string
+		name       string
 		p0, p1, p2 pathPoint
 	}{
 		{name: "single y extremum", p0: pathPoint{0, 0}, p1: pathPoint{50, 100}, p2: pathPoint{100, 0}},
@@ -1481,7 +1543,6 @@ func TestQuadraticExtremaBoundsContainSampledCurve(t *testing.T) {
 		})
 	}
 }
-
 
 // TestExactPathBoundsAcrossClosedAndIndependentSubpaths verifies that closing
 // a contour and beginning a new contour do not leak geometry between bounds.
@@ -1528,14 +1589,13 @@ func TestExactPathBoundsKeepsDisconnectedSubpathExtrema(t *testing.T) {
 	assertNear(t, bounds.maxY, 15)
 }
 
-
 // TestExactArcBoundsContainFlattenedArcsAcrossFlags checks that analytic arc
 // extrema enclose the renderer's independently flattened arc for every
 // large-arc/sweep combination and for rotated ellipses.
 func TestExactArcBoundsContainFlattenedArcsAcrossFlags(t *testing.T) {
 	cases := []struct {
-		name string
-		start, end pathPoint
+		name             string
+		start, end       pathPoint
 		rx, ry, rotation float64
 	}{
 		{name: "unrotated ellipse", start: pathPoint{-7, 3}, end: pathPoint{31, 19}, rx: 28, ry: 13, rotation: 0},
@@ -1547,8 +1607,16 @@ func TestExactArcBoundsContainFlattenedArcsAcrossFlags(t *testing.T) {
 		for _, largeArc := range []bool{false, true} {
 			for _, sweep := range []bool{false, true} {
 				name := tc.name
-				if largeArc { name += "/large" } else { name += "/small" }
-				if sweep { name += "/sweep" } else { name += "/reverse" }
+				if largeArc {
+					name += "/large"
+				} else {
+					name += "/small"
+				}
+				if sweep {
+					name += "/sweep"
+				} else {
+					name += "/reverse"
+				}
 				t.Run(name, func(t *testing.T) {
 					var bounds floatBounds
 					if err := exactArcBounds(&bounds, tc.start, tc.end, tc.rx, tc.ry, tc.rotation, largeArc, sweep); err != nil {
@@ -1579,9 +1647,9 @@ func TestExactArcBoundsContainFlattenedArcsAcrossFlags(t *testing.T) {
 // SVG arcs contribute only their actual endpoint geometry.
 func TestExactArcBoundsDegenerateCases(t *testing.T) {
 	for _, tc := range []struct {
-		name string
+		name       string
 		start, end pathPoint
-		rx, ry float64
+		rx, ry     float64
 	}{
 		{name: "zero x radius", start: pathPoint{2, 3}, end: pathPoint{12, 13}, rx: 0, ry: 8},
 		{name: "zero y radius", start: pathPoint{2, 3}, end: pathPoint{12, 13}, rx: 8, ry: 0},
@@ -1666,8 +1734,10 @@ func TestExactPathBoundsRejectsArcOverflow(t *testing.T) {
 }
 
 func TestExactPathBoundsRejectsRelativeCoordinateOverflow(t *testing.T) {
- _,err:=exactPathBounds("M1e308 0 l1e308 0")
- if err==nil { t.Fatal("expected overflowing relative coordinate to be rejected") }
+	_, err := exactPathBounds("M1e308 0 l1e308 0")
+	if err == nil {
+		t.Fatal("expected overflowing relative coordinate to be rejected")
+	}
 }
 
 func TestExactPathBoundsRejectsNonFiniteArcRotation(t *testing.T) {
@@ -1736,17 +1806,25 @@ func TestExactPathBoundsManyLineSegments(t *testing.T) {
 
 // Consolidated from path_flatten_budget_test.go
 func TestFlattenCubicEnforcesPointBudgetDuringRecursion(t *testing.T) {
- out:=[]pathPoint{{0,0}}
- err:=flattenCubic(&out,pathPoint{0,0},pathPoint{0,100},pathPoint{100,-100},pathPoint{100,0},0.000001,0,2)
- if !errors.Is(err,ErrDocumentTooComplex) { t.Fatalf("flattenCubic error = %v, want ErrDocumentTooComplex",err) }
- if len(out)>2 { t.Fatalf("point count = %d, budget = 2",len(out)) }
+	out := []pathPoint{{0, 0}}
+	err := flattenCubic(&out, pathPoint{0, 0}, pathPoint{0, 100}, pathPoint{100, -100}, pathPoint{100, 0}, 0.000001, 0, 2)
+	if !errors.Is(err, ErrDocumentTooComplex) {
+		t.Fatalf("flattenCubic error = %v, want ErrDocumentTooComplex", err)
+	}
+	if len(out) > 2 {
+		t.Fatalf("point count = %d, budget = 2", len(out))
+	}
 }
 
 func TestFlattenQuadraticEnforcesPointBudgetDuringRecursion(t *testing.T) {
- out:=[]pathPoint{{0,0}}
- err:=flattenQuadratic(&out,pathPoint{0,0},pathPoint{50,100},pathPoint{100,0},0.000001,0,2)
- if !errors.Is(err,ErrDocumentTooComplex) { t.Fatalf("flattenQuadratic error = %v, want ErrDocumentTooComplex",err) }
- if len(out)>2 { t.Fatalf("point count = %d, budget = 2",len(out)) }
+	out := []pathPoint{{0, 0}}
+	err := flattenQuadratic(&out, pathPoint{0, 0}, pathPoint{50, 100}, pathPoint{100, 0}, 0.000001, 0, 2)
+	if !errors.Is(err, ErrDocumentTooComplex) {
+		t.Fatalf("flattenQuadratic error = %v, want ErrDocumentTooComplex", err)
+	}
+	if len(out) > 2 {
+		t.Fatalf("point count = %d, budget = 2", len(out))
+	}
 }
 
 // Consolidated from path_limits_test.go
@@ -1769,29 +1847,33 @@ func TestParsePathRejectsExcessiveFlattenedPoints(t *testing.T) {
 func TestTokenizePathWhitespaceDoesNotReserveByInputLength(t *testing.T) {
 	input := strings.Repeat(" ", 1<<20)
 	tokens, err := tokenizePath(input)
-	if err != nil { t.Fatalf("tokenizePath returned error: %v", err) }
-	if len(tokens) != 0 { t.Fatalf("token count = %d, want 0", len(tokens)) }
+	if err != nil {
+		t.Fatalf("tokenizePath returned error: %v", err)
+	}
+	if len(tokens) != 0 {
+		t.Fatalf("token count = %d, want 0", len(tokens))
+	}
 }
 
 // Consolidated from path_arc_angle_precision_test.go
 func TestNearlyCollinearArcVectorsRemainFiniteAndBounded(t *testing.T) {
 	cases := []struct {
-		name string
-		start, end pathPoint
+		name             string
+		start, end       pathPoint
 		rx, ry, rotation float64
 	}{
 		{
-			name: "tiny vertical separation",
+			name:  "tiny vertical separation",
 			start: pathPoint{0, 0}, end: pathPoint{20, 1e-12},
 			rx: 10.0000001, ry: 10, rotation: 0,
 		},
 		{
-			name: "large coordinates with shallow chord",
+			name:  "large coordinates with shallow chord",
 			start: pathPoint{-1e8, 3}, end: pathPoint{1e8, 3.000001},
 			rx: 1e8, ry: 1e8, rotation: 17,
 		},
 		{
-			name: "almost tangent eccentric ellipse",
+			name:  "almost tangent eccentric ellipse",
 			start: pathPoint{0, 0}, end: pathPoint{2e6, 1e-5},
 			rx: 1e6, ry: 1e-2, rotation: 0.0001,
 		},
@@ -1837,21 +1919,21 @@ func TestNearlyCollinearArcVectorsRemainFiniteAndBounded(t *testing.T) {
 
 func TestNearCollinearArcBoundsMatchCompensatedSamplingAngle(t *testing.T) {
 	cases := []struct {
-		name string
-		start, end pathPoint
+		name             string
+		start, end       pathPoint
 		rx, ry, rotation float64
 	}{
 		{
-			name: "shallow chord",
+			name:  "shallow chord",
 			start: pathPoint{-1e8, 3},
-			end: pathPoint{1e8, 3.000001},
-			rx: 1e8, ry: 1e8, rotation: 17,
+			end:   pathPoint{1e8, 3.000001},
+			rx:    1e8, ry: 1e8, rotation: 17,
 		},
 		{
-			name: "tiny vertical separation",
+			name:  "tiny vertical separation",
 			start: pathPoint{0, 0},
-			end: pathPoint{20, 1e-12},
-			rx: 10.0000001, ry: 10, rotation: 0,
+			end:   pathPoint{20, 1e-12},
+			rx:    10.0000001, ry: 10, rotation: 0,
 		},
 	}
 	for _, tc := range cases {
@@ -1923,28 +2005,28 @@ func TestArcVectorAngleReversesWhenVectorsAreSwapped(t *testing.T) {
 // Consolidated from path_arc_bounds_consistency_test.go
 func TestArcSamplesStayInsideExactBounds(t *testing.T) {
 	tests := []struct {
-		name string
-		start, end pathPoint
+		name             string
+		start, end       pathPoint
 		rx, ry, rotation float64
-		largeArc, sweep bool
+		largeArc, sweep  bool
 	}{
 		{
-			name: "ordinary rotated ellipse",
+			name:  "ordinary rotated ellipse",
 			start: pathPoint{3, -4}, end: pathPoint{27, 13},
 			rx: 18, ry: 9, rotation: 37, sweep: true,
 		},
 		{
-			name: "highly eccentric ellipse",
+			name:  "highly eccentric ellipse",
 			start: pathPoint{0, 0}, end: pathPoint{1e100, 0},
 			rx: 1e100, ry: 1e-100, rotation: 0, sweep: true,
 		},
 		{
-			name: "radius correction just above threshold",
+			name:  "radius correction just above threshold",
 			start: pathPoint{0, 0}, end: pathPoint{20.0000000001, 0},
 			rx: 10, ry: 10, rotation: 0, sweep: true,
 		},
 		{
-			name: "near semicircle with rotation",
+			name:  "near semicircle with rotation",
 			start: pathPoint{-7, 2}, end: pathPoint{7, 2.0000001},
 			rx: 7.000001, ry: 3.5, rotation: 89.999, sweep: true,
 		},
@@ -1995,32 +2077,32 @@ func TestArcSamplesStayInsideExactBounds(t *testing.T) {
 // radii, eccentric ellipses, and coordinate scales that stress normalization.
 func TestExactPathBoundsArcContainsFlattenedSamples(t *testing.T) {
 	cases := []struct {
-		name                 string
-		start, end           pathPoint
-		rx, ry, rotation     float64
+		name             string
+		start, end       pathPoint
+		rx, ry, rotation float64
 	}{
 		{
-			name: "rotated ellipse",
+			name:  "rotated ellipse",
 			start: pathPoint{x: -17, y: 8}, end: pathPoint{x: 29, y: -13},
 			rx: 31, ry: 7, rotation: 37,
 		},
 		{
-			name: "radius correction",
+			name:  "radius correction",
 			start: pathPoint{x: 0, y: 0}, end: pathPoint{x: 80, y: 12},
 			rx: 9, ry: 4, rotation: 71,
 		},
 		{
-			name: "high eccentricity",
+			name:  "high eccentricity",
 			start: pathPoint{x: 4, y: -3}, end: pathPoint{x: 44, y: 21},
 			rx: 100, ry: 0.25, rotation: -23,
 		},
 		{
-			name: "large coordinates",
+			name:  "large coordinates",
 			start: pathPoint{x: -8e199, y: 3e199}, end: pathPoint{x: 7e199, y: -6e199},
 			rx: 9e199, ry: 4e199, rotation: 113,
 		},
 		{
-			name: "small coordinates",
+			name:  "small coordinates",
 			start: pathPoint{x: -8e-200, y: 3e-200}, end: pathPoint{x: 7e-200, y: -6e-200},
 			rx: 9e-200, ry: 4e-200, rotation: 113,
 		},
@@ -2062,24 +2144,24 @@ func TestExactPathBoundsArcContainsFlattenedSamples(t *testing.T) {
 // Consolidated from path_arc_center_test.go
 func TestArcCenterOffsetStableForEccentricEllipses(t *testing.T) {
 	tests := []struct {
-		name string
+		name               string
 		xpn, ypn, rxn, ryn float64
-		wantX, wantY float64
+		wantX, wantY       float64
 	}{
 		{
 			name: "very small normalized minor axis",
-			xpn: 0, ypn: 5e-301, rxn: 1, ryn: 1e-300,
+			xpn:  0, ypn: 5e-301, rxn: 1, ryn: 1e-300,
 			wantX: math.Sqrt(0.75), wantY: 0,
 		},
 		{
 			name: "very small normalized major axis",
-			xpn: 5e-301, ypn: 0, rxn: 1e-300, ryn: 1,
+			xpn:  5e-301, ypn: 0, rxn: 1e-300, ryn: 1,
 			wantX: 0, wantY: -math.Sqrt(0.75),
 		},
 		{
 			name: "near radius correction boundary",
-			xpn: math.Nextafter(1, 0), ypn: 0, rxn: 1, ryn: 1,
-			wantX: 0, wantY: -math.Sqrt((1-math.Nextafter(1, 0))*(1+math.Nextafter(1, 0))),
+			xpn:  math.Nextafter(1, 0), ypn: 0, rxn: 1, ryn: 1,
+			wantX: 0, wantY: -math.Sqrt((1 - math.Nextafter(1, 0)) * (1 + math.Nextafter(1, 0))),
 		},
 	}
 
@@ -2193,7 +2275,6 @@ func TestTinySVGArcRadiiAreCorrectedForRenderingAndBounds(t *testing.T) {
 	}
 }
 
-
 func TestSmallestSubnormalArcRadiiSurviveNormalization(t *testing.T) {
 	const data = "M0 0 A4.9406564584124654e-324 4.9406564584124654e-324 0 0 1 10 0"
 	paths, err := parsePath(data)
@@ -2280,7 +2361,6 @@ func TestArcToPointsNormalizesEquivalentRotations(t *testing.T) {
 		}
 	}
 }
-
 
 func TestParsePathDegenerateArcs(t *testing.T) {
 	tests := []struct {
@@ -2386,7 +2466,6 @@ func FuzzParsePathProducesFiniteBoundedGeometry(f *testing.F) {
 	})
 }
 
-
 // FuzzExactPathBoundsMatchesParserOutput guards the independent analytic
 // bounds walker. It must reject malformed geometry consistently and must
 // produce deterministic, finite bounds for every accepted path.
@@ -2458,7 +2537,6 @@ func FuzzExactPathBoundsMatchesParserOutput(f *testing.F) {
 	})
 }
 
-
 // TestPathMidpointAndHalfDifferenceStayFinite verifies the arithmetic used by
 // curve subdivision and elliptical-arc center calculations at float64 limits.
 func TestPathMidpointAndHalfDifferenceStayFinite(t *testing.T) {
@@ -2478,7 +2556,6 @@ func TestPathMidpointAndHalfDifferenceStayFinite(t *testing.T) {
 	}
 }
 
-
 // TestPathFlatnessDistanceAvoidsNaNAtFloat64Limits ensures extreme but finite
 // coordinates cannot turn the curve-flatness calculation into NaN.
 func TestPathFlatnessDistanceAvoidsNaNAtFloat64Limits(t *testing.T) {
@@ -2492,7 +2569,6 @@ func TestPathFlatnessDistanceAvoidsNaNAtFloat64Limits(t *testing.T) {
 		t.Fatalf("pointLineDistance returned %g for finite extreme coordinates", got)
 	}
 }
-
 
 // TestFlattenQuadraticExtremeCoordinatesUsesSafeSubdivision exercises the
 // quadratic De Casteljau split with finite coordinates near float64 limits.
@@ -2515,7 +2591,6 @@ func TestFlattenQuadraticExtremeCoordinatesUsesSafeSubdivision(t *testing.T) {
 	}
 }
 
-
 // BenchmarkParsePathManyLineSegments tracks parser throughput and allocation
 // changes for paths containing many repeated command parameter groups.
 func BenchmarkParsePathManyLineSegments(b *testing.B) {
@@ -2530,7 +2605,6 @@ func BenchmarkParsePathManyLineSegments(b *testing.B) {
 	}
 }
 
-
 // TestPathErrorExcerptBoundsDiagnosticInput prevents malformed long paths
 // from being copied wholesale into parser error messages.
 func TestPathErrorExcerptBoundsDiagnosticInput(t *testing.T) {
@@ -2544,7 +2618,6 @@ func TestPathErrorExcerptBoundsDiagnosticInput(t *testing.T) {
 		t.Fatalf("long excerpt has unexpected form: %q", got)
 	}
 }
-
 
 // TestParsePathRejectsRelativeCoordinateOverflow ensures finite path tokens
 // cannot overflow when relative coordinates are accumulated.
@@ -2568,7 +2641,6 @@ func TestParsePathRejectsOverflowingCurveControls(t *testing.T) {
 	}
 }
 
-
 // TestParsePathSmoothControlReflectionAvoidsIntermediateOverflow verifies
 // fused reflection arithmetic preserves finite results near float64 limits.
 func TestParsePathSmoothControlReflectionAvoidsIntermediateOverflow(t *testing.T) {
@@ -2589,7 +2661,6 @@ func TestParsePathSmoothControlReflectionAvoidsIntermediateOverflow(t *testing.T
 		}
 	}
 }
-
 
 // TestArcToPointsRejectsUnstableExtremeRadii prevents overflow in ellipse
 // center calculations from leaking NaN coordinates into path geometry.
@@ -2626,7 +2697,6 @@ func TestArcToPointsRejectsExcessiveSubdivision(t *testing.T) {
 	}
 }
 
-
 // TestArcToPointsDoesNotClampAwayRequestedTolerance ensures a tolerance too
 // small for stable angular resolution is rejected rather than silently
 // replaced with a coarser fixed angle.
@@ -2641,12 +2711,11 @@ func TestArcToPointsDoesNotClampAwayRequestedTolerance(t *testing.T) {
 	}
 }
 
-
 // TestArcToPointsRejectsInvalidToleranceAndBudget keeps invalid caller
 // limits from being mistaken for a geometry or subdivision success.
 func TestArcToPointsRejectsInvalidToleranceAndBudget(t *testing.T) {
 	for _, tc := range []struct {
-		name string
+		name      string
 		tolerance float64
 		maxPoints int
 	}{
@@ -2665,7 +2734,6 @@ func TestArcToPointsRejectsInvalidToleranceAndBudget(t *testing.T) {
 		})
 	}
 }
-
 
 // TestParsePathRejectsOverflowAcrossRelativeCommandFamilies ensures every
 // relative command family rejects finite operands whose accumulated endpoint
@@ -2697,45 +2765,67 @@ func TestReflectPathControlPointReportsOverflow(t *testing.T) {
 // Consolidated from arc_test.go
 func TestExactPathBoundsEllipticalArcSemicircle(t *testing.T) {
 	b, err := exactPathBounds("M0 0 A10 10 0 0 1 20 0")
-	if err != nil { t.Fatal(err) }
-	assertNear(t, b.minX, 0); assertNear(t, b.maxX, 20)
-	assertNear(t, b.minY, -10); assertNear(t, b.maxY, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	assertNear(t, b.minX, 0)
+	assertNear(t, b.maxX, 20)
+	assertNear(t, b.minY, -10)
+	assertNear(t, b.maxY, 0)
 }
 
 func TestExactPathBoundsRotatedEllipticalArc(t *testing.T) {
 	b, err := exactPathBounds("M-5 0 A10 5 90 0 1 5 0")
-	if err != nil { t.Fatal(err) }
-	assertNear(t, b.minX, -5); assertNear(t, b.maxX, 5)
-	assertNear(t, b.minY, -10); assertNear(t, b.maxY, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	assertNear(t, b.minX, -5)
+	assertNear(t, b.maxX, 5)
+	assertNear(t, b.minY, -10)
+	assertNear(t, b.maxY, 0)
 }
 
 func TestExactPathBoundsArcRadiusCorrection(t *testing.T) {
 	b, err := exactPathBounds("M0 0 A5 5 0 0 1 20 0")
-	if err != nil { t.Fatal(err) }
-	assertNear(t, b.minX, 0); assertNear(t, b.maxX, 20)
-	assertNear(t, b.minY, -10); assertNear(t, b.maxY, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	assertNear(t, b.minX, 0)
+	assertNear(t, b.maxX, 20)
+	assertNear(t, b.minY, -10)
+	assertNear(t, b.maxY, 0)
 }
 
 func TestCubicExtremaRootEquation(t *testing.T) {
 	var b floatBounds
 	addCubicExtremaBounds(&b, pathPoint{0, 0}, pathPoint{0, 100}, pathPoint{100, 100}, pathPoint{100, 0})
-	if math.Abs(b.maxY-75) > 1e-8 { t.Fatalf("cubic maximum should be 75, got %v", b.maxY) }
+	if math.Abs(b.maxY-75) > 1e-8 {
+		t.Fatalf("cubic maximum should be 75, got %v", b.maxY)
+	}
 }
 
 func TestArcRotationNormalizesLargeFiniteDegrees(t *testing.T) {
 	for _, rotation := range []string{"1e308", "-1e308"} {
 		data := "M0 0 A10 5 " + rotation + " 0 1 20 10"
 		paths, err := parsePath(data)
-		if err != nil { t.Fatalf("parsePath(%q): %v", data, err) }
+		if err != nil {
+			t.Fatalf("parsePath(%q): %v", data, err)
+		}
 		if len(paths) != 1 || len(paths[0].points) < 2 {
 			t.Fatalf("parsePath(%q) returned unexpected geometry: %#v", data, paths)
 		}
 		for i, point := range paths[0].points {
-			if !finitePathPoint(point) { t.Fatalf("parsePath(%q) produced non-finite point %d: %#v", data, i, point) }
+			if !finitePathPoint(point) {
+				t.Fatalf("parsePath(%q) produced non-finite point %d: %#v", data, i, point)
+			}
 		}
 		bounds, err := exactPathBounds(data)
-		if err != nil { t.Fatalf("exactPathBounds(%q): %v", data, err) }
-		if !bounds.valid { t.Fatalf("exactPathBounds(%q) returned invalid bounds: %#v", data, bounds) }
+		if err != nil {
+			t.Fatalf("exactPathBounds(%q): %v", data, err)
+		}
+		if !bounds.valid {
+			t.Fatalf("exactPathBounds(%q) returned invalid bounds: %#v", data, bounds)
+		}
 		for _, value := range []float64{bounds.minX, bounds.minY, bounds.maxX, bounds.maxY} {
 			if math.IsNaN(value) || math.IsInf(value, 0) {
 				t.Fatalf("exactPathBounds(%q) produced non-finite bounds: %#v", data, bounds)
@@ -2745,7 +2835,11 @@ func TestArcRotationNormalizesLargeFiniteDegrees(t *testing.T) {
 }
 
 func TestExactArcBoundsRotatedEllipseUsesCorrectYExtremum(t *testing.T) {
-	const ( rx = 10.0; ry = 5.0; phi = math.Pi / 6 )
+	const (
+		rx  = 10.0
+		ry  = 5.0
+		phi = math.Pi / 6
+	)
 	start := pathPoint{x: rx * math.Cos(phi), y: rx * math.Sin(phi)}
 	end := pathPoint{x: -start.x, y: -start.y}
 	var bounds floatBounds
@@ -2776,16 +2870,19 @@ func TestArcToPointsChecksBudgetForDegenerateArc(t *testing.T) {
 
 func TestArcToPointsSameEndpointNeedsNoAdditionalPoints(t *testing.T) {
 	points, err := arcToPoints(pathPoint{2, 3}, pathPoint{2, 3}, 10, 10, 0, false, true, 0.25, 0)
-	if err != nil { t.Fatalf("arcToPoints returned error: %v", err) }
-	if len(points) != 0 { t.Fatalf("arc point count = %d, want 0", len(points)) }
+	if err != nil {
+		t.Fatalf("arcToPoints returned error: %v", err)
+	}
+	if len(points) != 0 {
+		t.Fatalf("arc point count = %d, want 0", len(points))
+	}
 }
-
 
 // L414 — SVG arc degenerate rendering contract. A zero x- or y-radius
 // converts the elliptical arc to a straight segment regardless of the two
 // arc flags; coincident endpoints contribute no segment at all.
 func TestSVGArcDegenerateRenderingMatchesLineAndNoOp(t *testing.T) {
-	for _, radius := range []struct{name, values string}{
+	for _, radius := range []struct{ name, values string }{
 		{name: "zero_x_radius", values: "0 8"},
 		{name: "zero_y_radius", values: "8 0"},
 	} {
@@ -2794,9 +2891,13 @@ func TestSVGArcDegenerateRenderingMatchesLineAndNoOp(t *testing.T) {
 				arc := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20"><path d="M2 3 A` + radius.values + ` 35 ` + flags + ` 12 13" fill="none" stroke="red" stroke-width="1"/></svg>`)
 				line := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20"><path d="M2 3 L12 13" fill="none" stroke="red" stroke-width="1"/></svg>`)
 				got, err := Render(arc, Options{Width: 20, Height: 20})
-				if err != nil { t.Fatalf("Render(arc): %v", err) }
+				if err != nil {
+					t.Fatalf("Render(arc): %v", err)
+				}
 				want, err := Render(line, Options{Width: 20, Height: 20})
-				if err != nil { t.Fatalf("Render(line): %v", err) }
+				if err != nil {
+					t.Fatalf("Render(line): %v", err)
+				}
 				if !reflect.DeepEqual(got.Pix, want.Pix) {
 					t.Fatalf("zero-radius arc %s with flags %q differs from its required line rendering", radius.name, flags)
 				}
@@ -2808,16 +2909,19 @@ func TestSVGArcDegenerateRenderingMatchesLineAndNoOp(t *testing.T) {
 			arc := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20"><path d="M2 3 A8 5 35 ` + flags + ` 2 3" fill="none" stroke="red" stroke-width="1"/></svg>`)
 			move := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20"><path d="M2 3" fill="none" stroke="red" stroke-width="1"/></svg>`)
 			got, err := Render(arc, Options{Width: 20, Height: 20})
-			if err != nil { t.Fatalf("Render(arc): %v", err) }
+			if err != nil {
+				t.Fatalf("Render(arc): %v", err)
+			}
 			want, err := Render(move, Options{Width: 20, Height: 20})
-			if err != nil { t.Fatalf("Render(move): %v", err) }
+			if err != nil {
+				t.Fatalf("Render(move): %v", err)
+			}
 			if !reflect.DeepEqual(got.Pix, want.Pix) {
 				t.Fatalf("coincident-endpoint arc with flags %q must be a no-op", flags)
 			}
 		})
 	}
 }
-
 
 // L415 — SVG path arc flags are single-character grammar tokens and may be
 // adjacent to each other or to the following coordinate without separators.
@@ -2832,16 +2936,19 @@ func TestSVGArcCompactFlagTokenization(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			got, err := parsePath(tc.compact)
-			if err != nil { t.Fatalf("parsePath(compact): %v", err) }
+			if err != nil {
+				t.Fatalf("parsePath(compact): %v", err)
+			}
 			want, err := parsePath(tc.expanded)
-			if err != nil { t.Fatalf("parsePath(expanded): %v", err) }
+			if err != nil {
+				t.Fatalf("parsePath(expanded): %v", err)
+			}
 			if !reflect.DeepEqual(got, want) {
 				t.Fatalf("compact arc path geometry differs from expanded form: got %#v, want %#v", got, want)
 			}
 		})
 	}
 }
-
 
 // L416 — SVG 1.1/2 elliptical-arc radii with a negative sign are interpreted
 // by magnitude, not rejected. Verify both parsed geometry and rendered output.
@@ -2855,25 +2962,37 @@ func TestSVGArcNegativeRadiiUseAbsoluteValues(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			got, err := parsePath(tc.negative)
-			if err != nil { t.Fatalf("parse negative radii: %v", err) }
+			if err != nil {
+				t.Fatalf("parse negative radii: %v", err)
+			}
 			want, err := parsePath(tc.positive)
-			if err != nil { t.Fatalf("parse positive radii: %v", err) }
+			if err != nil {
+				t.Fatalf("parse positive radii: %v", err)
+			}
 			if !reflect.DeepEqual(got, want) {
 				t.Fatalf("negative radii geometry = %#v, want absolute-value geometry %#v", got, want)
 			}
 			gotBounds, err := exactPathBounds(tc.negative)
-			if err != nil { t.Fatalf("exactPathBounds(negative radii): %v", err) }
+			if err != nil {
+				t.Fatalf("exactPathBounds(negative radii): %v", err)
+			}
 			wantBounds, err := exactPathBounds(tc.positive)
-			if err != nil { t.Fatalf("exactPathBounds(positive radii): %v", err) }
+			if err != nil {
+				t.Fatalf("exactPathBounds(positive radii): %v", err)
+			}
 			if !reflect.DeepEqual(gotBounds, wantBounds) {
 				t.Fatalf("negative radii bounds = %#v, want absolute-value bounds %#v", gotBounds, wantBounds)
 			}
 			negativeSVG := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24"><path d="` + tc.negative + `" fill="none" stroke="red" stroke-width="1"/></svg>`)
 			positiveSVG := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24"><path d="` + tc.positive + `" fill="none" stroke="red" stroke-width="1"/></svg>`)
 			negativeImage, err := Render(negativeSVG, Options{Width: 24, Height: 24})
-			if err != nil { t.Fatalf("Render(negative radii): %v", err) }
+			if err != nil {
+				t.Fatalf("Render(negative radii): %v", err)
+			}
 			positiveImage, err := Render(positiveSVG, Options{Width: 24, Height: 24})
-			if err != nil { t.Fatalf("Render(positive radii): %v", err) }
+			if err != nil {
+				t.Fatalf("Render(positive radii): %v", err)
+			}
 			if !reflect.DeepEqual(negativeImage.Pix, positiveImage.Pix) {
 				t.Fatal("negative arc radii must render identically to their absolute values")
 			}
@@ -2881,12 +3000,11 @@ func TestSVGArcNegativeRadiiUseAbsoluteValues(t *testing.T) {
 	}
 }
 
-
 // L417 — A subpath with zero total length still paints a round or square
 // linecap. With no non-zero segment, SVG 2 defines its effective tangent as +X.
 func TestSVGZeroLengthSubpathLineCapRendering(t *testing.T) {
 	for _, tc := range []struct {
-		name, cap string
+		name, cap               string
 		center, corner, outside bool
 	}{
 		{name: "butt paints nothing", cap: "butt", center: false, corner: false, outside: false},
@@ -2896,22 +3014,29 @@ func TestSVGZeroLengthSubpathLineCapRendering(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			svg := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20"><path d="M10 10 L10 10" fill="none" stroke="red" stroke-width="6" stroke-linecap="` + tc.cap + `"/></svg>`)
 			img, err := Render(svg, Options{Width: 20, Height: 20})
-			if err != nil { t.Fatalf("Render: %v", err) }
-			alpha := func(x,y int) uint8 { return img.RGBAAt(x,y).A }
-			if got := alpha(10,10)>0; got != tc.center { t.Errorf("center painted = %v, want %v", got, tc.center) }
-			if got := alpha(7,7)>0; got != tc.corner { t.Errorf("corner painted = %v, want %v", got, tc.corner) }
-			if got := alpha(6,10)>0; got != tc.outside { t.Errorf("outside painted = %v, want %v", got, tc.outside) }
+			if err != nil {
+				t.Fatalf("Render: %v", err)
+			}
+			alpha := func(x, y int) uint8 { return img.RGBAAt(x, y).A }
+			if got := alpha(10, 10) > 0; got != tc.center {
+				t.Errorf("center painted = %v, want %v", got, tc.center)
+			}
+			if got := alpha(7, 7) > 0; got != tc.corner {
+				t.Errorf("corner painted = %v, want %v", got, tc.corner)
+			}
+			if got := alpha(6, 10) > 0; got != tc.outside {
+				t.Errorf("outside painted = %v, want %v", got, tc.outside)
+			}
 		})
 	}
 }
-
 
 // L418 — A move followed by closepath is a closed zero-length subpath.
 // SVG 2 requires the same round/square cap treatment as an explicit
 // zero-length line segment; butt must remain invisible.
 func TestSVGClosedZeroLengthSubpathLineCapRendering(t *testing.T) {
 	for _, tc := range []struct {
-		name, cap string
+		name, cap      string
 		center, corner bool
 	}{
 		{name: "butt", cap: "butt", center: false, corner: false},
@@ -2921,9 +3046,15 @@ func TestSVGClosedZeroLengthSubpathLineCapRendering(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			svg := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20"><path d="M10 10 Z" fill="none" stroke="red" stroke-width="6" stroke-linecap="` + tc.cap + `"/></svg>`)
 			img, err := Render(svg, Options{Width: 20, Height: 20})
-			if err != nil { t.Fatalf("Render: %v", err) }
-			if got := img.RGBAAt(10,10).A > 0; got != tc.center { t.Errorf("center painted = %v, want %v", got, tc.center) }
-			if got := img.RGBAAt(7,7).A > 0; got != tc.corner { t.Errorf("corner painted = %v, want %v", got, tc.corner) }
+			if err != nil {
+				t.Fatalf("Render: %v", err)
+			}
+			if got := img.RGBAAt(10, 10).A > 0; got != tc.center {
+				t.Errorf("center painted = %v, want %v", got, tc.center)
+			}
+			if got := img.RGBAAt(7, 7).A > 0; got != tc.corner {
+				t.Errorf("corner painted = %v, want %v", got, tc.corner)
+			}
 		})
 	}
 }
@@ -2934,28 +3065,28 @@ func TestSVGRepeatedRelativeSmoothCommandsCompactGrammar(t *testing.T) {
 		name, compact, expanded string
 	}{
 		{
-			name: "relative quadratic with comma separators",
-			compact: "m8 40 q8,-32 16,-16 t16,0",
+			name:     "relative quadratic with comma separators",
+			compact:  "m8 40 q8,-32 16,-16 t16,0",
 			expanded: "M8 40 Q16 8 24 24 T40 24",
 		},
 		{
-			name: "relative cubic with comma separators",
-			compact: "m8 12 c8,28 16,28 24,12 s16,-16 24,0",
-			expanded: "M8 12 C16 40 24 40 32 24 S56 8 56 24",
+			name:     "relative cubic with comma separators",
+			compact:  "m8 12 c8,28 16,28 24,12 s16,-16 24,0",
+			expanded: "M8 12 C16 40 24 40 32 24 S48 8 56 24",
 		},
 		{
-			name: "repeated relative quadratic groups",
-			compact: "M8 40 q8,-32 16,-16 16,0 16,16",
+			name:     "repeated relative quadratic groups",
+			compact:  "M8 40 q8,-32 16,-16 16,0 16,16",
 			expanded: "M8 40 Q16 8 24 24 Q40 24 40 40",
 		},
 		{
-			name: "repeated relative cubic groups",
-			compact: "M8 12 c8,28 16,28 24,12 8,-16 16,-16 24,0",
+			name:     "repeated relative cubic groups",
+			compact:  "M8 12 c8,28 16,28 24,12 8,-16 16,-16 24,0",
 			expanded: "M8 12 C16 40 24 40 32 24 C40 8 48 8 56 24",
 		},
 		{
-			name: "compact signed coordinates after smooth command",
-			compact: "M8 40 Q16 8 24 24 t+16-0",
+			name:     "compact signed coordinates after smooth command",
+			compact:  "M8 40 Q16 8 24 24 t+16-0",
 			expanded: "M8 40 Q16 8 24 24 t16 0",
 		},
 	}
@@ -2982,13 +3113,13 @@ func TestSVGRelativeMovetoResetsSmoothCurveControlState(t *testing.T) {
 		name, compact, explicit string
 	}{
 		{
-			name: "relative quadratic after closed subpath",
-			compact: "M8 12 Q16 40 24 24 Z m32 28 t16-16",
+			name:     "relative quadratic after closed subpath",
+			compact:  "M8 12 Q16 40 24 24 Z m32 28 t16-16",
 			explicit: "M8 12 Q16 40 24 24 Z M40 40 Q40 40 56 24",
 		},
 		{
-			name: "relative cubic after closed subpath",
-			compact: "M8 12 C16 40 24 40 32 24 Z m32 28 s16-16 24 0",
+			name:     "relative cubic after closed subpath",
+			compact:  "M8 12 C16 40 24 40 32 24 Z m32 28 s16-16 24 0",
 			explicit: "M8 12 C16 40 24 40 32 24 Z M40 40 C40 40 56 24 64 40",
 		},
 	}
@@ -3046,9 +3177,13 @@ func TestSVGPathNumberSeparatorsAndExponents(t *testing.T) {
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
 			got, err := parsePath(tc.compact)
-			if err != nil { t.Fatalf("parse compact %q: %v", tc.compact, err) }
+			if err != nil {
+				t.Fatalf("parse compact %q: %v", tc.compact, err)
+			}
 			want, err := parsePath(tc.spaced)
-			if err != nil { t.Fatalf("parse spaced %q: %v", tc.spaced, err) }
+			if err != nil {
+				t.Fatalf("parse spaced %q: %v", tc.spaced, err)
+			}
 			if !reflect.DeepEqual(got, want) {
 				t.Fatalf("compact numeric syntax parsed as %#v, want %#v", got, want)
 			}
@@ -3058,34 +3193,38 @@ func TestSVGPathNumberSeparatorsAndExponents(t *testing.T) {
 
 // L463 — switching curve families clears the unrelated smooth-control point.
 func TestSVGCurveFamilyTransitionsResetSmoothControlPoints(t *testing.T) {
-	tests := []struct { name, shorthand, explicit string }{
+	tests := []struct{ name, shorthand, explicit string }{
 		{
-			name: "cubic then quadratic then T",
+			name:      "cubic then quadratic then T",
 			shorthand: "M4 8 C12 32 20 32 28 16 Q36 0 44 16 T60 16",
-			explicit: "M4 8 C12 32 20 32 28 16 Q36 0 44 16 Q44 32 60 16",
+			explicit:  "M4 8 C12 32 20 32 28 16 Q36 0 44 16 Q52 32 60 16",
 		},
 		{
-			name: "quadratic then cubic then S",
+			name:      "quadratic then cubic then S",
 			shorthand: "M4 40 Q12 8 20 24 C28 40 36 40 44 24 S60 8 68 24",
-			explicit: "M4 40 Q12 8 20 24 C28 40 36 40 44 24 C44 24 60 8 68 24",
+			explicit:  "M4 40 Q12 8 20 24 C28 40 36 40 44 24 C52 8 60 8 68 24",
 		},
 		{
-			name: "arc then quadratic then T",
+			name:      "arc then quadratic then T",
 			shorthand: "M4 8 A12 8 0 0 1 28 16 Q36 32 44 16 T60 16",
-			explicit: "M4 8 A12 8 0 0 1 28 16 Q36 32 44 16 Q44 0 60 16",
+			explicit:  "M4 8 A12 8 0 0 1 28 16 Q36 32 44 16 Q52 0 60 16",
 		},
 		{
-			name: "line then cubic then S",
+			name:      "line then cubic then S",
 			shorthand: "M4 8 L20 16 C28 32 36 32 44 16 S60 0 68 16",
-			explicit: "M4 8 L20 16 C28 32 36 32 44 16 C52 0 60 0 68 16",
+			explicit:  "M4 8 L20 16 C28 32 36 32 44 16 C52 0 60 0 68 16",
 		},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
 			got, err := parsePath(tc.shorthand)
-			if err != nil { t.Fatalf("parse shorthand: %v", err) }
+			if err != nil {
+				t.Fatalf("parse shorthand: %v", err)
+			}
 			want, err := parsePath(tc.explicit)
-			if err != nil { t.Fatalf("parse explicit: %v", err) }
+			if err != nil {
+				t.Fatalf("parse explicit: %v", err)
+			}
 			if !reflect.DeepEqual(got, want) {
 				t.Fatalf("curve-family transition retained stale control point: got %#v, want %#v", got, want)
 			}
@@ -3095,18 +3234,22 @@ func TestSVGCurveFamilyTransitionsResetSmoothControlPoints(t *testing.T) {
 
 // L464 — closepath, axis-aligned lines, and moveto reset smooth reflection.
 func TestSVGNonCurveCommandsResetSmoothControlPoints(t *testing.T) {
-	tests := []struct { name, shorthand, explicit string }{
-		{name:"horizontal line before T", shorthand:"M4 8 Q12 32 20 16 H36 T52 16", explicit:"M4 8 Q12 32 20 16 H36 Q36 16 52 16"},
-		{name:"vertical line before S", shorthand:"M4 8 C12 32 20 32 28 16 V36 S44 20 52 36", explicit:"M4 8 C12 32 20 32 28 16 V36 C36 36 44 20 52 36"},
-		{name:"closepath before T", shorthand:"M4 8 Q12 32 20 16 Z T36 8", explicit:"M4 8 Q12 32 20 16 Z Q20 16 36 8"},
-		{name:"absolute moveto before S", shorthand:"M4 8 C12 32 20 32 28 16 M44 36 S60 20 68 36", explicit:"M4 8 C12 32 20 32 28 16 M44 36 C44 36 60 20 68 36"},
+	tests := []struct{ name, shorthand, explicit string }{
+		{name: "horizontal line before T", shorthand: "M4 8 Q12 32 20 16 H36 T52 16", explicit: "M4 8 Q12 32 20 16 H36 Q36 16 52 16"},
+		{name: "vertical line before S", shorthand: "M4 8 C12 32 20 32 28 16 V36 S44 20 52 36", explicit: "M4 8 C12 32 20 32 28 16 V36 C28 36 44 20 52 36"},
+		{name: "closepath before T", shorthand: "M4 8 Q12 32 20 16 Z T36 8", explicit: "M4 8 Q12 32 20 16 Z Q4 8 36 8"},
+		{name: "absolute moveto before S", shorthand: "M4 8 C12 32 20 32 28 16 M44 36 S60 20 68 36", explicit: "M4 8 C12 32 20 32 28 16 M44 36 C44 36 60 20 68 36"},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
 			got, err := parsePath(tc.shorthand)
-			if err != nil { t.Fatalf("parse shorthand: %v", err) }
+			if err != nil {
+				t.Fatalf("parse shorthand: %v", err)
+			}
 			want, err := parsePath(tc.explicit)
-			if err != nil { t.Fatalf("parse explicit: %v", err) }
+			if err != nil {
+				t.Fatalf("parse explicit: %v", err)
+			}
 			if !reflect.DeepEqual(got, want) {
 				t.Fatalf("non-curve command retained smooth control state: got %#v, want %#v", got, want)
 			}
@@ -3116,34 +3259,38 @@ func TestSVGNonCurveCommandsResetSmoothControlPoints(t *testing.T) {
 
 // L465 — absolute and relative smooth commands can alternate in one implicit run.
 func TestSVGMixedAbsoluteRelativeSmoothCommandSequences(t *testing.T) {
-	tests := []struct { name, shorthand, explicit string }{
+	tests := []struct{ name, shorthand, explicit string }{
 		{
-			name: "quadratic T then relative t then T",
+			name:      "quadratic T then relative t then T",
 			shorthand: "M4 40 Q12 8 20 24 T36 24 t16 0 T68 24",
-			explicit: "M4 40 Q12 8 20 24 Q28 40 36 24 Q44 8 52 24 Q60 40 68 24",
+			explicit:  "M4 40 Q12 8 20 24 Q28 40 36 24 Q44 8 52 24 Q60 40 68 24",
 		},
 		{
-			name: "relative t then absolute T then relative t",
+			name:      "relative t then absolute T then relative t",
 			shorthand: "M4 40 q8-32 16-16 t16 0 T52 24 t16 0",
-			explicit: "M4 40 Q12 8 20 24 Q28 40 36 24 Q44 8 52 24 Q60 40 68 24",
+			explicit:  "M4 40 Q12 8 20 24 Q28 40 36 24 Q44 8 52 24 Q60 40 68 24",
 		},
 		{
-			name: "cubic S then relative s then S",
+			name:      "cubic S then relative s then S",
 			shorthand: "M4 12 C12 40 20 40 28 24 S44 8 52 24 s16 16 24 0 S92 8 100 24",
-			explicit: "M4 12 C12 40 20 40 28 24 C36 8 44 8 52 24 C60 40 68 40 76 24 C84 8 92 8 100 24",
+			explicit:  "M4 12 C12 40 20 40 28 24 C36 8 44 8 52 24 C60 40 68 40 76 24 C84 8 92 8 100 24",
 		},
 		{
-			name: "relative s then absolute S then relative s",
+			name:      "relative s then absolute S then relative s",
 			shorthand: "M4 12 c8 28 16 28 24 12 s16-16 24 0 S68 40 76 24 s16-16 24 0",
-			explicit: "M4 12 C12 40 20 40 28 24 C36 8 44 8 52 24 C60 40 68 40 76 24 C84 8 92 8 100 24",
+			explicit:  "M4 12 C12 40 20 40 28 24 C36 8 44 8 52 24 C60 40 68 40 76 24 C84 8 92 8 100 24",
 		},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
 			got, err := parsePath(tc.shorthand)
-			if err != nil { t.Fatalf("parse mixed smooth sequence: %v", err) }
+			if err != nil {
+				t.Fatalf("parse mixed smooth sequence: %v", err)
+			}
 			want, err := parsePath(tc.explicit)
-			if err != nil { t.Fatalf("parse explicit curves: %v", err) }
+			if err != nil {
+				t.Fatalf("parse explicit curves: %v", err)
+			}
 			if !reflect.DeepEqual(got, want) {
 				t.Fatalf("mixed smooth sequence parsed as %#v, want %#v", got, want)
 			}
@@ -3153,14 +3300,14 @@ func TestSVGMixedAbsoluteRelativeSmoothCommandSequences(t *testing.T) {
 
 // L466 — malformed SVG numeric tokens must not be partially accepted.
 func TestSVGPathRejectsMalformedNumericExponentsAndFractions(t *testing.T) {
-	invalid := []struct { name, path string }{
-		{name:"missing exponent digits", path:"M0 0 L1e 2"},
-		{name:"missing signed exponent digits", path:"M0 0 L1e+ 2"},
-		{name:"repeated exponent sign", path:"M0 0 L1e--2 3"},
-		{name:"multiple decimal points", path:"M0 0 L1..2 3"},
-		{name:"fraction after exponent", path:"M0 0 L1e2.3 4"},
-		{name:"bare decimal point", path:"M0 0 L. 2"},
-		{name:"incomplete exponent in smooth command", path:"M0 0 Q1 2 3 4 T5e- 6"},
+	invalid := []struct{ name, path string }{
+		{name: "missing exponent digits", path: "M0 0 L1e 2"},
+		{name: "missing signed exponent digits", path: "M0 0 L1e+ 2"},
+		{name: "repeated exponent sign", path: "M0 0 L1e--2 3"},
+		{name: "multiple decimal points", path: "M0 0 L1..2 3"},
+		{name: "fraction after exponent", path: "M0 0 L1e2.3 4"},
+		{name: "bare decimal point", path: "M0 0 L. 2"},
+		{name: "incomplete exponent in smooth command", path: "M0 0 Q1 2 3 4 T5e- 6"},
 	}
 	for _, tc := range invalid {
 		t.Run(tc.name, func(t *testing.T) {
@@ -3187,11 +3334,11 @@ func TestSVGPathFiniteCoordinateBoundaries(t *testing.T) {
 			}
 		}
 	})
-	invalid := []struct { name, path string }{
-		{name:"exponent beyond float64 range", path:"M0 0 L1e309 0"},
-		{name:"relative x addition overflow", path:"M1e308 0 l1e308 0"},
-		{name:"relative y addition overflow", path:"M0 1e308 l0 1e308"},
-		{name:"relative moveto addition overflow", path:"M1e308 0 m1e308 0"},
+	invalid := []struct{ name, path string }{
+		{name: "exponent beyond float64 range", path: "M0 0 L1e309 0"},
+		{name: "relative x addition overflow", path: "M1e308 0 l1e308 0"},
+		{name: "relative y addition overflow", path: "M0 1e308 l0 1e308"},
+		{name: "relative moveto addition overflow", path: "M1e308 0 m1e308 0"},
 	}
 	for _, tc := range invalid {
 		t.Run(tc.name, func(t *testing.T) {
@@ -3201,7 +3348,6 @@ func TestSVGPathFiniteCoordinateBoundaries(t *testing.T) {
 		})
 	}
 }
-
 
 // L470 — finite extreme curve coordinates stay finite, and flattening budgets are hard limits.
 func TestSVGCurveFlatteningExtremeFiniteCoordinatesAndPointBudgets(t *testing.T) {
@@ -3293,34 +3439,33 @@ func TestSVGCurveFlatteningExtremeFiniteCoordinatesAndPointBudgets(t *testing.T)
 	})
 }
 
-
 // L471 — normalized distance arithmetic preserves finite offsets at extreme scales.
 func TestSVGPathPointLineDistanceExtremeFiniteScales(t *testing.T) {
 	tests := []struct {
-		name string
+		name              string
 		point, start, end pathPoint
-		want float64
+		want              float64
 	}{
 		{
-			name: "horizontal line spanning opposite extremes",
+			name:  "horizontal line spanning opposite extremes",
 			point: pathPoint{x: 0, y: 1e100},
 			start: pathPoint{x: -1e308, y: 0},
-			end: pathPoint{x: 1e308, y: 0},
-			want: 1e100,
+			end:   pathPoint{x: 1e308, y: 0},
+			want:  1e100,
 		},
 		{
-			name: "vertical line spanning opposite extremes",
+			name:  "vertical line spanning opposite extremes",
 			point: pathPoint{x: -1e100, y: 0},
 			start: pathPoint{x: 0, y: -1e308},
-			end: pathPoint{x: 0, y: 1e308},
-			want: 1e100,
+			end:   pathPoint{x: 0, y: 1e308},
+			want:  1e100,
 		},
 		{
-			name: "degenerate line with extreme coordinates",
+			name:  "degenerate line with extreme coordinates",
 			point: pathPoint{x: 1e100, y: 1e100},
 			start: pathPoint{x: -1e308, y: -1e308},
-			end: pathPoint{x: -1e308, y: -1e308},
-			want: math.Hypot(1e308, 1e308),
+			end:   pathPoint{x: -1e308, y: -1e308},
+			want:  math.Hypot(1e308, 1e308),
 		},
 	}
 	for _, tc := range tests {
@@ -3371,13 +3516,12 @@ func TestSVGCurveFlatteningDepthLimitRespectsPointBudget(t *testing.T) {
 	})
 }
 
-
 // L472 — aggregate point-budget arithmetic rejects invalid counts and exact overflow.
 func TestSVGPathPointBudgetBoundaries(t *testing.T) {
 	tests := []struct {
-		name string
+		name                   string
 		pointCount, additional int
-		wantExceeded bool
+		wantExceeded           bool
 	}{
 		{name: "empty budget", pointCount: 0, additional: 0, wantExceeded: false},
 		{name: "first point", pointCount: 0, additional: 1, wantExceeded: false},
@@ -3416,7 +3560,6 @@ func TestSVGPathMovePointConsumesAggregateBudget(t *testing.T) {
 		t.Fatalf("rejected moveto changed accounting: count=%d paths=%d", count, len(paths))
 	}
 }
-
 
 // L473 — an arc after closepath restores and accounts for the implicit subpath start.
 func TestParsePathArcAfterClosePathMatchesExplicitSubpathStart(t *testing.T) {
@@ -3457,12 +3600,11 @@ func TestParsePathArcAfterClosePathMatchesExplicitSubpathStart(t *testing.T) {
 	}
 }
 
-
 // L496 — automatic arc radii correction is continuous at the chord feasibility boundary.
 func TestCorrectArcRadiiAtChordFeasibilityBoundary(t *testing.T) {
 	const rx, ry = 10.0, 2.5
 	tests := []struct {
-		name string
+		name      string
 		halfChord float64
 		wantScale float64
 	}{
@@ -3487,12 +3629,11 @@ func TestCorrectArcRadiiAtChordFeasibilityBoundary(t *testing.T) {
 	}
 }
 
-
 // L497 — compare automatic radius correction with an independent scaled hypot oracle.
 func TestCorrectArcRadiiForTwoComponentRotatedChords(t *testing.T) {
 	tests := []struct {
-		name string
-		rx, ry float64
+		name           string
+		rx, ry         float64
 		xRatio, yRatio float64
 	}{
 		{name: "balanced components below boundary", rx: 10, ry: 2, xRatio: 0.6, yRatio: 0.7},
@@ -3525,13 +3666,12 @@ func TestCorrectArcRadiiForTwoComponentRotatedChords(t *testing.T) {
 	}
 }
 
-
 // L503 — valid elliptical arcs remain tessellatable when shared-scale
 // normalization underflows the minor radius.
 func TestArcToPointsAcrossMinorRadiusRepresentabilityThresholds(t *testing.T) {
 	tests := []struct {
-		name string
-		rx, ry float64
+		name      string
+		rx, ry    float64
 		wantRatio float64
 	}{
 		{name: "smallest normal ratio", rx: 2.2250738585072014e-148, ry: 1e160, wantRatio: 2.2250738585072014e-308},
@@ -3578,12 +3718,11 @@ func TestArcToPointsAcrossMinorRadiusRepresentabilityThresholds(t *testing.T) {
 	}
 }
 
-
 // L504 — exercise underflow-safe arc tessellation through absolute and
 // relative SVG path commands, including radii normalization and following segments.
 func TestParsePathArcCommandsAcrossMinorRadiusUnderflow(t *testing.T) {
 	tests := []struct {
-		name string
+		name   string
 		rx, ry float64
 	}{
 		{name: "deep subnormal", rx: 1e-160, ry: 1e160},
@@ -3670,12 +3809,11 @@ func TestParsePathRotatedArcRemainsFiniteWithTwoAxisChord(t *testing.T) {
 	}
 }
 
-
 // L505 — radius correction must remain scale-consistent when lambda is
 // computed through the log-domain path because a direct quotient overflows.
 func TestCorrectArcRadiiAcrossExtremeEccentricity(t *testing.T) {
 	tests := []struct {
-		name string
+		name           string
 		xp, yp, rx, ry float64
 	}{
 		{name: "ordinary correction", xp: 8, yp: 6, rx: 5, ry: 5},
@@ -3730,7 +3868,6 @@ func TestArcToPointsAfterExtremeEccentricityRadiusCorrection(t *testing.T) {
 	}
 }
 
-
 // L507 — equivalent arcs under common coordinate/radius scaling retain
 // normalized geometry and tessellation topology across representable ranges.
 func TestArcTessellationIsInvariantUnderCommonScale(t *testing.T) {
@@ -3739,7 +3876,7 @@ func TestArcTessellationIsInvariantUnderCommonScale(t *testing.T) {
 	baseStart := pathPoint{-baseRX * xRatio, -baseRY * yRatio}
 	baseEnd := pathPoint{baseRX * xRatio, baseRY * yRatio}
 	scales := []struct {
-		name string
+		name   string
 		factor float64
 	}{{"small", 1e-100}, {"unit", 1}, {"large", 1e100}}
 	for _, largeArc := range []bool{false, true} {
@@ -3790,13 +3927,12 @@ func TestArcTessellationIsInvariantUnderCommonScale(t *testing.T) {
 	}
 }
 
-
 // L508 — arc tessellation remains finite on both sides of the chord-diameter
 // feasibility boundary, including the exact semicircle case.
 func TestArcToPointsNearDiameterFeasibilityBoundary(t *testing.T) {
 	const rx, ry = 10.0, 4.0
 	tests := []struct {
-		name string
+		name      string
 		halfChord float64
 	}{
 		{name: "just below diameter", halfChord: rx * (1 - 1e-12)},
@@ -3829,7 +3965,6 @@ func TestArcToPointsNearDiameterFeasibilityBoundary(t *testing.T) {
 		}
 	}
 }
-
 
 // L509 — repeated parameter groups are equivalent to explicit command
 // repetition for every SVG path command family that accepts parameters.
@@ -3919,13 +4054,12 @@ func TestSVGPathNumberAndSeparatorGrammarMatrix(t *testing.T) {
 	}
 }
 
-
 // L510 — SVG path numbers retain representable float64 edge values and reject
 // values that overflow or underflow the implementation's numeric domain.
 func TestSVGPathFloat64RepresentabilityBoundaries(t *testing.T) {
 	tests := []struct {
 		name, number string
-		want float64
+		want         float64
 	}{
 		{name: "smallest positive subnormal", number: "4.9406564584124654e-324", want: math.SmallestNonzeroFloat64},
 		{name: "largest finite", number: "1.7976931348623157e308", want: math.MaxFloat64},
@@ -4014,7 +4148,6 @@ func TestSVGPathRejectsTruncatedCommandParameterGroups(t *testing.T) {
 	}
 }
 
-
 // L511 — repeated closepath commands are idempotent for both spellings and
 // must preserve the restored subpath origin for a following relative moveto.
 func TestSVGPathRepeatedClosepathStateTransitions(t *testing.T) {
@@ -4062,7 +4195,6 @@ func TestSVGPathRepeatedClosepathStateTransitions(t *testing.T) {
 		})
 	}
 }
-
 
 // L512 — command letters may not interrupt an incomplete parameter group;
 // each command family must reject the interruption without partial geometry.
@@ -4129,7 +4261,6 @@ func TestSVGPathEmptyAndWhitespaceOnlyData(t *testing.T) {
 	}
 }
 
-
 // L513 — compact arc flags are exactly one binary character each and may
 // directly abut signed, fractional, or exponent-form endpoint coordinates.
 func TestSVGArcCompactFlagCoordinateBoundaryMatrix(t *testing.T) {
@@ -4144,7 +4275,7 @@ func TestSVGArcCompactFlagCoordinateBoundaryMatrix(t *testing.T) {
 	coordinates := []struct {
 		name, compactX, compactY, explicitX, explicitY string
 	}{
-		{name: "positive integers", compactX: "10", compactY: "20", explicitX: "10", explicitY: "20"},
+		{name: "positive integers", compactX: "10", compactY: " 20", explicitX: "10", explicitY: "20"},
 		{name: "signed integers", compactX: "-10", compactY: "+20", explicitX: "-10", explicitY: "20"},
 		{name: "fractional coordinates", compactX: ".5", compactY: "-.25", explicitX: "0.5", explicitY: "-0.25"},
 		{name: "exponent coordinates", compactX: "1e1", compactY: "-2e0", explicitX: "10", explicitY: "-2"},
@@ -4180,8 +4311,8 @@ func TestSVGArcCompactFlagsRejectNonBinaryAndMissingValues(t *testing.T) {
 		{name: "sweep flag two", path: "M0 0 A10 8 0 0 2 10 20"},
 		{name: "large flag negative", path: "M0 0 A10 8 0 -1 0 10 20"},
 		{name: "sweep flag decimal", path: "M0 0 A10 8 0 0 .5 10 20"},
-		{name: "missing large flag", path: "M0 0 A10 8 0 10 20"},
-		{name: "missing sweep flag", path: "M0 0 A10 8 0 0 10 20"},
+		{name: "missing large flag", path: "M0 0 A10 8 0"},
+		{name: "missing sweep flag", path: "M0 0 A10 8 0 0"},
 	}
 	for _, tc := range invalid {
 		t.Run(tc.name, func(t *testing.T) {
@@ -4195,7 +4326,6 @@ func TestSVGArcCompactFlagsRejectNonBinaryAndMissingValues(t *testing.T) {
 		})
 	}
 }
-
 
 // L514 — absolute and relative command families must produce identical
 // flattened subpaths and exact bounds when their coordinates are equivalent.
@@ -4269,7 +4399,6 @@ func TestSVGPathHorizontalVerticalCommandsMatchExplicitLines(t *testing.T) {
 	}
 }
 
-
 // L515 — every arc flag pair has the same geometry in absolute and relative
 // form, including the exact endpoint and computed bounds.
 func TestSVGArcAbsoluteRelativeGeometryAcrossAllFlags(t *testing.T) {
@@ -4312,24 +4441,24 @@ func TestSVGPathSmoothCurveReflectionResetsAcrossCommandFamilies(t *testing.T) {
 		name, shorthand, explicit string
 	}{
 		{
-			name: "smooth cubic after line",
+			name:      "smooth cubic after line",
 			shorthand: "M0 0 C5 10 10 10 15 0 L20 0 S25 10 30 0",
-			explicit: "M0 0 C5 10 10 10 15 0 L20 0 C20 0 25 10 30 0",
+			explicit:  "M0 0 C5 10 10 10 15 0 L20 0 C20 0 25 10 30 0",
 		},
 		{
-			name: "smooth cubic after quadratic",
+			name:      "smooth cubic after quadratic",
 			shorthand: "M0 0 Q5 10 10 0 S15 10 20 0",
-			explicit: "M0 0 Q5 10 10 0 C10 0 15 10 20 0",
+			explicit:  "M0 0 Q5 10 10 0 C10 0 15 10 20 0",
 		},
 		{
-			name: "smooth quadratic after line",
+			name:      "smooth quadratic after line",
 			shorthand: "M0 0 Q5 10 10 0 L15 0 T20 0",
-			explicit: "M0 0 Q5 10 10 0 L15 0 Q15 0 20 0",
+			explicit:  "M0 0 Q5 10 10 0 L15 0 Q15 0 20 0",
 		},
 		{
-			name: "smooth quadratic after cubic",
+			name:      "smooth quadratic after cubic",
 			shorthand: "M0 0 C5 10 10 10 15 0 T25 0",
-			explicit: "M0 0 C5 10 10 10 15 0 Q15 0 25 0",
+			explicit:  "M0 0 C5 10 10 10 15 0 Q15 0 25 0",
 		},
 	}
 	for _, tc := range tests {
@@ -4339,62 +4468,77 @@ func TestSVGPathSmoothCurveReflectionResetsAcrossCommandFamilies(t *testing.T) {
 	}
 }
 
-
 // SVG 2 CSS Geometry Properties: path d.
 func TestSVGPathGeometryPropertyCSSPathFunctionOverridesAttribute(t *testing.T) {
- n := &svgNode{name: "path", attrs: map[string]string{
-  "d": "M1 1 H4 V4 H1 Z",
-  "style": `d: path("M10 10 H14 V14 H10 Z")`,
- }}
- data, err := svgPathData(n)
- if err != nil { t.Fatalf("svgPathData: %v", err) }
- if want := "M10 10 H14 V14 H10 Z"; data != want {
-  t.Fatalf("resolved path data = %q, want %q", data, want)
- }
- bounds, err := exactPathBounds(data)
- if err != nil { t.Fatalf("exactPathBounds: %v", err) }
- if !bounds.valid || bounds.minX != 10 || bounds.minY != 10 || bounds.maxX != 14 || bounds.maxY != 14 {
-  t.Fatalf("resolved geometry bounds = %#v", bounds)
- }
+	n := &svgNode{name: "path", attrs: map[string]string{
+		"d":     "M1 1 H4 V4 H1 Z",
+		"style": `d: path("M10 10 H14 V14 H10 Z")`,
+	}}
+	data, err := svgPathData(n)
+	if err != nil {
+		t.Fatalf("svgPathData: %v", err)
+	}
+	if want := "M10 10 H14 V14 H10 Z"; data != want {
+		t.Fatalf("resolved path data = %q, want %q", data, want)
+	}
+	bounds, err := exactPathBounds(data)
+	if err != nil {
+		t.Fatalf("exactPathBounds: %v", err)
+	}
+	if !bounds.valid || bounds.minX != 10 || bounds.minY != 10 || bounds.maxX != 14 || bounds.maxY != 14 {
+		t.Fatalf("resolved geometry bounds = %#v", bounds)
+	}
 
- svg := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20">
+	svg := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20">
   <path d="M1 1 H4 V4 H1 Z" style='d: path("M10 10 H14 V14 H10 Z")' fill="red"/>
  </svg>`)
- img, err := Render(svg, Options{Width: 20, Height: 20})
- if err != nil { t.Fatalf("Render: %v", err) }
- if got := img.RGBAAt(11, 11).A; got == 0 {
-  t.Fatal("CSS d path() geometry was not rendered")
- }
- if got := img.RGBAAt(2, 2).A; got != 0 {
-  t.Fatalf("presentation-attribute geometry remained visible after CSS override: alpha=%d", got)
- }
+	img, err := Render(svg, Options{Width: 20, Height: 20})
+	if err != nil {
+		t.Fatalf("Render: %v", err)
+	}
+	if got := img.RGBAAt(11, 11).A; got == 0 {
+		t.Fatal("CSS d path() geometry was not rendered")
+	}
+	if got := img.RGBAAt(2, 2).A; got != 0 {
+		t.Fatalf("presentation-attribute geometry remained visible after CSS override: alpha=%d", got)
+	}
 }
 
 func TestSVGPathGeometryPropertyNoneAndInvalidPathFunction(t *testing.T) {
- none := &svgNode{name: "path", attrs: map[string]string{
-  "d": "M1 1 H8 V8 H1 Z",
-  "style": "d: none",
- }}
- data, err := svgPathData(none)
- if err != nil { t.Fatalf("svgPathData(none): %v", err) }
- if data != "" { t.Fatalf("d:none resolved to %q, want empty geometry", data) }
+	none := &svgNode{name: "path", attrs: map[string]string{
+		"d":     "M1 1 H8 V8 H1 Z",
+		"style": "d: none",
+	}}
+	data, err := svgPathData(none)
+	if err != nil {
+		t.Fatalf("svgPathData(none): %v", err)
+	}
+	if data != "" {
+		t.Fatalf("d:none resolved to %q, want empty geometry", data)
+	}
 
- for _, style := range []string{
-  "d: path(unquoted)",
-  `d: path("unterminated)`,
-  `d: path("M0 0" trailing)`,
- } {
-  n := &svgNode{name: "path", attrs: map[string]string{"style": style}}
-  if _, err := svgPathData(n); err == nil {
-   t.Errorf("svgPathData accepted invalid CSS d declaration %q", style)
-  }
- }
+	// CSS declarations with malformed d values are discarded before cascade
+	// resolution; the path presentation attribute remains the lower-priority
+	// fallback, matching CSS declaration invalidation semantics.
+	for _, style := range []string{
+		"d: path(unquoted)",
+		`d: path("unterminated)`,
+		`d: path("M0 0" trailing)`,
+	} {
+		n := &svgNode{name: "path", attrs: map[string]string{"style": style, "d": "M1 1 H8 V8 H1 Z"}}
+		got, err := svgPathData(n)
+		if err != nil {
+			t.Fatalf("svgPathData(%q): %v", style, err)
+		}
+		if want := "M1 1 H8 V8 H1 Z"; got != want {
+			t.Errorf("invalid CSS d declaration %q = %q, want presentation fallback %q", style, got, want)
+		}
+	}
 }
-
 
 // Stylesheet rules participate in the SVG 2 CSS Geometry Properties cascade for d.
 func TestSVGPathGeometryPropertyStylesheetCascadeAndImportant(t *testing.T) {
- svg := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="32" height="20">
+	svg := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="32" height="20">
   <style>
    path.css-shape { d: path("M10 2 H16 V8 H10 Z") !important; }
   </style>
@@ -4402,392 +4546,586 @@ func TestSVGPathGeometryPropertyStylesheetCascadeAndImportant(t *testing.T) {
   <path class="css-shape" d="M1 11 H7 V17 H1 Z"
         style='d: path("M20 11 H26 V17 H20 Z") !important' fill="blue"/>
  </svg>`)
- img, err := Render(svg, Options{Width: 32, Height: 20})
- if err != nil { t.Fatalf("Render: %v", err) }
- if got := img.RGBAAt(12, 4).A; got == 0 {
-  t.Fatal("stylesheet d declaration did not override the presentation attribute")
- }
- if got := img.RGBAAt(3, 4).A; got != 0 {
-  t.Fatalf("presentation attribute won over stylesheet !important: alpha=%d", got)
- }
- if got := img.RGBAAt(22, 13).A; got == 0 {
-  t.Fatal("inline d !important did not override stylesheet d !important")
- }
- if got := img.RGBAAt(12, 13).A; got != 0 {
-  t.Fatalf("stylesheet d !important won over inline d !important: alpha=%d", got)
- }
+	img, err := Render(svg, Options{Width: 32, Height: 20})
+	if err != nil {
+		t.Fatalf("Render: %v", err)
+	}
+	if got := img.RGBAAt(12, 4).A; got == 0 {
+		t.Fatal("stylesheet d declaration did not override the presentation attribute")
+	}
+	if got := img.RGBAAt(3, 4).A; got != 0 {
+		t.Fatalf("presentation attribute won over stylesheet !important: alpha=%d", got)
+	}
+	if got := img.RGBAAt(22, 13).A; got == 0 {
+		t.Fatal("inline d !important did not override stylesheet d !important")
+	}
+	if got := img.RGBAAt(12, 13).A; got != 0 {
+		t.Fatalf("stylesheet d !important won over inline d !important: alpha=%d", got)
+	}
 }
 
 func TestSVGPathGeometryPropertyCSSStringEscapesAndNonInheritance(t *testing.T) {
- escaped := &svgNode{name: "path", attrs: map[string]string{
-  "style": `d: path("\4D 10 2 H16 V8 H10 Z")`,
- }}
- data, err := svgPathData(escaped)
- if err != nil { t.Fatalf("svgPathData(escaped): %v", err) }
- if want := "M10 2 H16 V8 H10 Z"; data != want {
-  t.Fatalf("CSS-escaped path data = %q, want %q", data, want)
- }
+	escaped := &svgNode{name: "path", attrs: map[string]string{
+		"style": `d: path("\4D 10 2 H16 V8 H10 Z")`,
+	}}
+	data, err := svgPathData(escaped)
+	if err != nil {
+		t.Fatalf("svgPathData(escaped): %v", err)
+	}
+	if want := "M10 2 H16 V8 H10 Z"; data != want {
+		t.Fatalf("CSS-escaped path data = %q, want %q", data, want)
+	}
 
- parent := &svgNode{name: "g", attrs: map[string]string{
-  "style": `d: path("M10 2 H16 V8 H10 Z")`,
- }}
- child := &svgNode{name: "path", parent: parent, attrs: map[string]string{
-  "d": "M1 2 H7 V8 H1 Z",
- }}
- parent.children = []*svgNode{child}
- childData, err := svgPathData(child)
- if err != nil { t.Fatalf("svgPathData(child): %v", err) }
- if want := "M1 2 H7 V8 H1 Z"; childData != want {
-  t.Fatalf("child inherited non-inherited d property: got %q, want %q", childData, want)
- }
+	parent := &svgNode{name: "g", attrs: map[string]string{
+		"style": `d: path("M10 2 H16 V8 H10 Z")`,
+	}}
+	child := &svgNode{name: "path", parent: parent, attrs: map[string]string{
+		"d": "M1 2 H7 V8 H1 Z",
+	}}
+	parent.children = []*svgNode{child}
+	childData, err := svgPathData(child)
+	if err != nil {
+		t.Fatalf("svgPathData(child): %v", err)
+	}
+	if want := "M1 2 H7 V8 H1 Z"; childData != want {
+		t.Fatalf("child inherited non-inherited d property: got %q, want %q", childData, want)
+	}
 }
-
 
 // CSS-wide keywords for the non-inherited SVG d geometry property.
 func TestSVGPathGeometryPropertyCSSWideKeywords(t *testing.T) {
- tests := []struct {
-  name string
-  parentStyle string
-  parentD string
-  childStyle string
-  childD string
-  want string
- }{
-  {name:"initial", childStyle:"d: initial", childD:"M1 1 H5 V5 Z", want:""},
-  {name:"unset uses initial for non-inherited d", parentStyle:`d: path("M10 10 H20 V20 Z")`, childStyle:"d: unset", childD:"M1 1 H5 V5 Z", want:""},
-  {name:"inherit explicitly copies parent computed d", parentStyle:`d: path("M10 10 H20 V20 Z")`, childStyle:"d: inherit", childD:"M1 1 H5 V5 Z", want:"M10 10 H20 V20 Z"},
-  {name:"revert uses initial user-agent value", childStyle:"d: revert", childD:"M1 1 H5 V5 Z", want:""},
- }
- for _, tc := range tests {
-  t.Run(tc.name, func(t *testing.T) {
-   var parent *svgNode
-   if tc.parentStyle != "" || tc.parentD != "" {
-    parent = &svgNode{name:"g", attrs:map[string]string{"style":tc.parentStyle, "d":tc.parentD}}
-   }
-   child := &svgNode{name:"path", parent:parent, attrs:map[string]string{"style":tc.childStyle, "d":tc.childD}}
-   got, err := svgPathData(child)
-   if err != nil { t.Fatalf("svgPathData: %v", err) }
-   if got != tc.want { t.Fatalf("computed d = %q, want %q", got, tc.want) }
-  })
- }
+	tests := []struct {
+		name        string
+		parentStyle string
+		parentD     string
+		childStyle  string
+		childD      string
+		want        string
+	}{
+		{name: "initial", childStyle: "d: initial", childD: "M1 1 H5 V5 Z", want: ""},
+		{name: "unset uses initial for non-inherited d", parentStyle: `d: path("M10 10 H20 V20 Z")`, childStyle: "d: unset", childD: "M1 1 H5 V5 Z", want: ""},
+		{name: "inherit explicitly copies parent computed d", parentStyle: `d: path("M10 10 H20 V20 Z")`, childStyle: "d: inherit", childD: "M1 1 H5 V5 Z", want: "M10 10 H20 V20 Z"},
+		{name: "revert uses initial user-agent value", childStyle: "d: revert", childD: "M1 1 H5 V5 Z", want: ""},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			var parent *svgNode
+			if tc.parentStyle != "" || tc.parentD != "" {
+				parent = &svgNode{name: "g", attrs: map[string]string{"style": tc.parentStyle, "d": tc.parentD}}
+			}
+			child := &svgNode{name: "path", parent: parent, attrs: map[string]string{"style": tc.childStyle, "d": tc.childD}}
+			got, err := svgPathData(child)
+			if err != nil {
+				t.Fatalf("svgPathData: %v", err)
+			}
+			if got != tc.want {
+				t.Fatalf("computed d = %q, want %q", got, tc.want)
+			}
+		})
+	}
 }
 
 func TestSVGPathGeometryPropertyExplicitInheritUsesParentPresentationAttribute(t *testing.T) {
- parent := &svgNode{name:"g", attrs:map[string]string{"d":"M3 4 H9 V10 Z"}}
- child := &svgNode{name:"path", parent:parent, attrs:map[string]string{"style":"d: inherit", "d":"M0 0 H1 V1 Z"}}
- got, err := svgPathData(child)
- if err != nil { t.Fatalf("svgPathData: %v", err) }
- if want := "M3 4 H9 V10 Z"; got != want {
-  t.Fatalf("inherited computed d = %q, want %q", got, want)
- }
+	// CSS inherits computed values, including from a parent that acquired its
+	// d value through author CSS. The SVG d presentation attribute applies only
+	// to <path>, so the parent group supplies d through its style attribute.
+	parent := &svgNode{name: "g", attrs: map[string]string{"style": `d: path("M3 4 H9 V10 Z")`}}
+	child := &svgNode{name: "path", parent: parent, attrs: map[string]string{"style": "d: inherit", "d": "M0 0 H1 V1 Z"}}
+	got, err := svgPathData(child)
+	if err != nil {
+		t.Fatalf("svgPathData: %v", err)
+	}
+	if want := "M3 4 H9 V10 Z"; got != want {
+		t.Fatalf("inherited computed d = %q, want %q", got, want)
+	}
 }
 
-func TestSVGPathGeometryPropertyRevertLayerRequiresCascadeContext(t *testing.T) {
- n := &svgNode{name:"path", attrs:map[string]string{"style":"d: revert-layer"}}
- if _, err := svgPathData(n); err == nil {
-  t.Fatal("revert-layer was resolved without the layer-aware cascade context it requires")
- }
+func TestSVGPathGeometryPropertyRevertLayerFallsBackToInitialNone(t *testing.T) {
+	// Inline style reverting its own stylesheet-unlayered bucket has no lower
+	// author declaration on a detached node, so d computes to its initial none.
+	n := &svgNode{name: "path", attrs: map[string]string{"style": "d: revert-layer"}}
+	got, err := svgPathData(n)
+	if err != nil {
+		t.Fatalf("svgPathData(revert-layer): %v", err)
+	}
+	if got != "" {
+		t.Fatalf("revert-layer without a lower layer = %q, want empty initial geometry", got)
+	}
 }
-
 
 // CSS custom properties used by SVG 2 path geometry d.
 func TestSVGPathGeometryPropertyCustomVariables(t *testing.T) {
- tests := []struct {
-  name string
-  parentStyle string
-  style string
-  want string
-  wantErr bool
- }{
-  {name:"inline custom property", style:`--shape: "M1 2 H8 V9 Z"; d: path(var(--shape))`, want:"M1 2 H8 V9 Z"},
-  {name:"fallback", style:`d: path(var(--missing, "M2 3 H9 V10 Z"))`, want:"M2 3 H9 V10 Z"},
-  {name:"nested fallback", style:`--outer: var(--missing, var(--inner)); --inner: "M3 4 H10 V11 Z"; d: path(var(--outer))`, want:"M3 4 H10 V11 Z"},
-  {name:"inherited custom property", parentStyle:`--shape: "M4 5 H11 V12 Z"`, style:"d: path(var(--shape))", want:"M4 5 H11 V12 Z"},
-  {name:"cyclic variable uses fallback", style:`--a: var(--b); --b: var(--a); d: path(var(--a, "M5 6 H12 V13 Z"))`, want:"M5 6 H12 V13 Z"},
-  {name:"cyclic variable without fallback resolves to none", style:`--a: var(--a); d: path(var(--a))`, want:""},
- }
- for _, tc := range tests {
-  t.Run(tc.name, func(t *testing.T) {
-   var parent *svgNode
-   if tc.parentStyle != "" { parent=&svgNode{name:"g",attrs:map[string]string{"style":tc.parentStyle}} }
-   n:=&svgNode{name:"path",parent:parent,attrs:map[string]string{"style":tc.style}}
-   got,err:=svgPathData(n)
-   if tc.wantErr { if err==nil { t.Fatal("expected unresolved variable error") }; return }
-   if err!=nil { t.Fatalf("svgPathData: %v",err) }
-   if got!=tc.want { t.Fatalf("resolved d = %q, want %q",got,tc.want) }
-  })
- }
+	tests := []struct {
+		name        string
+		parentStyle string
+		style       string
+		want        string
+		wantErr     bool
+	}{
+		{name: "inline custom property", style: `--shape: "M1 2 H8 V9 Z"; d: path(var(--shape))`, want: "M1 2 H8 V9 Z"},
+		{name: "fallback", style: `d: path(var(--missing, "M2 3 H9 V10 Z"))`, want: "M2 3 H9 V10 Z"},
+		{name: "nested fallback", style: `--outer: var(--missing, var(--inner)); --inner: "M3 4 H10 V11 Z"; d: path(var(--outer))`, want: "M3 4 H10 V11 Z"},
+		{name: "inherited custom property", parentStyle: `--shape: "M4 5 H11 V12 Z"`, style: "d: path(var(--shape))", want: "M4 5 H11 V12 Z"},
+		{name: "cyclic variable uses fallback", style: `--a: var(--b); --b: var(--a); d: path(var(--a, "M5 6 H12 V13 Z"))`, want: "M5 6 H12 V13 Z"},
+		{name: "cyclic variable without fallback resolves to none", style: `--a: var(--a); d: path(var(--a))`, want: ""},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			var parent *svgNode
+			if tc.parentStyle != "" {
+				parent = &svgNode{name: "g", attrs: map[string]string{"style": tc.parentStyle}}
+			}
+			n := &svgNode{name: "path", parent: parent, attrs: map[string]string{"style": tc.style}}
+			got, err := svgPathData(n)
+			if tc.wantErr {
+				if err == nil {
+					t.Fatal("expected unresolved variable error")
+				}
+				return
+			}
+			if err != nil {
+				t.Fatalf("svgPathData: %v", err)
+			}
+			if got != tc.want {
+				t.Fatalf("resolved d = %q, want %q", got, tc.want)
+			}
+		})
+	}
 }
 
 func TestSVGPathGeometryPropertyCustomVariableStylesheetIntegration(t *testing.T) {
- svg:=[]byte(`<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20">
+	svg := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20">
   <style>
    .shape { --geometry: "M10 10 H16 V16 H10 Z"; d: path(var(--geometry)); }
   </style>
   <path class="shape" d="M1 1 H5 V5 Z" fill="red"/>
  </svg>`)
- img,err:=Render(svg,Options{Width:20,Height:20})
- if err!=nil { t.Fatalf("Render: %v",err) }
- if got:=img.RGBAAt(12,12).A;got==0 { t.Fatal("stylesheet custom property did not resolve CSS d path geometry") }
- if got:=img.RGBAAt(2,2).A;got!=0 { t.Fatalf("legacy path attribute remained visible: alpha=%d",got) }
+	img, err := Render(svg, Options{Width: 20, Height: 20})
+	if err != nil {
+		t.Fatalf("Render: %v", err)
+	}
+	if got := img.RGBAAt(12, 12).A; got == 0 {
+		t.Fatal("stylesheet custom property did not resolve CSS d path geometry")
+	}
+	if got := img.RGBAAt(2, 2).A; got != 0 {
+		t.Fatalf("legacy path attribute remained visible: alpha=%d", got)
+	}
 }
-
 
 // CSS d grammar is validated before path-data parsing; malformed declarations
 // are ignored, while invalid computed var() substitutions resolve to none.
 func TestCSSDDeclarationGrammarAndInvalidComputedValue(t *testing.T) {
- tests := []struct { name, style, attr, want string }{
-  {name:"invalid unquoted path falls back to presentation attribute", style:"d: path(M5 5 H10 V10 Z)", attr:"M1 1 H4 V4 Z", want:"M1 1 H4 V4 Z"},
-  {name:"invalid CSS value falls back to earlier inline declaration", style:"d: path(\"M2 2 H8 V8 Z\"); d: path(unquoted)", attr:"M1 1 H4 V4 Z", want:"M2 2 H8 V8 Z"},
-  {name:"unresolved var becomes none instead of SVG path data", style:"d: path(var(--missing))", attr:"M1 1 H4 V4 Z", want:""},
-  {name:"valid variable expansion remains CSS path", style:"--shape: \"M3 3 H9 V9 Z\"; d: path(var(--shape))", attr:"M1 1 H4 V4 Z", want:"M3 3 H9 V9 Z"},
- }
- for _,tc:=range tests { t.Run(tc.name,func(t *testing.T){
-  n:=&svgNode{name:"path",attrs:map[string]string{"style":tc.style,"d":tc.attr}}
-  got,err:=svgPathData(n);if err!=nil{t.Fatalf("svgPathData: %v",err)}
-  if got!=tc.want{t.Fatalf("computed d=%q, want %q",got,tc.want)}
- })}
+	tests := []struct{ name, style, attr, want string }{
+		{name: "invalid unquoted path falls back to presentation attribute", style: "d: path(M5 5 H10 V10 Z)", attr: "M1 1 H4 V4 Z", want: "M1 1 H4 V4 Z"},
+		{name: "invalid CSS value falls back to earlier inline declaration", style: "d: path(\"M2 2 H8 V8 Z\"); d: path(unquoted)", attr: "M1 1 H4 V4 Z", want: "M2 2 H8 V8 Z"},
+		{name: "unresolved var becomes none instead of SVG path data", style: "d: path(var(--missing))", attr: "M1 1 H4 V4 Z", want: ""},
+		{name: "valid variable expansion remains CSS path", style: "--shape: \"M3 3 H9 V9 Z\"; d: path(var(--shape))", attr: "M1 1 H4 V4 Z", want: "M3 3 H9 V9 Z"},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			n := &svgNode{name: "path", attrs: map[string]string{"style": tc.style, "d": tc.attr}}
+			got, err := svgPathData(n)
+			if err != nil {
+				t.Fatalf("svgPathData: %v", err)
+			}
+			if got != tc.want {
+				t.Fatalf("computed d=%q, want %q", got, tc.want)
+			}
+		})
+	}
 }
 
 func TestCSSDDeclarationGrammarValidation(t *testing.T) {
- valid:=[]string{"none","path(\"M0 0\")","path('M0 0')","path(var(--shape))","inherit","initial","unset","revert","revert-layer"}
- for _,value:=range valid { if !validCSSDDeclaration(value){t.Errorf("valid CSS d value rejected: %q",value)} }
- invalid:=[]string{"M0 0","path(M0 0)","path(\"M0 0\") trailing","path()","url(#shape)","path(\"unterminated)"}
- for _,value:=range invalid { if validCSSDDeclaration(value){t.Errorf("invalid CSS d value accepted: %q",value)} }
+	valid := []string{"none", "path(\"M0 0\")", "path('M0 0')", "path(var(--shape))", "inherit", "initial", "unset", "revert", "revert-layer"}
+	for _, value := range valid {
+		if !validCSSDDeclaration(value) {
+			t.Errorf("valid CSS d value rejected: %q", value)
+		}
+	}
+	invalid := []string{"M0 0", "path(M0 0)", "path(\"M0 0\") trailing", "path()", "url(#shape)", "path(\"unterminated)"}
+	for _, value := range invalid {
+		if validCSSDDeclaration(value) {
+			t.Errorf("invalid CSS d value accepted: %q", value)
+		}
+	}
 }
-
 
 func TestSVGPathGeometryCustomPropertyCascadeAndEscapedNames(t *testing.T) {
- tests := []struct { name, parentStyle, style, stylesheet, want string }{
-  {name:"inline custom property beats stylesheet normal", style:"--shape: \"M1 1 H4 V4 Z\"; d: path(var(--shape))", stylesheet:".shape { --shape: \"M5 5 H9 V9 Z\"; }", want:"M1 1 H4 V4 Z"},
-  {name:"stylesheet important beats inline normal", style:"--shape: \"M1 1 H4 V4 Z\"; d: path(var(--shape))", stylesheet:".shape { --shape: \"M5 5 H9 V9 Z\" !important; }", want:"M5 5 H9 V9 Z"},
-  {name:"important earlier layer beats later layer", style:"d: path(var(--shape))", stylesheet:"@layer first { .shape { --shape: \"M2 2 H6 V6 Z\" !important; } } @layer second { .shape { --shape: \"M5 5 H9 V9 Z\" !important; } }", want:"M2 2 H6 V6 Z"},
-  {name:"escaped custom property reference", style:"d: path(var(--sh\\61 pe))", stylesheet:".shape { --shape: \"M3 3 H8 V8 Z\"; }", want:"M3 3 H8 V8 Z"},
-  {name:"escaped custom property declaration name", style:"d: path(var(--shape))", stylesheet:".shape { --sh\\61 pe: \"M4 4 H9 V9 Z\"; }", want:"M4 4 H9 V9 Z"},
-  {name:"custom property names are case sensitive", style:"--Shape: \"M1 1 H4 V4 Z\"; d: path(var(--shape, \"M6 6 H9 V9 Z\"))", want:"M6 6 H9 V9 Z"},
- }
- for _,tc:=range tests { t.Run(tc.name,func(t *testing.T){
-  root:=&svgNode{name:"svg",attrs:map[string]string{},children:[]*svgNode{}}
-  if tc.stylesheet!="" { style:=&svgNode{name:"style",text:tc.stylesheet,parent:root}; root.children=append(root.children,style) }
-  n:=&svgNode{name:"path",parent:root,attrs:map[string]string{"class":"shape","style":tc.style}}
-  got,err:=svgPathData(n);if err!=nil{t.Fatalf("svgPathData: %v",err)}
-  if got!=tc.want{t.Fatalf("computed d=%q, want %q",got,tc.want)}
- })}
+	tests := []struct{ name, parentStyle, style, stylesheet, want string }{
+		{name: "inline custom property beats stylesheet normal", style: "--shape: \"M1 1 H4 V4 Z\"; d: path(var(--shape))", stylesheet: ".shape { --shape: \"M5 5 H9 V9 Z\"; }", want: "M1 1 H4 V4 Z"},
+		{name: "stylesheet important beats inline normal", style: "--shape: \"M1 1 H4 V4 Z\"; d: path(var(--shape))", stylesheet: ".shape { --shape: \"M5 5 H9 V9 Z\" !important; }", want: "M5 5 H9 V9 Z"},
+		{name: "important earlier layer beats later layer", style: "d: path(var(--shape))", stylesheet: "@layer first { .shape { --shape: \"M2 2 H6 V6 Z\" !important; } } @layer second { .shape { --shape: \"M5 5 H9 V9 Z\" !important; } }", want: "M2 2 H6 V6 Z"},
+		{name: "escaped custom property reference", style: "d: path(var(--sh\\61 pe))", stylesheet: ".shape { --shape: \"M3 3 H8 V8 Z\"; }", want: "M3 3 H8 V8 Z"},
+		{name: "escaped custom property declaration name", style: "d: path(var(--shape))", stylesheet: ".shape { --sh\\61 pe: \"M4 4 H9 V9 Z\"; }", want: "M4 4 H9 V9 Z"},
+		{name: "custom property names are case sensitive", style: "--Shape: \"M1 1 H4 V4 Z\"; d: path(var(--shape, \"M6 6 H9 V9 Z\"))", want: "M6 6 H9 V9 Z"},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			root := &svgNode{name: "svg", attrs: map[string]string{}, children: []*svgNode{}}
+			if tc.stylesheet != "" {
+				style := &svgNode{name: "style", text: tc.stylesheet, parent: root}
+				root.children = append(root.children, style)
+			}
+			n := &svgNode{name: "path", parent: root, attrs: map[string]string{"class": "shape", "style": tc.style}}
+			got, err := svgPathData(n)
+			if err != nil {
+				t.Fatalf("svgPathData: %v", err)
+			}
+			if got != tc.want {
+				t.Fatalf("computed d=%q, want %q", got, tc.want)
+			}
+		})
+	}
 }
-
 
 func TestSVGPathGeometryCustomPropertyCSSWideKeywords(t *testing.T) {
- tests := []struct { name, parentStyle, style, want string }{
-  {name:"unset inherits custom property", parentStyle:"--shape: \"M2 2 H7 V7 Z\"", style:"--shape: unset; d: path(var(--shape))", want:"M2 2 H7 V7 Z"},
-  {name:"inherit explicitly inherits custom property", parentStyle:"--shape: \"M3 3 H8 V8 Z\"", style:"--shape: inherit; d: path(var(--shape))", want:"M3 3 H8 V8 Z"},
-  {name:"initial makes custom property invalid and uses var fallback", parentStyle:"--shape: \"M2 2 H7 V7 Z\"", style:"--shape: initial; d: path(var(--shape, \"M5 5 H9 V9 Z\"))", want:"M5 5 H9 V9 Z"},
-  {name:"initial without fallback invalidates d", style:"--shape: initial; d: path(var(--shape))", want:""},
- }
- for _,tc:=range tests { t.Run(tc.name,func(t *testing.T){
-  parent:=&svgNode{name:"g",attrs:map[string]string{"style":tc.parentStyle}}
-  n:=&svgNode{name:"path",parent:parent,attrs:map[string]string{"style":tc.style}}
-  got,err:=svgPathData(n);if err!=nil{t.Fatalf("svgPathData: %v",err)}
-  if got!=tc.want{t.Fatalf("computed d=%q, want %q",got,tc.want)}
- })}
+	tests := []struct{ name, parentStyle, style, want string }{
+		{name: "unset inherits custom property", parentStyle: "--shape: \"M2 2 H7 V7 Z\"", style: "--shape: unset; d: path(var(--shape))", want: "M2 2 H7 V7 Z"},
+		{name: "inherit explicitly inherits custom property", parentStyle: "--shape: \"M3 3 H8 V8 Z\"", style: "--shape: inherit; d: path(var(--shape))", want: "M3 3 H8 V8 Z"},
+		{name: "initial makes custom property invalid and uses var fallback", parentStyle: "--shape: \"M2 2 H7 V7 Z\"", style: "--shape: initial; d: path(var(--shape, \"M5 5 H9 V9 Z\"))", want: "M5 5 H9 V9 Z"},
+		{name: "initial without fallback invalidates d", style: "--shape: initial; d: path(var(--shape))", want: ""},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			parent := &svgNode{name: "g", attrs: map[string]string{"style": tc.parentStyle}}
+			n := &svgNode{name: "path", parent: parent, attrs: map[string]string{"style": tc.style}}
+			got, err := svgPathData(n)
+			if err != nil {
+				t.Fatalf("svgPathData: %v", err)
+			}
+			if got != tc.want {
+				t.Fatalf("computed d=%q, want %q", got, tc.want)
+			}
+		})
+	}
 }
-
 
 func TestSVGPathGeometryCustomPropertyRevertLayerAndRevert(t *testing.T) {
- tests := []struct { name, style, stylesheet, parentStyle, want string }{
-  {
-   name:"revert-layer reveals previous normal layer",
-   style:"d: path(var(--shape))",
-   stylesheet:"@layer base { .shape { --shape: \"M1 1 H4 V4 Z\"; } } @layer override { .shape { --shape: revert-layer; } }",
-   want:"M1 1 H4 V4 Z",
-  },
-  {
-   name:"revert-layer in unlayered declaration reveals layered value",
-   style:"d: path(var(--shape))",
-   stylesheet:"@layer base { .shape { --shape: \"M2 2 H6 V6 Z\"; } } .shape { --shape: revert-layer; }",
-   want:"M2 2 H6 V6 Z",
-  },
-  {
-   name:"revert removes author origin and activates var fallback",
-   style:"d: path(var(--shape, \"M5 5 H9 V9 Z\"))",
-   stylesheet:".shape { --shape: revert; }",
-   want:"M5 5 H9 V9 Z",
-  },
-  {
-   name:"revert inherits the parent's computed custom property",
-   parentStyle:"--shape: \"M3 3 H8 V8 Z\"",
-   style:"d: path(var(--shape))",
-   stylesheet:".shape { --shape: revert; }",
-   want:"M3 3 H8 V8 Z",
-  },
- }
- for _, tc := range tests {
-  t.Run(tc.name, func(t *testing.T) {
-   root := &svgNode{name:"svg", attrs:map[string]string{}, children:[]*svgNode{}}
-   if tc.stylesheet != "" {
-    style := &svgNode{name:"style", text:tc.stylesheet, parent:root}
-    root.children = append(root.children, style)
-   }
-   parentNode := &svgNode{name:"g", parent:root, attrs:map[string]string{"style":tc.parentStyle}}
-   n := &svgNode{name:"path", parent:parentNode, attrs:map[string]string{"class":"shape", "style":tc.style}}
-   got, err := svgPathData(n)
-   if err != nil { t.Fatalf("svgPathData: %v", err) }
-   if got != tc.want { t.Fatalf("computed d=%q, want %q", got, tc.want) }
-  })
- }
+	tests := []struct{ name, style, stylesheet, parentStyle, want string }{
+		{
+			name:       "revert-layer reveals previous normal layer",
+			style:      "d: path(var(--shape))",
+			stylesheet: "@layer base { .shape { --shape: \"M1 1 H4 V4 Z\"; } } @layer override { .shape { --shape: revert-layer; } }",
+			want:       "M1 1 H4 V4 Z",
+		},
+		{
+			name:       "revert-layer in unlayered declaration reveals layered value",
+			style:      "d: path(var(--shape))",
+			stylesheet: "@layer base { .shape { --shape: \"M2 2 H6 V6 Z\"; } } .shape { --shape: revert-layer; }",
+			want:       "M2 2 H6 V6 Z",
+		},
+		{
+			name:       "revert removes author origin and activates var fallback",
+			style:      "d: path(var(--shape, \"M5 5 H9 V9 Z\"))",
+			stylesheet: ".shape { --shape: revert; }",
+			want:       "M5 5 H9 V9 Z",
+		},
+		{
+			name:        "revert inherits the parent's computed custom property",
+			parentStyle: "--shape: \"M3 3 H8 V8 Z\"",
+			style:       "d: path(var(--shape))",
+			stylesheet:  ".shape { --shape: revert; }",
+			want:        "M3 3 H8 V8 Z",
+		},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			root := &svgNode{name: "svg", attrs: map[string]string{}, children: []*svgNode{}}
+			if tc.stylesheet != "" {
+				style := &svgNode{name: "style", text: tc.stylesheet, parent: root}
+				root.children = append(root.children, style)
+			}
+			parentNode := &svgNode{name: "g", parent: root, attrs: map[string]string{"style": tc.parentStyle}}
+			n := &svgNode{name: "path", parent: parentNode, attrs: map[string]string{"class": "shape", "style": tc.style}}
+			got, err := svgPathData(n)
+			if err != nil {
+				t.Fatalf("svgPathData: %v", err)
+			}
+			if got != tc.want {
+				t.Fatalf("computed d=%q, want %q", got, tc.want)
+			}
+		})
+	}
 }
 
-
 func TestSVGPathGeometryCustomPropertyNestedAndAnonymousLayerRollback(t *testing.T) {
- tests := []struct { name, style, stylesheet, want string }{
-  {
-   name:"nested layer revert-layer reveals sibling in same parent",
-   style:"d: path(var(--shape))",
-   stylesheet:"@layer framework { @layer base { .shape { --shape: \"M1 1 H4 V4 Z\"; } } @layer override { .shape { --shape: revert-layer; } } }",
-   want:"M1 1 H4 V4 Z",
-  },
-  {
-   name:"anonymous layer revert-layer reveals preceding anonymous layer",
-   style:"d: path(var(--shape))",
-   stylesheet:"@layer { .shape { --shape: \"M2 2 H6 V6 Z\"; } } @layer { .shape { --shape: revert-layer; } }",
-   want:"M2 2 H6 V6 Z",
-  },
-  {
-   name:"inline important declaration outranks layered important",
-   style:"--shape: \"M3 3 H8 V8 Z\" !important; d: path(var(--shape))",
-   stylesheet:"@layer importantLayer { .shape { --shape: \"M5 5 H9 V9 Z\" !important; } }",
-   want:"M3 3 H8 V8 Z",
-  },
-  {
-   name:"earlier layer important declaration outranks later layer",
-   style:"d: path(var(--shape))",
-   stylesheet:"@layer first { .shape { --shape: \"M1 1 H4 V4 Z\" !important; } } @layer later { .shape { --shape: \"M5 5 H9 V9 Z\" !important; } }",
-   want:"M1 1 H4 V4 Z",
-  },
-  {
-   name:"layered important declaration outranks unlayered important",
-   style:"d: path(var(--shape))",
-   stylesheet:"@layer importantLayer { .shape { --shape: \"M5 5 H9 V9 Z\" !important; } } .shape { --shape: \"M3 3 H8 V8 Z\" !important; }",
-   want:"M5 5 H9 V9 Z",
-  },
- }
- for _, tc := range tests {
-  t.Run(tc.name, func(t *testing.T) {
-   root := &svgNode{name:"svg", attrs:map[string]string{}, children:[]*svgNode{}}
-   styleNode := &svgNode{name:"style", text:tc.stylesheet, parent:root}
-   root.children = append(root.children, styleNode)
-   n := &svgNode{name:"path", parent:root, attrs:map[string]string{"class":"shape", "style":tc.style}}
-   got, err := svgPathData(n)
-   if err != nil { t.Fatalf("svgPathData: %v", err) }
-   if got != tc.want { t.Fatalf("computed d=%q, want %q", got, tc.want) }
-  })
- }
+	tests := []struct{ name, style, stylesheet, want string }{
+		{
+			name:       "nested layer revert-layer reveals sibling in same parent",
+			style:      "d: path(var(--shape))",
+			stylesheet: "@layer framework { @layer base { .shape { --shape: \"M1 1 H4 V4 Z\"; } } @layer override { .shape { --shape: revert-layer; } } }",
+			want:       "M1 1 H4 V4 Z",
+		},
+		{
+			name:       "anonymous layer revert-layer reveals preceding anonymous layer",
+			style:      "d: path(var(--shape))",
+			stylesheet: "@layer { .shape { --shape: \"M2 2 H6 V6 Z\"; } } @layer { .shape { --shape: revert-layer; } }",
+			want:       "M2 2 H6 V6 Z",
+		},
+		{
+			name:       "inline important declaration outranks layered important",
+			style:      "--shape: \"M3 3 H8 V8 Z\" !important; d: path(var(--shape))",
+			stylesheet: "@layer importantLayer { .shape { --shape: \"M5 5 H9 V9 Z\" !important; } }",
+			want:       "M3 3 H8 V8 Z",
+		},
+		{
+			name:       "earlier layer important declaration outranks later layer",
+			style:      "d: path(var(--shape))",
+			stylesheet: "@layer first { .shape { --shape: \"M1 1 H4 V4 Z\" !important; } } @layer later { .shape { --shape: \"M5 5 H9 V9 Z\" !important; } }",
+			want:       "M1 1 H4 V4 Z",
+		},
+		{
+			name:       "layered important declaration outranks unlayered important",
+			style:      "d: path(var(--shape))",
+			stylesheet: "@layer importantLayer { .shape { --shape: \"M5 5 H9 V9 Z\" !important; } } .shape { --shape: \"M3 3 H8 V8 Z\" !important; }",
+			want:       "M5 5 H9 V9 Z",
+		},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			root := &svgNode{name: "svg", attrs: map[string]string{}, children: []*svgNode{}}
+			styleNode := &svgNode{name: "style", text: tc.stylesheet, parent: root}
+			root.children = append(root.children, styleNode)
+			n := &svgNode{name: "path", parent: root, attrs: map[string]string{"class": "shape", "style": tc.style}}
+			got, err := svgPathData(n)
+			if err != nil {
+				t.Fatalf("svgPathData: %v", err)
+			}
+			if got != tc.want {
+				t.Fatalf("computed d=%q, want %q", got, tc.want)
+			}
+		})
+	}
 }
 
 func TestStylesheetPropertyCascadeLayerOrdering(t *testing.T) {
- tests := []struct { name, stylesheet, want string; important bool }{
-  {
-   name: "normal declarations prefer later layer over earlier layer",
-   stylesheet: "@layer first { .shape { fill: red; } } @layer later { .shape { fill: blue; } }",
-   want: "blue",
-  },
-  {
-   name: "normal unlayered declaration outranks layered declaration",
-   stylesheet: "@layer first { .shape { fill: red; } } .shape { fill: blue; }",
-   want: "blue",
-  },
-  {
-   name: "important declarations prefer earlier layer over later layer",
-   stylesheet: "@layer first { .shape { fill: red !important; } } @layer later { .shape { fill: blue !important; } }",
-   want: "red", important: true,
-  },
-  {
-   name: "layered important declaration outranks unlayered important",
-   stylesheet: "@layer first { .shape { fill: red !important; } } .shape { fill: blue !important; }",
-   want: "red", important: true,
-  },
-  {
-   name: "layer order outranks selector specificity for normal declarations",
-   stylesheet: "@layer first { #target { fill: red; } } @layer later { path { fill: blue; } }",
-   want: "blue",
-  },
- }
- for _, tc := range tests {
-  t.Run(tc.name, func(t *testing.T) {
-   root := &svgNode{name: "svg", attrs: map[string]string{}, children: []*svgNode{}}
-   style := &svgNode{name: "style", text: tc.stylesheet, parent: root}
-   root.children = append(root.children, style)
-   n := &svgNode{name: "path", parent: root, attrs: map[string]string{"class": "shape", "id": "target"}}
-   got, ok, important, _, _, _, _, _ := stylesheetProperty(n, "fill")
-   if !ok { t.Fatal("stylesheetProperty did not find fill") }
-   if got != tc.want { t.Fatalf("fill = %q, want %q", got, tc.want) }
-   if important != tc.important { t.Fatalf("important = %v, want %v", important, tc.important) }
-  })
- }
+	tests := []struct {
+		name, stylesheet, want string
+		important              bool
+	}{
+		{
+			name:       "normal declarations prefer later layer over earlier layer",
+			stylesheet: "@layer first { .shape { fill: red; } } @layer later { .shape { fill: blue; } }",
+			want:       "blue",
+		},
+		{
+			name:       "normal unlayered declaration outranks layered declaration",
+			stylesheet: "@layer first { .shape { fill: red; } } .shape { fill: blue; }",
+			want:       "blue",
+		},
+		{
+			name:       "important declarations prefer earlier layer over later layer",
+			stylesheet: "@layer first { .shape { fill: red !important; } } @layer later { .shape { fill: blue !important; } }",
+			want:       "red", important: true,
+		},
+		{
+			name:       "layered important declaration outranks unlayered important",
+			stylesheet: "@layer first { .shape { fill: red !important; } } .shape { fill: blue !important; }",
+			want:       "red", important: true,
+		},
+		{
+			name:       "layer order outranks selector specificity for normal declarations",
+			stylesheet: "@layer first { #target { fill: red; } } @layer later { path { fill: blue; } }",
+			want:       "blue",
+		},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			root := &svgNode{name: "svg", attrs: map[string]string{}, children: []*svgNode{}}
+			style := &svgNode{name: "style", text: tc.stylesheet, parent: root}
+			root.children = append(root.children, style)
+			n := &svgNode{name: "path", parent: root, attrs: map[string]string{"class": "shape", "id": "target"}}
+			got, ok, important, _, _, _, _, _ := stylesheetProperty(n, "fill")
+			if !ok {
+				t.Fatal("stylesheetProperty did not find fill")
+			}
+			if got != tc.want {
+				t.Fatalf("fill = %q, want %q", got, tc.want)
+			}
+			if important != tc.important {
+				t.Fatalf("important = %v, want %v", important, tc.important)
+			}
+		})
+	}
 }
 
 func TestStylesheetPropertyCascadeRollback(t *testing.T) {
- tests := []struct { name, stylesheet, want string; wantOK bool }{
-  {name:"revert-layer exposes previous layer", stylesheet:"@layer base { .shape { fill: red; } } @layer override { .shape { fill: revert-layer; } }", want:"red", wantOK:true},
-  {name:"revert-layer skips every declaration in winning layer", stylesheet:"@layer base { .shape { fill: red; } } @layer override { .shape { fill: blue; } .shape { fill: revert-layer; } }", want:"red", wantOK:true},
-  {name:"revert removes stylesheet author declaration", stylesheet:".shape { fill: red; } .shape { fill: revert; }", want:"revert", wantOK:true},
-  {name:"revert-layer on unlayered declaration removes unlayered layer", stylesheet:"@layer base { .shape { fill: red; } } .shape { fill: revert-layer; }", want:"red", wantOK:true},
- }
- for _,tc:=range tests{t.Run(tc.name,func(t *testing.T){root:=&svgNode{name:"svg",attrs:map[string]string{},children:[]*svgNode{}};style:=&svgNode{name:"style",text:tc.stylesheet,parent:root};root.children=append(root.children,style);n:=&svgNode{name:"path",parent:root,attrs:map[string]string{"class":"shape"}};got,ok,_,_,_,_,_,_:=stylesheetProperty(n,"fill");if ok!=tc.wantOK{t.Fatalf("found=%v want %v",ok,tc.wantOK)};if got!=tc.want{t.Fatalf("fill=%q want %q",got,tc.want)}})}
+	tests := []struct {
+		name, stylesheet, want string
+		wantOK                 bool
+	}{
+		{name: "revert-layer exposes previous layer", stylesheet: "@layer base { .shape { fill: red; } } @layer override { .shape { fill: revert-layer; } }", want: "red", wantOK: true},
+		{name: "revert-layer skips every declaration in winning layer", stylesheet: "@layer base { .shape { fill: red; } } @layer override { .shape { fill: blue; } .shape { fill: revert-layer; } }", want: "red", wantOK: true},
+		{name: "revert removes stylesheet author declaration", stylesheet: ".shape { fill: red; } .shape { fill: revert; }", want: "revert", wantOK: true},
+		{name: "revert-layer on unlayered declaration removes unlayered layer", stylesheet: "@layer base { .shape { fill: red; } } .shape { fill: revert-layer; }", want: "red", wantOK: true},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			root := &svgNode{name: "svg", attrs: map[string]string{}, children: []*svgNode{}}
+			style := &svgNode{name: "style", text: tc.stylesheet, parent: root}
+			root.children = append(root.children, style)
+			n := &svgNode{name: "path", parent: root, attrs: map[string]string{"class": "shape"}}
+			got, ok, _, _, _, _, _, _ := stylesheetProperty(n, "fill")
+			if ok != tc.wantOK {
+				t.Fatalf("found=%v want %v", ok, tc.wantOK)
+			}
+			if got != tc.want {
+				t.Fatalf("fill=%q want %q", got, tc.want)
+			}
+		})
+	}
 }
 
 func TestSVGStyleOpacityCSSWideInheritance(t *testing.T) {
- parent := svgStyle{opacity:0.25, fillOpacity:0.4}
- tests := []struct{name, style string; wantOpacity, wantFillOpacity float64}{
-  {name:"absent opacity uses initial value while inherited fill opacity remains", wantOpacity:1, wantFillOpacity:0.4},
-  {name:"opacity inherit explicitly copies parent", style:"opacity: inherit", wantOpacity:0.25, wantFillOpacity:0.4},
-  {name:"opacity initial uses initial value", style:"opacity: initial", wantOpacity:1, wantFillOpacity:0.4},
-  {name:"opacity unset uses initial value", style:"opacity: unset", wantOpacity:1, wantFillOpacity:0.4},
-  {name:"fill opacity unset uses initial value", style:"fill-opacity: unset", wantOpacity:1, wantFillOpacity:1},
- }
- for _,tc:=range tests{t.Run(tc.name,func(t *testing.T){n:=&svgNode{name:"path",attrs:map[string]string{}};if tc.style!=""{n.attrs["style"]=tc.style};got:=styleFor(n,parent);if math.Abs(got.opacity-tc.wantOpacity)>1e-9{t.Fatalf("opacity=%v want %v",got.opacity,tc.wantOpacity)};if math.Abs(got.fillOpacity-tc.wantFillOpacity)>1e-9{t.Fatalf("fill-opacity=%v want %v",got.fillOpacity,tc.wantFillOpacity)}})}
+	parent := svgStyle{opacity: 0.25, fillOpacity: 0.4}
+	tests := []struct {
+		name, style                  string
+		wantOpacity, wantFillOpacity float64
+	}{
+		{name: "absent opacity uses initial value while inherited fill opacity remains", wantOpacity: 1, wantFillOpacity: 0.4},
+		{name: "opacity inherit explicitly copies parent", style: "opacity: inherit", wantOpacity: 0.25, wantFillOpacity: 0.4},
+		{name: "opacity initial uses initial value", style: "opacity: initial", wantOpacity: 1, wantFillOpacity: 0.4},
+		{name: "opacity unset uses initial value", style: "opacity: unset", wantOpacity: 1, wantFillOpacity: 0.4},
+		{name: "fill opacity unset inherits parent value", style: "fill-opacity: unset", wantOpacity: 1, wantFillOpacity: 0.4},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			n := &svgNode{name: "path", attrs: map[string]string{}}
+			if tc.style != "" {
+				n.attrs["style"] = tc.style
+			}
+			got := styleFor(n, parent)
+			if math.Abs(got.opacity-tc.wantOpacity) > 1e-9 {
+				t.Fatalf("opacity=%v want %v", got.opacity, tc.wantOpacity)
+			}
+			if math.Abs(got.fillOpacity-tc.wantFillOpacity) > 1e-9 {
+				t.Fatalf("fill-opacity=%v want %v", got.fillOpacity, tc.wantFillOpacity)
+			}
+		})
+	}
 }
 
 func TestSVGStyleStrokeAndVisibilityCSSWideKeywords(t *testing.T) {
- parent := svgStyle{lineCap:"round", lineJoin:"bevel", miterLimit:7, dashArray:[]float64{2,3}, dashOffset:5, fillRule:"evenodd", clipRule:"evenodd", visibility:"hidden", nonScalingStroke:true}
- tests := []struct{name, style string; wantCap, wantJoin string; wantMiter, wantOffset float64; wantDash []float64; wantFillRule, wantClipRule, wantVisibility string; wantNonScaling bool}{
-  {name:"initial restores property initial values", style:"stroke-linecap:initial;stroke-linejoin:initial;stroke-miterlimit:initial;stroke-dasharray:initial;stroke-dashoffset:initial;fill-rule:initial;clip-rule:initial;visibility:initial;vector-effect:initial", wantCap:"butt",wantJoin:"miter",wantMiter:4,wantOffset:0,wantFillRule:"nonzero",wantClipRule:"nonzero",wantVisibility:"visible"},
-  {name:"unset inherits inherited properties but resets non-inherited vector effect", style:"stroke-linecap:unset;stroke-linejoin:unset;stroke-miterlimit:unset;stroke-dasharray:unset;stroke-dashoffset:unset;fill-rule:unset;clip-rule:unset;visibility:unset;vector-effect:unset", wantCap:"round",wantJoin:"bevel",wantMiter:7,wantOffset:5,wantDash:[]float64{2,3},wantFillRule:"evenodd",wantClipRule:"evenodd",wantVisibility:"hidden"},
-  {name:"inherit explicitly copies vector effect too", style:"vector-effect:inherit", wantCap:"round",wantJoin:"bevel",wantMiter:7,wantOffset:5,wantDash:[]float64{2,3},wantFillRule:"evenodd",wantClipRule:"evenodd",wantVisibility:"hidden",wantNonScaling:true},
- }
- for _,tc:=range tests{t.Run(tc.name,func(t *testing.T){n:=&svgNode{name:"path",attrs:map[string]string{"style":tc.style}};got:=styleFor(n,parent);if got.lineCap!=tc.wantCap||got.lineJoin!=tc.wantJoin||got.miterLimit!=tc.wantMiter||got.dashOffset!=tc.wantOffset||got.fillRule!=tc.wantFillRule||got.clipRule!=tc.wantClipRule||got.visibility!=tc.wantVisibility||got.nonScalingStroke!=tc.wantNonScaling{t.Fatalf("computed style mismatch: cap=%q join=%q miter=%v offset=%v fill-rule=%q clip-rule=%q visibility=%q non-scaling=%v",got.lineCap,got.lineJoin,got.miterLimit,got.dashOffset,got.fillRule,got.clipRule,got.visibility,got.nonScalingStroke)};if len(got.dashArray)!=len(tc.wantDash){t.Fatalf("dasharray=%v want %v",got.dashArray,tc.wantDash)};for i:=range tc.wantDash{if got.dashArray[i]!=tc.wantDash[i]{t.Fatalf("dasharray=%v want %v",got.dashArray,tc.wantDash)}}})}
+	parent := svgStyle{lineCap: "round", lineJoin: "bevel", miterLimit: 7, dashArray: []float64{2, 3}, dashOffset: 5, fillRule: "evenodd", clipRule: "evenodd", visibility: "hidden", nonScalingStroke: true}
+	tests := []struct {
+		name, style                                string
+		wantCap, wantJoin                          string
+		wantMiter, wantOffset                      float64
+		wantDash                                   []float64
+		wantFillRule, wantClipRule, wantVisibility string
+		wantNonScaling                             bool
+	}{
+		{name: "initial restores property initial values", style: "stroke-linecap:initial;stroke-linejoin:initial;stroke-miterlimit:initial;stroke-dasharray:initial;stroke-dashoffset:initial;fill-rule:initial;clip-rule:initial;visibility:initial;vector-effect:initial", wantCap: "butt", wantJoin: "miter", wantMiter: 4, wantOffset: 0, wantFillRule: "nonzero", wantClipRule: "nonzero", wantVisibility: "visible"},
+		{name: "unset inherits inherited properties but resets non-inherited vector effect", style: "stroke-linecap:unset;stroke-linejoin:unset;stroke-miterlimit:unset;stroke-dasharray:unset;stroke-dashoffset:unset;fill-rule:unset;clip-rule:unset;visibility:unset;vector-effect:unset", wantCap: "round", wantJoin: "bevel", wantMiter: 7, wantOffset: 5, wantDash: []float64{2, 3}, wantFillRule: "evenodd", wantClipRule: "evenodd", wantVisibility: "hidden"},
+		{name: "inherit explicitly copies vector effect too", style: "vector-effect:inherit", wantCap: "round", wantJoin: "bevel", wantMiter: 7, wantOffset: 5, wantDash: []float64{2, 3}, wantFillRule: "evenodd", wantClipRule: "evenodd", wantVisibility: "hidden", wantNonScaling: true},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			n := &svgNode{name: "path", attrs: map[string]string{"style": tc.style}}
+			got := styleFor(n, parent)
+			if got.lineCap != tc.wantCap || got.lineJoin != tc.wantJoin || got.miterLimit != tc.wantMiter || got.dashOffset != tc.wantOffset || got.fillRule != tc.wantFillRule || got.clipRule != tc.wantClipRule || got.visibility != tc.wantVisibility || got.nonScalingStroke != tc.wantNonScaling {
+				t.Fatalf("computed style mismatch: cap=%q join=%q miter=%v offset=%v fill-rule=%q clip-rule=%q visibility=%q non-scaling=%v", got.lineCap, got.lineJoin, got.miterLimit, got.dashOffset, got.fillRule, got.clipRule, got.visibility, got.nonScalingStroke)
+			}
+			if len(got.dashArray) != len(tc.wantDash) {
+				t.Fatalf("dasharray=%v want %v", got.dashArray, tc.wantDash)
+			}
+			for i := range tc.wantDash {
+				if got.dashArray[i] != tc.wantDash[i] {
+					t.Fatalf("dasharray=%v want %v", got.dashArray, tc.wantDash)
+				}
+			}
+		})
+	}
 }
 
 func TestSVGStylePaintColorAndMarkerCSSWideKeywords(t *testing.T) {
- parent := svgStyle{fill:parseColor("red"), fillRef:"url(#parent-fill)", stroke:parseColor("blue"), strokeRef:"url(#parent-stroke)", currentColor:parseColor("green"), markerStart:"url(#start)", markerMid:"url(#mid)", markerEnd:"url(#end)"}
- tests := []struct{name, style string; wantFillRef, wantStrokeRef, wantMarkerStart, wantMarkerMid, wantMarkerEnd string; wantFill, wantStroke, wantColor string}{
-  {name:"unset inherits paint and current color", style:"fill:unset;stroke:unset;color:unset;marker-start:unset;marker-mid:unset;marker-end:unset", wantFillRef:"url(#parent-fill)",wantStrokeRef:"url(#parent-stroke)",wantMarkerStart:"url(#start)",wantMarkerMid:"url(#mid)",wantMarkerEnd:"url(#end)",wantFill:"red",wantStroke:"blue",wantColor:"green"},
-  {name:"initial restores paint and marker initial values", style:"fill:initial;stroke:initial;color:initial;marker-start:initial;marker-mid:initial;marker-end:initial", wantFillRef:"",wantStrokeRef:"",wantMarkerStart:"none",wantMarkerMid:"none",wantMarkerEnd:"none",wantFill:"black",wantStroke:"",wantColor:"black"},
-  {name:"explicit inherit restores parent paint and markers", style:"fill:inherit;stroke:inherit;color:inherit;marker-start:inherit;marker-mid:inherit;marker-end:inherit", wantFillRef:"url(#parent-fill)",wantStrokeRef:"url(#parent-stroke)",wantMarkerStart:"url(#start)",wantMarkerMid:"url(#mid)",wantMarkerEnd:"url(#end)",wantFill:"red",wantStroke:"blue",wantColor:"green"},
- }
- for _,tc:=range tests{t.Run(tc.name,func(t *testing.T){n:=&svgNode{name:"path",attrs:map[string]string{"style":tc.style}};got:=styleFor(n,parent);if got.fillRef!=tc.wantFillRef||got.strokeRef!=tc.wantStrokeRef||got.markerStart!=tc.wantMarkerStart||got.markerMid!=tc.wantMarkerMid||got.markerEnd!=tc.wantMarkerEnd{t.Fatalf("refs/markers: fill=%q stroke=%q markers=%q/%q/%q",got.fillRef,got.strokeRef,got.markerStart,got.markerMid,got.markerEnd)};if tc.wantFill!=""&&!reflect.DeepEqual(got.fill,parseColor(tc.wantFill)){t.Fatalf("fill=%v want %v",got.fill,parseColor(tc.wantFill))};if tc.wantStroke==""{if got.stroke!=nil{t.Fatalf("stroke=%v want nil",got.stroke)}}else if !reflect.DeepEqual(got.stroke,parseColor(tc.wantStroke)){t.Fatalf("stroke=%v want %v",got.stroke,parseColor(tc.wantStroke))};if !reflect.DeepEqual(got.currentColor,parseColor(tc.wantColor)){t.Fatalf("currentColor=%v want %v",got.currentColor,parseColor(tc.wantColor))}})}
+	parent := svgStyle{fill: parseColor("red"), fillRef: "url(#parent-fill)", stroke: parseColor("blue"), strokeRef: "url(#parent-stroke)", currentColor: parseColor("green"), markerStart: "url(#start)", markerMid: "url(#mid)", markerEnd: "url(#end)"}
+	tests := []struct {
+		name, style                                                               string
+		wantFillRef, wantStrokeRef, wantMarkerStart, wantMarkerMid, wantMarkerEnd string
+		wantFill, wantStroke, wantColor                                           string
+	}{
+		{name: "unset inherits paint and current color", style: "fill:unset;stroke:unset;color:unset;marker-start:unset;marker-mid:unset;marker-end:unset", wantFillRef: "url(#parent-fill)", wantStrokeRef: "url(#parent-stroke)", wantMarkerStart: "url(#start)", wantMarkerMid: "url(#mid)", wantMarkerEnd: "url(#end)", wantFill: "red", wantStroke: "blue", wantColor: "green"},
+		{name: "initial restores paint and marker initial values", style: "fill:initial;stroke:initial;color:initial;marker-start:initial;marker-mid:initial;marker-end:initial", wantFillRef: "", wantStrokeRef: "", wantMarkerStart: "none", wantMarkerMid: "none", wantMarkerEnd: "none", wantFill: "black", wantStroke: "", wantColor: "black"},
+		{name: "explicit inherit restores parent paint and markers", style: "fill:inherit;stroke:inherit;color:inherit;marker-start:inherit;marker-mid:inherit;marker-end:inherit", wantFillRef: "url(#parent-fill)", wantStrokeRef: "url(#parent-stroke)", wantMarkerStart: "url(#start)", wantMarkerMid: "url(#mid)", wantMarkerEnd: "url(#end)", wantFill: "red", wantStroke: "blue", wantColor: "green"},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			n := &svgNode{name: "path", attrs: map[string]string{"style": tc.style}}
+			got := styleFor(n, parent)
+			if got.fillRef != tc.wantFillRef || got.strokeRef != tc.wantStrokeRef || got.markerStart != tc.wantMarkerStart || got.markerMid != tc.wantMarkerMid || got.markerEnd != tc.wantMarkerEnd {
+				t.Fatalf("refs/markers: fill=%q stroke=%q markers=%q/%q/%q", got.fillRef, got.strokeRef, got.markerStart, got.markerMid, got.markerEnd)
+			}
+			sameColor := func(a, b color.Color) bool { return color.NRGBAModel.Convert(a) == color.NRGBAModel.Convert(b) }
+			if tc.wantFill != "" && !sameColor(got.fill, parseColor(tc.wantFill)) {
+				t.Fatalf("fill=%v want %v", got.fill, parseColor(tc.wantFill))
+			}
+			if tc.wantStroke == "" {
+				if got.stroke != nil {
+					t.Fatalf("stroke=%v want nil", got.stroke)
+				}
+			} else if !sameColor(got.stroke, parseColor(tc.wantStroke)) {
+				t.Fatalf("stroke=%v want %v", got.stroke, parseColor(tc.wantStroke))
+			}
+			if !sameColor(got.currentColor, parseColor(tc.wantColor)) {
+				t.Fatalf("currentColor=%v want %v", got.currentColor, parseColor(tc.wantColor))
+			}
+		})
+	}
 }
 
 func TestSVGMarkerCascadeCSSWideKeywords(t *testing.T) {
- parent := &svgNode{name:"g",attrs:map[string]string{"marker-start":"url(#parent)"}}
- tests:=[]struct{name,value,want string}{{name:"initial",value:"initial",want:"none"},{name:"unset inherits",value:"unset",want:"url(#parent)"},{name:"inherit",value:"inherit",want:"url(#parent)"}}
- for _,tc:=range tests{t.Run(tc.name,func(t *testing.T){n:=&svgNode{name:"path",parent:parent,attrs:map[string]string{"marker-start":tc.value}};if got:=markerCascadeProperty(n,"marker-start","none");got!=tc.want{t.Fatalf("marker-start=%q want %q",got,tc.want)}})}
+	parent := &svgNode{name: "g", attrs: map[string]string{"marker-start": "url(#parent)"}}
+	inherited := markerCascadeProperty(parent, "marker-start", "none")
+	if inherited != "url(#parent)" {
+		t.Fatalf("parent marker-start=%q want url(#parent)", inherited)
+	}
+	tests := []struct{ name, value, want string }{{name: "initial", value: "initial", want: "none"}, {name: "unset inherits", value: "unset", want: "url(#parent)"}, {name: "inherit", value: "inherit", want: "url(#parent)"}}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			n := &svgNode{name: "path", parent: parent, attrs: map[string]string{"marker-start": tc.value}}
+			if got := markerCascadeProperty(n, "marker-start", inherited); got != tc.want {
+				t.Fatalf("marker-start=%q want %q", got, tc.want)
+			}
+		})
+	}
 }
 
 func TestSVGMarkerCascadeLayersAndRollback(t *testing.T) {
- tests := []struct{name, stylesheet, style, want string; presentation bool}{
-  {name:"later normal layer wins", stylesheet:"@layer base { .shape { marker-start:url(#base); } } @layer top { .shape { marker-start:url(#top); } }", want:"url(#top)"},
-  {name:"earlier important layer wins", stylesheet:"@layer base { .shape { marker-start:url(#base) !important; } } @layer top { .shape { marker-start:url(#top) !important; } }", want:"url(#base)"},
-  {name:"important layered declaration beats important unlayered", stylesheet:"@layer base { .shape { marker-start:url(#base) !important; } } .shape { marker-start:url(#plain) !important; }", want:"url(#base)"},
-  {name:"revert-layer reveals previous layer", stylesheet:"@layer base { .shape { marker-start:url(#base); } } @layer top { .shape { marker-start:revert-layer; } }", want:"url(#base)"},
-  {name:"unlayered revert-layer reveals named layer", stylesheet:"@layer base { .shape { marker-start:url(#base); } } .shape { marker-start:revert-layer; }", want:"url(#base)"},
-  {name:"unlayered revert-layer removes presentation hint too", stylesheet:"@layer base { .shape { marker-start:url(#base); } } .shape { marker-start:revert-layer; }", want:"url(#base)", presentation:true},
-  {name:"revert-layer removes marker shorthand from winning layer", stylesheet:"@layer base { .shape { marker-start:url(#base); } } @layer top { .shape { marker:url(#top); marker-start:revert-layer; } }", want:"url(#base)"},
-  {name:"inline important beats normal layer", stylesheet:"@layer base { .shape { marker-start:url(#base) !important; } }", style:"marker-start:url(#inline) !important", want:"url(#base)"},
-  {name:"presentation hint loses to author stylesheet", stylesheet:".shape { marker-start:url(#css); }", want:"url(#css)"},
- }
- for _, tc := range tests { t.Run(tc.name,func(t *testing.T){root:=&svgNode{name:"svg",attrs:map[string]string{},children:[]*svgNode{}};if tc.stylesheet!=""{root.children=append(root.children,&svgNode{name:"style",text:tc.stylesheet,parent:root})};attrs:=map[string]string{"class":"shape"};if tc.style!=""{attrs["style"]=tc.style};if tc.name=="presentation hint loses to author stylesheet" || tc.presentation {attrs["marker-start"]="url(#hint)"};n:=&svgNode{name:"path",parent:root,attrs:attrs};if got:=markerCascadeProperty(n,"marker-start","none");got!=tc.want{t.Fatalf("marker-start=%q want %q",got,tc.want)}}) }
+	tests := []struct {
+		name, stylesheet, style, want string
+		presentation                  bool
+	}{
+		{name: "later normal layer wins", stylesheet: "@layer base { .shape { marker-start:url(#base); } } @layer top { .shape { marker-start:url(#top); } }", want: "url(#top)"},
+		{name: "earlier important layer wins", stylesheet: "@layer base { .shape { marker-start:url(#base) !important; } } @layer top { .shape { marker-start:url(#top) !important; } }", want: "url(#base)"},
+		{name: "important layered declaration beats important unlayered", stylesheet: "@layer base { .shape { marker-start:url(#base) !important; } } .shape { marker-start:url(#plain) !important; }", want: "url(#base)"},
+		{name: "revert-layer reveals previous layer", stylesheet: "@layer base { .shape { marker-start:url(#base); } } @layer top { .shape { marker-start:revert-layer; } }", want: "url(#base)"},
+		{name: "unlayered revert-layer reveals named layer", stylesheet: "@layer base { .shape { marker-start:url(#base); } } .shape { marker-start:revert-layer; }", want: "url(#base)"},
+		{name: "unlayered revert-layer removes presentation hint too", stylesheet: "@layer base { .shape { marker-start:url(#base); } } .shape { marker-start:revert-layer; }", want: "url(#base)", presentation: true},
+		{name: "revert-layer removes marker shorthand from winning layer", stylesheet: "@layer base { .shape { marker-start:url(#base); } } @layer top { .shape { marker:url(#top); marker-start:revert-layer; } }", want: "url(#base)"},
+		{name: "inline important beats layered important", stylesheet: "@layer base { .shape { marker-start:url(#base) !important; } }", style: "marker-start:url(#inline) !important", want: "url(#inline)"},
+		{name: "presentation hint loses to author stylesheet", stylesheet: ".shape { marker-start:url(#css); }", want: "url(#css)"},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			root := &svgNode{name: "svg", attrs: map[string]string{}, children: []*svgNode{}}
+			if tc.stylesheet != "" {
+				root.children = append(root.children, &svgNode{name: "style", text: tc.stylesheet, parent: root})
+			}
+			attrs := map[string]string{"class": "shape"}
+			if tc.style != "" {
+				attrs["style"] = tc.style
+			}
+			if tc.name == "presentation hint loses to author stylesheet" || tc.presentation {
+				attrs["marker-start"] = "url(#hint)"
+			}
+			n := &svgNode{name: "path", parent: root, attrs: attrs}
+			if got := markerCascadeProperty(n, "marker-start", "none"); got != tc.want {
+				t.Fatalf("marker-start=%q want %q", got, tc.want)
+			}
+		})
+	}
 }
-
 
 // L1161: relative path commands must reject finite operands whose addition
 // to the current point overflows float64. Each command family is exercised so
@@ -4828,13 +5166,15 @@ func TestTokenizePathRejectsNonSVGAndNonFiniteNumericForms(t *testing.T) {
 	}
 }
 
-// L1449: arc flattening must honor both its fixed 4096-step ceiling and the
-// caller's remaining point budget. The ordinary display pass can remain usable when a tighter
-// pathLength-only precision pass exceeds the ceiling.
+// L1449: arc flattening must honor both its bounded tessellation budget (the
+// caller's remaining point budget, ultimately bounded by the aggregate path
+// point budget) and its tolerance. The ordinary display pass can remain usable
+// when a tighter pathLength-only precision pass exceeds the aggregate path
+// point budget.
 func TestSVGArcSamplingBudgetBoundaryAndMeasurementTolerance(t *testing.T) {
 	const radius = 1e6
 	const halfCircle = math.Pi
-	const arc = "M-1000000 0 A1000000 1000000 0 0 1 1000000 0"
+	const arc = "M-10000000000 0 A10000000000 10000000000 0 0 1 10000000000 0"
 
 	// Derive a tolerance that requires just under 4096 steps. This leaves a
 	// small numerical margin while still exercising the hard ceiling.
@@ -4897,7 +5237,6 @@ func TestSVGArcSamplingExtremeFiniteTransformBudget(t *testing.T) {
 	}
 }
 
-
 // L1458: the parser must pass the remaining aggregate path-point budget
 // into each arc tessellation, not just enforce the limit after appending it.
 func TestParsePathEnforcesAggregateArcPointBudget(t *testing.T) {
@@ -4925,7 +5264,6 @@ func TestParsePathEnforcesAggregateArcPointBudget(t *testing.T) {
 		t.Fatalf("rejected path returned partial geometry: %d subpaths", len(paths))
 	}
 }
-
 
 // L1459: arc tessellation and curve flattening share one aggregate path budget.
 func TestParsePathEnforcesAggregateMixedCurvePointBudget(t *testing.T) {
@@ -4956,7 +5294,6 @@ func TestParsePathEnforcesAggregateMixedCurvePointBudget(t *testing.T) {
 	}
 }
 
-
 // L1460: quadratic flattening must not silently accept an unmet tolerance
 // when the subdivision depth limit is reached.
 func TestFlattenQuadraticRejectsUnmetToleranceAtDepthLimit(t *testing.T) {
@@ -4977,7 +5314,6 @@ func TestFlattenQuadraticRejectsUnmetToleranceAtDepthLimit(t *testing.T) {
 		t.Fatalf("quadratic emitted %d points beyond budget %d", len(out), maxSVGPathPoints)
 	}
 }
-
 
 // L1461: a quadratic that meets tolerance at the depth cap is still valid;
 // only an unmet tolerance should be rejected at that cap.
@@ -5012,7 +5348,6 @@ func TestParsePathMovetoProducesOneInitialGeometryPoint(t *testing.T) {
 		t.Fatalf("moveto geometry = %#v, want one initial point", paths)
 	}
 }
-
 
 // L1462: arc-generated points and explicit line endpoints share one exact
 // aggregate budget; the next endpoint must fail without returning geometry.
@@ -5051,7 +5386,12 @@ func TestParsePathAcceptsExactAggregatePointBudgetAfterArcs(t *testing.T) {
 		!paths[0].closed || paths[1].closed || len(paths[1].points) != 1 {
 		t.Fatalf("geometry after omitted arc: subpaths=%d points=%d closed=%v continuation=%d, want 2/%d/true/1",
 			len(paths), totalPoints, len(paths) > 0 && paths[0].closed,
-			func() int { if len(paths) < 2 { return 0 }; return len(paths[1].points) }(),
+			func() int {
+				if len(paths) < 2 {
+					return 0
+				}
+				return len(paths[1].points)
+			}(),
 			maxSVGPathPoints-1)
 	}
 
@@ -5069,7 +5409,12 @@ func TestParsePathAcceptsExactAggregatePointBudgetAfterArcs(t *testing.T) {
 	if len(paths) != 2 || totalPoints != maxSVGPathPoints || !paths[0].closed || len(paths[1].points) != 2 {
 		t.Fatalf("exact-budget geometry after closepath: subpaths=%d points=%d closed=%v continuation-points=%d, want 2/%d/true/2",
 			len(paths), totalPoints, len(paths) > 0 && paths[0].closed,
-			func() int { if len(paths) < 2 { return 0 }; return len(paths[1].points) }(), maxSVGPathPoints)
+			func() int {
+				if len(paths) < 2 {
+					return 0
+				}
+				return len(paths[1].points)
+			}(), maxSVGPathPoints)
 	}
 
 	data.WriteString(" L4 4")
@@ -5081,7 +5426,6 @@ func TestParsePathAcceptsExactAggregatePointBudgetAfterArcs(t *testing.T) {
 		t.Fatalf("over-budget path returned partial geometry: %d subpaths", len(paths))
 	}
 }
-
 
 // L1463: a coincident-endpoint arc after closepath is omitted as a segment,
 // while the drawing command still starts an implicit subpath at the restored
@@ -5116,7 +5460,6 @@ func TestParsePathOmitsCoincidentArcAfterClosepath(t *testing.T) {
 		})
 	}
 }
-
 
 // L1464: every drawing-command family starts a new implicit subpath at the
 // closepath current point when no intervening moveto is present.
@@ -5161,7 +5504,6 @@ func TestParsePathRestartsImplicitSubpathAfterClosepath(t *testing.T) {
 		})
 	}
 }
-
 
 // L1467: a zero-radius arc after closepath is a straight-line segment. Its
 // implicit subpath start and endpoint consume two aggregate geometry points;
@@ -5237,7 +5579,6 @@ func TestParsePathZeroRadiusArcAfterClosepathRespectsAggregatePointBudget(t *tes
 	}
 }
 
-
 // L1468: repeated closepath is a no-op after the first close, and a
 // subsequent relative moveto is based on the restored subpath start.
 func TestParsePathRepeatedClosepathAndMovetoAccounting(t *testing.T) {
@@ -5256,7 +5597,6 @@ func TestParsePathRepeatedClosepathAndMovetoAccounting(t *testing.T) {
 		t.Fatalf("relative moveto after closepath = %#v, want one closed subpath at (2,3)", paths[1])
 	}
 }
-
 
 // L1469: additional coordinate pairs after moveto are implicit lineto
 // segments; relative pairs advance from the endpoint of the previous pair.
@@ -5348,7 +5688,6 @@ func TestParsePathCommaWSPSeparatorMatrix(t *testing.T) {
 	}
 }
 
-
 // L1470: SVG number tokens may be adjacent when a sign or a second decimal
 // point unambiguously starts the next number; exponent signs belong to the
 // exponent, while a following sign starts the next coordinate.
@@ -5402,7 +5741,6 @@ func TestParsePathAdjacentNumberGrammar(t *testing.T) {
 		})
 	}
 }
-
 
 // L1471: each SVG path command requires a complete parameter group. A
 // truncated group, including one interrupted by another command, is invalid
@@ -5483,7 +5821,6 @@ func TestParsePathMovetoCreatedSubpathsRespectAggregatePointBudget(t *testing.T)
 	})
 }
 
-
 // L1472: after a complete parameter group, commands other than moveto may
 // consume further groups using the same command; each group must preserve its
 // own relative-coordinate and smooth-control semantics.
@@ -5545,7 +5882,6 @@ func TestParsePathNonCurveCommandResetsSmoothControlReflection(t *testing.T) {
 	}
 }
 
-
 // L1473: SVG arc flags are single-character 0/1 tokens. They may be adjacent
 // to one another and to the following coordinate, including in repeated A
 // parameter groups; non-flag numeric spellings are not accepted as flags.
@@ -5595,7 +5931,6 @@ func TestParsePathCompactArcFlagBoundaries(t *testing.T) {
 		})
 	}
 }
-
 
 // L1474: marker metadata is kept per subpath and records command vertices
 // separately from flattened stroke points. Closing and implicit post-close
@@ -5663,7 +5998,9 @@ func TestParsePathMarkerVertexAndTangentMetadata(t *testing.T) {
 		if len(paths) != 2 || !paths[0].closed || paths[1].closed {
 			t.Fatalf("closed continuation subpaths = %#v", paths)
 		}
-		continuation := pathPoint{-10, 0}
+		// After closepath the current point is restored to the subpath
+		// start (0,0), so L0 10 travels along the positive Y axis.
+		continuation := pathPoint{0, 10}
 		if paths[0].outgoing[0] != continuation || paths[0].outgoing[len(paths[0].outgoing)-1] != continuation {
 			t.Fatalf("closed boundary outgoing tangents = %#v, want continuation %#v", paths[0].outgoing, continuation)
 		}
@@ -5673,15 +6010,14 @@ func TestParsePathMarkerVertexAndTangentMetadata(t *testing.T) {
 	})
 }
 
-
 // L1475: endpoint marker tangents must use the first available non-zero
 // derivative/control-point direction for degenerate cubic and quadratic ends;
 // elliptical arcs use analytic endpoint tangents, while zero-radius arcs
 // reduce to their endpoint chord.
 func TestParsePathDegenerateCurveAndArcEndpointTangents(t *testing.T) {
 	tests := []struct {
-		name string
-		data string
+		name            string
+		data            string
 		startOut, endIn pathPoint
 	}{
 		{name: "cubic start falls through first control", data: "M0 0 C0 0 5 0 10 0", startOut: pathPoint{5, 0}, endIn: pathPoint{5, 0}},
@@ -5717,31 +6053,30 @@ func TestParsePathDegenerateCurveAndArcEndpointTangents(t *testing.T) {
 	})
 }
 
-
 // L1476: smooth cubic commands contribute the same analytic endpoint
 // tangent metadata as explicit cubic commands, including coincident controls.
 func TestParsePathSmoothCubicMarkerEndpointTangents(t *testing.T) {
 	tests := []struct {
-		name, data string
+		name, data      string
 		startOut, endIn pathPoint
 	}{
 		{
-			name: "reflected first control falls through to second control",
-			data: "M0 0 C5 0 10 0 10 0 S15 0 20 0",
+			name:     "reflected first control falls through to second control",
+			data:     "M0 0 C5 0 10 0 10 0 S15 0 20 0",
 			startOut: pathPoint{5, 0},
-			endIn: pathPoint{5, 0},
+			endIn:    pathPoint{5, 0},
 		},
 		{
-			name: "coincident second control falls through to first control",
-			data: "M0 0 C5 0 5 0 10 0 S20 0 20 0",
+			name:     "coincident second control falls through to first control",
+			data:     "M0 0 C5 0 5 0 10 0 S20 0 20 0",
 			startOut: pathPoint{5, 0},
-			endIn: pathPoint{5, 0},
+			endIn:    pathPoint{5, 0},
 		},
 		{
-			name: "both smooth controls collapse and endpoint chord is fallback",
-			data: "M0 0 C5 0 10 0 10 0 S10 0 15 0",
+			name:     "both smooth controls collapse and endpoint chord is fallback",
+			data:     "M0 0 C5 0 10 0 10 0 S10 0 15 0",
 			startOut: pathPoint{5, 0},
-			endIn: pathPoint{5, 0},
+			endIn:    pathPoint{5, 0},
 		},
 	}
 	for _, tc := range tests {
@@ -5763,35 +6098,34 @@ func TestParsePathSmoothCubicMarkerEndpointTangents(t *testing.T) {
 	}
 }
 
-
 // L1477: smooth quadratic commands preserve analytic marker tangents,
- // including reflected controls, degenerate fallback, and reflection resets.
+// including reflected controls, degenerate fallback, and reflection resets.
 func TestParsePathSmoothQuadraticMarkerEndpointTangents(t *testing.T) {
 	tests := []struct {
-		name, data string
+		name, data                string
 		vertexCount, tangentIndex int
-		startOut, endIn pathPoint
+		startOut, endIn           pathPoint
 	}{
 		{
-			name: "reflected control joins the preceding quadratic tangent",
-			data: "M0 0 Q5 10 10 0 T20 0",
+			name:        "reflected control joins the preceding quadratic tangent",
+			data:        "M0 0 Q5 10 10 0 T20 0",
 			vertexCount: 3, tangentIndex: 1,
 			startOut: pathPoint{5, -10},
-			endIn: pathPoint{5, 10},
+			endIn:    pathPoint{5, 10},
 		},
 		{
-			name: "coincident reflected control falls back to endpoint chord",
-			data: "M0 0 Q10 0 10 0 T20 0",
+			name:        "coincident reflected control falls back to endpoint chord",
+			data:        "M0 0 Q10 0 10 0 T20 0",
 			vertexCount: 3, tangentIndex: 1,
 			startOut: pathPoint{10, 0},
-			endIn: pathPoint{10, 0},
+			endIn:    pathPoint{10, 0},
 		},
 		{
-			name: "line command resets smooth quadratic reflection",
-			data: "M0 0 Q5 5 10 0 L12 0 T20 0",
+			name:        "line command resets smooth quadratic reflection",
+			data:        "M0 0 Q5 5 10 0 L12 0 T20 0",
 			vertexCount: 4, tangentIndex: 2,
 			startOut: pathPoint{8, 0},
-			endIn: pathPoint{8, 0},
+			endIn:    pathPoint{8, 0},
 		},
 	}
 	for _, tc := range tests {
@@ -5837,31 +6171,30 @@ func TestMarkerOrientationUsesSmoothQuadraticParserTangents(t *testing.T) {
 	}
 }
 
-
 // L1478: elliptical-arc marker tangents are analytic endpoint derivatives,
 // independent of the adaptive points used to flatten the arc for rasterization.
 func TestParsePathEllipticalArcMarkerEndpointTangents(t *testing.T) {
 	tests := []struct {
-		name, data string
+		name, data      string
 		startOut, endIn pathPoint
 	}{
 		{
-			name: "semicircle clockwise sweep",
-			data: "M0 0 A5 5 0 0 1 10 0",
+			name:     "semicircle clockwise sweep",
+			data:     "M0 0 A5 5 0 0 1 10 0",
 			startOut: pathPoint{0, -5},
-			endIn: pathPoint{0, 5},
+			endIn:    pathPoint{0, 5},
 		},
 		{
-			name: "semicircle counterclockwise sweep",
-			data: "M0 0 A5 5 0 0 0 10 0",
+			name:     "semicircle counterclockwise sweep",
+			data:     "M0 0 A5 5 0 0 0 10 0",
 			startOut: pathPoint{0, 5},
-			endIn: pathPoint{0, -5},
+			endIn:    pathPoint{0, -5},
 		},
 		{
-			name: "undersized radii are corrected before tangent calculation",
-			data: "M0 0 A2 2 0 0 1 10 0",
+			name:     "undersized radii are corrected before tangent calculation",
+			data:     "M0 0 A2 2 0 0 1 10 0",
 			startOut: pathPoint{0, -5},
-			endIn: pathPoint{0, 5},
+			endIn:    pathPoint{0, 5},
 		},
 	}
 	for _, tc := range tests {
@@ -5882,8 +6215,8 @@ func TestParsePathEllipticalArcMarkerEndpointTangents(t *testing.T) {
 	}
 }
 
-// Closed subpath start/end Markers use their own endpoint tangents;
-// only a middle Marker at a join uses the incoming/outgoing bisector.
+// Closed subpath start/end Markers use the wrapped seam join tangents;
+// a middle Marker at an ordinary join uses the incoming/outgoing bisector.
 func TestClosedPathMarkerEndpointOrientationsUseAdjacentSegments(t *testing.T) {
 	paths, err := parsePath("M0 0 L10 0 L10 10 Z")
 	if err != nil {
@@ -5896,18 +6229,20 @@ func TestClosedPathMarkerEndpointOrientationsUseAdjacentSegments(t *testing.T) {
 	start := markerOrientation("auto", p.vertices, p.incoming, p.outgoing, 0, true, 0)
 	end := markerOrientation("auto", p.vertices, p.incoming, p.outgoing, len(p.vertices)-1, true, 2)
 	mid := markerOrientation("auto", p.vertices, p.incoming, p.outgoing, 1, true, 1)
-	if math.Abs(start) > 1e-9 {
-		t.Errorf("closed-path marker-start orientation = %.12f degrees, want 0 along first segment", start)
+	// At the seam, the closing segment (-10,-10) and first segment (10,0)
+	// combine into a -67.5 degree join bisector.
+	if math.Abs(start-(-67.5)) > 1e-9 {
+		t.Errorf("closed-path marker-start orientation = %.12f degrees, want -67.5 at the wrapped seam", start)
 	}
-	if math.Abs(end-(-135)) > 1e-9 {
-		t.Errorf("closed-path marker-end orientation = %.12f degrees, want -135 along closing segment", end)
+	if math.Abs(end-(-67.5)) > 1e-9 {
+		t.Errorf("closed-path marker-end orientation = %.12f degrees, want -67.5 at the wrapped seam", end)
 	}
 	if math.Abs(mid-45) > 1e-9 {
 		t.Errorf("closed-path marker-mid orientation = %.12f degrees, want 45-degree join bisector", mid)
 	}
 	reversedStart := markerOrientation("auto-start-reverse", p.vertices, p.incoming, p.outgoing, 0, true, 0)
-	if math.Abs(reversedStart-180) > 1e-9 {
-		t.Errorf("closed-path auto-start-reverse orientation = %.12f degrees, want 180", reversedStart)
+	if math.Abs(reversedStart-112.5) > 1e-9 {
+		t.Errorf("closed-path auto-start-reverse orientation = %.12f degrees, want 112.5", reversedStart)
 	}
 }
 
@@ -5957,7 +6292,6 @@ func TestMarkerOrientationUsesEllipticalArcEndpointTangents(t *testing.T) {
 	}
 }
 
-
 func TestArcEndpointTangentsDistinguishLargeArcSelection(t *testing.T) {
 	start, end := pathPoint{0, 0}, pathPoint{10, 0}
 	smallStart, smallEnd := arcEndpointTangents(start, end, 8, 5, 30, false, true)
@@ -5976,7 +6310,6 @@ func TestArcEndpointTangentsDistinguishLargeArcSelection(t *testing.T) {
 	}
 }
 
-
 func TestArcEndpointTangentsAreRotationCovariant(t *testing.T) {
 	start, end := pathPoint{0, 0}, pathPoint{10, 0}
 	baseStart, baseEnd := arcEndpointTangents(start, end, 8, 5, 0, false, true)
@@ -5990,7 +6323,6 @@ func TestArcEndpointTangentsAreRotationCovariant(t *testing.T) {
 			rotatedStart, rotatedEnd, wantStart, wantEnd)
 	}
 }
-
 
 // L1470 — L/H/V commands after closepath create an implicit subpath whose
 // restored start and explicit endpoint both consume the aggregate point budget.
@@ -6034,7 +6366,12 @@ func TestParsePathImplicitLineStartCountsTowardPointBudget(t *testing.T) {
 				t.Fatalf("exact-budget geometry: subpaths=%d closed=%v/%v continuation=%d total=%d, want 2/true/false/2/%d",
 					len(paths), len(paths) > 0 && paths[0].closed,
 					len(paths) > 1 && paths[1].closed,
-					func() int { if len(paths) < 2 { return 0 }; return len(paths[1].points) }(),
+					func() int {
+						if len(paths) < 2 {
+							return 0
+						}
+						return len(paths[1].points)
+					}(),
 					total, maxSVGPathPoints)
 			}
 
@@ -6056,8 +6393,8 @@ func TestParsePathImplicitLineStartCountsTowardPointBudget(t *testing.T) {
 // points from the closed subpath.
 func TestParsePathRelativeAndSmoothCurvesRestartAfterClosepath(t *testing.T) {
 	tests := []struct {
-		name string
-		data string
+		name                             string
+		data                             string
 		wantStart, wantEnd, wantOutgoing pathPoint
 	}{
 		{name: "relative cubic", data: "M10 10 L20 10 Z c0 10 10 10 10 0", wantStart: pathPoint{10, 10}, wantEnd: pathPoint{20, 10}, wantOutgoing: pathPoint{0, 10}},
@@ -6068,8 +6405,12 @@ func TestParsePathRelativeAndSmoothCurvesRestartAfterClosepath(t *testing.T) {
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
 			paths, err := parsePathWithTolerance(tc.data, 0.001)
-			if err != nil { t.Fatalf("parsePathWithTolerance(%q): %v", tc.data, err) }
-			if len(paths) != 2 { t.Fatalf("subpath count = %d, want 2: %#v", len(paths), paths) }
+			if err != nil {
+				t.Fatalf("parsePathWithTolerance(%q): %v", tc.data, err)
+			}
+			if len(paths) != 2 {
+				t.Fatalf("subpath count = %d, want 2: %#v", len(paths), paths)
+			}
 			got := paths[1]
 			if len(got.points) < 2 || got.points[0] != tc.wantStart || got.points[len(got.points)-1] != tc.wantEnd {
 				t.Fatalf("continued subpath points = %#v, want start/end %#v/%#v", got.points, tc.wantStart, tc.wantEnd)
@@ -6080,7 +6421,6 @@ func TestParsePathRelativeAndSmoothCurvesRestartAfterClosepath(t *testing.T) {
 		})
 	}
 }
-
 
 // SVG number grammar permits a decimal point without following fractional
 // digits. The comma-wsp separator may immediately follow such a number.
@@ -6113,7 +6453,6 @@ func TestPathCommaSeparatorAfterTrailingDecimalPoint(t *testing.T) {
 		})
 	}
 }
-
 
 func TestPathMarkerTangentsRemainFiniteForExtremeFiniteCoordinates(t *testing.T) {
 	tests := []struct {

@@ -65,6 +65,11 @@ func tokenizePath(data string) ([]pathToken,error) {
 		c:=data[i]
 		if c==','||c==' '||c=='\n'||c=='\r'||c=='\t' {i++;continue}
 		if (c>='A'&&c<='Z')||(c>='a'&&c<='z') {
+			switch c {
+			case 'M','m','L','l','H','h','V','v','C','c','S','s','Q','q','T','t','A','a','Z','z':
+			default:
+				return nil,fmt.Errorf("unsupported path command %q near %q",c,pathErrorExcerpt(data[i:]))
+			}
 			if len(out)>=maxSVGPathTokens{return nil,ErrDocumentTooComplex};out=append(out,pathToken{command:c,isCommand:true});activeCommand=c;commandArgIndex=0;i++;continue
 		}
 		upperCommand:=activeCommand
@@ -80,20 +85,43 @@ func tokenizePath(data string) ([]pathToken,error) {
 		if c=='+'||c=='-' {i++}
 		digits:=0
 		for i<len(data)&&data[i]>='0'&&data[i]<='9' {i++;digits++}
-		if i<len(data)&&data[i]=='.' {i++;for i<len(data)&&data[i]>='0'&&data[i]<='9'{i++;digits++}}
+		hasTrailingDot:=false
+		if i<len(data)&&data[i]=='.' {
+			i++
+			fractionDigits:=0
+			for i<len(data)&&data[i]>='0'&&data[i]<='9'{i++;digits++;fractionDigits++}
+			if fractionDigits==0 { hasTrailingDot=true }
+		}
 		if digits==0{return nil,fmt.Errorf("invalid path number near %q",pathErrorExcerpt(data[start:]))}
+		hasExponent:=false
 		if i<len(data)&&(data[i]=='e'||data[i]=='E') {
+			hasExponent=true
 			i++;if i<len(data)&&(data[i]=='+'||data[i]=='-'){i++}
 			expStart:=i;for i<len(data)&&data[i]>='0'&&data[i]<='9'{i++}
 			if expStart==i{return nil,fmt.Errorf("invalid path exponent near %q",pathErrorExcerpt(data[start:]))}
 		}
-		// A second decimal point cannot begin another number without a
-		// comma-wsp or sign separator. Otherwise malformed inputs such as
-		// "M1.2.3 4" would be tokenized as two adjacent coordinates.
+		// A second decimal point starts another number when it is directly
+		// followed by digits (for example, "M1.2.3" is "1.2" and ".3", as
+		// permitted by the SVG number grammar). Malformed forms such as
+		// "1..2", "1." followed by ".", or a fraction after an exponent remain
+		// invalid.
 		if i<len(data)&&data[i]=='.' {
-			return nil,fmt.Errorf("invalid adjacent path number near %q",pathErrorExcerpt(data[start:]))
+			if hasExponent||hasTrailingDot||i+1>=len(data)||data[i+1]<'0'||data[i+1]>'9' {
+				return nil,fmt.Errorf("invalid adjacent path number near %q",pathErrorExcerpt(data[start:]))
+			}
 		}
 		v,err:=strconv.ParseFloat(data[start:i],64);if err!=nil||math.IsInf(v,0)||math.IsNaN(v){return nil,fmt.Errorf("invalid path number near %q",pathErrorExcerpt(data[start:i]))}
+		// Reject nonzero literals that underflow to zero: SVG path numbers
+		// must be representable as finite float64 values.
+		if v==0 {
+			mantissa:=data[start:i]
+			if idx:=strings.IndexAny(mantissa,"eE");idx>=0{mantissa=mantissa[:idx]}
+			for k:=0;k<len(mantissa);k++ {
+				if mantissa[k]>='1'&&mantissa[k]<='9' {
+					return nil,fmt.Errorf("invalid path number near %q",pathErrorExcerpt(data[start:i]))
+				}
+			}
+		}
 		if len(out)>=maxSVGPathTokens{return nil,ErrDocumentTooComplex};out=append(out,pathToken{value:v})
 		commandArgIndex++
 	}
@@ -258,7 +286,8 @@ func parsePathWithTolerance(data string,tolerance float64) ([]pathSubpath,error)
 		omitArcSegment := false
 		// Smooth commands may reflect only the control point from the
 		// immediately preceding compatible curve command. Any other command
-		// breaks that reflection history.
+		// breaks that reflection history; the compatibility flags are updated
+		// by each curve branch after its own control point is computed.
 		if op!='C' && op!='S' { lastWasC=false }
 		if op!='Q' && op!='T' { lastWasQ=false }
 		switch op {
@@ -339,7 +368,7 @@ func parsePathWithTolerance(data string,tolerance float64) ([]pathSubpath,error)
 			arc,arcErr:=arcToPoints(pathPoint{x,y},end,v[0],v[1],v[2],v[3]==1,v[4]==1,tolerance,remainingPoints)
 			if arcErr!=nil { return nil,arcErr }
 			if current == nil {
-				paths=append(paths,pathSubpath{points:[]pathPoint{{x,y}},vertices:[]pathPoint{{x,y}},incoming:[]pathPoint{{}},outgoing:[]pathPoint{{}},beginsWithArc:!omitArcSegment})
+				paths=append(paths,pathSubpath{points:[]pathPoint{{x,y}},vertices:[]pathPoint{{x,y}},incoming:[]pathPoint{{}},outgoing:[]pathPoint{{}},beginsWithMoveTo:omitArcSegment,beginsWithArc:!omitArcSegment})
 				current=&paths[len(paths)-1]
 			}
 			if current != nil {
@@ -402,7 +431,7 @@ func parsePathWithTolerance(data string,tolerance float64) ([]pathSubpath,error)
 			}
 		}
 	}
-	// Implicit line and Bézier continuations after closepath share their
+	// Implicit line and B茅zier continuations after closepath share their
 	// outgoing marker tangent with the closed seam. An arc continuation keeps
 	// its analytic tangent on its own subpath: do not replace the closed
 	// subpath's initial segment tangent with a chord/ellipse derivative.
@@ -512,8 +541,26 @@ func correctArcRadii(xp, yp, rx, ry float64) (float64, float64, error) {
 	if logLambda <= 0 {
 		return rx, ry, nil
 	}
-	correctedRX := math.Exp(math.Log(rx) + logLambda)
-	correctedRY := math.Exp(math.Log(ry) + logLambda)
+	// Recover each corrected radius from |value|/u where u is the
+	// normalized endpoint quotient. The dominant component has u ≈ 1, so
+	// this avoids the exp(log(radius)+logLambda) round-trip error that
+	// otherwise leaves the corrected radius a few ulps away from its
+	// half-chord. Subnormal quotients lose precision, so those axes keep
+	// the log-domain product.
+	correctedRadius := func(value, radius, logValue float64) float64 {
+		if logValue != math.Inf(-1) {
+			u := math.Exp(logValue - logLambda)
+			if u >= math.Ldexp(1, -1022) && u <= 1 {
+				corrected := math.Abs(value) / u
+				if finitePositive(corrected) {
+					return corrected
+				}
+			}
+		}
+		return math.Exp(math.Log(radius) + logLambda)
+	}
+	correctedRX := correctedRadius(xp, rx, logX)
+	correctedRY := correctedRadius(yp, ry, logY)
 	if !finitePositive(correctedRX) || !finitePositive(correctedRY) {
 		return 0, 0, fmt.Errorf("invalid corrected arc radii")
 	}
@@ -611,53 +658,111 @@ func arcEndpointTangents(start, end pathPoint, rx, ry, rotation float64, largeAr
 		startTangent := pathPoint{x: cosPhi*localX - sinPhi*localY, y: sinPhi*localX + cosPhi*localY}
 		return startTangent, pathPoint{x: -startTangent.x, y: -startTangent.y}
 	}
-	// Construct the ellipse-space endpoint parameters directly from the
-	// unscaled half-chord. Recovering them from (xpn-cx)/rxn after a common
-	// world-coordinate normalization subtracts nearly equal values for
-	// highly eccentric, rotated ellipses and loses several significant bits.
-	// Radius correction guarantees hypot(ux, uy) <= 1 (up to rounding).
-	ux, uy := xp/rxCorrected, yp/ryCorrected
-	lambda := math.Hypot(ux, uy)
-	if !finitePositive(lambda) {
+	scale := math.Max(math.Max(math.Abs(xp), math.Abs(yp)), math.Max(rxCorrected, ryCorrected))
+	if scale == 0 || math.IsNaN(scale) || math.IsInf(scale, 0) {
 		return pathPoint{}, pathPoint{}
 	}
-	lambda = math.Min(1, lambda)
-	factor := math.Sqrt(math.Max(0, (1-lambda)*(1+lambda)))
-	centerX, centerY := (uy/lambda)*factor, -(ux/lambda)*factor
-	if largeArc == sweep {
-		centerX, centerY = -centerX, -centerY
+	xpn, ypn := xp/scale, yp/scale
+	rxn, ryn := rxCorrected/scale, ryCorrected/scale
+	// An extremely eccentric ellipse can lose its minor normalized radius
+	// during scaling even though the endpoint chord is exactly a diameter
+	// along the major axis. Its endpoint tangents are still well-defined.
+	if rxn == 0 && xpn == 0 && math.Abs(ypn) == ryn {
+		startSign := -math.Copysign(1, yp)
+		if !sweep {
+			startSign = -startSign
+		}
+		startTangent := pathPoint{x: startSign * cosPhi, y: startSign * sinPhi}
+		return startTangent, pathPoint{x: -startTangent.x, y: -startTangent.y}
 	}
-	startCos, startSin := ux-centerX, uy-centerY
-	endCos, endSin := -ux-centerX, -uy-centerY
-
-	// Scale the derivative components before rotating them. This keeps the
-	// tangent finite even when one corrected radius is near float64 limits,
-	// while preserving the contribution of the minor axis whenever it is
-	// representable.
-	radiusScale := math.Max(rxCorrected, ryCorrected)
-	if !finitePositive(radiusScale) {
+	// A minor chord component can underflow during common-scale
+	// normalization even when its original value is representable. Once it
+	// is lost, the remaining major-axis geometry is a diameter and its
+	// endpoint tangents are vertical in ellipse space.
+	majorRadiusScale := math.Max(math.Abs(xpn), rxn)
+	minorChordRatio := yp / ryCorrected
+	// Log-domain radius correction can round the corrected major radius
+	// a few ulps away from the half-chord. Treat that representational
+	// discrepancy as the same diameter boundary; exact equality here would
+	// fall through and amplify the rounding residual into a spurious
+	// horizontal marker tangent.
+	diameterTolerance := 128 * (math.Nextafter(1, 2) - 1)
+	majorRadiusDelta := math.Abs(math.Abs(xpn) - rxn)
+	nearMajorDiameter := majorRadiusScale > 0 &&
+		majorRadiusDelta <= diameterTolerance*majorRadiusScale
+	if ypn == 0 && nearMajorDiameter && majorRadiusDelta > 0 &&
+		(minorChordRatio == 0 || math.Abs(minorChordRatio) <= diameterTolerance) {
+		startSign := math.Copysign(1, xp)
+		if !sweep {
+			startSign = -startSign
+		}
+		startTangent := pathPoint{x: -startSign * sinPhi, y: startSign * cosPhi}
+		return startTangent, pathPoint{x: -startTangent.x, y: -startTangent.y}
+	}
+	if rxn <= math.Ldexp(1, -1022) || ryn <= math.Ldexp(1, -1022) {
+		// Keep the ellipse-space endpoint coordinates in their own scale.
+		// Dividing the already-normalized radii can erase a representable
+		// minor-axis ratio and incorrectly collapse both marker tangents.
+		// halfDifference stores (start-end)/2, which is the SVG
+		// endpoint-to-center construction's signed half-chord. Preserve those
+		// signs here: negating them reverses both endpoint parameter vectors
+		// and therefore points both marker tangents against the ellipse
+		// derivative oracle.
+		ux, uy := xp/rxCorrected, yp/ryCorrected
+		lambda := math.Hypot(ux, uy)
+		if !finitePositive(lambda) {
+			return pathPoint{}, pathPoint{}
+		}
+		lambda = math.Min(1, lambda)
+		factor := math.Sqrt(math.Max(0, (1-lambda)*(1+lambda)))
+		centerX, centerY := (uy/lambda)*factor, -(ux/lambda)*factor
+		if largeArc == sweep {
+			centerX, centerY = -centerX, -centerY
+		}
+		startCos, startSin := ux-centerX, uy-centerY
+		endCos, endSin := -ux-centerX, -uy-centerY
+		tangent := func(cosTheta, sinTheta float64) pathPoint {
+			localX, localY := -rxCorrected*sinTheta, ryCorrected*cosTheta
+			magnitude := math.Max(math.Abs(localX), math.Abs(localY))
+			if magnitude == 0 || math.IsInf(magnitude, 0) || math.IsNaN(magnitude) {
+				return pathPoint{}
+			}
+			localX, localY = localX/magnitude, localY/magnitude
+			if !sweep {
+				localX, localY = -localX, -localY
+			}
+			return pathPoint{x: cosPhi*localX - sinPhi*localY, y: sinPhi*localX + cosPhi*localY}
+		}
+		return tangent(startCos, startSin), tangent(endCos, endSin)
+	}
+	cx, cy, ok := arcCenterOffset(xpn, ypn, rxn, ryn, largeArc, sweep)
+	if !ok {
 		return pathPoint{}, pathPoint{}
 	}
-	rxUnit, ryUnit := rxCorrected/radiusScale, ryCorrected/radiusScale
+	ux, uy := (xpn-cx)/rxn, (ypn-cy)/ryn
+	vx, vy := (-xpn-cx)/rxn, (-ypn-cy)/ryn
+	delta := arcVectorAngle(ux, uy, vx, vy)
+	if !sweep && delta > 0 {
+		delta -= 2 * math.Pi
+	}
+	if sweep && delta < 0 {
+		delta += 2 * math.Pi
+	}
+	// The sweep flag determines parameter direction. Do not infer it
+	// from a signed angle whose cross product may lose sign information
+	// at extreme minor-radius ratios.
 	direction := 1.0
 	if !sweep {
 		direction = -1
 	}
 	tangent := func(cosTheta, sinTheta float64) pathPoint {
-		localX := -rxUnit * sinTheta
-		localY := ryUnit * cosTheta
-		magnitude := math.Max(math.Abs(localX), math.Abs(localY))
-		if !finitePositive(magnitude) {
-			return pathPoint{}
-		}
-		localX = direction * localX / magnitude
-		localY = direction * localY / magnitude
+		localX, localY := -rxCorrected*sinTheta, ryCorrected*cosTheta
 		return pathPoint{
-			x: cosPhi*localX - sinPhi*localY,
-			y: sinPhi*localX + cosPhi*localY,
+			x: direction * (cosPhi*localX - sinPhi*localY),
+			y: direction * (sinPhi*localX + cosPhi*localY),
 		}
 	}
-	return tangent(startCos, startSin), tangent(endCos, endSin)
+	return tangent(ux, uy), tangent(vx, vy)
 }
 
 func arcToPoints(start, end pathPoint, rx, ry, rotation float64, largeArc, sweep bool, tolerance float64, maxPoints int) ([]pathPoint, error) {

@@ -3620,7 +3620,7 @@ No production change was made in this step: the reviewed cases are encoded as ex
 
 ## L1848 — rectangle rx/ry used-value and degenerate geometry audit
 
-Added a single regression group to the existing test file for the rectangle radius rules implemented by the shared helper: omitted-axis copying, SVG 2 `auto` copying, both-auto zero radii, negative/invalid radius fallback, percentage resolution, and per-axis half-box clamping. Render assertions exercise the one-radius shorthand behavior, negative radius fallback to square corners, and non-rendering zero-width/zero-height rectangles even when stroke is present.
+Added a single regression group to the existing test file for the rectangle radius rules implemented by the shared helper: omitted-axis copying, SVG 2 `auto` copying, both-auto zero radii, negative/invalid radius fallback, percentage resolution, and per-axis half-box clamping. Render assertions exercise the one-radius shorthand behavior, negative radius fallback to square corners, and non-rendering zero-width/zero-height rectangles even when stroke is present. Later SVG 2 computed-value updates (`L1026`/`L1028`) refine negative CSS `rx`/`ry` to compute as initial `auto` and copy the other axis; the helper cases expect `(-3,5) -> (5,5)` and `(4,-2) -> (4,4)` accordingly.
 
 **Specification boundary:** the `auto` geometry-property behavior is an SVG 2/CSS geometry extension, not an SVG 1.1 feature. The ledger records it as a compatibility extension rather than claiming it as SVG 1.1 conformance. Negative `rx/ry` values are invalid and resolve through the existing geometry-value validation/cascade path; this test directly verifies the used-value helper and rendering outcome.
 
@@ -3742,7 +3742,7 @@ Corrected `resolveCSSCascadeCandidates` so `revert-layer` removes only declarati
 
 ## L1902 — custom-property CSS-wide keyword matrix
 
-Audited `cssCustomPropertyValueWithNode` against the CSS Custom Properties computed-value rules. The resolver explicitly handles `inherit`/`unset` by inheriting the parent's computed custom property, `initial` as the guaranteed-invalid value, author-origin `revert` as the lower-origin result (guaranteed-invalid because user/UA origins are not modeled), and `revert-layer` by rolling back the current cascade layer. Added `TestSVGCustomPropertyCSSWideKeywordMatrix` to the existing `paint_test.go`, comparing rendered dash patterns for inherited values, `initial`/`revert` var() fallback behavior, ASCII case-insensitivity, and a two-layer `revert-layer` case.
+Audited `cssCustomPropertyValueWithNode` against the CSS Custom Properties computed-value rules. The resolver explicitly handles `inherit`/`unset` by inheriting the parent's computed custom property, `initial` as the guaranteed-invalid value, author-origin `revert` as the inherited parent computed value when no lower origin is modeled (the L511 semantic correction), and `revert-layer` by rolling back the current cascade layer. Added `TestSVGCustomPropertyCSSWideKeywordMatrix` to the existing `paint_test.go`, comparing rendered dash patterns for inherited values, `initial`/`revert` var() fallback behavior, ASCII case-insensitivity, and a two-layer `revert-layer` case.
 
 No production change was justified by this source audit. **Evidence state:** source audit 100%; regression authoring 100%; runtime execution 0%; independent browser comparison 0%; formal acceptance 0%. The `revert` assertion is intentionally scoped to the renderer's author-only origin model.
 

@@ -112,7 +112,11 @@ func parseSVGFilterLightingKernelUnitLength(raw string) (float64, float64, bool,
 // may itself produce revert/revert-layer, which must roll back the original
 // declaration's cascade layer rather than being parsed as a literal color.
 func resolveSVGFilterColorProperty(node *svgNode, key, initial string) string {
-	if node == nil || !svg11PropertyAppliesTo(node, key) {
+	return resolveSVGFilterColorPropertyWithFilterHost(node, key, initial, false)
+}
+
+func resolveSVGFilterColorPropertyWithFilterHost(node *svgNode, key, initial string, allowFilterHost bool) string {
+	if node == nil || (!svg11PropertyAppliesTo(node, key) && !(allowFilterHost && node.name == "filter")) {
 		return initial
 	}
 	valid := func(raw string) bool {
@@ -146,7 +150,7 @@ func resolveSVGFilterColorProperty(node *svgNode, key, initial string) string {
 	case "initial", "unset", "revert":
 		return initial
 	case "inherit":
-		return resolveSVGFilterColorProperty(node.parent, key, initial)
+		return resolveSVGFilterColorPropertyWithFilterHost(node.parent, key, initial, true)
 	case "currentcolor":
 		current := inheritedSVGStyleForNode(node).currentColor
 		if current == nil {
@@ -320,9 +324,9 @@ func parseSVGFilterLighting(primitive *svgNode) (svgFilterLightingParameters, er
 		if light.name == "feSpotLight" && key == "specularExponent" { fallback = 1 }
 		value, parseErr := parseSVGFilterLightingNumber(light, key, fallback)
 		if parseErr != nil { return result, parseErr }
-		if light.name == "feSpotLight" && key == "specularExponent" && (value < 1 || value > 128) {
-			return result, fmt.Errorf("SVG feSpotLight specularExponent must be between 1 and 128")
-		}
+		// feSpotLight/@specularExponent is a spot-beam focus <number>, unlike
+		// feSpecularLighting/@specularExponent which is clamped to [1,128].
+		// Finite values outside that range remain valid (Filter Effects §11.4).
 		result.light.values[key] = value
 	}
 	if light.name == "feSpotLight" {

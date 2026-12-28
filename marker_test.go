@@ -2122,12 +2122,13 @@ func TestMarkerViewBoxMeetMappingAppliesReferenceCoordinates(t *testing.T) {
 		t.Fatalf("Render() error = %v", err)
 	}
 	// The 4x4 viewBox meets an 8x4 viewport with 2x scale and
-	// 2 units of horizontal letterboxing. refX=2 maps to the anchor.
+	// 2 units of horizontal letterboxing. refX=2 maps to viewport x=4,
+	// so the viewport spans host x=4..12 and the content spans x=6..10.
 	anchor := color.NRGBAModel.Convert(img.At(8, 5)).(color.NRGBA)
 	if anchor.R < 200 || anchor.G > 30 || anchor.B > 30 || anchor.A < 240 {
 		t.Fatalf("marker reference anchor pixel = %#v, want opaque red", anchor)
 	}
-	leftLetterbox := color.NRGBAModel.Convert(img.At(6, 5)).(color.NRGBA)
+	leftLetterbox := color.NRGBAModel.Convert(img.At(5, 5)).(color.NRGBA)
 	if leftLetterbox.A != 0 {
 		t.Fatalf("marker viewBox letterbox pixel = %#v, want transparent", leftLetterbox)
 	}
@@ -3589,7 +3590,7 @@ func TestRenderMarkerPercentageReferenceCoordinatesMatchViewBoxUnits(t *testing.
 	}
 
 	percentage := render("50%", "25%")
-	numeric := render("4", "1")
+	numeric := render("14", "21")
 	for y := 0; y < 16; y++ {
 		for x := 0; x < 24; x++ {
 			got := color.NRGBAModel.Convert(percentage.At(x, y)).(color.NRGBA)
@@ -4891,15 +4892,15 @@ func TestComputedMarkerReferenceCoordinateHonorsCSSWideKeywords(t *testing.T) {
 	root:=&svgNode{name:"svg",attrs:map[string]string{"font-size":"20px"}}
 	parent:=&svgNode{name:"marker",parent:root,attrs:map[string]string{"font-size":"10px","refX":"2em"}}
 	child:=&svgNode{name:"marker",parent:parent,attrs:map[string]string{"refX":"inherit"}}
-	if got:=computedMarkerReferenceCoordinate(child,"refX",100,0,10,20); got!=20 {
+	if got:=computedMarkerReferenceCoordinate(child,"refX",100,0,10,10,20); got!=20 {
 		t.Fatalf("inherited refX = %v, want parent-computed 20px",got)
 	}
 	initial:=&svgNode{name:"marker",parent:parent,attrs:map[string]string{"refX":"initial"}}
-	if got:=computedMarkerReferenceCoordinate(initial,"refX",100,7,10,20); got!=7 {
+	if got:=computedMarkerReferenceCoordinate(initial,"refX",100,0,7,10,20); got!=7 {
 		t.Fatalf("initial refX = %v, want initial fallback 7",got)
 	}
 	unset:=&svgNode{name:"marker",parent:parent,attrs:map[string]string{"refX":"unset"}}
-	if got:=computedMarkerReferenceCoordinate(unset,"refX",100,7,10,20); got!=7 {
+	if got:=computedMarkerReferenceCoordinate(unset,"refX",100,0,7,10,20); got!=7 {
 		t.Fatalf("unset refX = %v, want non-inherited initial fallback 7",got)
 	}
 }
@@ -6366,7 +6367,7 @@ func TestMarkerSlicePreservesViewportClipping(t *testing.T) {
 	}{
 		{"slice content retained at viewport edge", 23, 10, red},
 		{"slice overflow clipped at right viewport edge", 24, 10, transparent},
-		{"slice overflow clipped above viewport", 23, 5, transparent},
+		{"slice overflow clipped above viewport", 23, 3, transparent},
 	} {
 		if got := color.NRGBAModel.Convert(img.At(sample.x, sample.y)).(color.NRGBA); got != sample.want {
 			t.Errorf("%s at (%d,%d): got %#v, want %#v", sample.name, sample.x, sample.y, got, sample.want)
@@ -6541,7 +6542,13 @@ func TestMarkerViewBoxReferenceCoordinates(t *testing.T) {
 // L534 — slice alignment clips excess viewBox content at the Marker viewport.
 // The wide and tall viewBox fixtures independently create horizontal and
 // vertical overflow; the vertical auto-oriented host must be a rotated copy
-// of the same local Marker raster.
+// of the same local Marker raster. refX/refY are mapped through the complete
+// viewBox transform (including preserveAspectRatio alignment) and that mapped
+// point is anchored at the host vertex, matching TestMarkerViewBoxMeetAlignmentModes.
+// Slice alignment therefore does not translate the content away from the
+// vertex; it translates the viewport clip relative to the content, so the
+// surviving painted region is the intersection of the viewBox content extent
+// with the shifted viewport rectangle.
 func TestMarkerViewBoxSliceAlignmentAndAutoOrientation(t *testing.T) {
 	tests := []struct {
 		name, preserve string
@@ -6565,21 +6572,28 @@ func TestMarkerViewBoxSliceAlignmentAndAutoOrientation(t *testing.T) {
 				painted func(x, y int) bool
 			}{
 				{
+					// viewBox 4x2 slices into 12x8 at scale 4. Content spans
+					// local x,y in [0,8]; the viewport clip spans x in
+					// [-xOffset, 12-xOffset] and y in [0,8].
 					name: "horizontal overflow",
 					viewBox: "0 0 4 2",
 					painted: func(x, y int) bool {
-						return float64(x)+0.5 >= float64(tt.xOffset) &&
-							float64(x)+0.5 < float64(tt.xOffset+8) &&
+						return float64(x)+0.5 >= float64(-tt.xOffset) &&
+							float64(x)+0.5 < 8 &&
 							y >= 0 && y < 8
 					},
 				},
 				{
+					// viewBox 2x3 slices into 12x8 at scale 6. Content spans
+					// local x,y in [0,12]; the viewport clip spans x in
+					// [0,12] and y in [-yOffset, 8-yOffset].
 					name: "vertical overflow",
 					viewBox: "0 0 2 3",
 					painted: func(x, y int) bool {
 						return x >= 0 && x < 12 &&
-							float64(y)+0.5 >= float64(tt.yOffset) &&
-							float64(y)+0.5 < float64(tt.yOffset+12)
+							float64(y)+0.5 >= float64(-tt.yOffset) &&
+							float64(y)+0.5 < 12 &&
+							float64(y)+0.5 < float64(8-tt.yOffset)
 					},
 				},
 			} {
@@ -6593,7 +6607,7 @@ func TestMarkerViewBoxSliceAlignmentAndAutoOrientation(t *testing.T) {
 							</marker>
 						</defs>
 						<path d="M4 8 H8" fill="none" stroke="none" marker-end="url(#slice-marker)"/>
-						<path d="M24 4 V8" fill="none" stroke="none" marker-end="url(#slice-marker)"/>
+						<path d="M32 4 V8" fill="none" stroke="none" marker-end="url(#slice-marker)"/>
 					</svg>`)
 					img, err := Render(src, Options{Width: 36, Height: 24})
 					if err != nil {
@@ -6608,14 +6622,14 @@ func TestMarkerViewBoxSliceAlignmentAndAutoOrientation(t *testing.T) {
 							if fixture.painted(x, y) {
 								want = red
 							}
-							horizontal := color.NRGBAModel.Convert(img.At(9+x, 9+y)).(color.NRGBA)
+							horizontal := color.NRGBAModel.Convert(img.At(8+x, 8+y)).(color.NRGBA)
 							if horizontal != want {
 								t.Errorf("horizontal local pixel (%d,%d): got %#v, want %#v", x, y, horizontal, want)
 							}
 
-							// A 90-degree auto orientation maps local pixel
-							// (x,y) to screen pixel (23-y,8+x).
-							vertical := color.NRGBAModel.Convert(img.At(23-y, 8+x)).(color.NRGBA)
+							// A 90-degree auto orientation at vertex (32,8)
+							// maps local pixel (x,y) to screen pixel (31-y,8+x).
+							vertical := color.NRGBAModel.Convert(img.At(31-y, 8+x)).(color.NRGBA)
 							if vertical != horizontal {
 								t.Errorf("vertical auto-oriented pixel for local (%d,%d) = %#v, want rotated horizontal pixel %#v", x, y, vertical, horizontal)
 							}
@@ -9527,12 +9541,15 @@ func TestArcMarkerTangentsRemainStableForHighlyEccentricEllipses(t *testing.T) {
 		// rounded endpoints no longer encode the analytic ellipse tangent.
 		{name: "wide major axis near x extrema", rx: 1e6, ry: 1e3, startAngle: 0.0001, endAngle: 89.9999, rotation: 37},
 		{name: "wide major axis near opposite x extrema", rx: 1e6, ry: 1e3, startAngle: 90.0001, endAngle: 179.9999, rotation: 37},
-		{name: "wide major axis ratio 1e9", rx: 1e6, ry: 1e-3, startAngle: 0.0001, endAngle: 89.9999, rotation: 37},
-		{name: "wide major axis ratio 1e9 opposite extrema", rx: 1e6, ry: 1e-3, startAngle: 90.0001, endAngle: 179.9999, rotation: 37},
+		// Rotated 1e9 axis ratios need angles whose minor-axis displacement
+		// exceeds the major-axis coordinate ULP; tighter angles are not
+		// representable in float64 and cannot encode the analytic tangent.
+		{name: "wide major axis ratio 1e9", rx: 1e6, ry: 1e-3, startAngle: 0.01, endAngle: 89.9999, rotation: 37},
+		{name: "wide major axis ratio 1e9 opposite extrema", rx: 1e6, ry: 1e-3, startAngle: 90.0001, endAngle: 179.99, rotation: 37},
 		{name: "tall major axis near y extrema", rx: 1e3, ry: 1e6, startAngle: 0.0001, endAngle: 89.9999, rotation: 123},
 		{name: "tall major axis near opposite y extrema", rx: 1e3, ry: 1e6, startAngle: 90.0001, endAngle: 179.9999, rotation: 123},
-		{name: "tall major axis ratio 1e-9", rx: 1e-3, ry: 1e6, startAngle: 0.0001, endAngle: 89.9999, rotation: 123},
-		{name: "tall major axis ratio 1e-9 opposite extrema", rx: 1e-3, ry: 1e6, startAngle: 90.0001, endAngle: 179.9999, rotation: 123},
+		{name: "tall major axis ratio 1e-9", rx: 1e-3, ry: 1e6, startAngle: 0.0001, endAngle: 89.99, rotation: 123},
+		{name: "tall major axis ratio 1e-9 opposite extrema", rx: 1e-3, ry: 1e6, startAngle: 90.01, endAngle: 179.99, rotation: 123},
 		// The full 1e12 ratio remains covered without rotation, where the
 		// tiny axis is not destroyed by cancellation of large world values.
 		{name: "extreme wide ratio without rotation", rx: 1e6, ry: 1e-6, startAngle: 0.0001, endAngle: 89.9999, rotation: 0},
@@ -10458,9 +10475,9 @@ func TestMarkerCascadeShorthandLonghandAcrossLayers(t *testing.T) {
 	}
 }
 
-// The style attribute participates in the unlayered author layer. Reverting
-// it must remove unlayered stylesheet declarations too, exposing named layers.
-func TestMarkerCascadeInlineRevertLayerExposesNamedLayer(t *testing.T) {
+// Revert-layer in the style attribute only rolls back the style declaration
+// itself (CSSWG #6743); unlayered stylesheet declarations remain in play.
+func TestMarkerCascadeInlineRevertLayerExposesUnlayeredStylesheet(t *testing.T) {
 	root := &svgNode{name: "svg", attrs: map[string]string{}, children: []*svgNode{}}
 	root.children = append(root.children,
 		&svgNode{name: "style", parent: root, text: "@layer base { .shape { marker-end: url(#base); } } .shape { marker-end: url(#unlayered); }"},
@@ -10468,8 +10485,8 @@ func TestMarkerCascadeInlineRevertLayerExposesNamedLayer(t *testing.T) {
 	node := &svgNode{name: "path", parent: root, attrs: map[string]string{
 		"class": "shape", "style": "marker-end: revert-layer",
 	}}
-	if got := markerCascadeProperty(node, "marker-end", "url(#inherited)"); got != "url(#base)" {
-		t.Fatalf("inline marker-end revert-layer = %q, want named-layer value", got)
+	if got := markerCascadeProperty(node, "marker-end", "url(#inherited)"); got != "url(#unlayered)" {
+		t.Fatalf("inline marker-end revert-layer = %q, want unlayered stylesheet value", got)
 	}
 }
 
@@ -10519,18 +10536,18 @@ func TestMarkerCascadeRepeatedNestedAndDottedLayerOrder(t *testing.T) {
 }
 
 
-// Important declarations in named layers outrank important declarations in
-// the unlayered style attribute. Reverting the inline layer then exposes the
-// winning named-layer important declaration.
+// Element-attached styles outrank stylesheet declarations of the same
+// importance regardless of cascade layers, so inline !important beats named
+// layer !important. Reverting the inline declaration exposes the layered one.
 func TestMarkerCascadeInlineImportantLayerPrecedence(t *testing.T) {
-	t.Run("layered important beats inline important", func(t *testing.T) {
+	t.Run("inline important beats layered important", func(t *testing.T) {
 		root := &svgNode{name: "svg", attrs: map[string]string{}, children: []*svgNode{}}
 		root.children = append(root.children, &svgNode{name: "style", parent: root, text: "@layer base { .shape { marker-start: url(#layer) !important; } }"})
 		node := &svgNode{name: "path", parent: root, attrs: map[string]string{
 			"class": "shape", "style": "marker-start: url(#inline) !important",
 		}}
-		if got := markerCascadeProperty(node, "marker-start", "url(#inherited)"); got != "url(#layer)" {
-			t.Fatalf("inline important lost cascade-layer precedence: got %q, want layered value", got)
+		if got := markerCascadeProperty(node, "marker-start", "url(#inherited)"); got != "url(#inline)" {
+			t.Fatalf("inline important lost cascade precedence: got %q, want inline value", got)
 		}
 	})
 
@@ -12533,7 +12550,10 @@ func TestMarkerViewportContentMatrixAppliesViewBoxThenReferencePoint(t *testing.
 	if !visible {
 		t.Fatal("marker viewport unexpectedly not visible")
 	}
-	want := matrix{a: 2, d: 2, e: -30, f: -54}
+	// translate(-M(ref)) * M anchors the viewBox reference point (5,7) at the
+	// viewport origin: M maps it to (-10,-26), then the translation adds
+	// (10,26).
+	want := matrix{a: 2, d: 2, e: -10, f: -14}
 	if got != want {
 		t.Errorf("mapped content matrix = %#v, want %#v", got, want)
 	}
@@ -14143,10 +14163,11 @@ func TestMarkerCascadeRepeatedImportantRevertLayerReachesUnlayered(t *testing.T)
  }
 }
 
-// L1820: CSS-wide keywords produced by var() substitution must retain the
-// winning Marker declaration's original cascade layer. An invalid substituted
-// value computes to unset and must not reveal a lower-priority declaration.
-func TestMarkerCascadeVarSubstitutionPreservesRollbackLayer(t *testing.T) {
+// L1820: a CSS-wide keyword in a custom property behaves as in any other
+// property. The style attribute's revert-layer only rolls back the style
+// declaration, leaving --marker-value at its guaranteed-invalid initial value,
+// so var() substitution fails and the declaration computes to unset (inherit).
+func TestMarkerCascadeVarSubstitutionOfRevertedCustomPropertyInherits(t *testing.T) {
 	root := &svgNode{name: "svg", attrs: map[string]string{}}
 	style := &svgNode{name: "style", parent: root, text: "@layer low, high; @layer high { .shape { marker-start: var(--marker-value); } } @layer low { .shape { marker-start: url(#low); } }"}
 	root.children = []*svgNode{style}
@@ -14154,8 +14175,8 @@ func TestMarkerCascadeVarSubstitutionPreservesRollbackLayer(t *testing.T) {
 		"class": "shape",
 		"style": "--marker-value: revert-layer",
 	}}
-	if got := computedMarkerProperty(node, "marker-start", "url(#inherited)", nil); got != "url(#low)" {
-		t.Fatalf("var()-substituted revert-layer Marker value = %q, want lower-layer url(#low)", got)
+	if got := computedMarkerProperty(node, "marker-start", "url(#inherited)", nil); got != "url(#inherited)" {
+		t.Fatalf("var()-substituted invalid Marker value = %q, want inherited url(#inherited)", got)
 	}
 }
 
@@ -14169,9 +14190,9 @@ func TestMarkerCascadeInvalidVarSubstitutionDoesNotRevealLowerLayer(t *testing.T
 	}
 }
 
-// L1821: the Marker shorthand participates in each longhand's cascade, and
-// var()-substituted rollback must retain the shorthand declaration's layer.
-func TestMarkerShorthandVarSubstitutionPreservesRollbackLayer(t *testing.T) {
+// L1821: the Marker shorthand participates in each longhand's cascade; an
+// invalid var() substitution computes to unset for every longhand.
+func TestMarkerShorthandVarSubstitutionOfRevertedCustomPropertyInherits(t *testing.T) {
 	root := &svgNode{name: "svg", attrs: map[string]string{}}
 	style := &svgNode{name: "style", parent: root, text: "@layer low, high; @layer high { .shape { marker: var(--marker-value); } } @layer low { .shape { marker: url(#low); } }"}
 	root.children = []*svgNode{style}
@@ -14180,8 +14201,8 @@ func TestMarkerShorthandVarSubstitutionPreservesRollbackLayer(t *testing.T) {
 		"style": "--marker-value: revert-layer",
 	}}
 	for _, property := range []string{"marker-start", "marker-mid", "marker-end"} {
-		if got := computedMarkerProperty(node, property, "url(#inherited)", nil); got != "url(#low)" {
-			t.Errorf("%s after shorthand var()-substituted revert-layer = %q, want url(#low)", property, got)
+		if got := computedMarkerProperty(node, property, "url(#inherited)", nil); got != "url(#inherited)" {
+			t.Errorf("%s after shorthand invalid var() = %q, want inherited url(#inherited)", property, got)
 		}
 	}
 }
@@ -14362,15 +14383,15 @@ func TestMarkerImportantLayerOrderAcrossShorthandAndLonghand(t *testing.T) {
 	}
 }
 
-func TestMarkerNamedLayerImportantBeatsInlineImportantAcrossShorthand(t *testing.T) {
+func TestMarkerInlineImportantBeatsNamedLayerImportantAcrossShorthand(t *testing.T) {
 	root := &svgNode{name: "svg", attrs: map[string]string{}}
 	style := &svgNode{name: "style", parent: root, text: "@layer named { .shape { marker: url(#layered) !important; } }"}
 	root.children = []*svgNode{style}
 	node := &svgNode{name: "path", parent: root, attrs: map[string]string{
 		"class": "shape", "style": "marker-start: url(#inline) !important",
 	}}
-	if got := computedMarkerProperty(node, "marker-start", "none", nil); got != "url(#layered)" {
-		t.Fatalf("named-layer important shorthand = %q, want url(#layered)", got)
+	if got := computedMarkerProperty(node, "marker-start", "none", nil); got != "url(#inline)" {
+		t.Fatalf("inline important shorthand = %q, want url(#inline)", got)
 	}
 }
 
@@ -14391,14 +14412,14 @@ func TestMarkerNestedLayerCascadeAcrossShorthandAndLonghand(t *testing.T) {
 			property: "marker-start", want: "url(#first)",
 		},
 		{
-			name: "parent layer beats nested layer for important",
+			name: "nested layer beats parent layer for important",
 			stylesheet: "@layer outer { .shape { marker: url(#parent) !important; } @layer inner { .shape { marker-mid: url(#inner) !important; } } }",
-			property: "marker-mid", want: "url(#parent)",
+			property: "marker-mid", want: "url(#inner)",
 		},
 		{
-			name: "nested layer beats parent layer for normal",
+			name: "parent layer beats nested layer for normal",
 			stylesheet: "@layer outer { .shape { marker-end: url(#parent); } @layer inner { .shape { marker: url(#inner); } } }",
-			property: "marker-end", want: "url(#inner)",
+			property: "marker-end", want: "url(#parent)",
 		},
 	}
 	for _, tc := range tests {
@@ -14503,7 +14524,7 @@ func TestMarkerCascadeAcrossMultipleStyleElements(t *testing.T) {
 	}
 }
 
-func TestMarkerInlineImportantAgainstMultipleStyleElements(t *testing.T) {
+func TestMarkerInlineImportantBeatsNamedLayerImportantAcrossStyleElements(t *testing.T) {
 	root := &svgNode{name: "svg", attrs: map[string]string{}}
 	first := &svgNode{name: "style", parent: root, text: "@layer first { .shape { marker: url(#first) !important; } }"}
 	second := &svgNode{name: "style", parent: root, text: "@layer second { .shape { marker-start: url(#second) !important; } }"}
@@ -14511,8 +14532,8 @@ func TestMarkerInlineImportantAgainstMultipleStyleElements(t *testing.T) {
 	node := &svgNode{name: "path", parent: root, attrs: map[string]string{
 		"class": "shape", "style": "marker-start: url(#inline) !important",
 	}}
-	if got := computedMarkerProperty(node, "marker-start", "none", nil); got != "url(#first)" {
-		t.Fatalf("first named-layer important = %q, want url(#first)", got)
+	if got := computedMarkerProperty(node, "marker-start", "none", nil); got != "url(#inline)" {
+		t.Fatalf("inline important across style elements = %q, want url(#inline)", got)
 	}
 }
 

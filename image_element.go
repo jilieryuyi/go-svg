@@ -253,7 +253,7 @@ func embeddedSVGOverflowViewBox(root *svgNode) (floatBounds, floatBounds, bool) 
 		next := expanded
 		for _, child := range root.children {
 			switch child.name {
-			case "defs", "symbol", "clipPath", "filter", "linearGradient", "radialGradient", "pattern", "mask", "marker", "title", "desc", "metadata":
+			case "defs", "symbol", "clipPath", "filter", "linearGradient", "radialGradient", "pattern", "mask", "marker", "title", "desc", "metadata", "style":
 				continue
 			}
 			if !svgSubtreeHasSupportedPaintBounds(child, parent, ids, make(map[string]bool)) {
@@ -261,7 +261,7 @@ func embeddedSVGOverflowViewBox(root *svgNode) (floatBounds, floatBounds, bool) 
 			}
 			bounds, boundsErr := nodeGeometryBoundsWithViewport(child, ids, make(map[string]bool),
 				viewportWidth, viewportHeight, parent.fontSize, rootComputedFontSize(root), nil,
-				svgBoundsOptions{parentStyle: parent, includeStroke: true})
+				svgBoundsOptions{parentStyle: parent, includeStroke: true, skipUseHostTransform: true})
 			if boundsErr != nil { return floatBounds{}, floatBounds{}, false }
 			transform, transformErr := nodeTransform(child)
 			if transformErr != nil { return floatBounds{}, floatBounds{}, false }
@@ -883,7 +883,11 @@ func drawSVGImageWithContext(dst *image.RGBA, n *svgNode, m matrix, opacity floa
 	// supplied by renderNodeContent so explicit inherit uses the actual
 	// computed parent style rather than reconstructing a parent from an empty
 	// style context (which loses presentation attributes and ancestor context).
-	imageClip, hasImageClip := svgImageSVG11ClipBounds(clipValue, x, y, w, h, fontSize)
+	var imageClip floatBounds
+	hasImageClip := false
+	if svgNodeDeclaresClip(n) {
+		imageClip, hasImageClip = svgImageSVG11ClipBounds(clipValue, x, y, w, h, fontSize)
+	}
 	for py:=y0; py<y1; py++ { for px:=x0; px<x1; px++ {
 		lx, ly, finite := inv.point(m, float64(px)+0.5, float64(py)+0.5)
 		if !finite {
