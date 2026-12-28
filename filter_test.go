@@ -31795,7 +31795,8 @@ func TestFirstFeMergeImplicitSourceGraphicAndBackgroundImageRespectSubregion(t *
 // Consolidated background-input coverage for the same SVG filter primitive.
 // --- Consolidated from background_feMerge_background_inputs_order_test.go ---
 func TestFeMergePreservesBackgroundImageAndAlphaInputOrder(t *testing.T) {
-	render := func(t *testing.T, first, second string) uint8 {
+	t.Setenv("GO_SVG_PATTERN_TRACE_ID", "fe-merge-background-order")
+	render := func(t *testing.T, first, second string) color.RGBA {
 		t.Helper()
 		svg := `<svg xmlns="http://www.w3.org/2000/svg" width="2" height="2">
 			<defs>
@@ -31815,7 +31816,9 @@ func TestFeMergePreservesBackgroundImageAndAlphaInputOrder(t *testing.T) {
 		if _, _, err := renderDocument(strings.NewReader(svg), dst); err != nil {
 			t.Fatalf("render feMerge inputs %s then %s: %v", first, second, err)
 		}
-		return dst.RGBAAt(0, 0).R
+		got := dst.RGBAAt(0, 0)
+		t.Logf("feMerge %s then %s => RGBA=%#v", first, second, got)
+		return got
 	}
 
 	// feMergeNode order is painter order: the second input is composited
@@ -31824,14 +31827,14 @@ func TestFeMergePreservesBackgroundImageAndAlphaInputOrder(t *testing.T) {
 	imageOverAlpha := render(t, "BackgroundAlpha", "BackgroundImage")
 	alphaOverImage := render(t, "BackgroundImage", "BackgroundAlpha")
 
-	if imageOverAlpha < 250 {
-		t.Fatalf("BackgroundImage over BackgroundAlpha red channel = %d, want near 255", imageOverAlpha)
+	if imageOverAlpha.R < 250 {
+		t.Fatalf("BackgroundImage over BackgroundAlpha RGBA = %#v, want red channel near 255", imageOverAlpha)
 	}
-	if alphaOverImage < 100 || alphaOverImage > 120 {
-		t.Fatalf("BackgroundAlpha over BackgroundImage red channel = %d, want approximately 109", alphaOverImage)
+	if alphaOverImage.R < 100 || alphaOverImage.R > 120 {
+		t.Fatalf("BackgroundAlpha over BackgroundImage RGBA = %#v, want red channel approximately 109", alphaOverImage)
 	}
-	if imageOverAlpha <= alphaOverImage+100 {
-		t.Fatalf("reversing BackgroundImage/BackgroundAlpha merge order had insufficient effect: image-over-alpha=%d alpha-over-image=%d", imageOverAlpha, alphaOverImage)
+	if imageOverAlpha.R <= alphaOverImage.R+100 {
+		t.Fatalf("reversing BackgroundImage/BackgroundAlpha merge order had insufficient effect: image-over-alpha=%#v alpha-over-image=%#v", imageOverAlpha, alphaOverImage)
 	}
 }
 
