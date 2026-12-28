@@ -31070,3 +31070,12 @@ Remove-Item Env:GO_SVG_PATTERN_TRACE_ID
 - **提交：** `b997ea0f2e08970d5349b2fc60d9a23849e98b22`。
 - **验证：** GitHub 文件更新成功；当前执行容器仅有 Go 1.23.2，仓库要求 Go 1.26.0。尝试 `GOTOOLCHAIN=go1.26.0 go version` 因无法解析 `proxy.golang.org` 失败，`git ls-remote` 因无法解析 `github.com` 失败；没有本地仓库副本。因此本次没有执行 gofmt、Go 测试、build 或 vet，不标记 PASS。CI ignored。
 - **下一步：** 在 Go 1.26 Bash 环境运行 `TestFeImageRenderErrorReportsUnbalancedBackgroundSnapshot`、`TestFeImageSkippedSnapshotRestoreDoesNotRollbackOwnerSurface`、两项 DEV-1050 预算测试及五项 nested feImage 回归。若测试失败，按首个失败断言和 trace 继续修复；不得用手动清理或直接改预算规避生命周期问题。
+
+
+### DEV-1053 — 修正 nested feImage 外层失败测试的预算构造（2026-12-28）
+
+- **静态审查发现：** 原测试把五个 2×2 primitive 的分配按累计 20 像素估算，但 svgFilterInvocation 会在结果最后一次使用后释放旧输入。前面的 feComposite 提交后，nested 与 flood-a 已可释放，因此外层阶段的峰值不是五个输出 surface 的简单总和；maxTemporarySurfacePixels-19 并不能保证最终 feComposite 失败。
+- **测试修正：** 保留前四个 primitive 和 mixed New/Accumulate scope 链；将最后一个 outer primitive 改为 feBlend，显式设置 color-interpolation-filters="linearRGB"。该执行路径在输出前分配两个辅助颜色空间 surface，再分配输出 surface，使最后阶段峰值超过 19 个可用像素，而前序阶段仍可完成。辅助 surface 分配失败时由 primitive 的 deferred cleanup 释放，继续覆盖失败后 retry 与 caller-owned scope 恢复。
+- **范围：** 只修正测试触发条件，不修改生产预算上限、surface 生命周期或错误传播逻辑；保留 destination/backdrop 原值、scope identity、usedPixels 和同预算 retry 断言。
+- **验证状态：** GitHub 源码更新成功；尚未在 Go 1.26 环境执行 gofmt 或定向测试，不能标记 PASS。CI ignored。
+- **下一步：** 运行 TestMixedNewAccumulateScopesRestoreAfterNestedFeImageOuterFailure 并检查 trace，确认失败发生在外层最终 feBlend 的 linearRGB 辅助/输出分配阶段；随后运行 DEV-1051/1052 及五项 nested feImage 回归。
