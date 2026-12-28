@@ -435,3 +435,19 @@ go test -run '^TestMixedNewAccumulateScopesRestoreAfterNestedFeImageOuterFailure
 ```bash
 go test -run '^TestMixedNewAccumulateScopesRestoreAfterNestedFeImageOuterFailure$' -count=1 -parallel=1 -v -timeout=240s .
 ```
+
+
+## 2026-12-29 — DEV-1068 nested-viewport Pattern content raster failure
+
+- **User-reported full-suite result:** `go test ./... -json -timeout=300s` failed with 1,049 failing tests in the user's summarized run. The retained failure is `TestPatternViewportCacheSeparatesMultipleNestedViewBoxes`. User also reports `go vet ./...` PASS. The full JSON stream was truncated; this entry does not infer the other failures from the count.
+- **Trace evidence:** the first nested SVG activates a `12×12` viewport with origin `(10,20)`. Pattern percentages resolve to `x=3`, `width=6`, `height=12`; its tile raster is `(0,0)-(24,48)`. The content builder reports `paintedPixels=0` and an empty alpha bound. The subsequent samples are transparent. The test expects marks in both nested viewports and then the restored root viewport.
+- **Cache review:** `newPatternContextKey` already records viewport origin, width, height, target bounds, target matrix, and raster scale as exact float bit patterns. The available trace therefore does not establish a missing viewport field or prove a cache-key collision. The immediate observed failure is that the generated tile content is empty.
+- **Next source focus:** reconcile `contentTransformForTile`, `contentUserTransformForTile`, nested-SVG viewBox transforms, and the Pattern content coordinate basis. In particular, the trace's non-zero viewport origin and the content raster transform must be checked against the expected device-space positions; do not assume the test name proves cache-key failure.
+- **Do not:** clear or bypass the cache, alter expected pixels, change pixel budgets, or relax the root-viewport restoration checks. Keep this as an open P0 until the transform is proven and the focused test passes.
+- **Execution boundary:** full-suite failure and vet PASS are user-reported. GitHub source inspection only; no local Go test/build/vet was executed by the remote editing environment.
+
+**Next test:**
+
+```bash
+go test -run '^TestPatternViewportCacheSeparatesMultipleNestedViewBoxes$' -count=1 -parallel=1 -v -timeout=180s .
+```
