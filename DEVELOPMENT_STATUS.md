@@ -2,7 +2,7 @@
 
 - **静态根因：** `renderNodeWithBackgroundCapture` 在子树渲染失败时，无条件回滚本次懒分配的 owner surface。若子树错误退出时仍有嵌套 Background snapshot / scope 处于活动或 restore-pending 状态，这会与 DEV-1051 的 feImage owner 回滚问题形成同类生命周期冲突：后续 LIFO unwind 恢复到的 owner frame 已失去其 surface。
 - **修复：** 新增 `rollbackBackgroundOwnerSurfaceAfterDescendants`，定位 owner 的直接子 frame，并将 rollback 追加到该 frame 的 `afterRestore` 链；owner 已是当前 frame 时仍立即回滚。将 scope restore 也纳入 `afterRestore` 回调执行，使 snapshot 和普通 scope 都能在真实弹栈后完成延迟清理。
-- **回归测试：** 新增 `TestBackgroundCaptureRollbackWaitsForNestedSnapshotUnwind`，模拟 owner surface 由 capture 懒创建、snapshot restore 被子 scope 阻塞的情况，断言 owner surface 在子 scope 活动时保持有效，并在 snapshot 真正弹栈后恰好回滚一次、预算归零。
+- **回归测试：** 新增 `TestBackgroundCaptureRollbackWaitsForNestedSnapshotUnwind` 与 `TestBackgroundCaptureRollbackRunsAfterDirectChildScopeUnwinds`，覆盖 snapshot/child-scope 两条延迟恢复路径；断言 owner surface 不会提前释放，最终只回滚一次且预算归零。
 - **验证状态：** 仅完成源码编辑；尚未在 Go 1.26 执行 gofmt、定向测试、build 或 vet。不得标记 PASS。CI ignored。
 - **下一步：** 运行新增回归测试，并重跑 `TestBackgroundCaptureFailureRollsBackNewOwnerSurface`、`TestFeImageSkippedSnapshotRestoreDoesNotRollbackOwnerSurface`、`TestBackgroundScopeRestoreDefersUntilChildScopeUnwinds` 与 DEV-1053 目标测试。
 
