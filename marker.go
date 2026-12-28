@@ -230,6 +230,19 @@ func markerOrientation(raw string, points []pathPoint, incoming, outgoing []path
 	return 0
 }
 
+ 
+// markerOrientationForPlacement keeps the semantic marker position separate
+// from the tangent mode used to resolve a closed-subpath seam. A marker-start
+// at a closed seam uses join tangents, but remains a marker-start for
+// auto-start-reverse and must therefore still receive the 180-degree reversal.
+func markerOrientationForPlacement(raw string, points []pathPoint, incoming, outgoing []pathPoint, index int, closed bool, markerPosition, orientationPosition int) float64 {
+	angle := markerOrientation(raw, points, incoming, outgoing, index, closed, orientationPosition)
+	if markerPosition == 0 && orientationPosition != markerPosition && strings.EqualFold(strings.TrimSpace(raw), "auto-start-reverse") {
+		return angle + 180
+	}
+	return angle
+}
+
 // parseMarkerAngle parses an SVG angle. Unitless values and deg values are
 // degrees; grad, rad, and turn are converted to degrees for marker placement.
 func parseMarkerAngle(raw string) float64 {
@@ -772,7 +785,10 @@ if nonScalingMarker {
                 if spec.position == 0 && pi < len(closed) && closed[pi] {
                     orientationPosition = 1
                 }
-                angle:=markerOrientation(orient,orientationPoints,in,out,index,pi<len(closed)&&closed[pi],orientationPosition)
+                angle := markerOrientationForPlacement(
+                    orient, orientationPoints, in, out, index,
+                    pi < len(closed) && closed[pi], spec.position, orientationPosition,
+                )
                 vertex:=points[index];if nonScalingMarker {vertex=markerPaths[pi][index]}
                 _,viewportWorld,placementErr:=markerPlacementMatrices(vertex,angle,unitScale,transform,nonScalingMarker)
                 if placementErr!=nil{leaveMarkerReference();return placementErr}
