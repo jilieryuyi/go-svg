@@ -22,7 +22,7 @@ func traceBackgroundSurface(event string, frame *backgroundContext, requested im
 			surfaceBounds = frame.surface.Bounds()
 		}
 	}
-	fmt.Fprintf(os.Stderr, "[pattern-trace] background-surface event=%s frame=%p mode=%d available=%t generation=%d surface=%v requested=%v\\n",
+	fmt.Fprintf(os.Stderr, "[pattern-trace] background-surface event=%s frame=%p mode=%d available=%t generation=%d surface=%v requested=%v\n",
 		event, frame, mode, available, generation, surfaceBounds, requested)
 }
 
