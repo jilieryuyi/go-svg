@@ -1905,11 +1905,23 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 			// the second slot (for example feComposite SourceGraphic in
 			// BackgroundImage), the output is a foreground contribution
 			// constrained by the backdrop and must be composited over it.
-			if dependency.PrimitiveIndex == lastPrimaryPrimitive &&
-				dependency.InputName == "BackgroundImage" && dependency.InputSlot == "in" {
-				replaceBackdrop = true
-				break
+			if dependency.PrimitiveIndex != lastPrimaryPrimitive ||
+				dependency.InputName != "BackgroundImage" || dependency.InputSlot != "in" {
+				continue
 			}
+			// feComposite always transforms or gates its first input with the
+			// second input. Even when that first input is BackgroundImage, the
+			// resulting pixels are the filtered element contribution and must
+			// be source-over composited onto the existing backdrop. Treating
+			// operator="in" as a complete backdrop replacement drops the
+			// original backdrop contribution when the second input is
+			// SourceGraphic.
+			if dependency.PrimitiveIndex < 0 || dependency.PrimitiveIndex >= len(filter.children) ||
+				filter.children[dependency.PrimitiveIndex].name == "feComposite" {
+				continue
+			}
+			replaceBackdrop = true
+			break
 		}
 	}
 	// The default path retains identity device coordinates. An explicit
