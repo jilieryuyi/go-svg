@@ -1,3 +1,12 @@
+## 2026-12-28 — DEV-1053：修正 nested feImage 外层失败测试的预算峰值
+
+- 静态复核确认 filter invocation 会保留已提交 primitive 输出的 release callback，统一在 `Close()` 释放；不能按“结果最后一次读取即释放”计算峰值。
+- 外层测试依赖链的四个前序 2×2 输出共占 16 像素；最后的 linearRGB `feBlend` 需要两个辅助 2×2 surface 和一个输出 2×2 surface。
+- 测试预算 baseline 从 `maxTemporarySurfacePixels - 19` 修正为 `maxTemporarySurfacePixels - 27`，使前四个输出和两个辅助 surface 可分配，而最终输出分配应因峰值 28 超过可用 27 而失败。
+- 提交：`bb0595fca85dc47b5aca3baf846c497888417d07`（测试）；`bf25e9efec40a53354408b733d93c0e591913c19`（开发计划）。
+- 验证：仅完成 GitHub 源码和提交 diff 静态核对；尚未运行 Go 1.26 gofmt、测试、build 或 vet。不得标记 PASS。CI ignored。
+- 下一步：运行单项 `TestMixedNewAccumulateScopesRestoreAfterNestedFeImageOuterFailure`，核对四个前序输出、两个 linearRGB 辅助 surface、最终输出失败、资源释放配对及同预算 retry。
+
 ## 2026-12-28 — DEV-1051：feImage 嵌套快照未恢复时保护 owner surface
 
 - **静态定位**：`renderFeImageFragment` 的 defer 在调用 `restore()` 后，无条件回滚本次 feImage 触发懒分配的 owner surface；但 `pushBackgroundSnapshot` 在更深层 snapshot 仍处于活动状态时会拒绝恢复外层 frame。无条件回滚会让仍活动的嵌套快照链失去祖先 surface。
