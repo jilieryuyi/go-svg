@@ -188,3 +188,10 @@ The reported command did not enable the opt-in trace variables, so it provides n
 User-reported command `go test ./... -count=1 -timeout=300s` failed. Visible failures include composed-affine nested SVG BackgroundAlpha/BackgroundImage filterRes pixel mismatches; a nested New-group BackgroundImage publication alpha mismatch (192 vs approximately 239); nested feImage retry budget failures; caller-backdrop contamination in multi-level nested feImage reads; and a composed rotation/shear BackgroundAlpha publication alpha mismatch (210 vs approximately 220). The report was truncated during `TestNestedFeImageBackgroundImageFailureReleasesSurfacesAndStacksForRetry`, so no claim is made about the unseen tail.
 
 These symptoms span affine/filterRes sampling, nested New-scope publication, feImage read isolation, and retry surface lifetime. A shared lifecycle cause is possible but unproven. The full-suite command did not enable diagnostic tracing. Next run a focused subset with both `GO_SVG_TEMP_PIXEL_TRACE=1` and `GO_SVG_PATTERN_TRACE_ID=feimage`; preserve the complete log. Do not change the pixel budget or weaken assertions. No production fix or new functional PASS is claimed.
+
+
+## Background rollback lifecycle group (2026-12-28, DEV-1061)
+
+The user-reported seven-test command exited 1. Only `TestMixedNewAccumulateScopesRestoreAfterNestedFeImageOuterFailure` was reported failing, at the retry after the expected first failure: allocating an SVG Filter intermediate raster returned `ErrTemporaryPixelLimit`. The other six lifecycle tests were not listed as failures in this combined run; they have not been independently rerun.
+
+The failing fixture checks that temporary pixel reservations return to its baseline and that Background/filter/feImage stacks are restored before retry. Therefore the remaining failure cannot be labeled a simple counter leak from this output alone. The exact retry allocation peak and live surfaces remain unknown because the command did not enable `GO_SVG_TEMP_PIXEL_TRACE=1`. Run the single test with both existing trace switches; do not increase the budget or relax the fixture.
