@@ -31074,8 +31074,9 @@ Remove-Item Env:GO_SVG_PATTERN_TRACE_ID
 
 ### DEV-1053 — 修正 nested feImage 外层失败测试的预算构造（2026-12-28）
 
-- **静态审查发现：** 原测试把五个 2×2 primitive 的分配按累计 20 像素估算，但 svgFilterInvocation 会在结果最后一次使用后释放旧输入。前面的 feComposite 提交后，nested 与 flood-a 已可释放，因此外层阶段的峰值不是五个输出 surface 的简单总和；maxTemporarySurfacePixels-19 并不能保证最终 feComposite 失败。
-- **测试修正：** 保留前四个 primitive 和 mixed New/Accumulate scope 链；将最后一个 outer primitive 改为 feBlend，显式设置 color-interpolation-filters="linearRGB"。该执行路径在输出前分配两个辅助颜色空间 surface，再分配输出 surface，使最后阶段峰值超过 19 个可用像素，而前序阶段仍可完成。辅助 surface 分配失败时由 primitive 的 deferred cleanup 释放，继续覆盖失败后 retry 与 caller-owned scope 恢复。
-- **范围：** 只修正测试触发条件，不修改生产预算上限、surface 生命周期或错误传播逻辑；保留 destination/backdrop 原值、scope identity、usedPixels 和同预算 retry 断言。
+- **静态审查发现：** `svgFilterRasterInvocation.commitPrimitiveWithFloatDeclaredRegion` 将 primitive 输出的 release callback 保存在 invocation 的 `releases` 中；旧 named results 不会在最后一次读取后立即释放，而是在 invocation `Close()` 时统一释放。上一版 `-19` 预算说明错误地假设旧输出已释放，因此不能保证失败发生在最终 primitive。
+- **重新核算：** 外层依赖链包含四个先行的 2×2 输出：feImage、feFlood、feComposite、feFlood，共 16 像素；首个 feImage 是输入独立 primitive，因此该测试的 outer invocation 不需要额外 SourceGraphic。最后的 linearRGB feBlend 需要两个 2×2 辅助颜色空间 surface 和一个 2×2 输出 surface，共 12 像素。将可用预算设为 27 像素（baseline = limit - 27），前四个输出可完成，两个辅助 surface 可分配，最终输出分配因峰值 28 超出 27 而失败。
+- **测试修正：** 保留三层 feImage、mixed New/Accumulate scope 链、四个前序 primitive、最终 linearRGB feBlend、destination/backdrop 原值、scope identity、usedPixels 与同预算 retry 断言；只将 baseline 从 `limit - 19` 修正为 `limit - 27`。
+- **范围：** 不修改生产预算上限、surface 生命周期、错误传播逻辑或测试断言。
 - **验证状态：** GitHub 源码更新成功；尚未在 Go 1.26 环境执行 gofmt 或定向测试，不能标记 PASS。CI ignored。
-- **下一步：** 运行 TestMixedNewAccumulateScopesRestoreAfterNestedFeImageOuterFailure 并检查 trace，确认失败发生在外层最终 feBlend 的 linearRGB 辅助/输出分配阶段；随后运行 DEV-1051/1052 及五项 nested feImage 回归。
+- **下一步：** 运行 `TestMixedNewAccumulateScopesRestoreAfterNestedFeImageOuterFailure`，确认 trace 显示前四个输出及两个辅助 surface 成功分配，而最终 feBlend 输出 surface 分配失败；随后检查 release 配对、usedPixels 恢复与同预算 retry。
