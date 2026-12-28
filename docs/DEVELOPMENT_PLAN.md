@@ -36,11 +36,10 @@
 - 当前证据：用户五项定向回归全部失败，具体表现与诊断分簇见根目录 `DEVELOPMENT_STATUS.md` 和 `DEVELOPMENT_LOG.md`。
 - 验收前置：先取得 `GO_SVG_TEMP_PIXEL_TRACE=1` 的预算拒绝调用栈，以及 `GO_SVG_PATTERN_TRACE_ID=feimage` 的 Background frame / Pattern fast-path 生命周期日志；禁止先提高像素预算或增加额外快照规避问题。
 - 完成条件：五项回归全部通过；失败重试不残留 surface reservation、filter/use stack 或错误快照；仍存活祖先 Pattern entry 与 fast path 保持可复用；多层 feImage 对 BackgroundAlpha / BackgroundImage 的重复读取一致；再执行全量测试、build、vet。
-- **2026-12-29 最新复测：** 用户报告 `TestMixedNewAccumulateScopesRestoreAfterNestedFeImageOuterFailure` 在 retry 阶段仍于 `background_test.go:6359` 返回 `ErrTemporaryPixelLimit`。此前首轮失败清理断言要求 `budget.usedPixels == baseline`，因此当前证据不支持简单的 reservation counter 泄漏；retry 的同时存活 surface 峰值仍未知。
-- **最新测试夹具变化：** 最近 main 提交已缩小 inner Filter/target 和嵌套 feImage 光栅，并移除不必要的 SourceGraphic 输入；27-pixel headroom 仍未让 retry 成功。
-- **待补证据：** 用户本次摘要没有包含 `[temporary-pixel-trace] reject` 的 requested/used/remaining 和调用栈。必须取得首次拒绝记录及其前序 allocate/release 事件，才能判断具体 surface 所有权或峰值计算问题。
-- **本轮决策：** 不修改生产代码、不增加预算、不放宽断言；远程 GitHub 编辑环境未执行 Go 命令。测试仍为用户报告 FAIL，根因未定位。
-- 状态：根因定位中；生产修复未开始；Go 1.26 本地验证待用户环境执行。
+- **2026-12-29 最新复测：** 用户报告 `TestMixedNewAccumulateScopesRestoreAfterNestedFeImageOuterFailure` 通过。完整 trace 证明首次调用在外层 linearRGB `feBlend` 的 2×2 输出分配处按预期拒绝：当时 `used=16,777,213`、`remaining=3`，请求 4 pixels；随后失败路径释放本次新增 surface，预算恢复到调用前的 `baseline=16,777,189`。在相同混合 Background scope 链中移除触发失败的后续 primitive 后，retry 成功，且最终预算、Filter/feImage 栈及 Background scope 均恢复。
+- **根因/结论修正：** 此测试中的拒绝是设计的瞬时峰值边界，不是 reservation counter 泄漏；此前“retry 仍失败”的报告已被最新 PASS 结果推翻。不得提高像素预算或放宽断言。
+- **验证状态：** 用户报告该定向测试 PASS；用户同时报告 `go build` 与 `go vet` 通过。本远程编辑环境未独立执行 Go 命令。DEV-1041 的其余四项回归仍待验证，不能据此整体关闭。
+- **下一步：** 运行剩余四项 DEV-1041 回归，重点确认 Pattern cache 祖先条目保留，以及多层 BackgroundAlpha / BackgroundImage 读取隔离；随后再运行相关生命周期回归组。
 
 ## 本轮增量任务
 
