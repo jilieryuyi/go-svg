@@ -4621,6 +4621,7 @@ func renderFeImageFragment(out *image.RGBA, region image.Rectangle, useStack map
 				return err
 			}
 			snapshotPushed := budget.background != previousFrame
+			snapshotFrame := budget.background
 			defer func() {
 				restore()
 				traceBackgroundStack("feimage-snapshot-exit", budget, budget.background, previousFrame)
@@ -4649,7 +4650,13 @@ func renderFeImageFragment(out *image.RGBA, region image.Rectangle, useStack map
 				}
 			}()
 		}
-		return render()
+		if err := render(); err != nil {
+			return err
+		}
+		if snapshotPushed && budget.background != snapshotFrame {
+			return fmt.Errorf("SVG feImage fragment left an unbalanced Background snapshot")
+		}
+		return nil
 	}, budgets...); err != nil {
 		return err
 	}
