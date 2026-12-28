@@ -5193,3 +5193,9 @@ The test-oracle updates are `14317ca209a1053ac773855c7ab64fe39da00c2e` (mixed-ca
 - User reported `go version` completed successfully (exit 0). The actual stdout/version string was not included, so this confirms command availability only, not that the installed SDK is Go 1.26.
 - Next validation: capture `go version` output and then run the focused Background/feImage regression group. A version command PASS does not imply compilation or rendering tests pass.
 - No production code changed; no SVG coverage increase claimed. CI ignored.
+
+### DEV-1045 — Go 环境版本变量可读性检查（2026-12-28）
+
+- 用户报告 `go env GOVERSION` exit 0；但没有提供 stdout 版本值，因此 Go 1.26 基线尚未确认。
+- 之前五项 nested feImage / Background 回归失败尚未收到带 trace 的新结果，不得标记为修复。
+- 本检查不涉及生产代码；没有编译、渲染测试或 SVG 覆盖率提升声明。CI ignored。
