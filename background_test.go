@@ -6711,8 +6711,11 @@ func TestMultiLevelFeImageBackgroundAlphaFailureRestoresAllScopesForRetry(t *tes
 			"x": "0", "y": "0", "width": "2", "height": "2",
 		},
 		children: []*svgNode{
-			{name: "feComposite", attrs: map[string]string{
-				"in": "SourceGraphic", "in2": "BackgroundAlpha", "operator": "in",
+			// Keep the first result independent of BackgroundAlpha. The second
+			// primitive is the sole consumer, so removing it on retry also
+			// removes the eager BackgroundAlpha surface allocation.
+			{name: "feFlood", attrs: map[string]string{
+				"flood-color": "lime", "result": "alpha-read",
 			}},
 			{name: "feComposite", attrs: map[string]string{
 				"in": "alpha-read", "in2": "BackgroundAlpha", "operator": "in",
@@ -6761,12 +6764,11 @@ func TestMultiLevelFeImageBackgroundAlphaFailureRestoresAllScopesForRetry(t *tes
 		"middle-target": middleTarget, "inner-target": innerTarget,
 	}
 
-	// Leave one pixel less than the 32-pixel nested working set. The
-	// BackgroundAlpha input, SourceGraphic, and first feComposite result must
-	// fit; the second 2x2 result allocation must fail while earlier results
-	// remain live. Removing that second primitive then makes retry fit without
-	// changing the budget, while enclosing filter scopes release all reservations.
-	baseline := int64(maxTemporarySurfacePixels) - 31
+	// Leave one pixel less than the nested live set after the eager
+	// BackgroundAlpha surface and first feFlood output are both reserved.
+	// The first attempt must fail allocating feFlood's 2x2 result; removing
+	// the sole BackgroundAlpha consumer makes retry fit under the same budget.
+	baseline := int64(maxTemporarySurfacePixels) - 19
 	budget := &temporarySurfaceBudget{
 		background:  background,
 		usedPixels:  baseline,
