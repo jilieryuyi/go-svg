@@ -16591,8 +16591,6 @@ func appendBackgroundAfterRestore(frame *backgroundContext, cleanup func()) {
 func rollbackBackgroundOwnerSurfaceAfterDescendants(
 	budget *temporarySurfaceBudget,
 	owner *backgroundContext,
-	ownerHadSurface bool,
-	ownerGeneration uint64,
 	rollback func(),
 ) {
 	if rollback == nil {
@@ -16610,11 +16608,7 @@ func rollbackBackgroundOwnerSurfaceAfterDescendants(
 		rollback()
 		return
 	}
-	appendBackgroundAfterRestore(child, func() {
-		_ = ownerHadSurface
-		_ = ownerGeneration
-		rollback()
-	})
+	appendBackgroundAfterRestore(child, rollback)
 }
 
 func renderNodeWithBackgroundCapture(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, gradients map[string]*svgGradient, patterns map[string]*svgPattern, ids map[string]*svgNode, useStack map[string]bool, clipStack map[string]bool, budget *temporarySurfaceBudget) error {
@@ -16653,7 +16647,7 @@ func renderNodeWithBackgroundCapture(dst *image.RGBA, n *svgNode, parent svgStyl
 	defer func() {
 		if !committed {
 			rollbackBackgroundOwnerSurfaceAfterDescendants(
-				budget, owner, ownerHadSurface, ownerGeneration, rollbackNewOwnerSurface,
+				budget, owner, rollbackNewOwnerSurface,
 			)
 		}
 	}()
