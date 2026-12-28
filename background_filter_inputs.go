@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"image"
 	"os"
+	"runtime/debug"
 )
 
 // traceBackgroundSurface emits opt-in diagnostics for Background surface
@@ -24,6 +25,12 @@ func traceBackgroundSurface(event string, frame *backgroundContext, requested im
 	}
 	fmt.Fprintf(os.Stderr, "[pattern-trace] background-surface event=%s frame=%p mode=%d available=%t generation=%d surface=%v requested=%v\n",
 		event, frame, mode, available, generation, surfaceBounds, requested)
+	// The first destination-sized allocation can accidentally inherit a Pattern's
+	// oversampled tile bounds. Capture the call chain only for that event so the
+	// existing opt-in trace identifies the renderer path that chose the bounds.
+	if event == "ensure-allocated" {
+		fmt.Fprintf(os.Stderr, "[pattern-trace] background-surface allocation-stack:\n%s", debug.Stack())
+	}
 }
 
 // nearestBackgroundNewFrame finds the nearest new scope without applying
