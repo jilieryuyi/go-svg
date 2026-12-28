@@ -327,6 +327,7 @@ func (b *temporarySurfaceBudget) pushBackgroundSnapshot(bounds image.Rectangle) 
 		return func() {}, nil
 	}
 	owner := nearestBackgroundNewFrame(b)
+	traceBackgroundSurface("snapshot-enter", owner, bounds)
 	if owner == nil {
 		return func() {}, nil
 	}
