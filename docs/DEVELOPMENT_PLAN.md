@@ -6540,3 +6540,36 @@ go test ./... -run '^$' -timeout=300s
 **DEV-1013 补充**：新增 `TestMarkerReferenceCSSMathWithNonZeroViewBoxOrigin`，覆盖 viewBox `10 20 8 4` 下 `calc(25% + 1px)` / `calc(75% + 1px)` 与绝对参考坐标 `13` / `24` 的实际渲染等价性；提交 `af277fb6ef30c82abf0a4e139ac0befc1cd89755`。仍待本地执行。
 
 **项目状态**：本轮不修改生产代码、不调整测试 oracle、不更新已验证覆盖率；Marker CSS math 源码及补充测试已提交，运行时验证仍 `BLOCKED`。CI 忽略。
+
+## DEV-1015 — Go 标准库整体缺失/不可识别（2026-12-28）
+
+**用户本地验证结果**：focused Marker 测试在包加载前失败。Go 将 `bufio`、`errors`、`unsafe`、`unicode/utf8`、`fmt`、`regexp`、`compress/gzip`、`image/jpeg` 等多个核心标准库包报告为 `not in std`，并再次报告 `internal/profilerecord`、`internal/runtime/atomic`、`internal/strconv` 等内部标准库包缺失；路径集中指向 `C:\Program Files\Go\src`。未执行任何 Marker 测试。
+
+**判断**：结合 DEV-1012 的标准库内部包缺失与 DEV-1014 的 GOCACHE 多个对象丢失，本次错误表明问题已超出单一 GOCACHE：当前 `GOROOT` 下标准库源码树很可能不完整、安装目录混装多个 Go 版本，或 `go.exe` 与标准库树不匹配。缓存清理无法补齐缺失的标准库源码。当前没有证据指向 Go-SVG 的 Marker 实现。
+
+**建议处理（PowerShell）**：
+
+```powershell
+where.exe go
+go version
+go env GOROOT GOVERSION GOTOOLDIR GOCACHE
+$goroot = go env GOROOT
+Test-Path "$goroot\src\bufio\bufio.go"
+Test-Path "$goroot\src\errors\errors.go"
+Test-Path "$goroot\src\internal\profilerecord\profilerecord.go"
+Get-ChildItem "$goroot\src\bufio" -Filter '*.go' | Select-Object -First 5 -ExpandProperty Name
+```
+
+若核心标准库源码文件不存在，或上述 `GOROOT` 与 `where.exe go` 所指向的安装不一致，建议卸载/移走损坏的 Go 安装目录，再安装单一、完整的官方 Windows amd64 Go 发行版（项目 go.mod 要求 Go 1.23.0 或更高）；清除用户/系统层遗留的 `GOROOT` 覆盖，重新打开 PowerShell。不要通过复制单个标准库目录、手工补缓存或改 go.mod 规避。
+
+**恢复验证顺序**：
+
+```powershell
+where.exe go
+go version
+go env GOROOT GOVERSION
+go test ./... -run '^$' -timeout=300s
+go test -run '^(TestMarkerReferenceCoordinateSupportsSVG2Keywords|TestMarkerReferenceCoordinateKeywordsAndPercentagesRenderLikeLengths|TestMarkerReferenceCSSMathWithNonZeroViewBoxOrigin)$' -count=1 -v -timeout=120s .
+```
+
+**项目状态**：Marker CSS math 实现和测试仍为 `AUTHORED / UNVERIFIED`；本次环境错误不计为功能测试失败，也不计为通过。DEV-1011 Pattern Background 根因任务保持待运行时 trace。未修改生产代码或测试 oracle。CI 忽略。
