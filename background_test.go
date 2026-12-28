@@ -6974,6 +6974,10 @@ func TestMultiLevelFeImageBackgroundAlphaKeepsOuterBackdropSnapshot(t *testing.T
 
 // Consolidated from background_multilevel_nested_feimage_backdrop_isolation_test.go
 func TestMultilevelNestedFeImageBackdropScopesRemainIsolated(t *testing.T) {
+	// Keep nested backdrop/surface diagnostics self-contained for this regression.
+	t.Setenv("GO_SVG_TEMP_PIXEL_TRACE", "1")
+	t.Setenv("GO_SVG_PATTERN_TRACE_ID", "feimage")
+
 	svg := `<svg xmlns="http://www.w3.org/2000/svg" width="2" height="2">
 		<defs>
 			<pattern id="nested-scope-pattern" x="0" y="0" width="2" height="2"
