@@ -18129,3 +18129,11 @@ Status: implementation committed; focused Go test and broader CSS cascade execut
 - Fixed the overflow regression's coordinate model: the marker viewport begins at the marker reference point at the host endpoint x=12, not at the path's initial x=8. The overflow-only comparison now samples x=[16,20).
 - Test commit: c51610d8a0721b5e500fe14ef11b9edfa5f41876.
 - This is test-only; other Marker failures remain unresolved and no production/conformance coverage advancement is claimed.
+
+
+## Validation gate — Go 1.26 toolchain blocker (2026-12-28)
+
+- The module baseline is `go 1.26.0`. The latest user-reported compile-only failure begins in the active GOROOT at `runtime/linkname_shim.go:9`; the supplied excerpt is truncated before the diagnostic explains the cause.
+- This is not evidence of an SVG feature regression and does not validate or invalidate any individual SVG requirement. Keep all previously authored-but-unexecuted Marker and Pattern regressions unverified.
+- Do not alter SVG runtime code or mark protocol rows complete to work around an incomplete compiler diagnostic. First verify one consistent Go 1.26 installation (`go version`, `go env GOROOT GOVERSION GOTOOLDIR`) and obtain the complete error output.
+- The locked shared Windows cache remains excluded from cleanup attempts; use a new isolated `GOCACHE` only after the SDK is confirmed healthy.
