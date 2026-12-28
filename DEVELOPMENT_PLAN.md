@@ -30971,3 +30971,33 @@ Remove-Item Env:GO_SVG_PATTERN_TRACE_ID
   GO_SVG_PATTERN_TRACE_ID='outer-around-unsupported content units,invalid-inner-unsupported content units' go test -run '^TestInvalidNestedContextualPatternSamplingAbortsOuterCache/unsupported_content_units$' -count=1 -parallel=1 -v -timeout=120s . 2>&1 | tee /tmp/go-svg-dev-1038-pattern-trace.log
   ```
 - 当前判定仍是：未证实根因，未改生产代码/断言；不以独立 inner tile 的 4 个像素推断外层采样成功。等待完整 trace 后按 inner sample 是否出现、pixelColor、outer paintedPixels 分层定位。
+
+## DEV-1039 — Background / Filter / feImage 全量回归失败簇（2026-12-28）
+
+### 用户实测失败分类
+
+1. **Affine region + filterRes 的 BackgroundAlpha/Image 采样偏差**：`TestComposedAffineNestedSVGRegionScopesBackgroundAlpha` 的两个 filterRes 子用例颜色/Alpha 不符合设备栅格期望；`TestComposedAffineNestedSVGRegionScopesBackgroundImage` 的两个 filterRes 子用例把应为黑色的像素采成非黑色。device-raster 基线未出现在用户截取的失败列表中，优先检查 filterRes 的 rasterToUser/device 映射、region mask 和 Background 输入重采样。
+2. **Background filter 后代发现误判**：`TestContainerHasDescendantBackgroundFilterIgnoresUnusedSymbol` 说明 descendant 扫描把未实例化 symbol 中的 Filter 当成活动依赖，造成不必要 backdrop snapshot。应区分 defs/symbol 定义树与 use/feImage 等实际实例化路径；保留 `FollowsUseIntoSymbol` 等正向用例。
+3. **嵌套 New scope 初始化/发布**：`TestSeedNestedBackgroundScopeStartsFromAncestorAndOverlaysCurrentLayer` 未把祖先 surface 和当前 dst 正确合成；`TestInvalidNestedNewPublishesCompletedGroupBeforeFollowingBackgroundImageFilter` 后续 sibling 观察到的 Alpha 不足。检查 scope owner、parent snapshot、region clip 与完成时 publication 顺序。
+4. **嵌套 feImage 的事务清理与缓存隔离**：`TestMixedNewAccumulateScopesRestoreAfterNestedFeImageOuterFailure` 未传播预期 pixel-budget 错误；`TestNestedFeImageFailurePreservesMixedScopePatternCacheEntries` 破坏仍存活祖先 Pattern entry；`TestMultiLevelFeImageBackgroundAlphaFailureRestoresAllScopesForRetry` 重试仍出现预算错误；两个 multi-level backdrop isolation 测试污染调用者 backdrop。重点审查 `renderFeImageFragment` 的 snapshot push/restore、owner lazy surface 回滚、Filter invocation cleanup 与 Pattern cache invalidation 的边界。
+5. **Composed rotation/shear 的 nested BackgroundAlpha publication**：`TestNestedBackgroundAlphaPublicationUsesComposedRotationShearRegion` 失败，需检查 region 在局部到设备空间的 composed affine 映射和 publish mask。
+
+### 已完成静态审计
+
+- `filter.go` 中 Filter invocation 在 SourceGraphic traversal 前捕获 Background 输入，并将其固定在当前 invocation；filterRes 使用 `materializeBackgroundDeviceInput` / `makeBackgroundAlphaRasterSurface`，无 filterRes 使用设备空间路径。
+- 同文件 `renderFeImageFragment` 为同文档 fragment 建立隔离 snapshot：记录 previous frame、nearest new owner、owner surface/generation，调用 `pushBackgroundSnapshot`，defer restore，并在调用者原先没有 owner surface 时回滚惰性分配。这是多层失败/重试/预算用例的关键审查点，但仅凭静态代码不能断言哪一个 cleanup 分支错误。
+- Filter 输出仅在符合条件时 replace backdrop；BackgroundAlpha 总是 foreground contribution；BackgroundImage 只有最终 primary primitive 的第一输入直接消费时才允许替换。不能为了满足某个颜色样本而放宽该策略。
+- `containerHasDescendantBackgroundFilterIgnoresUnusedSymbol` 是直接 helper 测试；必须定位其遍历逻辑并补充 symbol 非实例化边界，不能仅改变测试期望。
+
+### 下一步
+
+1. 在本地对下列失败簇单独运行定向组，保留完整日志与真实首个失败；不要先重跑全量：
+   ```bash
+   go test -run '^(TestComposedAffineNestedSVGRegionScopesBackgroundAlpha|TestComposedAffineNestedSVGRegionScopesBackgroundImage|TestContainerHasDescendantBackgroundFilterIgnoresUnusedSymbol|TestSeedNestedBackgroundScopeStartsFromAncestorAndOverlaysCurrentLayer|TestInvalidNestedNewPublishesCompletedGroupBeforeFollowingBackgroundImageFilter|TestMixedNewAccumulateScopesRestoreAfterNestedFeImageOuterFailure|TestNestedFeImageFailurePreservesMixedScopePatternCacheEntries|TestMultiLevelFeImageBackgroundAlphaFailureRestoresAllScopesForRetry|TestMultilevelNestedFeImageBackdropScopesRemainIsolated|TestMultilevelNestedFeImageDualBackdropReadsRemainIsolated|TestNestedBackgroundAlphaPublicationUsesComposedRotationShearRegion)$' -count=1 -parallel=1 -v -timeout=300s .
+   ```
+2. 优先修复能由源码证明的最小根因；每次保留现有像素、错误类型、预算和 scope identity 断言。
+3. 该组通过后再执行 `go test ./... -count=1 -timeout=300s`。
+
+### 状态
+
+用户提供的全量测试：FAIL（日志截断，未提供总失败数）。本轮已按失败信息完成分簇及 `filter.go` / fixture 静态审计；未执行 Go 测试，未修改生产代码或测试期望；根因尚未确认，不能标记 PASS。CI 忽略。优先级高于 DEV-1038 的 Pattern 外层透明问题；DEV-1038 保留待办，不关闭。
