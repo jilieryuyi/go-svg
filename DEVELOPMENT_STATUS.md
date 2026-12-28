@@ -1,3 +1,11 @@
+## DEV-1041 复测进展 — 2026-12-29
+
+- `TestMixedNewAccumulateScopesRestoreAfterNestedFeImageOuterFailure`：用户报告 PASS。
+- `go build`、`go vet`：用户报告通过。
+- Trace 已确认首次 4-pixel 输出分配因只剩 3 pixels 而正确拒绝；失败回滚后预算精确恢复 baseline；同一混合 scope 链内 retry 成功，随后 scope LIFO unwind 正确。
+- 这项结果排除了该测试场景中的预算 reservation 泄漏假设；不提高预算上限，不修改断言。
+- DEV-1041 其余四项回归仍待执行，不代表整个多层 feImage 问题已关闭。下一步运行 Pattern cache 保留及 BackgroundAlpha/BackgroundImage 隔离用例。
+
 ### DEV-1055 — 修复 feImage budget 变量作用域编译错误（2026-12-28）
 
 - **触发问题：** Go 1.26.5 定向测试在编译阶段失败：`filter.go:4650:24: undefined: budget`，因此目标测试体尚未执行。
