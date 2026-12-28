@@ -1,3 +1,20 @@
+## 2026-12-28 — DEV-1040：多层 feImage BackgroundAlpha 重试预算拒绝诊断
+
+- **用户复测**：`TestMultiLevelFeImageBackgroundAlphaFailureRestoresAllScopesForRetry` 首次调用按预期返回 `ErrTemporaryPixelLimit`，预算/Filter 栈/feImage 栈/Background 指针及原始 backdrop 均通过清理断言；但修剪 inner Filter 的第二个 primitive 后，第二次调用仍在分配阶段返回同一预算错误。
+- **静态审查**：`pushBackgroundSnapshot` 的快照 release 与 Background frame 恢复逻辑存在；`renderFeImageFragment` 对失败输出执行 release；`applySVGFilter` 通过 `defer invocation.Close()` 释放 invocation 所有 surface。仅凭最终错误不能区分瞬时峰值仍超过剩余 19 pixels、重复构造 BackgroundAlpha 输入，或嵌套 invocation 的所有权/释放边界问题。
+- **本轮诊断改动**：在 `temporarySurfaceBudget.reservePixels` 增加可选 `GO_SVG_TEMP_PIXEL_TRACE=1` 诊断；发生拒绝时输出 requested、used、limit、remaining，并打印 Go 调用栈。默认关闭，不改变预算语义与正常渲染路径。
+- **提交**：`940cd6388828158dafab1b6c49a7f03eccbaee25`（engine.go；包含 DEV-1040 trace 及输出换行修正）。
+- **验证状态**：GitHub 源码写入成功；尚未在 Go 1.26 环境执行 gofmt、编译或测试，不标记 PASS；CI 忽略。
+- **下一步**：同步 main 后用下方 Bash 命令重跑单测，依据首个 `[temporary-pixel-trace] reject` 的调用栈定位具体分配点；若拒绝发生在 BackgroundAlpha surface 创建，检查 invocation 是否可复用已存在的同坐标 alpha 输入；若发生在 snapshot 或 feImage 输出分配，检查嵌套事务是否仍持有不必要的 surface。根因确认前不调整像素预算上限。
+
+```bash
+set -o pipefail
+GO_SVG_TEMP_PIXEL_TRACE=1 go test \
+  -run '^TestMultiLevelFeImageBackgroundAlphaFailureRestoresAllScopesForRetry$' \
+  -count=1 -parallel=1 -v -timeout=120s . \
+  2>&1 | tee /tmp/go-svg-dev-1040-temporary-pixel-trace.log
+```
+
 ## DEV-944 — Pattern use-depth boundary and inline custom-property diagnostics (2026-12-25)
 
 - **User rerun**: 1466 full-suite failures. Latest reported failures include Pattern use-depth overflow, inline custom-property `revert-layer`, and inline-important custom-property precedence. Nested media/layer recovery is absent from the latest-three excerpt; this is not treated as confirmed passing.
