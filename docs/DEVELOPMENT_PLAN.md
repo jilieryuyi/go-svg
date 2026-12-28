@@ -7076,3 +7076,12 @@ Test commit: c51610d8a0721b5e500fe14ef11b9edfa5f41876. Not executed here; no pas
 - 同一 New/Accumulate scope 链的 retry 成功，最终 reservation 仍回到 baseline。该日志没有显示该路径存在残留 reservation。
 - 这只更新该单项的最新执行证据，不关闭 DEV-1041，不推断其它多层 backdrop isolation 已修复；旧 retry FAIL 保留为历史记录。
 - 下一步：验证 `TestMultilevelNestedFeImageBackdropScopesRemainIsolated`，重点检查调用方原始 backdrop 是否保持不变。
+
+
+## DEV-1041 — multi-level Background scope isolation checkpoint (2026-12-29)
+
+- 用户报告 `TestMultilevelNestedFeImageBackdropScopesRemainIsolated` PASS；`gofmt -w engine.go background_test.go` 执行成功。
+- 该用例覆盖 outer → middle → leaf 的嵌套 feImage 链；leaf filter 读取 BackgroundAlpha，两次 leaf 引用通过算术比较确认输出一致，最终 caller 的半透明红色 backdrop 保持不变。
+- 这项 PASS 只验证多层 Background scope/caller-backdrop 隔离，不覆盖同时读取 BackgroundImage 与 BackgroundAlpha 的双输入路径，也不关闭 DEV-1041。
+- 本轮未报告 go build、go vet 或全量测试结果；远程 GitHub 环境未执行 Go 命令。未声称生产代码行为改变或覆盖率提升。
+- 下一步聚焦 `TestMultilevelNestedFeImageDualBackdropReadsRemainIsolated`，检查 leaf filter 在同一 primitive 链中先消费 BackgroundAlpha、再消费 BackgroundImage 时，重复嵌套引用是否仍隔离 caller backdrop。
