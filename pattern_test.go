@@ -14682,7 +14682,6 @@ func TestInvalidNestedContextualPatternSamplingAbortsOuterCache(t *testing.T) {
 				// Pattern opacity is applied when this tile is sampled; child paint opacity
 				// is applied separately while rasterizing the Pattern contents.
 				opacity: 1,
-				opacity: 1,
 				contentStyle: svgStyle{fillOpacity: 1, strokeOpacity: 1},
 				content: []*svgNode{{
 					name: "rect",
@@ -14696,6 +14695,7 @@ func TestInvalidNestedContextualPatternSamplingAbortsOuterCache(t *testing.T) {
 				units: "userSpaceOnUse", contentUnits: "objectBoundingBox",
 				transform: identity(),
 				contextual: true, definitionID: "outer-around-" + tt.name,
+				opacity: 1,
 				contentStyle: svgStyle{fillOpacity: 1, strokeOpacity: 1},
 				content: []*svgNode{{
 					name: "rect",
