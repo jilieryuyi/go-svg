@@ -98,3 +98,12 @@ For each run record: timestamp, exact HEAD, Go version, exact command, exit code
 - Source/test audit found `appendBackgroundAfterRestore` in `engine.go`, plus `TestBackgroundAfterRestoreCallbacksPreserveRegistrationOrder` and `TestRenderFeImageFragmentPreservesSnapshotCleanupCallbacks` in `background_test.go`.
 - **No Go command was executed in this remote GitHub editing environment.** Focused tests, build, vet, full suite, race, coverage, fuzz, and benchmarks remain unverified. The user's reported local Go 1.26.5 availability is not evidence that these current HEAD tests passed.
 - The latest commits do not establish runtime acceptance. Do not increase SVG 2 or SVG 1.1 conformance status from this checkpoint.
+
+
+## User-reported build checkpoint (2026-12-28)
+
+- **Command:** `go build ./...`
+- **Reported result:** PASS, exit code 0 (user-provided local result).
+- **Interpretation:** all packages compiled in the user's environment for the checked-out worktree. This is compile evidence only; it does not execute rendering or lifecycle tests.
+- **Evidence limitation:** the report did not include the exact local HEAD, Go version stdout, or full build log. Do not attribute this result to a specific commit SHA beyond the user's current worktree.
+- **Next required run:** execute the focused P0 Background/feImage lifecycle group above with `-count=1 -parallel=1 -v -timeout=180s`; preserve the complete output. Only after that passes should the broader Background/Pattern tests and full suite be considered.
