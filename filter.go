@@ -4588,8 +4588,9 @@ func renderFeImageFragment(out *image.RGBA, region image.Rectangle, useStack map
 		// into the caller's BackgroundImage/BackgroundAlpha frame.
 		var snapshotFrame *backgroundContext
 		snapshotPushed := false
+		var budget *temporarySurfaceBudget
 		if len(budgets) > 0 && budgets[0] != nil {
-			budget := budgets[0]
+			budget = budgets[0]
 			previousFrame := budget.background
 			traceBackgroundStack("feimage-enter", budget, previousFrame, previousFrame)
 			owner := nearestBackgroundNewFrame(budget)
