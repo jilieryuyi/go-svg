@@ -7017,3 +7017,13 @@ Test commit: c51610d8a0721b5e500fe14ef11b9edfa5f41876. Not executed here; no pas
 - The implementation change is committed on `main` in `c1f5631ebcdf9cee56b7d9b2a951b748f0594df0` and `931e746867fd8f6416b743c557ae9da690d6a4c5`. Both the filter output classification and the enclosing background-capture classification now treat a final `feComposite` consuming BackgroundImage as a transformed foreground contribution, not a full backdrop replacement.
 - This closes only the paired nested-group publication regression. It does not close multi-level feImage retry pixel-budget failures, dual-backdrop isolation, the full suite, or SVG conformance. The next validation should include the adjacent feMerge/feComposite BackgroundImage tests before broader retry/isolation work.
 - Evidence is user-reported; no Go command was executed in the remote editing environment. No normative ledger row or coverage percentage is upgraded.
+
+
+## DEV-1065 — feMerge BackgroundImage/BackgroundAlpha order regression (2026-12-29)
+
+- **Status:** Open; focused failure reproduced by the user. No rendering behavior change made yet.
+- **User-reported result:** in a five-test regression group, the nested BackgroundImage publication tests, the feMerge subregion test, and feComposite BackgroundImage/BackgroundAlpha arithmetic test passed. `TestFeMergePreservesBackgroundImageAndAlphaInputOrder` failed with red=191 for BackgroundImage composited over BackgroundAlpha (expected near 255).
+- **Source review:** `svgFilterDependencyPlan` emits a dependency edge for each feMergeNode with `InputSlot="merge"`. The filter-level and engine capture-wrapper classifiers both scan the full plan for BackgroundAlpha before considering BackgroundImage replacement. Therefore the red=191 observation alone does not establish a backdrop replacement misclassification.
+- **Diagnostic-only commit:** the test now enables a dedicated trace internally, logs full final RGBA for both node orders, and the filter emits BackgroundAlpha input and per-node merge accumulation samples. Existing final compositor trace includes `replaceBackdrop`. Assertions remain unchanged; no pixel budget or expected value was modified.
+- **Next:** run the single instrumented test. Compare the captured BackgroundImage and BackgroundAlpha pixels, each merge-node accumulation, final pre-composite output, and destination/compositor replacement flag. Only then select the smallest production fix. Keep the four passing adjacent tests as regression coverage.
+- **Evidence boundary:** all test outcomes are user-reported. The remote GitHub editing environment did not run Go commands; no build/vet/full-suite/conformance result is inferred.
