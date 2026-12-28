@@ -1515,3 +1515,7 @@ go test -run '^TestMixedNewAccumulateScopesRestoreAfterNestedFeImageOuterFailure
 - 未运行 gofmt、Go 编译或测试；Go 1.26 验证仍待执行。
 
 - **静态复核更正**：将 `snapshotPushed` 与 `snapshotFrame` 声明提升到 feImage render callback 的完整作用域，再在预算分支内赋值，确保 callback 末尾的栈平衡检查可正确访问；提交 `5edea9ad600277a2f73ee254f76d0bf12099eaa6`。这次检查也说明远程 GitHub 文件编辑不等同于 Go 编译，仍需本地编译验证。
+
+- **DEV-1051 错误返回路径补齐**：此前 `render()` 一旦返回非 nil 就立即退出，成功路径上的 Background 栈平衡检查无法覆盖嵌套渲染失败场景。现改为先保存 `renderErr`，无论成功或失败都检查 `budget.background == snapshotFrame`；若同时失衡，使用 `%w` 包装原始错误，保持 `errors.Is` 可识别性，并附加 `unbalanced Background snapshot` 上下文。
+- 新增 `TestFeImageRenderErrorReportsUnbalancedBackgroundSnapshot`：构造子 snapshot 保持活动且 render callback 返回 sentinel error 的场景，验证原始错误可识别、栈失衡可见、owner ancestry 未被释放，并在测试中完成 LIFO 清理及预算归零检查。
+- 提交：`81950246542cf506719947a6d4d0a6314b33c6b3`（实现）、`c35278e029eab970a0aeb980f49f902f1fe463ac`（测试）。未执行 Go 编译或测试。
