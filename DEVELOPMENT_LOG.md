@@ -1528,3 +1528,11 @@ go test -run '^TestMixedNewAccumulateScopesRestoreAfterNestedFeImageOuterFailure
 
 - **DEV-1051 静态复核补充**：确认 pending restore 在实际弹栈后必须清除自身标记与闭包引用；已在 scope/snapshot 两条路径中重置 restorePending，并在 feImage 回归测试中断言 outer snapshot 的 surface、release、restorePending、restore 均已清空。新增提交 dd1ed75921d884147556c87e7b68e580a43b8e93（实现）与 173c0d65baf160d80dd180e6e261bfbcb826aadd（测试）。
 - 本轮静态核对确认 pushBackgroundSnapshot 的函数边界已补齐，engine.go 中 backgroundContext 的实例均为 keyed composite literal；仍未运行 gofmt、编译、测试或 CI。
+
+### DEV-1056 — 覆盖 Background afterRestore 清理回调串联语义（2026-12-28）
+
+- **静态审查：** DEV-1054 引入 `appendBackgroundAfterRestore`，用于将 owner surface rollback 等延迟清理串联到 frame 的既有 `afterRestore` 回调之后。scope/snapshot 在真正弹栈后会取出并清空该回调链，再执行清理。
+- **测试缺口：** 现有 DEV-1051/1054 回归测试覆盖延迟弹栈与资源释放，但没有直接验证同一 frame 连续注册多个 cleanup 时，早先回调不会被后一次注册覆盖，且执行顺序稳定。
+- **改动：** 在 `background_test.go` 增加 `TestBackgroundAfterRestoreCallbacksPreserveRegistrationOrder`，注册两个回调并验证两者均按注册顺序执行、frame 已恢复且不保留回调链。
+- **验证状态：** 通过 GitHub 远程源码写入；本环境没有可用的仓库 Bash 工作树与 Go 1.26 工具链，尚未执行 gofmt、定向测试、全量测试、build 或 vet。不得标记 PASS；CI ignored。
+- **下一步：** 在 Go 1.26.5 Bash 环境运行该测试及 DEV-1051/1054/1055 定向回归组；确认后再处理 mixed-scope 预算测试。
