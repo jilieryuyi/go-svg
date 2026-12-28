@@ -18046,3 +18046,9 @@ Status: implementation committed; focused Go test and broader CSS cascade execut
 - 回归集中在既有 `marker_test.go`，包括解析级 CSS math 边界及 raster 与等价绝对长度比较。
 - 提交：生产 `ecb41837d08b064e0b31c0c60748e1c22fe847f7`；测试 `90bbf501dee48efc5dd1240245723133b77cd2e6`。
 - **验证状态**：代码与回归已提交，尚未运行。当前用户 Windows Go 工具链在导入 `internal/profilerecord` 时失败；本项不计入已验证覆盖，不提升总体覆盖结论。CI 忽略。
+
+## DEV-1013 补充验证用例（2026-12-28）
+
+- 新增 `TestMarkerReferenceCSSMathWithNonZeroViewBoxOrigin`：在 Marker viewBox `10 20 8 4` 下验证混合百分比/长度 CSS math 与绝对 user-space 坐标等价。
+- 提交：`af277fb6ef30c82abf0a4e139ac0befc1cd89755`。
+- 运行状态仍为 `PENDING`；用户当前 Windows GOCACHE 多个缓存对象丢失，不能据此判定本项通过或失败。
