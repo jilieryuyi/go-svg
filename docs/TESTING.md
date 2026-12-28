@@ -358,3 +358,23 @@ The regression now checks the complete premultiplied RGBA pixels with a ±2 chan
 ```bash
 go test -run '^(TestMixedNewAccumulateScopesRestoreAfterNestedFeImageOuterFailure|TestNestedFeImageFailurePreservesMixedScopePatternCacheEntries|TestMultiLevelFeImageBackgroundAlphaFailureRestoresAllScopesForRetry|TestMultilevelNestedFeImageBackdropScopesRemainIsolated|TestMultilevelNestedFeImageDualBackdropReadsRemainIsolated)$' -count=1 -parallel=1 -v -timeout=300s .
 ```
+
+
+## User-reported nested feImage retry failure (2026-12-29, latest rerun)
+
+- **Exact command:** `go test -run '^(TestMixedNewAccumulateScopesRestoreAfterNestedFeImageOuterFailure|TestNestedFeImageFailurePreservesMixedScopePatternCacheEntries|TestMultiLevelFeImageBackgroundAlphaFailureRestoresAllScopesForRetry|TestBackgroundCaptureRollbackWaitsForNestedSnapshotUnwind|TestBackgroundCaptureRollbackRunsAfterDirectChildScopeUnwinds|TestFeImageSkippedSnapshotRestoreDoesNotRollbackOwnerSurface)$' -count=1 -parallel=1 -v -timeout=240s .`
+- **User-reported result:** FAIL, exit code 1. Two failures were printed:
+  - `TestMixedNewAccumulateScopesRestoreAfterNestedFeImageOuterFailure`, retry assertion at `background_test.go:6359`.
+  - `TestMultiLevelFeImageBackgroundAlphaFailureRestoresAllScopesForRetry`, retry assertion at `background_test.go:6808`.
+- Both retry errors are `svg2image: temporary rendering surfaces exceed pixel budget`. The user output did not include the in-test `[temporary-pixel-trace] reject` record, its stack, or the preceding allocation/release events.
+- The other four named tests were not printed as failures in this run. They are not recorded as independent PASS results from this evidence.
+- **What this establishes:** the expected first-attempt failure/cleanup path is followed by a retry that still cannot reserve its peak temporary raster working set. The error alone does not prove a leaked reservation: the test's baseline counter assertion occurs before retry, and the rejected allocation's requested pixels plus simultaneous live reservations are not present in the report.
+- **Do not:** increase `maxTemporarySurfacePixels`, alter the fixture headroom, weaken rollback assertions, or infer a specific leaked surface without the reject trace.
+- **Next diagnostic:** rerun the two failing tests alone with `-v` and provide the complete output from the first `[temporary-pixel-trace] reject` through the retry failure, including stack and allocation/release records. Both tests already configure diagnostics internally; no shell environment setup is needed.
+- **Execution boundary:** this is a user-reported FAIL. The remote GitHub editing environment did not execute Go commands. No production fix or new PASS is claimed.
+
+**Next test:**
+
+```bash
+go test -run '^(TestMixedNewAccumulateScopesRestoreAfterNestedFeImageOuterFailure|TestMultiLevelFeImageBackgroundAlphaFailureRestoresAllScopesForRetry)$' -count=1 -parallel=1 -v -timeout=240s .
+```
