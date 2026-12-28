@@ -6636,3 +6636,14 @@ go test -run '^(TestComputedMarkerReferenceCoordinateResolvesLocalCustomProperty
 - [ ] 若发现 raster 差异，追踪 `<use>` instance path geometry、tangent vectors、marker vertex transform 与 resource context 的分工，优先修复最小生产路径。
 
 **测试提交**：`95b06e11485a0b0066f77fbdaadccf0188bd28a6`。本轮仅新增测试源码，未修改生产实现；当前为 `AUTHORED / UNVERIFIED`。由于用户本地 Go 工具链/GOCACHE 仍有环境故障，本轮未运行测试，不提升协议验收状态。
+
+## DEV-1020 — Marker refX/refY keyword origin and zero-percentage boundary（2026-12-28）
+
+- [x] 在既有 `marker_test.go` 集中增加 refX 的 left/center/right、refY 的 top/center/bottom 在非零 viewBox 原点下的坐标解析回归。
+- [x] 增加 `calc(0% + 2px)` 与 `calc(25% + 2px)` 对照，锁定只有存在非零百分比贡献时才叠加 viewBox 原点的语义。
+- [ ] 使用独立临时 `GOCACHE` 执行该 focused 用例及 Marker 测试组；不得再次依赖或清理被锁定的 `D:\\gocache`。
+- [ ] Go 测试可运行后，若用例通过，再将相应 Marker 子能力从源码审查/测试编写状态推进到运行时验证状态；本次不改变生产代码和测试 oracle。
+
+**提交**：`7a1828d2924b2c17defbdbe9b062dd12fe892c83`。测试仅为 AUTHORED / UNVERIFIED；远程编辑环境未执行 Go 测试，CI 忽略。
+
+**下一步**：优先恢复本地独立构建缓存与 Go 标准库环境，再执行 DEV-1016–1020 的 Marker 测试组；之后回到 DEV-1011，按 Background surface trace 确认 Pattern nested-group 首次分配入口，避免无证据改动共享生命周期。
