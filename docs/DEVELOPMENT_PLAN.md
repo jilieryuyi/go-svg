@@ -6683,3 +6683,11 @@ go test -run '^(TestComputedMarkerReferenceCoordinateResolvesLocalCustomProperty
 - [ ] Latest focused run fails before compiling go-svg: `go/build/constraint` reports it cannot find a package imported by the active `C:\\Program Files\\Go\\src\\go\\parser\\parser.go`. This is further evidence of a damaged/mixed GOROOT standard-library source tree, not a project test assertion. Inspect the complete `go\\parser\\parser.go` imports and matching directories after identifying the exact `go.exe`/GOROOT; reinstall one consistent official SDK if files are missing.
 
 **Test commit**: `5d9dd97023e13eea893ba9bcd749e64abca785db`. Test authored, not executed; no verification or coverage increase. CI ignored.
+
+## DEV-1025 — Diagnose transparent nested contextual Pattern recovery
+
+- [x] Extend the existing `TestInvalidNestedContextualPatternSamplingAbortsOuterCache` failure diagnostic. If the repaired outer tile is transparent, independently request the repaired inner tile and report its bounds, painted-pixel count, and failure generation. This separates an inner-rasterization failure from an outer paint-sampling/coordinate failure without weakening the oracle.
+- [ ] Run the focused test with all five subtests. Use the new diagnostic to choose the production fix; do not change cache semantics based on inference alone.
+- [ ] User's full-suite run now executes Go tests and reports 1,056 failing cases; three reported failures are the same recovery test's invalid viewport percentage, unsupported content units, and non-invertible transform subtests. This supersedes the earlier SDK-blocked state for this run. The supplied log does not include the full set of 1,056 failures.
+
+**Test commit**: `c96df1b56b5bdadc18598e059951886f75ffa797`. Diagnostic authored, not executed here; no PASS or coverage increase. CI ignored.
