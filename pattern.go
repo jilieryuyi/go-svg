@@ -212,6 +212,10 @@ func (c *patternContextCache) invalidateBackgroundFrame(frame *backgroundContext
 		if key.background != frame && key.backgroundScope != frame {
 			continue
 		}
+		if os.Getenv("GO_SVG_PATTERN_TRACE_ID") != "" {
+			fmt.Fprintf(os.Stderr, "[pattern-trace] cache-entry-invalidated-scope id=%s frame=%p background=%p scope=%p generation=%d tile=%p pixels=%d\n",
+				key.definitionID, frame, key.background, key.backgroundScope, key.backgroundGeneration, entry.tile, entry.pixels)
+		}
 		if entry.release != nil {
 			entry.release()
 		}
