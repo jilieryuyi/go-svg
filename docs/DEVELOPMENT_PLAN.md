@@ -6772,3 +6772,11 @@ Test commit: c51610d8a0721b5e500fe14ef11b9edfa5f41876. Not executed here; no pas
 - [ ] Run `TestPatternContentFilterRefreshesAfterBackgroundSnapshotChanges/nested_group` and `TestPatternContentFilterRefreshesAfterBackgroundAlphaChanges/nested_group` with `GO_SVG_PATTERN_TRACE_ID=filtered-pattern` (and the alpha Pattern ID as appropriate). Capture the first `ensure-allocated` event and its allocation stack to identify which renderer path requests the tile-sized surface.
 - **Commit:** `4a029866e0594ed300b7a5cd79ef2207ed35c24d`.
 - **Validation:** diagnostic instrumentation authored only; Go tests not executed in the remote GitHub editing environment. No production rendering fix, PASS, VERIFIED status, or protocol coverage increase is claimed. CI ignored.
+
+
+## DEV-1035 — Capture the seed-path Background surface allocation caller（2026-12-28）
+
+- [x] Extend the existing opt-in allocation stack trace to both first-allocation events: `ensure-allocated` and `seed-allocated`.
+- [x] Keep the trace behind `GO_SVG_PATTERN_TRACE_ID`; ordinary rendering remains silent and behavior is unchanged.
+- [ ] Run the two DEV-1009 nested-group BackgroundImage / BackgroundAlpha focused tests and inspect the first allocation event for the same frame pointer. A `seed-allocated` stack identifies `seedCurrentBackgroundScope`; an `ensure-allocated` stack identifies the corresponding ensure caller.
+- **Validation:** instrumentation-only change; no Go test or compile check executed in the remote GitHub editing environment. No rendering fix or protocol coverage increase is claimed. CI ignored.
