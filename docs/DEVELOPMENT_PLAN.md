@@ -30,6 +30,14 @@
 
 > 阶段完成度是工作计划进度，不代表 SVG 规范覆盖率。协议覆盖率以 `docs/SVG_PROTOCOL_COVERAGE.md`、`docs/SVG11_CONFORMANCE_LEDGER.md` 和对应测试证据为准。
 
+## DEV-1041：嵌套 feImage 多层背景隔离与缓存失效（进行中）
+
+- 关联模块：Filter Effects / feImage / enable-background / Pattern contextual cache。
+- 当前证据：用户五项定向回归全部失败，具体表现与诊断分簇见根目录 `DEVELOPMENT_STATUS.md` 和 `DEVELOPMENT_LOG.md`。
+- 验收前置：先取得 `GO_SVG_TEMP_PIXEL_TRACE=1` 的预算拒绝调用栈，以及 `GO_SVG_PATTERN_TRACE_ID=feimage` 的 Background frame / Pattern fast-path 生命周期日志；禁止先提高像素预算或增加额外快照规避问题。
+- 完成条件：五项回归全部通过；失败重试不残留 surface reservation、filter/use stack 或错误快照；仍存活祖先 Pattern entry 与 fast path 保持可复用；多层 feImage 对 BackgroundAlpha / BackgroundImage 的重复读取一致；再执行全量测试、build、vet。
+- 状态：根因定位中；生产修复未开始；Go 1.26 本地验证待用户环境执行。
+
 ## 本轮增量任务
 
 ## DEV-789：闭合路径首尾重复点的统一接缝方向
