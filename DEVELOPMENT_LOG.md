@@ -1629,3 +1629,13 @@ go test -run '^TestMixedNewAccumulateScopesRestoreAfterNestedFeImageOuterFailure
 - **结论：** DEV-1067 的六项 rollback/snapshot 组合回归已由用户本地 Go 1.26 环境验证通过。该结论只覆盖这六项，不代表 DEV-1041 的 BackgroundAlpha retry、Pattern cache 保留或多层 BackgroundImage/BackgroundAlpha 隔离已通过。
 - **生产代码：** 本轮无生产代码修改；未放宽预算、未降低断言。远程 GitHub 环境未执行 Go 命令，PASS 依据用户提供的本地输出。
 - **下一步：** 单独复测已校准 baseline 的 `TestMultiLevelFeImageBackgroundAlphaFailureRestoresAllScopesForRetry`，确认 BackgroundAlpha allocation 之后的 feFlood 预算拒绝与同预算 retry。
+
+
+## 2026-12-29 — DEV-1067：Mixed New/Accumulate retry 结果出现矛盾，补充失败态诊断
+
+- **新反馈：** 用户随后单项运行 `TestMixedNewAccumulateScopesRestoreAfterNestedFeImageOuterFailure`，retry 在 `background_test.go:6359` 再次因 `ErrTemporaryPixelLimit` 失败。该结果与此前六项联合运行 PASS 相矛盾；因此此前 PASS 仅保留为一次成功观测，不能视为该用例稳定通过或 DEV-1067 已关闭。
+- **代码复核：** 当前 fixture 仍以 `maxTemporarySurfacePixels - 27` 建立预算，并在首次预期失败后断言 `usedPixels == baseline`、filter/feImage stack 为空及 Background 指针恢复，再缩短 outer filter 后 retry。远程源码中没有发现预算 baseline 在最近文档提交中发生变化。
+- **本次改动：** retry 失败时额外打印 `usedPixels/baseline`、完整 Background frame 链（mode、availability、generation、surface bounds、restorePending）及 filter/feImage stack。该诊断只在失败分支执行，不改变预算、渲染逻辑或断言。
+- **提交：** `fafef55d1490e826c3e40a400e00664e949712e2` — `test: expose mixed feImage retry cleanup state`。
+- **限制：** 本环境不能执行 Go 测试；尚未获得包含新诊断字段和 `[temporary-pixel-trace] reject` 前后事件的完整失败输出。当前不能判定是 retry 峰值真实超预算，还是 nested invocation 有 surface 未释放。
+- **下一步：** 在最新 main 上重新运行该单项，依据 retry failure state 与 allocation trace 区分预算峰值和资源泄漏，再决定生产代码修复。
