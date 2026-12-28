@@ -226,3 +226,25 @@ Earlier diagnostic examples in this guide used compound shell commands with `git
 ```bash
 go test -run '^TestMixedNewAccumulateScopesRestoreAfterNestedFeImageOuterFailure$' -count=1 -parallel=1 -v -timeout=240s .
 ```
+
+
+## User-reported multi-level feImage retry and backdrop contamination (2026-12-29, DEV-1063)
+
+The user's five-test run reported:
+- Mixed New/Accumulate retry still fails with `ErrTemporaryPixelLimit` at `background_test.go:6359`.
+- Multi-level BackgroundAlpha failure cleanup restores the recorded stacks/counters, but its retry fails with `ErrTemporaryPixelLimit` at `background_test.go:6808`.
+- Multi-level nested BackgroundAlpha rendering changes the caller's expected half-alpha red backdrop to `RGBA{0x83,0x46,0x86,0xc3}`.
+- Multi-level nested dual BackgroundImage/BackgroundAlpha rendering changes it to `RGBA{0xac,0x60,0x68,0xb4}`.
+- The output does not report the contextual Pattern-cache test or the simpler nested backdrop-scope test as failures; this is not an independent PASS record.
+
+**Diagnostic improvement:** the two failing multi-level tests now set `GO_SVG_TEMP_PIXEL_TRACE=1` and `GO_SVG_PATTERN_TRACE_ID=feimage` internally with `t.Setenv`. This makes the retry allocation reject stack and the Background snapshot/scope transitions available without shell environment setup.
+
+**Current diagnosis:** the retry failures and visible backdrop contamination are separate observable symptoms. The exact first rejected allocation and the first incorrect Background frame transition are not present in the abbreviated user output. No production semantics or pixel assertions were changed; no Go command was run by the remote editing environment.
+
+**Next step:** run the focused tests with `-v` and provide the complete trace from the first `[temporary-pixel-trace] reject` through the matching Background snapshot unwind. Correlate `feimage-enter`, `snapshot-push`, `snapshot-publication-discarded`, `snapshot-published`, `snapshot-restored`, and `scope-restored` events.
+
+**Next test:**
+
+```bash
+go test -run '^(TestMixedNewAccumulateScopesRestoreAfterNestedFeImageOuterFailure|TestMultiLevelFeImageBackgroundAlphaFailureRestoresAllScopesForRetry|TestMultilevelNestedFeImageDualBackdropReadsRemainIsolated)$' -count=1 -parallel=1 -v -timeout=300s .
+```
