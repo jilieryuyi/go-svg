@@ -4629,7 +4629,7 @@ func renderFeImageFragment(out *image.RGBA, region image.Rectangle, useStack map
 				// Owner scaffolding must be rolled back when the snapshot is
 				// actually popped, including a deferred pop after a child frame
 				// finishes unwinding.
-				snapshotFrame.afterRestore = func() {
+				appendBackgroundAfterRestore(snapshotFrame, func() {
 					if owner != nil && !ownerHadSurface && owner.surface != nil {
 						if owner.release != nil {
 							owner.release()
@@ -4640,7 +4640,7 @@ func renderFeImageFragment(out *image.RGBA, region image.Rectangle, useStack map
 						traceBackgroundSurface("feimage-owner-surface-rollback", owner, snapshotBounds)
 						traceBackgroundStack("feimage-owner-surface-rollback", budget, owner, previousFrame)
 					}
-				}
+				})
 			}
 			defer func() {
 				restore()
