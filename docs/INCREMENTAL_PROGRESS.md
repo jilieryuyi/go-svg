@@ -9655,3 +9655,11 @@ undefinedundefined
 - Inspect `where.exe go`, `go version`, `go env GOROOT GOTOOLDIR GOVERSION`, and verify the corresponding source directories/files for all four packages. Repair/reinstall one consistent official Windows Go SDK and ensure PATH selects its matching `go.exe`.
 - After SDK repair, run compile-only `go test -run '^$' -count=1 -timeout=60s .`; only then resume focused Pattern/Marker tests.
 - No project source/test change, no test body executed, no pass or coverage increase claimed. CI ignored.
+
+
+## DEV-1032 — Go 版本升级至 1.26（2026-12-28）
+
+- Updated `go.mod` from `go 1.23.0` to `go 1.26.0`.
+- Commit: `a1b9cb2f934a0e1bd8724c277046a563a3f09967`.
+- The module now declares Go 1.26 as its minimum Go version. This repository metadata change does not repair the user's incomplete local GOROOT; a complete matching Go 1.26 SDK is still required before compile/test verification.
+- No test result or compatibility pass is claimed. CI ignored.
