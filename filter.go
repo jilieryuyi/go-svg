@@ -2313,6 +2313,13 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 					}
 				}
 			}
+			if os.Getenv("GO_SVG_PATTERN_TRACE_ID") == "fe-merge-background-order" {
+				var alphaPixel color.RGBA
+				if backgroundAlphaInput != nil && !backgroundAlphaInput.Bounds().Empty() {
+					alphaPixel = backgroundAlphaInput.RGBAAt(backgroundAlphaInput.Bounds().Min.X, backgroundAlphaInput.Bounds().Min.Y)
+				}
+				fmt.Fprintf(os.Stderr, "[fe-merge-trace] lookup BackgroundAlpha frame=%p surface=%v alphaPixel=%#v\\n", backgroundFrame, func() image.Rectangle { if backgroundAlphaInput != nil { return backgroundAlphaInput.Bounds() }; return image.Rectangle{} }(), alphaPixel)
+			}
 			return backgroundAlphaInput, nil
 		}
 		if img, lookupErr := invocation.lookup(name); lookupErr != nil { return nil, lookupErr } else if img != nil { return img, nil }
@@ -3160,6 +3167,13 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 					input = mergeInputScratch
 				}
 				mergeFilterSurface(out,input)
+				if os.Getenv("GO_SVG_PATTERN_TRACE_ID") == "fe-merge-background-order" {
+					point := out.Bounds().Min
+					var inputPixel, outputPixel color.RGBA
+					if point.In(input.Bounds()) { inputPixel = input.RGBAAt(point.X, point.Y) }
+					if point.In(out.Bounds()) { outputPixel = out.RGBAAt(point.X, point.Y) }
+					fmt.Fprintf(os.Stderr, "[fe-merge-trace] node=%d in=%q colorSpace=%s input=%#v accumulated=%#v\\n", mergeNodes, child.attrs["in"], colorSpace, inputPixel, outputPixel)
+				}
 			}
 			if mergeInputScratch != nil {
 				convertFilterSurfaceColorSpace(out, out, false)
