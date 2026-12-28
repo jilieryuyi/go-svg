@@ -1,3 +1,11 @@
+## 2026-12-28 — DEV-1051：feImage 嵌套快照未恢复时保护 owner surface
+
+- **静态定位**：`renderFeImageFragment` 的 defer 在调用 `restore()` 后，无条件回滚本次 feImage 触发懒分配的 owner surface；但 `pushBackgroundSnapshot` 在更深层 snapshot 仍处于活动状态时会拒绝恢复外层 frame。无条件回滚会让仍活动的嵌套快照链失去祖先 surface。
+- **修复**：仅当 `budget.background` 已恢复到 `previousFrame` 时才释放 owner surface；否则保留资源并输出 `feimage-owner-surface-rollback-skipped`。
+- **回归测试**：新增 `TestFeImageSkippedSnapshotRestoreDoesNotRollbackOwnerSurface`，构造内层 snapshot 尚未退出的场景，验证外层 feImage 清理不会释放 owner surface，并显式 unwind 检查预算归零。
+- **提交**：`927042d7ed020ba98c9f504bd9f26fde5b01441c`、`587fe53efa1fad726f092dfd0aaf1fe60b82caf9`。
+- **验证**：待 Go 1.26 环境运行；当前没有 gofmt、编译或测试 PASS 记录。CI 忽略。
+
 ## 2026-12-28 — DEV-1050：嵌套 Filter primitive 执行序列与预算轨迹
 
 - **复核结论**：DEV-1049 已修正 Pattern contextual cache key 的测试匹配。此前将祖先 Pattern fast path 恢复视为当前直接根因的假设缺乏支持，暂不修改该生命周期逻辑。
