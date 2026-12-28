@@ -1704,3 +1704,6 @@ go test -count=1 -run '^TestPatternTransformKeepsObjectBoundingBoxContentMapping
 - 追加静态审计 `filter.go:4556-4625`：`renderFeImageFragment` 的快照 restore 和 owner surface/generation rollback 位于 deferred cleanup；rollback 只对本次 snapshot 新建、owner 原先无 surface 的情形触发。未发现足以证明当前 cleanup 错误的静态证据。
 - filterRes BackgroundAlpha 根据 BackgroundImage raster 是否已 materialize 选择 alpha 源；BackgroundImage 使用 `materializeBackgroundDeviceInput`。两个 affine filterRes 失败应比较 device surface、filter raster input 与 primitive output，当前不能通过静态审计判定采样错误。
 - 本轮未改生产代码/测试断言；Go 测试未在远程 GitHub 编辑环境执行；用户实测仍为 FAIL/TIMEOUT。下一步转为拆分 DEV-1039 定向组，优先 isolate symbol traversal、nested seed/publication、feImage cleanup，再查 filterRes affine 输入。
+
+- **DEV-1039 单点代码修复已提交（尚未测试验证）**：`background_filter_inputs.go` 的 `seedCurrentBackgroundScope` 先从最近可用祖先复制 Background，再将当前 scope 的隔离 destination 合成到新 surface，修复当前层像素未进入嵌套 Background surface 的已确认逻辑缺口。提交 `c5dfae2717e029283e286b412baccab4295dd728`。
+- 用户最新定向测试仍显示 DEV-1039 其余失败簇；该结果是在此修复提交之前执行的。尚未获得修复后的测试结果。本轮没有声称任何测试通过。
