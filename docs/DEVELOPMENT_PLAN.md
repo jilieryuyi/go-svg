@@ -6573,3 +6573,16 @@ go test -run '^(TestMarkerReferenceCoordinateSupportsSVG2Keywords|TestMarkerRefe
 ```
 
 **项目状态**：Marker CSS math 实现和测试仍为 `AUTHORED / UNVERIFIED`；本次环境错误不计为功能测试失败，也不计为通过。DEV-1011 Pattern Background 根因任务保持待运行时 trace。未修改生产代码或测试 oracle。CI 忽略。
+
+## DEV-1016 — Marker refX/refY CSS custom-property environment（2026-12-28）
+
+- [x] 在既有 marker_test.go 增加本地 custom property 覆盖继承值的坐标解析回归。
+- [x] 增加祖先 custom property 继承到 Marker、并由 Marker 自身 font-size 计算 em 的回归。
+- [ ] Go 工具链恢复后运行两项新增 focused 用例，并运行完整 Marker 测试组。
+- [ ] 若解析级测试通过，补充 raster 等价用例，覆盖 CSS cascade / var() / inherited font metrics 与非零 viewBox origin 的组合。
+
+**测试提交**：c7c08a98ee4d8f6d52729977ec5a9d3a4ab7d6f2。本轮仅增加回归源码，没有生产逻辑变更；未运行测试，不宣称通过。
+
+**最新用户验证**：go test -run 'TestMarker' -count=1 -v -timeout=180s . 在包初始化/标准库导入阶段失败，仍报告 errors、unsafe、internal/runtime/syscall/windows、unicode/utf8、crypto/internal/fips140/check、image/jpeg 等标准库包 not in std。零 Marker 用例执行。该结果与 DEV-1015 一致，继续判定为 Go 安装/标准库树问题，不归因于本次 Marker 测试。
+
+**状态**：新增测试 AUTHORED / UNVERIFIED；Marker CSS custom-property 组合协议状态不提升；CI 忽略。
