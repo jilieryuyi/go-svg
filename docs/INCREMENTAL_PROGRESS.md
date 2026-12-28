@@ -9603,3 +9603,9 @@ undefinedundefined
 - Test commit: `8722ee8c3361aa0949464d255c7de893b5e51793`.
 - User's latest cache-clean result is an access-denied unlink under `D:\\gocache`; likely locked file or insufficient permission. This is distinct from the incomplete Go standard-library tree. Avoid repeated `go clean -cache`; after repairing GOROOT, use a fresh process-local GOCACHE under TEMP to bypass the locked shared cache.
 - Tests not run; no pass claimed. CI ignored.
+
+## DEV-1024 — markerUnits missing/invalid fallback
+
+- Added raster equivalence coverage for omitted and invalid `markerUnits` values; expected initial value is `strokeWidth`.
+- Test commit: `5d9dd97023e13eea893ba9bcd749e64abca785db`.
+- Latest user test fails inside `go/build/constraint` while resolving the standard library's `go/parser` package, before project tests run. This compounds the earlier missing `crypto/internal/fips140/*` packages and indicates an inconsistent/incomplete Go installation. No Go-SVG test body ran; no PASS or coverage increase claimed. CI ignored.
