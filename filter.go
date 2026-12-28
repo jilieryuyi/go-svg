@@ -4594,7 +4594,7 @@ func renderFeImageFragment(out *image.RGBA, region image.Rectangle, useStack map
 				}
 				snapshotBounds = image.Rect(0, 0, int(width), int(height))
 			}
-			restore, err := budget.pushBackgroundSnapshot(snapshotBounds)
+			restore, err := budget.pushBackgroundSnapshot(snapshotBounds, true)
 			if err != nil {
 				return err
 			}
