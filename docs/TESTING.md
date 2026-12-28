@@ -291,3 +291,13 @@ go test -run '^(TestBackgroundAfterRestoreCallbacksPreserveRegistrationOrder|Tes
 ```bash
 go test -run '^(TestMixedNewAccumulateScopesRestoreAfterNestedFeImageOuterFailure|TestMultiLevelFeImageBackgroundAlphaFailureRestoresAllScopesForRetry|TestMultilevelNestedFeImageDualBackdropReadsRemainIsolated)$' -count=1 -parallel=1 -v -timeout=300s .
 ```
+
+
+## User-reported retry regression PASS (2026-12-29)
+
+- **Test:** `TestMixedNewAccumulateScopesRestoreAfterNestedFeImageOuterFailure`
+- **Command:** `go test -run '^TestMixedNewAccumulateScopesRestoreAfterNestedFeImageOuterFailure$' -count=1 -parallel=1 -v -timeout=180s .`
+- **Result:** PASS, exit code 0, as reported by the user.
+- **Trace interpretation:** The first apply intentionally reaches the injected outer `feBlend` allocation failure: a 4-pixel request is rejected with 3 pixels remaining. The test then verifies destination and root-backdrop preservation, restoration to the caller's innermost Accumulate frame, baseline pixel reservation, and empty filter/use recursion stacks. It removes the injected outer failure and retries under the same mixed New/Accumulate scope chain; retry succeeds, leaves no temporary reservation, and each caller-owned scope unwinds to its exact parent.
+- **Conclusion:** This closes the previously reported retry failure for this one regression. The reject in the first attempt is expected fixture behavior, not a failing test result. No budget increase or weakened assertion was made.
+- **Evidence boundary:** The result is user-reported; exact local HEAD and Go version stdout were not included. This is not evidence that the remaining multi-level BackgroundAlpha retry or dual-backdrop isolation tests pass, and it does not establish full-suite or conformance status.
