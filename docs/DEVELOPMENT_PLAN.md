@@ -6586,3 +6586,29 @@ go test -run '^(TestMarkerReferenceCoordinateSupportsSVG2Keywords|TestMarkerRefe
 **最新用户验证**：go test -run 'TestMarker' -count=1 -v -timeout=180s . 在包初始化/标准库导入阶段失败，仍报告 errors、unsafe、internal/runtime/syscall/windows、unicode/utf8、crypto/internal/fips140/check、image/jpeg 等标准库包 not in std。零 Marker 用例执行。该结果与 DEV-1015 一致，继续判定为 Go 安装/标准库树问题，不归因于本次 Marker 测试。
 
 **状态**：新增测试 AUTHORED / UNVERIFIED；Marker CSS custom-property 组合协议状态不提升；CI 忽略。
+
+
+## DEV-1017 — Marker 自定义属性实际渲染等价性（2026-12-28）
+
+- [x] 在 marker_test.go 增加 Marker 本地自定义属性 `--reference: calc(50% + 2px)` 与 `refX=12` 的整图等价测试。
+- [x] 增加根 SVG 继承自定义属性 `calc(25% + 1em)`，在 Marker `font-size=12px` 下与 `refX=17` 的整图等价测试。
+- [ ] 恢复 Go 工具链后运行新增用例及完整 Marker 测试组。
+
+**测试提交**：`cca0cb544b1f12fcd4754e583502ae646581a708`。本轮只有测试源码变更，未修改生产逻辑，未运行测试；覆盖状态仍为 `AUTHORED / UNVERIFIED`。
+
+**最新环境结果**：用户执行 `go clean -cache` 时，Go 无法删除 `D:\\gocache` 中一个 `*-d` 文件，返回 `unlinkat ... Access is denied`。这是 Windows 文件占用或目录/文件 ACL 权限问题；它不能证明缓存内容本身损坏。避免反复清理该缓存或手动删除单个哈希文件。先停止其他 Go 构建进程，改用全新独立缓存目录运行；如果此前 `not in std` 仍出现，则必须单独修复/重装完整 Go 安装，缓存切换无法修复 GOROOT 标准库源码缺失。
+
+**建议验证命令**：
+
+```powershell
+where.exe go
+go version
+go env GOROOT GOVERSION GOCACHE
+$env:GOCACHE = Join-Path $env:TEMP ("go-build-svg-" + [guid]::NewGuid().ToString("N"))
+New-Item -ItemType Directory -Force $env:GOCACHE | Out-Null
+go env GOCACHE
+go test ./... -run '^$' -timeout=300s
+go test -run '^(TestComputedMarkerReferenceCoordinateResolvesLocalCustomProperty|TestComputedMarkerReferenceCoordinateResolvesInheritedCustomProperty|TestRenderMarkerReferenceCustomPropertyMatchesResolvedLength)$' -count=1 -v -timeout=180s .
+```
+
+**状态**：Marker 自定义属性组合有了源码级和渲染级回归用例，但均未执行；不提升协议验收状态。CI 忽略。
