@@ -18052,3 +18052,10 @@ Status: implementation committed; focused Go test and broader CSS cascade execut
 - 新增 `TestMarkerReferenceCSSMathWithNonZeroViewBoxOrigin`：在 Marker viewBox `10 20 8 4` 下验证混合百分比/长度 CSS math 与绝对 user-space 坐标等价。
 - 提交：`af277fb6ef30c82abf0a4e139ac0befc1cd89755`。
 - 运行状态仍为 `PENDING`；用户当前 Windows GOCACHE 多个缓存对象丢失，不能据此判定本项通过或失败。
+
+## DEV-1016 — Marker refX/refY custom-property and font metrics
+
+- Added grouped marker_test.go unit regressions for a Marker-local custom property overriding an inherited value, and an ancestor custom property inherited by a Marker whose own font-size determines the substituted em length.
+- The cases also exercise mixed length-percentage resolution against the Marker viewBox extent and non-zero viewBox-origin translation.
+- Test source commit: c7c08a98ee4d8f6d52729977ec5a9d3a4ab7d6f2.
+- Validation: not run. The latest user run again failed while importing Go standard-library packages (errors, unsafe, unicode/utf8, image/jpeg, and internal packages); no Marker tests executed. This addition is authored regression coverage only, not accepted protocol coverage.
