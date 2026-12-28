@@ -1,3 +1,35 @@
+## 2026-12-28 — DEV-1041：嵌套 feImage 多层背景隔离与缓存失效故障定位
+
+- **用户复测**：五项回归全部失败。`TestMixedNewAccumulateScopesRestoreAfterNestedFeImageOuterFailure` 未在预期外层阶段触发 `ErrTemporaryPixelLimit`；`TestNestedFeImageFailurePreservesMixedScopePatternCacheEntries` 报告祖先 Pattern tile 快速路径被失效；`TestMultiLevelFeImageBackgroundAlphaFailureRestoresAllScopesForRetry` 的首次失败清理断言通过，但移除内层第二个 primitive 后重试仍返回预算错误；两个多层背景隔离用例出现非预期可见颜色。
+- **故障分簇**：
+  1. Pattern cache 的祖先条目/fast path 生命周期可能与嵌套快照 generation 变化耦合。
+  2. 临时 surface 预算可能在失败/重试之间仍存在峰值占用，也可能是修剪 primitive 后剩余工作集本身仍超过测试预算；不能直接提高预算上限。
+  3. 多层 feImage 的 BackgroundAlpha / BackgroundImage 读取可能使用不同快照；颜色差异尚不能证明 caller backdrop surface 本身被直接写入。
+- **静态审查**：`renderFeImageFragment` 使用 `pushBackgroundSnapshot(..., true)`；`pushBackgroundSnapshot` 的 restore 会释放 snapshot 并调用 `invalidateBackgroundFrame(snapshot)`；`publishCurrentBackgroundSnapshot` 只检查当前 snapshot 的 `discardPublication`。`pushBackgroundScope` 的 restore 也会失效对应 frame 的 Pattern cache。当前源码还包含 `GO_SVG_TEMP_PIXEL_TRACE=1` 预算拒绝调用栈诊断，以及 `GO_SVG_PATTERN_TRACE_ID` 背景栈/Pattern fast-path 诊断。
+- **本轮决策**：不改 `maxTemporarySurfacePixels`，不调整 generation 比较符，也不增加猜测性快照层。必须先用已有诊断捕获首次预算拒绝位置、Background frame parent 链、generation 变化及 cache fast-path invalidation 事件，再按根因修复。
+- **验证**：用户提供的五项测试结果均为 FAIL；本远程 GitHub 编辑环境不能执行 Go 1.26 测试，因此本轮没有本地 PASS 结果。CI 忽略。
+- **下一步**：先分别运行预算诊断（第 1、3 项），再运行背景栈诊断（第 2、4、5 项）；保留完整日志，重点比较同一 Pattern 的 `lastContextBackground` / `lastContextBackgroundScope`、snapshot push/pop、owner generation 与 reserve/release 的时间顺序。修复必须让失败事务回滚自身新增资源和快照，同时保留仍存活祖先 frame 的 cache entry。
+
+### DEV-1041 定向诊断命令（Bash）
+
+预算拒绝与重试：分别运行第 1、3 项，避免不同测试的分配轨迹混杂：
+
+```bash
+set -o pipefail
+GO_SVG_TEMP_PIXEL_TRACE=1 go test -run '^TestMixedNewAccumulateScopesRestoreAfterNestedFeImageOuterFailure$' -count=1 -parallel=1 -v -timeout=180s . 2>&1 | tee /tmp/go-svg-dev-1041-mixed-budget.log
+GO_SVG_TEMP_PIXEL_TRACE=1 go test -run '^TestMultiLevelFeImageBackgroundAlphaFailureRestoresAllScopesForRetry$' -count=1 -parallel=1 -v -timeout=180s . 2>&1 | tee /tmp/go-svg-dev-1041-retry-budget.log
+```
+
+Pattern 快速路径与背景快照隔离：分别运行第 2、4、5 项：
+
+```bash
+set -o pipefail
+GO_SVG_PATTERN_TRACE_ID=feimage go test -run '^TestNestedFeImageFailurePreservesMixedScopePatternCacheEntries$' -count=1 -parallel=1 -v -timeout=180s . 2>&1 | tee /tmp/go-svg-dev-1041-pattern-cache.log
+GO_SVG_PATTERN_TRACE_ID=feimage go test -run '^TestMultilevelNestedFeImageBackdropScopesRemainIsolated$' -count=1 -parallel=1 -v -timeout=180s . 2>&1 | tee /tmp/go-svg-dev-1041-backdrop-alpha.log
+GO_SVG_PATTERN_TRACE_ID=feimage go test -run '^TestMultilevelNestedFeImageDualBackdropReadsRemainIsolated$' -count=1 -parallel=1 -v -timeout=180s . 2>&1 | tee /tmp/go-svg-dev-1041-dual-backdrop.log
+```
+
+- **状态**：根因定位进行中；生产修复未开始；不得标记完成。下一轮拿到日志后优先修复同一个底层生命周期问题，不叠加额外 snapshot 或放宽资源预算。
 ## 2026-12-28 — DEV-1040：多层 feImage BackgroundAlpha 重试预算拒绝诊断
 
 - **用户复测**：`TestMultiLevelFeImageBackgroundAlphaFailureRestoresAllScopesForRetry` 首次调用按预期返回 `ErrTemporaryPixelLimit`，预算/Filter 栈/feImage 栈/Background 指针及原始 backdrop 均通过清理断言；但修剪 inner Filter 的第二个 primitive 后，第二次调用仍在分配阶段返回同一预算错误。
