@@ -4614,6 +4614,8 @@ func renderFeImageFragment(out *image.RGBA, region image.Rectangle, useStack map
 					}
 					owner.surface = nil
 					owner.generation = ownerGeneration
+					traceBackgroundSurface("feimage-owner-surface-rollback", owner, snapshotBounds)
+					traceBackgroundStack("feimage-owner-surface-rollback", budget, owner, previousFrame)
 				}
 			}()
 		}
