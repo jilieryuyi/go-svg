@@ -1707,3 +1707,9 @@ go test -count=1 -run '^TestPatternTransformKeepsObjectBoundingBoxContentMapping
 
 - **DEV-1039 单点代码修复已提交（尚未测试验证）**：`background_filter_inputs.go` 的 `seedCurrentBackgroundScope` 先从最近可用祖先复制 Background，再将当前 scope 的隔离 destination 合成到新 surface，修复当前层像素未进入嵌套 Background surface 的已确认逻辑缺口。提交 `c5dfae2717e029283e286b412baccab4295dd728`。
 - 用户最新定向测试仍显示 DEV-1039 其余失败簇；该结果是在此修复提交之前执行的。尚未获得修复后的测试结果。本轮没有声称任何测试通过。
+
+- **DEV-1039 追加两项修正（2026-12-28，均待用户重新测试）**：
+  - `pattern.go` 的 `containerHasDescendantBackgroundFilter` 普通子节点遍历跳过未实例化资源元素（含 Symbol），显式 `<use>` 分支仍访问实例化 Symbol。提交 `5276c8dbd8e257fe578a362292884a8d94ccace7`。
+  - `background_filter_inputs.go` 的 seed 仅在存在可用最近祖先 surface 时才合成当前 destination，避免最外层 new scope 把进入 scope 前的可见画布当作背景。提交 `78913a3b187bc10626eb74dee06f82bfb336b45c`。
+- 用户上一轮的两个通过项（use->symbol 和 nearest-uninitialized-new boundary）继续作为回归保护；unused Symbol 与 seed overlay 失败结果发生在本轮提交之前，尚无新测试报告。
+- nested invalid New publication 的静态审计尚未找到根因：scope layer 成功退出时会 source-over 到父 destination，capture wrapper 随后同步父 destination 到最近 new surface。继续追踪该调用链，不改测试期望或发布时序。
