@@ -6900,3 +6900,13 @@ Test commit: c51610d8a0721b5e500fe14ef11b9edfa5f41876. Not executed here; no pas
 - [ ] 用户环境重新执行 `go test -run '^$' -count=1 -timeout=60s .`，确认编译/vet 已通过，再重跑五项 nested feImage 回归。
 - **提交：** `be565bba9c1851976e98030c44b0b122fa20febb`。
 - **验证：** GitHub 文件已更新；远程环境未运行 gofmt、编译或测试。该提交只修复诊断代码语法，不表示五项渲染回归已解决。CI ignored。
+
+
+### DEV-1047 — Preserve ancestor Pattern cache while nested Background scope is active（2026-12-28）
+
+- [x] Reproduced the ownership violation from `TestNestedFeImageFailurePreservesMixedScopePatternCacheEntries`: `getOrBuild` checked a stale Background generation and invalidated that frame's entries before checking whether the lookup belonged to the currently active frame/scope.
+- [x] Reordered validation so a lookup from a different active frame or nearest `enable-background:new` scope returns without reclaiming the hidden ancestor's cache entries. Generation cleanup now occurs only when that exact frame/scope is active again.
+- [x] Applied the same ownership guard to deferred cleanup after an unsuccessful nested Pattern build, preventing a child unwind from reclaiming a still-live ancestor cache.
+- [ ] Run `TestNestedFeImageFailurePreservesMixedScopePatternCacheEntries` and the complete five-test nested feImage regression group on Go 1.26; then run the broader Background/Pattern suites.
+- **Commit:** `9ea326d154297bf3c928ecbbab0c3c3d53234a56`.
+- **Validation:** source-level fix committed through GitHub; the user's only new PASS is `go version`. No Go compile/test was run in the remote GitHub editing environment. The other four reported failures remain unresolved and no rendering PASS or SVG coverage increase is claimed. CI ignored.
