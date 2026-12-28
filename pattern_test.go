@@ -14435,6 +14435,8 @@ func TestUserSpacePatternPercentagesIsolateMultipleUseNestedViewports(t *testing
 
 // Consolidated from pattern_multiple_nested_viewport_cache_test.go
 func TestPatternViewportCacheSeparatesMultipleNestedViewBoxes(t *testing.T) {
+	// Keep Pattern diagnostics inside the regression test; callers need no shell environment setup.
+	t.Setenv("GO_SVG_PATTERN_TRACE_ID", "p")
 	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="60" height="20" viewBox="0 0 60 20">
 		<defs>
 			<pattern id="p" patternUnits="userSpaceOnUse" x="25%" y="0" width="50%" height="100%">
@@ -14494,6 +14496,8 @@ func TestPatternViewportCacheSeparatesMultipleNestedViewBoxes(t *testing.T) {
 
 
 func TestPatternViewportCacheSeparatesSiblingViewportsWithSameSizeAndDifferentOrigins(t *testing.T) {
+	// Keep Pattern diagnostics inside the regression test; callers need no shell environment setup.
+	t.Setenv("GO_SVG_PATTERN_TRACE_ID", "p")
 	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="40" height="16" viewBox="0 0 40 16">
 		<defs>
 			<pattern id="p" patternUnits="userSpaceOnUse" patternContentUnits="userSpaceOnUse"
