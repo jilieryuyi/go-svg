@@ -18091,3 +18091,10 @@ Status: implementation committed; focused Go test and broader CSS cascade execut
 - Added the CSS math boundary pair `calc(0% + 2px)` and `calc(25% + 2px)` to distinguish absolute length-only results from results retaining a percentage contribution.
 - Source commit: `7a1828d2924b2c17defbdbe9b062dd12fe892c83`.
 - Validation: authored only; Go execution is pending because the user's Windows GOCACHE cleanup encountered an access-denied cache entry. No protocol conformance status or verified percentage is advanced.
+
+## DEV-1021 — Closed-subpath marker-start auto-start-reverse
+
+- Fixed a semantic-position loss at closed-subpath seams. The tangent resolver still uses join-mode tangents for the seam, while the placement wrapper retains the original marker position so `auto-start-reverse` applies its required 180° rotation to marker-start.
+- Added a regression in the existing `marker_test.go` comparing closed-seam auto vs auto-start-reverse and guarding against double reversal on open-subpath starts.
+- Source commit: `de34193aa5c945766a405811e318168da2f590dc`; test commit: `0137b266a2d94c42003bc30fe13bcad335d45deb`.
+- Validation: not executed in Go. Treat as implemented/authored but unverified; no VERIFIED status increase.
