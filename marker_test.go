@@ -15325,3 +15325,54 @@ func TestComputedMarkerReferenceCoordinateResolvesInheritedCustomProperty(t *tes
 		t.Fatalf("computed refX with inherited custom property = %v, want 24", got)
 	}
 }
+
+
+// DEV-1017: custom-property values used by refX are computed in the Marker
+// element's style context and must render identically to their resolved lengths.
+func TestRenderMarkerReferenceCustomPropertyMatchesResolvedLength(t *testing.T) {
+	render := func(t *testing.T, markerStyle, refX string) image.Image {
+		t.Helper()
+		source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="48" height="24">
+			<defs><marker id="m" markerUnits="userSpaceOnUse" markerWidth="20" markerHeight="10"
+				viewBox="0 0 20 10" ` + markerStyle + ` refX="` + refX + `" refY="5" orient="0">
+				<rect x="0" y="0" width="5" height="10" fill="red"/>
+			</marker></defs>
+			<path d="M8 12 L32 12" fill="none" stroke="none" marker-end="url(#m)"/>
+		</svg>`)
+		img, err := Render(source, Options{Width: 48, Height: 24})
+		if err != nil {
+			t.Fatalf("Render(markerStyle=%q, refX=%q): %v", markerStyle, refX, err)
+		}
+		return img
+	}
+
+	t.Run("marker-local custom property with length-percentage math", func(t *testing.T) {
+		withVariable := render(t, `style="--reference: calc(50% + 2px)"`, "var(--reference)")
+		resolved := render(t, "", "12")
+		assertMarkerImagesEqual(t, withVariable, resolved,
+			"Marker-local custom property calc(50% + 2px) equals refX=12")
+	})
+
+	t.Run("inherited custom property uses marker font metrics", func(t *testing.T) {
+		renderWithRoot := func(t *testing.T, refX string) image.Image {
+			t.Helper()
+			source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="48" height="24"
+				style="--reference: calc(25% + 1em)">
+				<defs><marker id="m" markerUnits="userSpaceOnUse" markerWidth="20" markerHeight="10"
+					viewBox="0 0 20 10" font-size="12px" refX="` + refX + `" refY="5" orient="0">
+					<rect x="0" y="0" width="5" height="10" fill="red"/>
+				</marker></defs>
+				<path d="M8 12 L32 12" fill="none" stroke="none" marker-end="url(#m)"/>
+			</svg>`)
+			img, err := Render(source, Options{Width: 48, Height: 24})
+			if err != nil {
+				t.Fatalf("Render(refX=%q): %v", refX, err)
+			}
+			return img
+		}
+		withVariable := renderWithRoot(t, "var(--reference)")
+		resolved := renderWithRoot(t, "17")
+		assertMarkerImagesEqual(t, withVariable, resolved,
+			"inherited custom property calc(25% + 1em) equals refX=17 at 12px font size")
+	})
+}
