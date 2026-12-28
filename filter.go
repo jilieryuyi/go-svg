@@ -4652,13 +4652,14 @@ func renderFeImageFragment(out *image.RGBA, region image.Rectangle, useStack map
 				}
 			}()
 		}
-		if err := render(); err != nil {
-			return err
-		}
+		renderErr := render()
 		if snapshotPushed && budget.background != snapshotFrame {
+			if renderErr != nil {
+				return fmt.Errorf("%w; SVG feImage fragment also left an unbalanced Background snapshot", renderErr)
+			}
 			return fmt.Errorf("SVG feImage fragment left an unbalanced Background snapshot")
 		}
-		return nil
+		return renderErr
 	}, budgets...); err != nil {
 		return err
 	}
