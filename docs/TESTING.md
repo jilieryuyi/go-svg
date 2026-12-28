@@ -342,3 +342,19 @@ The corrected device-pixel trace established that both inputs are populated: Bac
 The user's rerun reported final `RGBAAt(0,0)` values of `RGBA{191,0,0,224}` for BackgroundAlpha then BackgroundImage, and `RGBA{148,0,0,224}` for the reverse order. These values preserve the expected painter-order difference. The previous test expected red channels near 255 and 109, incorrectly treating premultiplied output channels as though they were unassociated colors and not accounting for linearRGB blending.
 
 The regression now checks the complete premultiplied RGBA pixels with a ±2 channel tolerance and retains an order-difference assertion. The temporary feMerge-specific trace and test-only environment toggle have been removed. No production rendering behavior was changed. The result is user-reported; the remote editing environment did not run Go tests, build, or vet.
+
+
+## 2026-12-29 verification checkpoint — feMerge and nested BackgroundImage group
+
+- **Command:** `go test -run '^(TestInvalidNestedNewPublishesCompletedGroupBeforeFollowingBackgroundImageFilter|TestInvalidNestedNewPublishesCompletedGroupBeforeFollowingBackdropFilter|TestFirstFeMergeImplicitSourceGraphicAndBackgroundImageRespectSubregion|TestFeMergePreservesBackgroundImageAndAlphaInputOrder|TestFeCompositeArithmeticCanCopyBackgroundImageWithBackgroundAlphaInput)$' -count=1 -parallel=1 -v -timeout=300s .`
+- **Reported result:** PASS, all five tests, as supplied by the user.
+- The feMerge order test reports premultiplied RGBA `{191,0,0,224}` for BackgroundAlpha then BackgroundImage and `{148,0,0,224}` for the reverse order. This confirms the corrected linearRGB/premultiplied assertions; no production renderer behavior changed in this slice.
+- **Closed:** DEV-1065's focused assertion regression and the paired nested BackgroundImage publication regressions.
+- **Still open:** multi-level nested feImage BackgroundAlpha retry allocation and caller-backdrop isolation, including the dual BackgroundImage/BackgroundAlpha read chain. Keep the existing internal diagnostic switches and pixel assertions; do not raise the budget.
+- **Evidence boundary:** this is a user-reported focused test PASS. The remote GitHub editing environment did not execute gofmt, build, vet, or tests. No full-suite, race, fuzz, benchmark, or SVG conformance result is inferred.
+
+**Next test:**
+
+```bash
+go test -run '^(TestMixedNewAccumulateScopesRestoreAfterNestedFeImageOuterFailure|TestNestedFeImageFailurePreservesMixedScopePatternCacheEntries|TestMultiLevelFeImageBackgroundAlphaFailureRestoresAllScopesForRetry|TestMultilevelNestedFeImageBackdropScopesRemainIsolated|TestMultilevelNestedFeImageDualBackdropReadsRemainIsolated)$' -count=1 -parallel=1 -v -timeout=300s .
+```
