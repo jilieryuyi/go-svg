@@ -5140,3 +5140,11 @@ The test-oracle updates are `14317ca209a1053ac773855c7ab64fe39da00c2e` (mixed-ca
 - 代码提交：`4a029866e0594ed300b7a5cd79ef2207ed35c24d`。
 - 目标：确认 nested Pattern Filter 是否以 8×8 的过采样 tile bounds 首次创建 Background surface，从而区分错误的 surface owner/坐标空间与后续 Filter 重采样问题。
 - 待用户在完整 Go 1.26 SDK 下执行两个 nested_group focused 子用例并回传 trace。此诊断改动尚未执行测试；不宣称修复，不提升覆盖率或 VERIFIED 数量。
+
+
+### DEV-1035 — Background seed allocation stack coverage（2026-12-28）
+
+- Static review found that `seedCurrentBackgroundScope` can allocate a new frame surface independently of `ensureBackgroundSurface`. Its existing `seed-allocated` event recorded bounds but omitted the call stack, so the previous DEV-1034 diagnostic could miss the true first allocator.
+- Extended `traceBackgroundSurface` to print the allocation stack for both `ensure-allocated` and `seed-allocated`. The existing `GO_SVG_PATTERN_TRACE_ID` gate remains unchanged; no default output or rendering behavior change.
+- Pending exact-HEAD focused execution of the nested-group BackgroundImage and BackgroundAlpha tests. The Windows Go 1.26 standard-library/GOROOT compile blocker remains unresolved; do not repeat tests or cache cleanup until the SDK is repaired.
+- No PASS, VERIFIED status, or SVG protocol coverage increase is claimed. CI ignored.
