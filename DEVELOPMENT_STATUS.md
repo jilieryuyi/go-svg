@@ -1,3 +1,14 @@
+## DEV-1041 最新进展 — 2026-12-29
+
+- **最新代码提交：** `27ab13447c31ebfcde9aad6bb788bf04a0dfa8ba`，仅修正 `TestMultiLevelFeImageBackgroundAlphaFailureRestoresAllScopesForRetry` 的测试预算基线与注释。
+- **根因：** 四个嵌套 feImage 输出/Background snapshot surface 共占 16 pixels；原 baseline `maxTemporarySurfacePixels-19` 留 3 pixels，导致 BackgroundAlpha 自身先失败，与测试预期由 feFlood 失败不符。
+- **修正：** baseline 改为 `maxTemporarySurfacePixels-20`，留 4 pixels；首次 BackgroundAlpha 消耗 4 pixels 后 feFlood 应触发预算拒绝；移除唯一 BackgroundAlpha consumer 后，重试应能为 feFlood 分配 4 pixels。
+- **生产代码与全局预算上限未修改；** 未放宽任何断言。
+- **验证：** 用户提供的失败日志对应修正前代码；修正后 Go 测试尚未运行。远程 GitHub 操作不能执行 Go build/vet/test，故当前保持待复测，不标记 PASS。
+- **下一步：** 用户运行该单项定向测试；若通过，再继续检查 DEV-1041 其余 Pattern cache 与多层 Background 隔离用例。
+
+---
+
 ## DEV-1041 复测进展 — 2026-12-29（最新状态）
 
 - **最新单项复测：PASS。** 用户报告 `TestMixedNewAccumulateScopesRestoreAfterNestedFeImageOuterFailure` 在单项重跑中通过；同轮用户报告 `go build`、`go vet` 均通过。
