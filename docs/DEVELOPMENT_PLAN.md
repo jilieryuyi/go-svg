@@ -6416,3 +6416,12 @@ CI is fully ignored and is not a validation gate.
 - 初步分层：① Pattern 属性百分比解析（创建 Pattern 时的活动 viewport）；② nested SVG viewBox / preserveAspectRatio 变换；③ Pattern tile 内容栅格变换；④ tile 采样与最终 nested viewport clip。三个用例跨越不同阶段，需先用同一次 exact-HEAD focused run 的 trace 区分，不将其合并为未经证实的单一根因。
 - 下一步：要求 exact-HEAD 对三个用例分别采集 `GO_SVG_PATTERN_TRACE_ID=p` 的完整 stderr；必要时对第三用例追加 `GO_SVG_PATTERN_TRACE_POINT`。重点对照 resolve/build/content-map/sample 日志中的 viewport 尺寸/原点、resolved x/y/width/height、target CTM、tileBounds、contentTransform、paintUserTransform、paintUserSampleTransform 和最终采样坐标。确认差异后再改生产代码，并把回归追加到 `pattern_test.go`。
 - 状态：诊断基线已复核；生产根因未确认；未修改生产代码；远程环境不能执行 Go 测试；不宣称任何本轮测试通过。按用户要求忽略 CI。
+
+### DEV-1010 源码调用链复核（2026-12-28）
+
+- [x] 确认根 SVG 的 renderSVG 路径先将根 viewBox 尺寸/原点写入共享 budget，再调用 buildPatterns；因此 Pattern 定义索引时取得的是根视口，而不是任意后续引用点的嵌套视口。
+- [x] 确认 nested SVG 的 renderNode 在遍历其子节点前调用 budget.pushViewport，有 viewBox 时压入 viewBox 的 width/height 与 minX/minY；子节点绘制结束后 defer 恢复父视口。
+- [x] 确认带百分比坐标的 userSpaceOnUse Pattern 被标记为 dynamicViewportCoordinates，在 sampleWithContext 按引用点当前 budget viewport 重解析 x/y/width/height；动态 Pattern 不使用 lastContextTile 快捷缓存，context cache key 也包含 viewport origin/size。
+- [x] 确认 contextual tile 构建对显式 Pattern viewBox 压入该 viewBox；无 viewBox 且 contentUnits=objectBoundingBox 时压入 1×1；无 viewBox 且 contentUnits=userSpaceOnUse 时保留引用点当前用户视口。
+- [ ] 上述调用链在静态上没有发现明显的“嵌套 viewport 未 push / 未 restore”缺口；根因仍需 exact-HEAD trace 判定。重点不是继续改 pushViewport，而是核对 trace 中 sample 时的 viewport 与 nested SVG 进入时一致、contextualTile 构建期间 content-viewport 的变化符合 contentUnits。
+- [ ] 对 skewX 用例，逐项核对 contentTransform 是否把 rect(-10,20) 经 skewX(45) 映射至 tile 原点，以及最终 sample 的 localPoint / phase / tilePoint 是否仍命中该 mark；若 tile 的 content-complete 已有 alpha，则优先查采样/CTM/clip，不要再改内容 raster transform。
