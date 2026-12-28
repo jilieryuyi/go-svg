@@ -28,7 +28,7 @@ func traceBackgroundSurface(event string, frame *backgroundContext, requested im
 	// The first destination-sized allocation can accidentally inherit a Pattern's
 	// oversampled tile bounds. Capture the call chain only for that event so the
 	// existing opt-in trace identifies the renderer path that chose the bounds.
-	if event == "ensure-allocated" {
+	if event == "ensure-allocated" || event == "seed-allocated" {
 		fmt.Fprintf(os.Stderr, "[pattern-trace] background-surface allocation-stack:\n%s", debug.Stack())
 	}
 }
