@@ -1,11 +1,5 @@
 
 
-### DEV-1042 — Nearest uninitialized Background new-scope boundary validation（2026-12-28）
-
-- User reported that `TestSeedNestedBackgroundScopeDoesNotSkipNearestUninitializedNewScope` passed with `go test -run '^TestSeedNestedBackgroundScopeDoesNotSkipNearestUninitializedNewScope$' -count=1 -parallel=1 -v -timeout=120s .` (exit 0).
-- The test covers both a nearest ancestor `enableBackgroundNew` frame with `available=false` and one with `available=true` but no initialized surface. In both cases, seeding the inner new scope does not fall through to an older initialized new ancestor; the outer surface remains unchanged.
-- Static review of `seedCurrentBackgroundScope` confirms the implementation stops at the first ancestor whose mode is `enableBackgroundNew`, independently of its availability or surface state. The passing regression protects this hard boundary.
-- This is a focused user-reported PASS only. It does not validate the separate affine `filterRes` failures or the nested feImage rollback/retry failures. No additional production code change or protocol coverage claim is made. CI ignored.
 # Development Status — 2026-12-25 DEV-887 Pattern BackgroundImage snapshot refresh oracle
 
 
@@ -5185,3 +5179,11 @@ The test-oracle updates are `14317ca209a1053ac773855c7ab64fe39da00c2e` (mixed-ca
 - Corrected the previous DEV-1038 diagnosis: both Pattern-level `opacity` fields were already initialized, but their manually constructed `contentStyle` values still had `svgStyle.opacity == 0`.
 - `engine.go:fillShape` computes effective paint opacity as `s.opacity * s.fillOpacity`; therefore the inner child rectangle rendered transparent, explaining why the inner tile's painted-pixel count remained zero. Added `opacity: 1` to both fixture content styles.
 - Focused and full tests are pending user execution. No test PASS claimed. CI ignored.
+
+
+### DEV-1042 — Nearest uninitialized Background new-scope boundary validation（2026-12-28）
+
+- User reported that `TestSeedNestedBackgroundScopeDoesNotSkipNearestUninitializedNewScope` passed with `go test -run '^TestSeedNestedBackgroundScopeDoesNotSkipNearestUninitializedNewScope$' -count=1 -parallel=1 -v -timeout=120s .` (exit 0).
+- The test covers both a nearest ancestor `enableBackgroundNew` frame with `available=false` and one with `available=true` but no initialized surface. In both cases, seeding the inner new scope does not fall through to an older initialized new ancestor; the outer surface remains unchanged.
+- Static review of `seedCurrentBackgroundScope` confirms the implementation stops at the first ancestor whose mode is `enableBackgroundNew`, independently of its availability or surface state. The passing regression protects this hard boundary.
+- This is a focused user-reported PASS only. It does not validate the separate affine `filterRes` failures or the nested feImage rollback/retry failures. No additional production code change or protocol coverage claim is made. CI ignored.
