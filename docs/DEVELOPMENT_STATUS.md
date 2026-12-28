@@ -5163,3 +5163,10 @@ The test-oracle updates are `14317ca209a1053ac773855c7ab64fe39da00c2e` (mixed-ca
 - Updated `patternTraceMatchesID` to accept comma-separated exact definition IDs. Existing one-ID environment values remain compatible; whitespace around list entries is ignored.
 - This enables simultaneous trace of the outer and inner definitions in DEV-1036, including each definition's resolve/build/content-map/sample/content-complete/build-failed events.
 - Pending focused execution on the user's Go 1.26 environment. No production rendering behavior changed and no test pass is claimed. CI ignored.
+
+
+### DEV-1038 — Nested Pattern retry fixture opacity（2026-12-28）
+
+- Root cause identified in the focused test fixture: both manually constructed Patterns had zero-value `opacity`. Production parsing computes Pattern opacity through `patternContentBaseStyle`; Pattern opacity is later applied by `sampleWithContext` to the sampled tile. A zero-value opacity therefore made the outer tile fully transparent even though the inner tile itself contained four painted pixels.
+- Added `opacity: 1` to both outer and inner fixtures and clarified why child `fillOpacity`/`strokeOpacity` alone are insufficient.
+- Pending focused and full Go test execution by the user. Static diagnosis only; no test PASS claimed. CI ignored.
