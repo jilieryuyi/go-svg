@@ -6797,3 +6797,12 @@ Test commit: c51610d8a0721b5e500fe14ef11b9edfa5f41876. Not executed here; no pas
 - [x] This allows one focused test run to capture both `outer-around-...` and `invalid-inner-...` build/sample/content-complete events without changing rasterization behavior.
 - [ ] Run all five subtests in `TestInvalidNestedContextualPatternSamplingAbortsOuterCache` with paired IDs; identify whether the inner tile is painted and which coordinates/colors the outer samples.
 - **Validation:** source and documentation update only; no Go compile/test executed in the remote GitHub editing environment. No rendering fix or PASS claimed. CI ignored.
+
+
+## DEV-1038 — Initialize Pattern opacity in nested retry fixture（2026-12-28）
+
+- [x] Trace the five recovery subtests to their shared fixture rather than changing contextual cache behavior.
+- [x] Initialize `opacity: 1` on both hand-built outer and inner `svgPattern` values. Parsed SVG Pattern definitions receive their computed initial opacity through `patternContentBaseStyle`; zero-value test structs do not.
+- [x] Document the distinction: Pattern opacity is applied when the tile is sampled, while `fillOpacity`/`strokeOpacity` belong to child content rasterization.
+- [ ] Re-run `TestInvalidNestedContextualPatternSamplingAbortsOuterCache` and then the full suite in the Go 1.26 environment.
+- **Validation:** static source diagnosis confirms the common cause; Go tests were not run in the remote GitHub editing environment. No PASS claimed. CI ignored.
