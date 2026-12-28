@@ -274,12 +274,13 @@ func (b *temporarySurfaceBudget) currentEnableBackground() enableBackground {
 func traceBackgroundStack(event string, budget *temporarySurfaceBudget, frame, previous *backgroundContext) {
 	if os.Getenv("GO_SVG_PATTERN_TRACE_ID") == "" { return }
 	current := (*backgroundContext)(nil)
-	if budget != nil { current = budget.background }
+	usedPixels := int64(0)
+	if budget != nil { current, usedPixels = budget.background, budget.usedPixels }
 	frameGeneration, previousGeneration := uint64(0), uint64(0)
 	if frame != nil { frameGeneration = frame.generation }
 	if previous != nil { previousGeneration = previous.generation }
-	fmt.Fprintf(os.Stderr, "[pattern-trace] background-stack event=%s current=%p frame=%p frameGeneration=%d previous=%p previousGeneration=%d\\n",
-		event, current, frame, frameGeneration, previous, previousGeneration)
+	fmt.Fprintf(os.Stderr, "[pattern-trace] background-stack event=%s current=%p frame=%p frameGeneration=%d previous=%p previousGeneration=%d reservedPixels=%d\n",
+		event, current, frame, frameGeneration, previous, previousGeneration, usedPixels)
 }
 
 func (b *temporarySurfaceBudget) pushBackgroundScope(value enableBackground) func() {
