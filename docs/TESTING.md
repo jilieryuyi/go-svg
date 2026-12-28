@@ -418,3 +418,20 @@ go test -run '^(TestMixedNewAccumulateScopesRestoreAfterNestedFeImageOuterFailur
 ```bash
 go test -run '^TestMixedNewAccumulateScopesRestoreAfterNestedFeImageOuterFailure$' -count=1 -parallel=1 -v -timeout=180s .
 ```
+
+
+## 2026-12-29 — DEV-1041 mixed-scope retry failure reconfirmed
+
+- **User-reported command:** `go test -run '^TestMixedNewAccumulateScopesRestoreAfterNestedFeImageOuterFailure$' -count=1 -parallel=1 -v -timeout=240s .`
+- **Result:** FAIL, exit code 1. The first-attempt rollback checks reached the retry; retry failed at `background_test.go:6359` with `allocate SVG filter intermediate raster: svg2image: temporary rendering surfaces exceed pixel budget`.
+- **Current test instrumentation:** the test itself sets `GO_SVG_TEMP_PIXEL_TRACE=1` and `GO_SVG_PATTERN_TRACE_ID=feimage`; no shell environment setup is needed. The pasted failure summary does not include the first `[temporary-pixel-trace] reject` record, requested/used/remaining pixel counts, stack, or surrounding allocate/release events.
+- **Source review:** `allocateSVGFilterRasterSurface` wraps the budget allocation error; `temporarySurfaceBudget.reservePixels` rejects only when the requested surface exceeds the remaining render-wide pixel allowance. The pre-retry assertion at line 6350 checks `usedPixels == baseline`, so a simple persistent counter leak at that checkpoint is not demonstrated. A retry-time peak working set or an ownership/lifetime issue remains possible.
+- **Do not:** increase `maxTemporarySurfacePixels`, change the fixture's `baseline`, weaken cleanup assertions, or infer a production defect without the rejected allocation's stack and preceding reservation sequence.
+- **Next diagnostic:** rerun the same focused command and retain the complete verbose output, beginning at the first `[temporary-pixel-trace] reject` and including all allocation/release records through the retry error. The test already enables both traces internally.
+- **Execution boundary:** this is user-reported FAIL. GitHub source inspection confirms the diagnostic code and test setup, but the remote editing environment has no local Bash worktree/Go toolchain and did not execute tests. No fix or PASS is claimed.
+
+**Next test:**
+
+```bash
+go test -run '^TestMixedNewAccumulateScopesRestoreAfterNestedFeImageOuterFailure$' -count=1 -parallel=1 -v -timeout=240s .
+```
