@@ -6806,3 +6806,11 @@ Test commit: c51610d8a0721b5e500fe14ef11b9edfa5f41876. Not executed here; no pas
 - [x] Document the distinction: Pattern opacity is applied when the tile is sampled, while `fillOpacity`/`strokeOpacity` belong to child content rasterization.
 - [ ] Re-run `TestInvalidNestedContextualPatternSamplingAbortsOuterCache` and then the full suite in the Go 1.26 environment.
 - **Validation:** static source diagnosis confirms the common cause; Go tests were not run in the remote GitHub editing environment. No PASS claimed. CI ignored.
+
+
+## DEV-1039 — Initialize nested Pattern content opacity（2026-12-28）
+
+- [x] Correct DEV-1038 diagnosis: setting `svgPattern.opacity` alone is insufficient for hand-built definitions.
+- [x] Set `contentStyle.opacity: 1` for both outer and inner fixtures. `fillShape` multiplies `svgStyle.opacity * svgStyle.fillOpacity`; the zero-value style opacity had made every child fill transparent before Pattern-level opacity was applied.
+- [ ] Re-run the five focused recovery subtests and full suite.
+- **Validation:** source-level root cause identified; Go test execution remains pending. No PASS claimed. CI ignored.
