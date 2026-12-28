@@ -1,3 +1,14 @@
+## DEV-1041 — 多层 nested feImage backdrop 隔离失败（2026-12-29）
+
+- **用户报告 FAIL：** `TestMultilevelNestedFeImageBackdropScopesRemainIsolated` 四个像素全部由调用方原始半透明红色变为 `RGBA{0x83,0x46,0x86,0xc3}`；失败位置 `background_test.go:7025`。不是单个边缘像素误差。
+- **夹具语义：** 外层 caller backdrop 为半透明红色；middle filter 对相同 leaf target 执行两次 feImage；leaf filter 从各自的 BackgroundAlpha 读取中绘制共享静态 Pattern；middle 的 XOR 预期抵消两次相同结果。所有嵌套 feImage 结束后 caller backdrop 必须保持原值。
+- **当前根因状态：** 尚未确认是内层 Background snapshot/frame 选择错误，还是 nested render/Pattern/filter publication 越界写入 caller surface。不能仅凭最终颜色断言为 cache 污染或 scope restore 缺陷。
+- **诊断改动：** 提交 `07203cedd0350e632e358772301812b734fca196`（`test: trace nested feImage backdrop isolation`），只在该测试内部通过 `t.Setenv` 开启已有的 `GO_SVG_TEMP_PIXEL_TRACE=1` 与 `GO_SVG_PATTERN_TRACE_ID=feimage` 诊断；未改生产逻辑、预算、像素断言或测试覆盖范围。
+- **验证边界：** 该诊断测试尚待用户本地执行；远程 GitHub 编辑环境未运行 gofmt/build/vet/test。此前 `go vet` PASS 是用户报告，不能替代本测试。
+- **下一步：** 单项重跑本测试，收集 feImage enter/snapshot exit、Background frame/generation/pixel、Pattern/filter lookup 与 temporary-surface allocate/release 轨迹；按首次偏离 caller frame 的事件定位根因。
+
+---
+
 ## DEV-1041 最新进展 — 2026-12-29（Pattern cache entry 保留测试通过）
 
 - **已通过：** 用户本地运行 `TestNestedFeImageFailurePreservesMixedScopePatternCacheEntries`，exit 0。
