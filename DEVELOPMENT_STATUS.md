@@ -2052,3 +2052,17 @@ go test -run '^TestRenderFeImageFragmentPreservesSnapshotCleanupCallbacks$' -cou
 - **Investigation:** source review confirms viewport-relative Pattern coordinates are resolved at sample time and nested SVG rendering scopes/restores the budget viewport. The failure could still originate in coordinate resolution, contextual tile content rasterization, tile sample transform, or cache selection; root cause is not confirmed.
 - **Diagnostics:** both failing tests set `GO_SVG_PATTERN_TRACE_ID=p` internally using `t.Setenv`. Diagnostic commit: `b0e7b2856c1ea99f255b2c901632b116bb3f4d4d`. No production code changed.
 - **Verification:** diagnostic instrumentation and docs commits have not been executed under Go; do not mark the tests or instrumentation PASS until the user's next run. CI ignored.
+
+
+### DEV-1067 — Mixed New/Accumulate nested feImage retry still exceeds pixel budget
+
+- **Latest user-reported result:** The six-test rollback/snapshot group fails at the reported TestMixedNewAccumulateScopesRestoreAfterNestedFeImageOuterFailure retry (background_test.go:6359), with ErrTemporaryPixelLimit wrapped as an intermediate-raster allocation error. The other five tests are not independently promoted to PASS based solely on the abbreviated failure summary.
+- **Source-level invariant before retry:** the test checks that usedPixels has returned exactly to baseline, the innermost Background frame is restored, recursion stacks are empty, and destination/backdrop pixels are unchanged. This argues against a simple leaked reservation, but does not prove the nested chain fits within the 27-pixel headroom.
+- **Most important unresolved distinction:** the initial failure may occur inside the nested feImage chain rather than at the outer final linearRGB blend claimed by the fixture comment. The retry repeats that nested prefix, so it would fail identically if its live working set already exceeds the configured headroom.
+- **Evidence missing:** the supplied output omitted the in-test [temporary-pixel-trace] reject requested/used/remaining values and stack. Do not change baseline or production allocation behavior until that evidence identifies the exact failing allocation and live-surface peak.
+- **No Go command was run remotely; no fix or PASS is claimed.**
+- **Next command:**
+
+```bash
+go test -run '^TestMixedNewAccumulateScopesRestoreAfterNestedFeImageOuterFailure$' -count=1 -parallel=1 -v -timeout=180s .
+```
