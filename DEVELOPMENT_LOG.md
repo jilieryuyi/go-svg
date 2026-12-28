@@ -1508,3 +1508,8 @@ go test -run '^TestMixedNewAccumulateScopesRestoreAfterNestedFeImageOuterFailure
 - 新增 `TestFeImageSkippedSnapshotRestoreDoesNotRollbackOwnerSurface`，显式模拟内层 snapshot 留在栈顶的 unwind 失败，并验证 owner surface 保留；随后手动按 LIFO 顺序释放内层 snapshot、外层 snapshot 和 owner surface，断言 `usedPixels == 0`。
 - 提交：`927042d7ed020ba98c9f504bd9f26fde5b01441c`、`587fe53efa1fad726f092dfd0aaf1fe60b82caf9`。
 - 未执行 gofmt、go test、go build 或 go vet；待 Go 1.26.5 定向验证。CI ignored。
+
+- **DEV-1051 补充检查**：owner surface 保留虽然避免活动 snapshot 链悬空，但单纯保留后仍可能让 `renderFeImageFragment` 在 callback 留下子 frame 时返回成功。现增加栈平衡检查：callback 无错误返回后，`budget.background` 必须仍是本次 feImage snapshot；否则返回 `unbalanced Background snapshot` 错误。原始 callback 错误优先保留。
+- 回归测试现断言该不平衡场景必须显式失败，同时确认 owner surface 在活动子 snapshot 存续期间不被释放；随后手动 LIFO unwind 并确认预算归零。
+- 新提交：`d89603f590e242de5f4e2c22e92282a1c8413edf`（实现）、`19d64775aa794eba4b6395b0228f5ac8cb900714`（测试）。
+- 未运行 gofmt、Go 编译或测试；Go 1.26 验证仍待执行。
