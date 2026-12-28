@@ -18059,3 +18059,11 @@ Status: implementation committed; focused Go test and broader CSS cascade execut
 - The cases also exercise mixed length-percentage resolution against the Marker viewBox extent and non-zero viewBox-origin translation.
 - Test source commit: c7c08a98ee4d8f6d52729977ec5a9d3a4ab7d6f2.
 - Validation: not run. The latest user run again failed while importing Go standard-library packages (errors, unsafe, unicode/utf8, image/jpeg, and internal packages); no Marker tests executed. This addition is authored regression coverage only, not accepted protocol coverage.
+
+
+## DEV-1017 — Marker custom-property rendering equivalence
+
+- Added image-equivalence coverage for a Marker-local `--reference: calc(50% + 2px)` consumed by `refX`, compared with the equivalent absolute coordinate.
+- Added image-equivalence coverage for an inherited root custom property `calc(25% + 1em)`, verifying that the Marker element's 12px font size determines the relative length.
+- Test source commit: `cca0cb544b1f12fcd4754e583502ae646581a708`.
+- Validation: not run. User's latest `go clean -cache` failed with Windows `Access is denied` while unlinking an entry in `D:\gocache`. This is a cache-file lock/ACL issue distinct from the earlier standard-library `not in std` errors. The new tests remain authored and unverified; no conformance status increase is claimed.
