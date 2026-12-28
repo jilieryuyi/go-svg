@@ -13173,7 +13173,7 @@ func (b *temporarySurfaceBudget) reservePixels(pixels int64) (func(), error) {
 				used = b.usedPixels
 			}
 			fmt.Fprintf(os.Stderr,
-				"[temporary-pixel-trace] reject requested=%d used=%d limit=%d remaining=%d\\n",
+				"[temporary-pixel-trace] reject requested=%d used=%d limit=%d remaining=%d\n",
 				pixels, used, maxTemporarySurfacePixels,
 				maxTemporarySurfacePixels-used)
 			debug.PrintStack()
