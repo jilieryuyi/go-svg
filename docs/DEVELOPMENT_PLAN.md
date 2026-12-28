@@ -6763,3 +6763,12 @@ Test commit: c51610d8a0721b5e500fe14ef11b9edfa5f41876. Not executed here; no pas
 - [ ] Obtain the complete compiler output, including the lines after `linkname_shim.go:9`, and capture `where.exe go`, `go version`, `go env GOROOT GOVERSION GOTOOLDIR`. Confirm that the active Go executable and GOROOT are the same complete Go 1.26 installation.
 - [ ] Once the SDK baseline is healthy, run compile-only validation first, then DEV-1029 Pattern recovery, DEV-1016–1024 Marker regressions, and the relevant module suites. Use a fresh isolated GOCACHE; do not run `go clean -cache` against the locked shared cache.
 - **Status:** documentation baseline synchronized; no Go-SVG production change and no test pass claimed. CI remains ignored.
+
+
+## DEV-1034 — Trace the first Background surface allocation caller（2026-12-28）
+
+- [x] Extend the existing opt-in `GO_SVG_PATTERN_TRACE_ID` Background surface trace to print `runtime/debug.Stack()` only after the first `ensureBackgroundSurface` allocation succeeds.
+- [x] Keep the trace silent by default; no rendering, allocation, cache, or publication behavior changes.
+- [ ] Run `TestPatternContentFilterRefreshesAfterBackgroundSnapshotChanges/nested_group` and `TestPatternContentFilterRefreshesAfterBackgroundAlphaChanges/nested_group` with `GO_SVG_PATTERN_TRACE_ID=filtered-pattern` (and the alpha Pattern ID as appropriate). Capture the first `ensure-allocated` event and its allocation stack to identify which renderer path requests the tile-sized surface.
+- **Commit:** `4a029866e0594ed300b7a5cd79ef2207ed35c24d`.
+- **Validation:** diagnostic instrumentation authored only; Go tests not executed in the remote GitHub editing environment. No production rendering fix, PASS, VERIFIED status, or protocol coverage increase is claimed. CI ignored.
