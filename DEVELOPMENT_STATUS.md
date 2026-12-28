@@ -1697,3 +1697,10 @@ go test -count=1 -run '^TestPatternTransformKeepsObjectBoundingBoxContentMapping
 - 失败 fixture 已核对：`background_test.go` 中明确要求祖先 backdrop seed + 当前 layer overlay、completed nested group 在下一个 sibling 前发布、失败 feImage 不破坏仍存活 Pattern cache、嵌套失败后 budget/stack/backdrop 完整回滚，以及 affine region 只在正确设备像素发布。
 - 下一步先运行 DEV-1039 定向组（命令见 DEVELOPMENT_PLAN.md），取得完整失败和复验结果；随后按 snapshot 生命周期、filterRes 坐标映射、symbol 实例化边界分开修复。不得放宽像素/错误/预算断言。
 - 本轮未改生产代码或测试期望；本远程 GitHub 编辑环境未运行 Go；用户全量结果 FAIL；不标记 PASS。CI 忽略。DEV-1038 Pattern nested recovery 保留未关闭。
+
+### DEV-1039 更新 — 2026-12-28 第二次全量测试反馈
+
+- 用户再次运行 `go test ./... -count=1 -timeout=300s`：执行器在 5m15s 后超时（exit 1），日志截断；可见失败与前次相同，尚无可确认的修复或变化。
+- 追加静态审计 `filter.go:4556-4625`：`renderFeImageFragment` 的快照 restore 和 owner surface/generation rollback 位于 deferred cleanup；rollback 只对本次 snapshot 新建、owner 原先无 surface 的情形触发。未发现足以证明当前 cleanup 错误的静态证据。
+- filterRes BackgroundAlpha 根据 BackgroundImage raster 是否已 materialize 选择 alpha 源；BackgroundImage 使用 `materializeBackgroundDeviceInput`。两个 affine filterRes 失败应比较 device surface、filter raster input 与 primitive output，当前不能通过静态审计判定采样错误。
+- 本轮未改生产代码/测试断言；Go 测试未在远程 GitHub 编辑环境执行；用户实测仍为 FAIL/TIMEOUT。下一步转为拆分 DEV-1039 定向组，优先 isolate symbol traversal、nested seed/publication、feImage cleanup，再查 filterRes affine 输入。
