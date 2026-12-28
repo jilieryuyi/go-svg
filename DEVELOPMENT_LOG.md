@@ -1519,3 +1519,9 @@ go test -run '^TestMixedNewAccumulateScopesRestoreAfterNestedFeImageOuterFailure
 - **DEV-1051 错误返回路径补齐**：此前 `render()` 一旦返回非 nil 就立即退出，成功路径上的 Background 栈平衡检查无法覆盖嵌套渲染失败场景。现改为先保存 `renderErr`，无论成功或失败都检查 `budget.background == snapshotFrame`；若同时失衡，使用 `%w` 包装原始错误，保持 `errors.Is` 可识别性，并附加 `unbalanced Background snapshot` 上下文。
 - 新增 `TestFeImageRenderErrorReportsUnbalancedBackgroundSnapshot`：构造子 snapshot 保持活动且 render callback 返回 sentinel error 的场景，验证原始错误可识别、栈失衡可见、owner ancestry 未被释放，并在测试中完成 LIFO 清理及预算归零检查。
 - 提交：`81950246542cf506719947a6d4d0a6314b33c6b3`（实现）、`c35278e029eab970a0aeb980f49f902f1fe463ac`（测试）。未执行 Go 编译或测试。
+
+- **DEV-1051 根因修复：恢复请求不能因非栈顶调用而丢失**：继续沿 pushBackgroundScope / pushBackgroundSnapshot 追踪后发现，两类 restore closure 在 b.background != frame 时只记录 skipped 并直接返回。若调用方是显式恢复（例如 ClipPath target 的中间清理）而不是 defer，后续没有任何机制重新触发该闭包；父 frame 会长期滞留，相关资源也无法按预期释放。
+- 为 scope 和 snapshot frame 增加 pending restore 状态与关联闭包。非栈顶 restore 只登记 pending；当前子 frame 真正弹栈后，沿 parent 链自动执行已请求的父恢复，保持严格 LIFO。Pattern cache invalidation、frame surface release 都发生在对应 frame 真正成为栈顶并弹出时。
+- feImage 的 owner surface 回滚移入 snapshot 的 afterRestore，因此即使父 snapshot 的 restore 被延迟，也会在它实际弹栈时释放本次读取懒创建的 owner scaffolding；不会在子 frame 仍活动时提前释放。
+- 新增 TestBackgroundScopeRestoreDefersUntilChildScopeUnwinds，验证父 scope 的 restore 请求在子 scope 活动时保持 pending，子 scope 退出后父 scope 恰好释放一次。更新 TestFeImageSkippedSnapshotRestoreDoesNotRollbackOwnerSurface，验证内层 snapshot 退出时自动弹出 pending feImage snapshot，并释放 owner surface、预算归零。
+- 提交：c274b4a9a6998fc50a3740d2337ad560da975c98（engine）、4a2a29d823a71568c892fd164c8ea269b1393190（feImage cleanup）、231592f8583cce6b78085e72025eb3be5ea572ed 与 2ccf5571abede6aababca0130588dc68ff35b3df（回归测试）。未运行 gofmt、Go 编译或测试。
