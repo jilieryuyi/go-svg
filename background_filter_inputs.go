@@ -105,7 +105,13 @@ func (b *temporarySurfaceBudget) seedCurrentBackgroundScope(dst *image.RGBA) err
 		return err
 	}
 	var ancestor *backgroundContext
-	for parent := frame.parent; parent != nil; parent = parent.parent {
+	for parent, depth := frame.parent, 0; parent != nil; parent, depth = parent.parent, depth+1 {
+		if os.Getenv("GO_SVG_PATTERN_TRACE_ID") != "" {
+			parentBounds := image.Rectangle{}
+			if parent.surface != nil { parentBounds = parent.surface.Bounds() }
+			fmt.Fprintf(os.Stderr, "[pattern-trace] background-seed parent depth=%d frame=%p mode=%d available=%t surface=%v generation=%d\n",
+				depth, parent, parent.mode, parent.available, parentBounds, parent.generation)
+		}
 		// The nearest ancestor new scope is a hard backdrop boundary even
 		// when it is unavailable or has not initialized its surface yet.
 		// Never expose a more distant ancestor through that scope.
@@ -115,6 +121,9 @@ func (b *temporarySurfaceBudget) seedCurrentBackgroundScope(dst *image.RGBA) err
 			}
 			break
 		}
+	}
+	if os.Getenv("GO_SVG_PATTERN_TRACE_ID") != "" {
+		fmt.Fprintf(os.Stderr, "[pattern-trace] background-seed decision frame=%p ancestor=%p dst=%v\n", frame, ancestor, dst.Bounds())
 	}
 	// A nested new scope starts with the nearest available ancestor
 	// Background surface, then overlays its already-rendered child layer.
