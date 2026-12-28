@@ -6275,7 +6275,7 @@ func TestMixedNewAccumulateScopesRestoreAfterNestedFeImageOuterFailure(t *testin
 	root := &backgroundContext{mode: enableBackgroundNew, available: true, surface: backdrop}
 
 	innerFilter := &svgNode{name: "filter", attrs: map[string]string{
-		"filterUnits": "userSpaceOnUse", "x": "0", "y": "0", "width": "2", "height": "2",
+		"filterUnits": "userSpaceOnUse", "x": "0", "y": "0", "width": "1", "height": "1",
 	}, children: []*svgNode{
 		{name: "feBlend", attrs: map[string]string{"in": "BackgroundImage", "in2": "BackgroundImage", "mode": "multiply"}},
 	}}
@@ -6300,7 +6300,7 @@ func TestMixedNewAccumulateScopesRestoreAfterNestedFeImageOuterFailure(t *testin
 			"color-interpolation-filters": "linearRGB",
 		}},
 	}}
-	innerTarget := &svgNode{name: "rect", attrs: map[string]string{"width": "2", "height": "2", "fill": "lime", "filter": "url(#inner)"}}
+	innerTarget := &svgNode{name: "rect", attrs: map[string]string{"width": "1", "height": "1", "fill": "lime", "filter": "url(#inner)"}}
 	middleTarget := &svgNode{name: "rect", attrs: map[string]string{"width": "2", "height": "2", "fill": "red", "filter": "url(#middle)"}}
 	target := &svgNode{name: "rect", attrs: map[string]string{"width": "2", "height": "2"}}
 	ids := map[string]*svgNode{
