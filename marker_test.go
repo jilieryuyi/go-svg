@@ -15483,3 +15483,24 @@ func TestComputedMarkerReferenceCoordinateKeywordsAndZeroPercentageOrigin(t *tes
 		})
 	}
 }
+
+// DEV-1021: closed-subpath seam tangent resolution must not erase the
+// marker-start identity used by orient="auto-start-reverse".
+func TestMarkerOrientationAutoStartReverseAtClosedSubpathSeam(t *testing.T) {
+	points := []pathPoint{{0, 0}, {10, 0}, {10, 10}, {0, 0}}
+	incoming := []pathPoint{{0, -1}, {1, 0}, {0, 1}, {-1, 0}}
+	outgoing := []pathPoint{{1, 0}, {0, 1}, {-1, 0}, {0, -1}}
+
+	auto := markerOrientationForPlacement("auto", points, incoming, outgoing, 0, true, 0, 1)
+	reversed := markerOrientationForPlacement("auto-start-reverse", points, incoming, outgoing, 0, true, 0, 1)
+	if delta := math.Mod(reversed-auto+360, 360); math.Abs(delta-180) > 1e-9 {
+		t.Fatalf("closed-seam auto-start-reverse angle = %v, auto angle = %v, want 180-degree difference (got %v)", reversed, auto, delta)
+	}
+
+	// Open-subpath starts already preserve their marker-start identity in the
+	// tangent resolver; the wrapper must not apply the reversal a second time.
+	open := markerOrientationForPlacement("auto-start-reverse", points, incoming, outgoing, 0, false, 0, 0)
+	if math.Abs(math.Mod(open+360, 360)-180) > 1e-9 {
+		t.Fatalf("open marker-start angle = %v, want 180 degrees", open)
+	}
+}
