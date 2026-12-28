@@ -1997,3 +1997,13 @@ go test -run '^(TestBackgroundCaptureRollbackWaitsForNestedSnapshotUnwind|TestBa
 ```bash
 go test -run '^TestRenderFeImageFragmentPreservesSnapshotCleanupCallbacks$' -count=1 -parallel=1 -v -timeout=180s .
 ```
+
+### DEV-1064 — feImage snapshot cleanup callback chain verification (2026-12-29)
+
+- **Status:** Focused callback-preservation regression reported PASS by the user; source-level lifecycle review is consistent with the intended behavior.
+- **User-reported PASS:** `TestRenderFeImageFragmentPreservesSnapshotCleanupCallbacks` passed with exit code 0. The test verifies that a cleanup callback registered by the nested render survives the feImage owner-surface rollback callback, runs exactly once, restores the caller Background frame, releases the lazily-created owner surface, and returns temporary pixel reservations to baseline.
+- **Related user-reported PASS:** The five-test Background rollback/snapshot lifecycle group passed again, including nested snapshot unwind, direct-child unwind, owner-surface rollback on allocation/child-render failure, skipped snapshot restore isolation, and deferred scope restoration.
+- **Source review:** `appendBackgroundAfterRestore` chains callbacks in registration order; both Background scope and snapshot restoration detach and invoke the accumulated callback chain after restoring the previous frame. `renderFeImageFragment` registers owner-surface rollback through this helper rather than replacing the frame callback.
+- **Remaining open work:** nested feImage retry allocation still reports `ErrTemporaryPixelLimit` in prior user runs; multi-level BackgroundAlpha/BackgroundImage backdrop contamination remains unresolved. These PASS results do not close those defects.
+- **Validation boundary:** Both results are user-reported local Go 1.26.x test results. The remote GitHub editing environment did not execute Go, gofmt, build, vet, race, full-suite, fuzz, benchmark, or coverage commands. No SVG conformance percentage or ledger status is upgraded.
+- **Next:** run the combined callback/rollback lifecycle group, then return to the three known failing nested-feImage retry/isolation cases with their in-test diagnostics enabled.
