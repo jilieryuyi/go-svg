@@ -1811,3 +1811,11 @@ go test \
 
 
 - **DEV-1044 事务清理静态审计补充（2026-12-28）**：重新逐段核对 `renderFeImageFragment`、`pushBackgroundSnapshot`、`pushBackgroundScope`、`temporarySurfaceBudget.allocate/reservePixels` 与 Pattern cache 失效路径。确认 snapshot surface 与 owner lazy surface 是两笔独立预算分配；两者 release closure 均为幂等，feImage 正常退出时先 restore/release snapshot，再按“owner 原先无 surface”条件释放 owner surface并恢复 generation。feImage、ClipPath、Mask 三类读隔离 snapshot 均显式设置 `discardPublication=true`；常规 nested accumulate snapshot 保留成功发布语义。静态代码未能证明存在双重释放、遗漏释放或误发布，因此不改事务顺序/预算语义，避免破坏仍存活的祖先 Pattern entry。下一步仍以 Go 1.26 联合 trace 为判据，重点查看 `snapshot-restore-skipped`、`scope-restore-skipped`、`cache-entry-invalidated-scope` 以及 allocate/release 是否配对。当前未执行 Go 编译/测试，五项 DEV-1044 回归仍保持未验证/失败状态，不标记 PASS。
+
+
+### DEV-1045 — SVG 2 标准基线与执行环境核查（2026-12-28）
+
+- 规范基线核查发现：开发计划原文仍将 SVG 1.1 静态渲染作为主线，并将 SVG 2 仅列为扩展；这与当前项目目标不一致。已将计划修正为 SVG 2 主基线、SVG 1.1 Second Edition 独立兼容性基线。
+- 文档核查发现：`docs/SVG11_CONFORMANCE_LEDGER.md` 是 SVG 1.1 兼容性台账；`docs/SVG_PROTOCOL_COVERAGE.md` 是按日期追加的开发记录，不是完整的规范分母。后续必须建立独立的 SVG 2 逐条规范台账，不得将这两份文档混用为 SVG 2 覆盖率依据。
+- 本轮执行容器具备 Bash，但仅安装 Go 1.23.2；未发现 Go 1.26。尝试 `GOTOOLCHAIN=go1.26.0 go version` 时，工具链下载因 DNS/网络不可用失败；`git ls-remote` 同样因 DNS 无法访问 GitHub，容器内也没有已克隆的仓库。因此本轮不能执行项目 Go 测试、编译或 vet。该阻塞属于当前执行容器，不代表用户本地 Go 1.26 环境故障。
+- DEV-1044 五项联合回归仍未取得新运行轨迹；生产代码未修改，不标记 PASS。下一步需要在用户可用的 Go 1.26 Bash 仓库环境执行既定联合 trace，并依据首个异常事件修复。
