@@ -6877,3 +6877,10 @@ Test commit: c51610d8a0721b5e500fe14ef11b9edfa5f41876. Not executed here; no pas
 - [ ] Confirm the actual version string is `go1.26.x` or later in the 1.26 series before treating the toolchain baseline as verified. The current report includes the command result but not its stdout, so the exact installed version is not established.
 - [ ] After confirming the version, run the pending focused Background/feImage regression group; do not infer rendering-test status from a successful version command.
 - **Validation:** only the `go version` command is user-reported PASS. No compile, rendering test, or SVG coverage increase is claimed. CI ignored.
+
+### DEV-1045 — Go 环境版本变量可读性检查（2026-12-28）
+
+- [x] 用户报告 `go env GOVERSION` 命令执行成功（exit 0）。
+- [ ] 版本字符串 stdout 未提供，仍需确认实际为 `go1.26.x`；命令成功本身不证明具体版本。
+- [ ] 多层 feImage / Background 原失败组仍待带 trace 重跑；此前五项失败状态未改变。
+- **验证范围：** 仅环境变量查询通过；未进行编译、渲染测试或 SVG 覆盖率验证。CI ignored。
