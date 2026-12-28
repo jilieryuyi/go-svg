@@ -31049,3 +31049,14 @@ Remove-Item Env:GO_SVG_PATTERN_TRACE_ID
 - [ ] 使用同一 Go 1.26 环境运行失败组并收集完整 trace；先判断是否存在 scope restore skipped、snapshot 未恢复、discard 快照仍被发布、祖先 fast-path 被嵌套上下文覆盖或资源 release 不配对，再据证据修复。
 - **提交：** `9864692`（Background frame trace）、`ac84398`（Pattern fast-path trace）、`71691d4`（feImage snapshot trace）、`8a7a62b`（snapshot publication trace）。
 - **验证：** 仅静态检查与 GitHub 文件写入成功；远程编辑环境不能运行 Go 1.26 编译/测试。此前用户报告的五项 FAIL 仍保持 FAIL；诊断提交不构成修复或 SVG 覆盖率提升。CI ignored。
+
+### DEV-1051 — Preserve feImage owner surface across an unbalanced nested snapshot unwind (2026-12-28)
+
+- **Status:** Focused production guard and regression test committed; Go 1.26 validation pending.
+- **Static defect:** `renderFeImageFragment` deferred cleanup called the outer snapshot's `restore` closure and then unconditionally released the lazily-created owner surface. `pushBackgroundSnapshot` deliberately refuses to restore when `budget.background != snapshot` (a deeper nested frame is still active). In that case, the unconditional owner rollback could release the ancestor surface while the active nested snapshot chain still referenced that ancestry.
+- **Fix:** After attempting restore, only roll back the temporary owner surface when the Background stack has actually returned to `previousFrame`. If a deeper snapshot remains active, retain the owner surface and emit `feimage-owner-surface-rollback-skipped` for diagnosis.
+- **Regression:** Added `TestFeImageSkippedSnapshotRestoreDoesNotRollbackOwnerSurface`, which deliberately leaves an inner snapshot active while the outer feImage cleanup runs, asserts the owner surface remains live, then explicitly unwinds all three surfaces and checks the pixel budget returns to zero.
+- **Commits:** `927042d7ed020ba98c9f504bd9f26fde5b01441c` (`filter.go`); `587fe53efa1fad726f092dfd0aaf1fe60b82caf9` (`background_test.go`).
+- [ ] Run the new regression test on Go 1.26.
+- [ ] Run both DEV-1050 budget tests and the complete five-test nested feImage regression group.
+- **Validation:** GitHub source writes succeeded; no local `gofmt`, compile, or Go test was run. No PASS or SVG coverage increase is claimed. CI ignored.
