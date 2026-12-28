@@ -15527,3 +15527,36 @@ func TestMarkerOrientationAutoStartReverseAtClosedSubpathSeam(t *testing.T) {
 		t.Fatalf("open marker-start angle = %v, want 180 degrees", open)
 	}
 }
+
+// DEV-1023: auto-start-reverse is scoped to marker-start. The closed-seam
+// tangent fallback must not rotate marker-mid or marker-end.
+func TestMarkerOrientationAutoStartReverseOnlyReversesClosedSeamStart(t *testing.T) {
+	points := []pathPoint{{0, 0}, {10, 0}, {10, 10}, {0, 0}}
+	incoming := []pathPoint{{0, -1}, {1, 0}, {0, 1}, {-1, 0}}
+	outgoing := []pathPoint{{1, 0}, {0, 1}, {-1, 0}, {0, -1}}
+
+	cases := []struct {
+		name string
+		markerPosition int
+		orientationPosition int
+		wantReversed bool
+	}{
+		{name: "start seam", markerPosition: 0, orientationPosition: 1, wantReversed: true},
+		{name: "mid seam", markerPosition: 1, orientationPosition: 1},
+		{name: "end seam", markerPosition: 2, orientationPosition: 2},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			auto := markerOrientationForPlacement("auto", points, incoming, outgoing, 0, true, tc.markerPosition, tc.orientationPosition)
+			reverse := markerOrientationForPlacement("auto-start-reverse", points, incoming, outgoing, 0, true, tc.markerPosition, tc.orientationPosition)
+			delta := math.Mod(reverse-auto+360, 360)
+			want := 0.0
+			if tc.wantReversed {
+				want = 180
+			}
+			if math.Abs(delta-want) > 1e-9 {
+				t.Fatalf("auto-start-reverse delta at %s = %v, want %v degrees", tc.name, delta, want)
+			}
+		})
+	}
+}
