@@ -18103,3 +18103,9 @@ Status: implementation committed; focused Go test and broader CSS cascade execut
 
 - Added a raster oracle for closed-subpath `marker-start orient="auto-start-reverse"`, comparing against the explicit 180°-reversed angle for implicit continuation, skipped zero-length continuation, and explicit-moveto cases.
 - Validation remains blocked before project compilation: the local Go installation's GOROOT standard-library sources have missing `crypto/internal/fips140/*` and `crypto/internal/boring/sig` packages referenced by other standard-library files. This is an SDK installation mismatch/incomplete GOROOT; no project test result or coverage increase is claimed.
+
+## DEV-1023 — auto-start-reverse is limited to marker-start
+
+- Added a regression proving the closed-subpath seam fallback applies the 180° adjustment only to marker-start. marker-mid and marker-end retain the ordinary auto orientation.
+- Test commit: `8722ee8c3361aa0949464d255c7de893b5e51793`.
+- Validation remains blocked: Go standard-library imports fail due to an incomplete/mismatched GOROOT; separately, `go clean -cache` cannot unlink a file under `D:\\gocache` because access is denied. Neither issue is evidence of a project test failure. No VERIFIED status increase.
