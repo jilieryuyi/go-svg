@@ -6789,3 +6789,11 @@ Test commit: c51610d8a0721b5e500fe14ef11b9edfa5f41876. Not executed here; no pas
 - [ ] Run `TestInvalidNestedContextualPatternSamplingAbortsOuterCache` alone on the exact current main HEAD. Capture traces separately for `invalid-inner-invalid viewport percentage` / `outer-around-invalid viewport percentage`, `invalid-inner-unsupported content units` / `outer-around-unsupported content units`, and `invalid-inner-non-invertible pattern transform` / `outer-around-non-invertible pattern transform`.
 - [ ] Compare nested sample coordinates, active viewport, resolved tile dimensions, tile pixel/color, outer content alpha bounds, and failure generation. Fix the first proven divergence and retain all five table cases as regression coverage.
 - **Validation:** user's full-suite report contains 1,050 failures and identifies three subtests here; no local Go test execution is available in the remote GitHub editing environment. No fix or PASS is claimed. CI ignored.
+
+
+## DEV-1037 — Trace nested Pattern dependencies in one run（2026-12-28）
+
+- [x] Extend `GO_SVG_PATTERN_TRACE_ID` to accept comma-separated exact Pattern definition IDs while preserving the existing single-ID behavior.
+- [x] This allows one focused test run to capture both `outer-around-...` and `invalid-inner-...` build/sample/content-complete events without changing rasterization behavior.
+- [ ] Run all five subtests in `TestInvalidNestedContextualPatternSamplingAbortsOuterCache` with paired IDs; identify whether the inner tile is painted and which coordinates/colors the outer samples.
+- **Validation:** source and documentation update only; no Go compile/test executed in the remote GitHub editing environment. No rendering fix or PASS claimed. CI ignored.
