@@ -1819,3 +1819,12 @@ go test \
 - 文档核查发现：`docs/SVG11_CONFORMANCE_LEDGER.md` 是 SVG 1.1 兼容性台账；`docs/SVG_PROTOCOL_COVERAGE.md` 是按日期追加的开发记录，不是完整的规范分母。后续必须建立独立的 SVG 2 逐条规范台账，不得将这两份文档混用为 SVG 2 覆盖率依据。
 - 本轮执行容器具备 Bash，但仅安装 Go 1.23.2；未发现 Go 1.26。尝试 `GOTOOLCHAIN=go1.26.0 go version` 时，工具链下载因 DNS/网络不可用失败；`git ls-remote` 同样因 DNS 无法访问 GitHub，容器内也没有已克隆的仓库。因此本轮不能执行项目 Go 测试、编译或 vet。该阻塞属于当前执行容器，不代表用户本地 Go 1.26 环境故障。
 - DEV-1044 五项联合回归仍未取得新运行轨迹；生产代码未修改，不标记 PASS。下一步需要在用户可用的 Go 1.26 Bash 仓库环境执行既定联合 trace，并依据首个异常事件修复。
+
+
+### DEV-1046 — 建立 SVG 2 独立规范覆盖台账（2026-12-28）
+
+- 基准来源：W3C《Scalable Vector Graphics (SVG) 2》06 October 2026 Candidate Recommendation Snapshot（https://www.w3.org/TR/2026/CR-SVG2-20261006/single-page.html）。该快照状态为 Candidate Recommendation Snapshot，并非 W3C Recommendation；台账明确记录此状态及快照列出的 at-risk 特性。
+- 新增 `docs/SVG2_CONFORMANCE_LEDGER.md`，按规范第 1–16 章、Conformance Criteria、附录 A–K 和外部规范依赖建立独立审计项。覆盖渲染模型、数据类型/DOM、文档结构、CSS、Geometry Properties、坐标变换、Path、Shapes、Text、Embedded Content、Painting、Paint Servers、Scripting/Interactivity、Linking，以及 Filter Effects、CSS Masking、Compositing 等外部依赖。
+- 所有新台账行初始状态统一为 `NOT_ASSESSED`，不推断现有代码没有实现，也不虚报覆盖率；每行要求规范条款、源码路径、测试、Go 1.26 Bash 实际结果及必要互操作证据。
+- 已更新 `docs/DEVELOPMENT_PLAN.md`，将 SVG 2 台账设为主台账，并与 SVG 1.1 兼容性台账、历史增量记录分离。
+- 本轮只提交规范台账与开发文档，没有改动渲染器源码。当前执行容器 Go 版本为 1.23.2，仓库未挂载到本地容器；因此未执行仓库测试、build 或 vet，DEV-1044 的五项回归仍待用户 Go 1.26 Bash 环境提供运行轨迹。
