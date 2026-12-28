@@ -6360,7 +6360,19 @@ func TestMixedNewAccumulateScopesRestoreAfterNestedFeImageOuterFailure(t *testin
 	// active; then unwind each caller-owned frame and verify exact restoration.
 	outerFilter.children = outerFilter.children[:1]
 	if err := apply(); err != nil {
-		t.Fatalf("retry with mixed scopes active: %v", err)
+		var backgroundFrames []string
+		for frame := budget.background; frame != nil; frame = frame.parent {
+			surfaceBounds := image.Rectangle{}
+			if frame.surface != nil {
+				surfaceBounds = frame.surface.Bounds()
+			}
+			backgroundFrames = append(backgroundFrames, fmt.Sprintf(
+				"%p(mode=%d,available=%t,generation=%d,surface=%v,restorePending=%t)",
+				frame, frame.mode, frame.available, frame.generation, surfaceBounds, frame.restorePending,
+			))
+		}
+		t.Fatalf("retry with mixed scopes active: %v; temporaryPixels=%d baseline=%d backgroundFrames=%v filterStack=%v feImageStack=%v",
+			err, budget.usedPixels, baseline, backgroundFrames, budget.filterStack, useStack)
 	}
 	if budget.background != innerAccumulate || budget.usedPixels != baseline ||
 		len(budget.filterStack) != 0 || len(useStack) != 0 {
