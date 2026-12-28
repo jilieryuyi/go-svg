@@ -1924,3 +1924,11 @@ go test -run '^(TestMixedNewAccumulateScopesRestoreAfterNestedFeImageOuterFailur
 - 生产代码：feImage owner surface rollback 改为通过 `appendBackgroundAfterRestore` 登记，不直接覆盖 frame 回调。
 - 回归测试：`TestRenderFeImageFragmentPreservesSnapshotCleanupCallbacks`。
 - 状态：远程源码已更新；Go 1.26.5 下 gofmt、测试、build、vet 待执行。不得标记 PASS；CI ignored。
+
+
+### DEV-1058 — Go vet 静态检查反馈（2026-12-28）
+
+- 用户报告在本地 Go 1.26.5 Bash 环境执行 `go vet ./...`，exit 0。
+- 该结果仅证明当前包通过 go vet 静态分析；不等同于 Go test、构建、渲染正确性或 SVG 标准符合性验证。
+- DEV-1044/DEV-1052 的嵌套 feImage retry 像素预算与 Background 隔离回归仍未解决/未重新验证；先前 `TestMixedNewAccumulateScopesRestoreAfterNestedFeImageOuterFailure` 在 retry 阶段因 `ErrTemporaryPixelLimit` 失败。
+- 下一步执行 Background rollback/callback 生命周期定向测试，并重跑该 retry 回归；若 retry 仍失败，必须提供 `GO_SVG_TEMP_PIXEL_TRACE=1` 完整日志，依据首个拒绝分配和调用栈定位。不得提高预算或放宽断言。CI ignored。
