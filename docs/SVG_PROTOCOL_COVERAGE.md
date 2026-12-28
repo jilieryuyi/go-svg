@@ -18098,3 +18098,8 @@ Status: implementation committed; focused Go test and broader CSS cascade execut
 - Added a regression in the existing `marker_test.go` comparing closed-seam auto vs auto-start-reverse and guarding against double reversal on open-subpath starts.
 - Source commit: `de34193aa5c945766a405811e318168da2f590dc`; test commit: `0137b266a2d94c42003bc30fe13bcad335d45deb`.
 - Validation: not executed in Go. Treat as implemented/authored but unverified; no VERIFIED status increase.
+
+## DEV-1022 — Closed-seam Marker raster regression
+
+- Added a raster oracle for closed-subpath `marker-start orient="auto-start-reverse"`, comparing against the explicit 180°-reversed angle for implicit continuation, skipped zero-length continuation, and explicit-moveto cases.
+- Validation remains blocked before project compilation: the local Go installation's GOROOT standard-library sources have missing `crypto/internal/fips140/*` and `crypto/internal/boring/sig` packages referenced by other standard-library files. This is an SDK installation mismatch/incomplete GOROOT; no project test result or coverage increase is claimed.
