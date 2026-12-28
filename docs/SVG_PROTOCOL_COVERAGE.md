@@ -18028,3 +18028,13 @@ Status: implementation committed; focused Go test and broader CSS cascade execut
 
 - Added targeted bounds diagnostics for the `<use>` versus explicit nested-`<svg>` equivalence case under default overflow and `meet` alignment.
 - The diagnostic separates top-level definitions, transformed instance group, and root percentage sibling contributions. Protocol behavior fix remains pending evidence; runtime verification not run.
+
+
+## DEV-1011 — BackgroundImage / BackgroundAlpha in nested Pattern content (2026-12-28)
+
+- **SVG 1.1 clause area**: `enable-background`, BackgroundImage, BackgroundAlpha, filter input coordinate space, and nested rendering isolation.
+- **Current protocol status**: `PARTIAL` (unchanged). Pattern content filters have an explicit Pattern sample-space mapping and direct-child coverage, but nested Group backdrop surface ownership is still incorrect or unverified in the reported case.
+- **Evidence**: the existing user trace reports a nested-Group filter backdrop surface `(0,0)-(8,8)` while the outer document device surface is `(0,0)-(2,2)`. Source review shows `renderNodeWithBackgroundCapture` can lazily initialize the nearest Background owner from `dst.Bounds()`; in Pattern content this destination may be tile-local. `ensureBackgroundSurface` retains the first allocated bounds.
+- **Unverified boundary**: the exact first-allocation call site for the failing nested-Group run has not yet been confirmed by an exact-HEAD runtime trace. Do not mark this clause `TESTED` or `VERIFIED`, and do not increase protocol, implementation, or conformance percentages.
+- **Next**: trace the first owner-surface allocation across `renderNodeWithBackgroundCapture`, `seedCurrentBackgroundScope`, and `pushBackgroundSnapshot`; establish an explicit device-bounds owner before changing allocation semantics. Keep regressions in `background_test.go` and validate direct-child, nested-group, nested SVG/use, affine transforms, and filterRes paths locally.
+- **Validation**: source/call-graph review only. No Go tests or independent renderer comparison were executed in this editing environment. GitHub Actions ignored.
