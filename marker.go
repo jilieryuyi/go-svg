@@ -274,13 +274,27 @@ func markerReferenceCoordinateWithFontSize(raw string, extent, fallback, fontSiz
 
 func markerReferenceCoordinateWithFontMetrics(raw string, extent, fallback, fontSize, rootFontSize float64) float64 {
 	value := strings.TrimSpace(raw)
-	switch strings.ToLower(value) {
+	lowerValue := strings.ToLower(value)
+	switch lowerValue {
 	case "left", "top":
 		return 0
 	case "center":
 		return extent / 2
 	case "right", "bottom":
 		return extent
+	}
+	// SVG 2 refX/refY accept the CSS length-percentage value grammar.
+	// Resolve CSS math with the marker viewBox extent as its percentage
+	// basis, while preserving the caller's fallback for invalid expressions.
+	if strings.HasPrefix(lowerValue, "calc(") || strings.HasPrefix(lowerValue, "min(") ||
+		strings.HasPrefix(lowerValue, "max(") || strings.HasPrefix(lowerValue, "clamp(") {
+		if parsed, ok := parseSVGCSSMathValue(value, extent, fontSize, rootFontSize); ok {
+			resolved := parsed.resolved(extent)
+			if finiteMatrixValue(resolved) {
+				return resolved
+			}
+		}
+		return fallback
 	}
 	if strings.HasSuffix(value, "%") {
 		percent := number(strings.TrimSpace(strings.TrimSuffix(value, "%")), math.NaN())
@@ -426,6 +440,12 @@ func computedMarkerReferenceCoordinate(marker *svgNode, key string, extent, orig
 	lower := strings.ToLower(value)
 	if strings.HasSuffix(value, "%") {
 		return origin + coordinate
+	}
+	if strings.HasPrefix(lower, "calc(") || strings.HasPrefix(lower, "min(") ||
+		strings.HasPrefix(lower, "max(") || strings.HasPrefix(lower, "clamp(") {
+		if parsed, valid := parseSVGCSSMathValue(value, extent, fontSize, rootFontSize); valid && parsed.percentage != 0 {
+			return origin + coordinate
+		}
 	}
 	switch lower {
 	case "left", "right", "top", "bottom", "center":
