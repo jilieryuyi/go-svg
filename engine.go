@@ -13227,11 +13227,31 @@ func (b *temporarySurfaceBudget) allocate(bounds image.Rectangle) (*image.RGBA,f
 		return nil, nil, ErrTemporaryPixelLimit
 	}
 	pixels := int64(w * h)
+	usedBefore := int64(0)
+	if b != nil {
+		usedBefore = b.usedPixels
+	}
 	release, err := b.reservePixels(pixels)
 	if err != nil {
+		if os.Getenv("GO_SVG_TEMP_PIXEL_TRACE") == "1" {
+			fmt.Fprintf(os.Stderr, "[temporary-pixel-trace] allocate-failed bounds=%v pixels=%d used=%d err=%v\n",
+				bounds, pixels, usedBefore, err)
+		}
 		return nil, nil, err
 	}
-	return image.NewRGBA(bounds), release, nil
+	if os.Getenv("GO_SVG_TEMP_PIXEL_TRACE") == "1" {
+		fmt.Fprintf(os.Stderr, "[temporary-pixel-trace] allocate bounds=%v pixels=%d usedBefore=%d usedAfter=%d\n",
+			bounds, pixels, usedBefore, b.usedPixels)
+	}
+	wrappedRelease := func() {
+		before := b.usedPixels
+		release()
+		if os.Getenv("GO_SVG_TEMP_PIXEL_TRACE") == "1" {
+			fmt.Fprintf(os.Stderr, "[temporary-pixel-trace] release bounds=%v pixels=%d usedBefore=%d usedAfter=%d\n",
+				bounds, pixels, before, b.usedPixels)
+		}
+	}
+	return image.NewRGBA(bounds), wrappedRelease, nil
 }
 
 func renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients map[string]*svgGradient,patterns map[string]*svgPattern,ids map[string]*svgNode,useStack map[string]bool,clipStack map[string]bool,budget *temporarySurfaceBudget) error {
