@@ -31001,3 +31001,10 @@ Remove-Item Env:GO_SVG_PATTERN_TRACE_ID
 ### 状态
 
 用户提供的全量测试：FAIL（日志截断，未提供总失败数）。本轮已按失败信息完成分簇及 `filter.go` / fixture 静态审计；未执行 Go 测试，未修改生产代码或测试期望；根因尚未确认，不能标记 PASS。CI 忽略。优先级高于 DEV-1038 的 Pattern 外层透明问题；DEV-1038 保留待办，不关闭。
+
+### DEV-1039 更新 — 2026-12-28 第二次全量测试反馈
+
+- 用户再次执行 `go test ./... -count=1 -timeout=300s`，命令执行环境在 5m15s 后超时并以 exit 1 结束。输出仍包含 DEV-1039 的同一组 Background/Filter/feImage 失败：两个 affine filterRes BackgroundAlpha 子用例、两个 BackgroundImage filterRes 子用例、unused symbol 误触发 snapshot、nested scope seed/publication、nested feImage pixel budget 错误传播、祖先 Pattern cache 保留、多层重试预算、两组 backdrop isolation、rotation/shear Alpha publication。日志尾部截断，不能据此断言完整失败总数或其余测试状态。
+- 本轮新增审计确认：`filter.go:4556-4625` 的 `renderFeImageFragment` 在 `renderWithSVGReferenceStack` 内 push snapshot，defer restore，并仅当 snapshot 本次新建且 owner 原先无 surface 时回滚 surface/generation；成功时才 clip 输出并设置 `keepSurface=true`。当前代码结构本身尚未证明 defer 顺序错误；不能为了让 retry 通过而无条件恢复 generation 或清空仍存活 owner surface。
+- `filter.go` 的 filterRes BackgroundAlpha 预捕获路径在 `backgroundRasterInput != nil && bounds 相同` 时从 BackgroundImage raster 派生 Alpha，否则走 `makeBackgroundAlphaRasterSurface`；BackgroundImage 独立走 `materializeBackgroundDeviceInput`。两组 filterRes 像素失败需通过对照 Background device surface、materialized raster 和 final primitive output 定位，不应改为忽略 filterRes。
+- 下一步先执行 DEV-1039 定向测试组（见下方命令），不要再以全量测试作为每轮诊断入口。由于用户命令外层执行器 5m15s 截止，定向组拆分为两批，每批不超过数个用例，单独保存日志；按实际失败逐项修复。
