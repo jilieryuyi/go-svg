@@ -3,6 +3,7 @@
 - **静态定位**：`renderFeImageFragment` 的 defer 在调用 `restore()` 后，无条件回滚本次 feImage 触发懒分配的 owner surface；但 `pushBackgroundSnapshot` 在更深层 snapshot 仍处于活动状态时会拒绝恢复外层 frame。无条件回滚会让仍活动的嵌套快照链失去祖先 surface。
 - **修复**：仅当 `budget.background` 已恢复到 `previousFrame` 时才释放 owner surface；否则保留资源并输出 `feimage-owner-surface-rollback-skipped`。
 - **补充不变量**：feImage 的 render callback 若正常返回但 Background 栈顶已不是本次 snapshot，现返回明确的 `unbalanced Background snapshot` 错误，避免将栈泄漏当作成功渲染。
+- **错误路径补齐**：render callback 返回原始错误时也检查 snapshot 栈；若同时失衡，返回包装错误并保留 `errors.Is` 语义。新增 `TestFeImageRenderErrorReportsUnbalancedBackgroundSnapshot`。
 - **静态复核修正**：将 snapshot 状态变量提升到 render callback 的完整作用域，避免栈平衡检查引用局部块外变量。提交 `5edea9ad600277a2f73ee254f76d0bf12099eaa6`。
 - **回归测试**：新增 `TestFeImageSkippedSnapshotRestoreDoesNotRollbackOwnerSurface`，构造内层 snapshot 尚未退出的场景，验证外层 feImage 清理不会释放 owner surface，并显式 unwind 检查预算归零。
 - **提交**：`927042d7ed020ba98c9f504bd9f26fde5b01441c`、`587fe53efa1fad726f092dfd0aaf1fe60b82caf9`。
