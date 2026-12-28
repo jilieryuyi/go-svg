@@ -6501,3 +6501,16 @@ Get-ChildItem (Join-Path $goroot 'src\internal') -Directory | Where-Object Name 
 **项目状态**：DEV-1011 诊断埋点保留；本次编译阻塞登记为环境问题，不计入测试用例失败，不更新协议覆盖率、不修改生产代码、不改变测试 oracle。待工具链恢复后继续执行 DEV-1011 的首次分配 trace 与最小修复。CI 忽略。
 
 **状态**：环境诊断 `IN_PROGRESS`；Go-SVG 本轮编译验证 `BLOCKED`；SVG 功能测试结果 `NOT_RUN`（0 个用例执行，不等于通过）。
+
+## DEV-1013 — SVG 2 Marker refX/refY CSS math length-percentage（2026-12-28）
+
+- [x] 扩展 Marker `refX` / `refY` 的坐标解析，复用现有 CSS math 解析器，支持 `calc()`、`min()`、`max()`、`clamp()` 长度/百分比表达式。
+- [x] 百分比项以 Marker viewBox 对应轴的 extent 为基准；混合 length-percentage 表达式在 viewBox 有非零 min-x/min-y 时，将百分比贡献正确转换到 viewBox 用户坐标原点。
+- [x] 无效/维度不兼容表达式保留既有 fallback 行为；纯长度表达式不额外叠加 viewBox origin。
+- [x] 在现有 `marker_test.go` 增加解析级与 raster 等价回归，不新增测试文件：混合 calc、min、em、无效维度以及 refX/refY calc 与等价绝对长度比较。
+- [ ] 工具链恢复后运行 `go test -run '^(TestMarkerReferenceCoordinateSupportsSVG2Keywords|TestMarkerReferenceCoordinateKeywordsAndPercentagesRenderLikeLengths)$' -count=1 -v .` 并运行 Marker 测试组。
+- [ ] 验证非零 viewBox origin 下 calc 混合百分比的 raster 等价，以及 CSS custom properties / cascade / inherited font-size 组合。
+
+**提交**：生产 `ecb41837d08b064e0b31c0c60748e1c22fe847f7`；测试 `90bbf501dee48efc5dd1240245723133b77cd2e6`。源码与测试已提交；因用户本地 Go 标准库导入错误，本轮无法执行 Go 测试，不宣称通过。CI 忽略。
+
+**状态**：实现/回归源码 `AUTHORED`；运行时验证 `BLOCKED`；协议接受 `PENDING`。
