@@ -1,3 +1,14 @@
+## DEV-1041 最新进展 — 2026-12-29（BackgroundAlpha retry 已通过）
+
+- **已通过：** 用户本地运行 `TestMultiLevelFeImageBackgroundAlphaFailureRestoresAllScopesForRetry`，exit 0。
+- **trace 结论：** 两层 feImage 输出 surface 与两层 Background snapshot 合计占用 16 pixels；BackgroundAlpha 输入成功取得最后 4 pixels，随后 inner feFlood 的 4-pixel 分配在 remaining=0 时按预期失败。失败展开后临时 surface 逐层释放、snapshot/scope 按 LIFO 恢复；同一预算下 retry 成功，最终预算归零。
+- **代码范围：** 本次 PASS 验证的是此前将测试 baseline 校准为 `maxTemporarySurfacePixels-20` 的测试夹具修正。没有生产代码改动、没有提高全局预算或降低断言。
+- **仍待验证：** Pattern cache entry/fast-path 保留、nested Background scope isolation、BackgroundAlpha 与 BackgroundImage 双输入隔离。
+- **验证边界：** Go 测试由用户本地执行；远程 GitHub 环境未运行 Go build/vet/test。没有本轮 coverage 数据。
+- **下一步：** 运行 `TestNestedFeImageFailurePreservesMixedScopePatternCacheEntries`，先确认失败事务是否保留祖先与当前活动 scope 的 cache entry，再验证 scope unwind 后资源清理。
+
+---
+
 ## DEV-1041 最新进展 — 2026-12-29
 
 - **最新代码提交：** `27ab13447c31ebfcde9aad6bb788bf04a0dfa8ba`，仅修正 `TestMultiLevelFeImageBackgroundAlphaFailureRestoresAllScopesForRetry` 的测试预算基线与注释。
