@@ -248,3 +248,12 @@ The user's five-test run reported:
 ```bash
 go test -run '^(TestMixedNewAccumulateScopesRestoreAfterNestedFeImageOuterFailure|TestMultiLevelFeImageBackgroundAlphaFailureRestoresAllScopesForRetry|TestMultilevelNestedFeImageDualBackdropReadsRemainIsolated)$' -count=1 -parallel=1 -v -timeout=300s .
 ```
+
+
+## User-reported Background rollback lifecycle verification (2026-12-29)
+
+- **Command:** `go test -run '^(TestBackgroundCaptureRollbackWaitsForNestedSnapshotUnwind|TestBackgroundCaptureRollbackRunsAfterDirectChildScopeUnwinds|TestBackgroundCaptureFailureRollsBackNewOwnerSurface|TestFeImageSkippedSnapshotRestoreDoesNotRollbackOwnerSurface|TestBackgroundScopeRestoreDefersUntilChildScopeUnwinds)$' -count=1 -parallel=1 -v -timeout=180s .`
+- **Reported result:** PASS, exit code 0, as supplied by the user.
+- **Scope:** five tests directly exercise deferred rollback ordering, nested snapshot unwind, owner-surface rollback, skipped snapshot restore isolation, and deferred Background scope restoration. This is a focused runtime regression pass only; it does not establish the nested feImage retry, multi-level backdrop isolation, full package, full suite, race, or SVG conformance status.
+- **Execution evidence boundary:** the command output was summarized by the user; no local Go command was executed by the remote GitHub editing environment, and no exact HEAD/Go-version stdout accompanied the report.
+- **Next test:** exercise the callback-chain regression introduced by DEV-1057: `go test -run '^TestRenderFeImageFragmentPreservesSnapshotCleanupCallbacks$' -count=1 -parallel=1 -v -timeout=180s .`
