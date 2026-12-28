@@ -451,3 +451,14 @@ go test -run '^TestMixedNewAccumulateScopesRestoreAfterNestedFeImageOuterFailure
 ```bash
 go test -run '^TestPatternViewportCacheSeparatesMultipleNestedViewBoxes$' -count=1 -parallel=1 -v -timeout=180s .
 ```
+
+
+## User-reported mixed-scope retry trace (2026-12-29, latest)
+
+- **Exact command:** `go test -run '^TestMixedNewAccumulateScopesRestoreAfterNestedFeImageOuterFailure$' -count=1 -parallel=1 -v -timeout=180s .`
+- **Result:** PASS, as reported by the user. The same run also reports `go build` and `go vet` PASS.
+- **Trace finding:** On the first attempt, the outer linearRGB `feBlend` requests a 4-pixel surface with only 3 pixels remaining; the budget correctly rejects it. The nested snapshots/scopes unwind, the lazily-created owner Background surface is rolled back, and the temporary reservation returns to the recorded baseline `16777189`.
+- **Retry finding:** The same mixed New/Accumulate scope chain is re-entered and completes. Snapshot and scope frames restore in LIFO order; the final reservation returns to the same baseline. No evidence of a residual pixel reservation is present in this trace.
+- **Interpretation:** The initial budget rejection is the intentional failure stimulus, not a test failure. This PASS supersedes the earlier retry-FAIL report for this execution, but does not by itself rule out intermittent behavior or verify the other nested backdrop isolation cases.
+- **Evidence boundary:** User-reported local execution; exact local HEAD and Go version were not included. The remote GitHub editing environment did not execute Go commands. No coverage or conformance percentage is inferred.
+- **Next focused regression:** `TestMultilevelNestedFeImageBackdropScopesRemainIsolated`, to verify that multi-level Background scopes do not alter the caller's backdrop.
