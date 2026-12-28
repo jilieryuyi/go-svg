@@ -31040,3 +31040,12 @@ Remove-Item Env:GO_SVG_PATTERN_TRACE_ID
 - 在 `backgroundContext` 增加 `discardPublication`；`pushBackgroundSnapshot(bounds, true)` 创建的读隔离快照仍允许 snapshot 内部同步，供同一事务后续兄弟读取，但 `publishCurrentBackgroundSnapshot` 不再将它写回 parent。ClipPath、Mask、feImage 三个读隔离调用点均显式启用；嵌套 accumulate container 的常规事务仍保留默认发布行为。提交：engine `30cb4d261cc040adb8ba080a1666817cfca34995`，feImage callsite `0f64618ce7ea6bbe37bb2ba392c4dbe4c31710ac`。
 - 该根因可解释 caller backdrop 被修改及 ancestor generation/cache 变化；预算 retry 与 outer-stage ErrTemporaryPixelLimit 仍需实测，不能推定一并修复。用户本轮合并测试没有复现 seed overlay/uninitialized boundary，但 affine filterRes、unused Symbol、nested publication、feImage 预算/错误传播仍在失败列表。
 - 本轮未运行 Go 编译或测试；上述代码提交待 Go 1.26 定向验证。下一步优先跑 unused Symbol、两项 caller backdrop/cache isolation、mixed nested feImage outer failure 和 retry；随后继续追踪 nested New sibling publication 与 affine resampler。
+
+### DEV-1044 — 多层 feImage Background 事务生命周期诊断（2026-12-28）
+
+- [x] 用户报告六项定向测试：`TestContainerHasDescendantBackgroundFilterIgnoresUnusedSymbol` 未报告失败；其余五项失败，分别涉及 outer-stage `ErrTemporaryPixelLimit` 未触发、祖先 Pattern 快速路径被清除、多层失败后的像素预算未恢复，以及两项 feImage 读取污染 caller backdrop。
+- [x] 在 `engine.go` 增加 `GO_SVG_PATTERN_TRACE_ID` 控制的 Background scope/snapshot push、restore、restore-skipped 和 publication/discard 事件，记录 frame 指针与 generation。
+- [x] 在 `filter.go` 增加 feImage snapshot 入口/退出事件；在 `pattern.go` 增加 contextual Pattern fast-path context switch / invalidation 事件。
+- [ ] 使用同一 Go 1.26 环境运行失败组并收集完整 trace；先判断是否存在 scope restore skipped、snapshot 未恢复、discard 快照仍被发布、祖先 fast-path 被嵌套上下文覆盖或资源 release 不配对，再据证据修复。
+- **提交：** `9864692`（Background frame trace）、`ac84398`（Pattern fast-path trace）、`71691d4`（feImage snapshot trace）、`8a7a62b`（snapshot publication trace）。
+- **验证：** 仅静态检查与 GitHub 文件写入成功；远程编辑环境不能运行 Go 1.26 编译/测试。此前用户报告的五项 FAIL 仍保持 FAIL；诊断提交不构成修复或 SVG 覆盖率提升。CI ignored。
