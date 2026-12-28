@@ -5093,3 +5093,13 @@ The test-oracle updates are `14317ca209a1053ac773855c7ab64fe39da00c2e` (mixed-ca
 - 修正：共享 Pattern tile 内容入口也设置 patternContentContext，与 contextual tile 路径保持一致。
 - 提交：ac7c43f1d525a813406731fc49f7741e59b21fdf。
 - 验证：待用户本地复测；不将本轮修正标记为通过。远程未运行 Go 测试；CI 忽略。
+
+
+## DEV-1010 — Pattern 嵌套视口 / 仿射映射失败簇（2026-12-28）
+
+- 用户本轮全量测试：`go test ./... -json -timeout=300s` 未通过，报告失败 1470 项。代表用例：`TestPatternPercentagesWithNestedViewBoxMeetAndSlice/meet_letterboxes_vertically`、`TestPatternSkewedContentRespectsTransformedNestedSVGViewportClip`、`TestPatternPercentagesResolveBeforeAncestorViewportTransform`。
+- 核对当前远程 `main`：HEAD `4f6225ba7071b770cd7fca6397ddcd38fab7cc82`。当前测试源中 meet 样本为 y=7 / y=11；用户日志仍显示 y=6 / y=10，需先确认本地 checkout 与远程 HEAD 一致，避免基于旧断言修改实现。
+- 已检查 `pattern.go`：百分比解析入口 `parsePatternCoordinateInViewport`；tile 内容映射 `contentTransformForTile`；文档用户空间映射 `contentUserTransformForTile`；构建阶段分别计算 `contentTransform`、`paintUserTransform`、`paintUserSampleTransform`。已有 `GO_SVG_PATTERN_TRACE_ID` 和 `GO_SVG_PATTERN_TRACE_POINT` 诊断机制。
+- 当前结论：失败涉及 Pattern 百分比解析、nested SVG 的 viewBox/preserveAspectRatio、tile raster mapping 和 viewport clip 的组合；尚无同一 exact-HEAD 的运行时 trace，不能安全断言是矩阵顺序、viewport 传播或采样 phase 中哪一项。
+- 本轮未改生产代码、未改测试 oracle；未运行本地 Go 测试（GitHub 文件编辑接口不提供仓库执行环境）；未查看 CI。
+- 下一步：在与 HEAD `4f6225ba7071b770cd7fca6397ddcd38fab7cc82` 一致的本地工作树执行三个 focused tests，设置 `GO_SVG_PATTERN_TRACE_ID=p` 并保留完整 stderr。将 resolve/build/content-map/sample 四阶段数据一并提供；之后按 trace 证据实施最小修复，复用 `pattern_test.go`。
