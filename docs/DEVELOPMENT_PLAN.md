@@ -6691,3 +6691,12 @@ go test -run '^(TestComputedMarkerReferenceCoordinateResolvesLocalCustomProperty
 - [ ] User's full-suite run now executes Go tests and reports 1,056 failing cases; three reported failures are the same recovery test's invalid viewport percentage, unsupported content units, and non-invertible transform subtests. This supersedes the earlier SDK-blocked state for this run. The supplied log does not include the full set of 1,056 failures.
 
 **Test commit**: `c96df1b56b5bdadc18598e059951886f75ffa797`. Diagnostic authored, not executed here; no PASS or coverage increase. CI ignored.
+
+## DEV-1026 — Correct Marker raster regression oracles
+
+- [x] Enlarge three small context-paint marker fixtures so the asserted pixel lies in the fully covered interior rather than on a triangle's antialiased edge.
+- [x] Correct TestMarkerOverflowVisibleVersusHidden: marker viewport is anchored at the path's final vertex x=12, so its width-4 viewport is [12,16), and the child overhang to verify is x=[16,20), not x=[12,16).
+- [ ] Run focused Marker tests after this test-only correction. No production behavior changed.
+- [ ] Latest user Marker run reports many failures; among the supplied diagnostics, the overflow hidden/visible oracle had an independently verified coordinate error, and several alpha checks sampled antialiased triangle edges. Other failures (closed-path placement, viewport clipping, Pattern context) remain open and must be investigated from focused output.
+
+Test commit: c51610d8a0721b5e500fe14ef11b9edfa5f41876. Not executed here; no pass or coverage increase claimed. CI ignored.
