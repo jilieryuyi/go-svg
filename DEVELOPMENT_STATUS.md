@@ -1802,3 +1802,5 @@ go test \
 - 提交：`9864692ad0631b2fc40004e87463074dc6023efe`、`ac843983cb6a3c52feab323748980b3e98713541`、`71691d44ae9cf84de5561a33a9196622d35c6c04`、`8a7a62bf08a89688dc09e1041174fb7533c227ae`。
 - 下一步必须在用户的 Go 1.26 环境跑 trace，按事件顺序核对每个 snapshot 恢复时当前 frame 是否等于 snapshot、是否发生 restore-skipped、是否有 discardPublication=false 的意外发布、fast-path 是否被 nested scope 覆盖，以及预算分配/释放是否平衡。
 - 未运行 Go 编译或测试；五项 FAIL 状态不变，不宣称修复或覆盖率提升。CI ignored。
+
+- **DEV-1044 诊断补强（2026-12-28）**：回归 `TestNestedFeImageFailurePreservesMixedScopePatternCacheEntries` 使用独立的 rootPattern / nestedPattern 实例，因此“同一个 Pattern 实例在两个 scope 间切换导致单槽 fast-path 覆盖”不能解释该测试的祖先缓存丢失，暂不按此假设修改缓存结构。为定位祖先缓存究竟因 Background generation 变化还是 scope 生命周期被清理，在 `patternContextCache.invalidateBackgroundGeneration` 增加了缓存 entry 与 fast-path 的 generation 失效日志（仅 `GO_SVG_PATTERN_TRACE_ID` 非空时输出，不改变缓存决策）。提交：`3440117cd74d5bf7efe58a55c99eb6c64b710df9`，日志换行修正：`106be931706a61dcd8c265c8e4daade85fcc03b9`。尚未运行 Go 1.26 编译/测试；等待五项定向回归 trace，不标记 PASS。
