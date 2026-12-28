@@ -4568,6 +4568,7 @@ func renderFeImageFragment(out *image.RGBA, region image.Rectangle, useStack map
 		if len(budgets) > 0 && budgets[0] != nil {
 			budget := budgets[0]
 			previousFrame := budget.background
+			traceBackgroundStack("feimage-enter", budget, previousFrame, previousFrame)
 			owner := nearestBackgroundNewFrame(budget)
 			ownerHadSurface := owner != nil && owner.surface != nil
 			ownerGeneration := uint64(0)
@@ -4601,6 +4602,7 @@ func renderFeImageFragment(out *image.RGBA, region image.Rectangle, useStack map
 			snapshotPushed := budget.background != previousFrame
 			defer func() {
 				restore()
+				traceBackgroundStack("feimage-snapshot-exit", budget, budget.background, previousFrame)
 				// pushBackgroundSnapshot lazily initializes the owner surface.
 				// For feImage that allocation is only scaffolding for the
 				// temporary snapshot; roll it back when the caller had no
