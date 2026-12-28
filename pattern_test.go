@@ -14679,6 +14679,10 @@ func TestInvalidNestedContextualPatternSamplingAbortsOuterCache(t *testing.T) {
 				contextual: true, definitionID: "invalid-inner-" + tt.name,
 				// Hand-built Pattern definitions must include computed initial
 				// paint opacities; zero-value opacity fields mean transparent.
+				// Pattern opacity is applied when this tile is sampled; child paint opacity
+				// is applied separately while rasterizing the Pattern contents.
+				opacity: 1,
+				opacity: 1,
 				contentStyle: svgStyle{fillOpacity: 1, strokeOpacity: 1},
 				content: []*svgNode{{
 					name: "rect",
