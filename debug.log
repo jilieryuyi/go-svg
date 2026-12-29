@@ -9,7 +9,356 @@ Already up to date.
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test -run 'Background' -count=1 -parallel=1 -timeout=300s . =====
+===== C:\Program Files\Git\bin\bash.exe -c go test -run 'Background' ... -timeout=60s =====
+ok  	archive/tar	4.192s [no tests to run]
+ok  	archive/zip	4.018s [no tests to run]
+ok  	bufio	4.942s [no tests to run]
+ok  	bytes	4.103s [no tests to run]
+ok  	cmd/addr2line	5.037s [no tests to run]
+ok  	cmd/api	4.892s [no tests to run]
+?   	cmd/asm	[no test files]
+?   	cmd/asm/internal/arch	[no test files]
+ok  	cmd/asm/internal/asm	4.865s [no tests to run]
+?   	cmd/asm/internal/flags	[no test files]
+ok  	cmd/asm/internal/lex	3.578s [no tests to run]
+?   	cmd/buildid	[no test files]
+?   	cmd/cgo	[no test files]
+?   	cmd/cgo/internal/cgotest	[no test files]
+ok  	cmd/cgo/internal/swig	4.815s [no tests to run]
+ok  	cmd/cgo/internal/test	1.659s [no tests to run]
+?   	cmd/cgo/internal/test/gcc68255	[no test files]
+?   	cmd/cgo/internal/test/issue23555a	[no test files]
+?   	cmd/cgo/internal/test/issue23555b	[no test files]
+?   	cmd/cgo/internal/test/issue26213	[no test files]
+?   	cmd/cgo/internal/test/issue26430	[no test files]
+?   	cmd/cgo/internal/test/issue26743	[no test files]
+?   	cmd/cgo/internal/test/issue27054	[no test files]
+?   	cmd/cgo/internal/test/issue27340	[no test files]
+?   	cmd/cgo/internal/test/issue29563	[no test files]
+?   	cmd/cgo/internal/test/issue30527	[no test files]
+?   	cmd/cgo/internal/test/issue41761a	[no test files]
+?   	cmd/cgo/internal/test/issue43639	[no test files]
+?   	cmd/cgo/internal/test/issue52611a	[no test files]
+?   	cmd/cgo/internal/test/issue52611b	[no test files]
+?   	cmd/cgo/internal/test/issue76861	[no test files]
+?   	cmd/cgo/internal/test/issue8756	[no test files]
+?   	cmd/cgo/internal/test/issue8828	[no test files]
+?   	cmd/cgo/internal/test/issue9026	[no test files]
+?   	cmd/cgo/internal/test/issue9510a	[no test files]
+?   	cmd/cgo/internal/test/issue9510b	[no test files]
+ok  	cmd/cgo/internal/testcarchive	12.344s [no tests to run]
+ok  	cmd/cgo/internal/testcshared	12.827s [no tests to run]
+ok  	cmd/cgo/internal/testerrors	1.361s [no tests to run]
+ok  	cmd/cgo/internal/testfortran	0.834s [no tests to run]
+ok  	cmd/cgo/internal/testgodefs	1.341s [no tests to run]
+ok  	cmd/cgo/internal/testlife	2.052s [no tests to run]
+ok  	cmd/cgo/internal/testnocgo	1.392s [no tests to run]
+ok  	cmd/cgo/internal/testout	1.324s [no tests to run]
+ok  	cmd/cgo/internal/testplugin	0.898s [no tests to run]
+ok  	cmd/cgo/internal/testsanitizers	2.819s [no tests to run]
+ok  	cmd/cgo/internal/testshared	0.783s [no tests to run]
+ok  	cmd/cgo/internal/testso	0.869s [no tests to run]
+ok  	cmd/cgo/internal/teststdio	2.052s [no tests to run]
+ok  	cmd/cgo/internal/testtls	1.728s [no tests to run]
+ok  	cmd/compile	2.039s [no tests to run]
+?   	cmd/compile/internal/abi	[no test files]
+ok  	cmd/compile/internal/abt	1.411s [no tests to run]
+ok  	cmd/compile/internal/amd64	2.037s [no tests to run]
+?   	cmd/compile/internal/arm	[no test files]
+?   	cmd/compile/internal/arm64	[no test files]
+ok  	cmd/compile/internal/base	1.100s [no tests to run]
+?   	cmd/compile/internal/bitvec	[no test files]
+?   	cmd/compile/internal/bloop	[no test files]
+ok  	cmd/compile/internal/compare	2.031s [no tests to run]
+?   	cmd/compile/internal/coverage	[no test files]
+?   	cmd/compile/internal/deadlocals	[no test files]
+ok  	cmd/compile/internal/devirtualize	1.099s [no tests to run]
+ok  	cmd/compile/internal/dwarfgen	2.039s [no tests to run]
+?   	cmd/compile/internal/escape	[no test files]
+?   	cmd/compile/internal/gc	[no test files]
+ok  	cmd/compile/internal/importer	2.679s [no tests to run]
+?   	cmd/compile/internal/inline	[no test files]
+ok  	cmd/compile/internal/inline/inlheur	1.094s [no tests to run]
+?   	cmd/compile/internal/inline/interleaved	[no test files]
+ok  	cmd/compile/internal/ir	2.028s [no tests to run]
+ok  	cmd/compile/internal/liveness	2.732s [no tests to run]
+ok  	cmd/compile/internal/logopt	1.429s [no tests to run]
+?   	cmd/compile/internal/loong64	[no test files]
+ok  	cmd/compile/internal/loopvar	1.092s [no tests to run]
+?   	cmd/compile/internal/mips	[no test files]
+?   	cmd/compile/internal/mips64	[no test files]
+ok  	cmd/compile/internal/noder	3.701s [no tests to run]
+?   	cmd/compile/internal/objw	[no test files]
+?   	cmd/compile/internal/pgoir	[no test files]
+?   	cmd/compile/internal/pkginit	[no test files]
+?   	cmd/compile/internal/ppc64	[no test files]
+ok  	cmd/compile/internal/rangefunc	2.028s [no tests to run]
+ok  	cmd/compile/internal/reflectdata	2.017s [no tests to run]
+?   	cmd/compile/internal/riscv64	[no test files]
+?   	cmd/compile/internal/rttype	[no test files]
+?   	cmd/compile/internal/s390x	[no test files]
+?   	cmd/compile/internal/slice	[no test files]
+ok  	cmd/compile/internal/ssa	2.019s [no tests to run]
+ok  	cmd/compile/internal/ssagen	2.660s [no tests to run]
+?   	cmd/compile/internal/staticdata	[no test files]
+?   	cmd/compile/internal/staticinit	[no test files]
+ok  	cmd/compile/internal/syntax	2.442s [no tests to run]
+ok  	cmd/compile/internal/test	2.155s [no tests to run]
+?   	cmd/compile/internal/typebits	[no test files]
+ok  	cmd/compile/internal/typecheck	2.694s [no tests to run]
+ok  	cmd/compile/internal/types	2.654s [no tests to run]
+ok  	cmd/compile/internal/types2	2.153s [no tests to run]
+?   	cmd/compile/internal/walk	[no test files]
+?   	cmd/compile/internal/wasm	[no test files]
+?   	cmd/compile/internal/x86	[no test files]
+ok  	cmd/covdata	2.669s [no tests to run]
+ok  	cmd/cover	2.650s [no tests to run]
+ok  	cmd/dist	2.474s [no tests to run]
+ok  	cmd/distpack	1.981s [no tests to run]
+?   	cmd/fix	[no test files]
+ok  	cmd/go	12.150s [no tests to run]
+ok  	cmd/go/internal/auth	2.242s [no tests to run]
+?   	cmd/go/internal/base	[no test files]
+?   	cmd/go/internal/bug	[no test files]
+ok  	cmd/go/internal/cache	2.000s [no tests to run]
+?   	cmd/go/internal/cacheprog	[no test files]
+ok  	cmd/go/internal/cfg	2.735s [no tests to run]
+?   	cmd/go/internal/clean	[no test files]
+?   	cmd/go/internal/cmdflag	[no test files]
+ok  	cmd/go/internal/doc	2.267s [no tests to run]
+ok  	cmd/go/internal/envcmd	2.283s [no tests to run]
+ok  	cmd/go/internal/fips140	2.798s [no tests to run]
+?   	cmd/go/internal/fmtcmd	[no test files]
+ok  	cmd/go/internal/fsys	1.990s [no tests to run]
+ok  	cmd/go/internal/generate	2.856s [no tests to run]
+ok  	cmd/go/internal/gover	1.512s [no tests to run]
+?   	cmd/go/internal/help	[no test files]
+ok  	cmd/go/internal/imports	1.341s [no tests to run]
+?   	cmd/go/internal/list	[no test files]
+ok  	cmd/go/internal/load	1.444s [no tests to run]
+ok  	cmd/go/internal/lockedfile	1.014s [no tests to run]
+ok  	cmd/go/internal/lockedfile/internal/filelock	2.243s [no tests to run]
+ok  	cmd/go/internal/mmap	1.888s [no tests to run]
+?   	cmd/go/internal/modcmd	[no test files]
+ok  	cmd/go/internal/modfetch	3.288s [no tests to run]
+ok  	cmd/go/internal/modfetch/codehost	3.240s [no tests to run]
+ok  	cmd/go/internal/modfetch/zip_sum_test	2.013s [no tests to run]
+?   	cmd/go/internal/modget	[no test files]
+ok  	cmd/go/internal/modindex	1.681s [no tests to run]
+?   	cmd/go/internal/modinfo	[no test files]
+ok  	cmd/go/internal/modload	3.041s [no tests to run]
+ok  	cmd/go/internal/mvs	1.907s [no tests to run]
+?   	cmd/go/internal/run	[no test files]
+?   	cmd/go/internal/search	[no test files]
+ok  	cmd/go/internal/str	1.891s [no tests to run]
+?   	cmd/go/internal/telemetrycmd	[no test files]
+?   	cmd/go/internal/telemetrystats	[no test files]
+ok  	cmd/go/internal/test	2.344s [no tests to run]
+?   	cmd/go/internal/test/internal/genflags	[no test files]
+?   	cmd/go/internal/tool	[no test files]
+ok  	cmd/go/internal/toolchain	2.191s [no tests to run]
+?   	cmd/go/internal/trace	[no test files]
+ok  	cmd/go/internal/vcs	2.108s [no tests to run]
+ok  	cmd/go/internal/vcweb	1.892s [no tests to run]
+ok  	cmd/go/internal/vcweb/vcstest	1.847s [no tests to run]
+?   	cmd/go/internal/version	[no test files]
+?   	cmd/go/internal/vet	[no test files]
+ok  	cmd/go/internal/web	1.839s [no tests to run]
+?   	cmd/go/internal/web/intercept	[no test files]
+ok  	cmd/go/internal/work	1.832s [no tests to run]
+?   	cmd/go/internal/workcmd	[no test files]
+ok  	cmd/gofmt	1.520s [no tests to run]
+ok  	cmd/internal/archive	2.592s [no tests to run]
+?   	cmd/internal/bio	[no test files]
+ok  	cmd/internal/bootstrap_test	1.365s [no tests to run]
+?   	cmd/internal/browser	[no test files]
+ok  	cmd/internal/buildid	1.354s [no tests to run]
+?   	cmd/internal/codesign	[no test files]
+ok  	cmd/internal/cov	1.344s [no tests to run]
+?   	cmd/internal/cov/covcmd	[no test files]
+?   	cmd/internal/disasm	[no test files]
+ok  	cmd/internal/dwarf	1.770s [no tests to run]
+ok  	cmd/internal/edit	1.769s [no tests to run]
+ok  	cmd/internal/fuzztest	1.770s [no tests to run]
+?   	cmd/internal/gcprog	[no test files]
+ok  	cmd/internal/goobj	1.757s [no tests to run]
+?   	cmd/internal/hash	[no test files]
+?   	cmd/internal/macho	[no test files]
+ok  	cmd/internal/moddeps	1.618s [no tests to run]
+ok  	cmd/internal/obj	1.606s [no tests to run]
+?   	cmd/internal/obj/arm	[no test files]
+ok  	cmd/internal/obj/arm64	1.607s [no tests to run]
+ok  	cmd/internal/obj/loong64	2.263s [no tests to run]
+?   	cmd/internal/obj/mips	[no test files]
+ok  	cmd/internal/obj/ppc64	2.244s [no tests to run]
+ok  	cmd/internal/obj/riscv	2.223s [no tests to run]
+ok  	cmd/internal/obj/s390x	2.167s [no tests to run]
+?   	cmd/internal/obj/wasm	[no test files]
+ok  	cmd/internal/obj/x86	2.164s [no tests to run]
+ok  	cmd/internal/objabi	1.468s [no tests to run]
+?   	cmd/internal/objfile	[no test files]
+?   	cmd/internal/osinfo	[no test files]
+ok  	cmd/internal/par	2.000s [no tests to run]
+?   	cmd/internal/pathcache	[no test files]
+ok  	cmd/internal/pgo	1.994s [no tests to run]
+ok  	cmd/internal/pkgpath	2.007s [no tests to run]
+ok  	cmd/internal/pkgpattern	1.457s [no tests to run]
+ok  	cmd/internal/quoted	1.976s [no tests to run]
+?   	cmd/internal/robustio	[no test files]
+?   	cmd/internal/script	[no test files]
+?   	cmd/internal/script/scripttest	[no test files]
+ok  	cmd/internal/src	1.958s [no tests to run]
+ok  	cmd/internal/sys	1.957s [no tests to run]
+?   	cmd/internal/telemetry	[no test files]
+?   	cmd/internal/telemetry/counter	[no test files]
+ok  	cmd/internal/test2json	1.945s [no tests to run]
+ok  	cmd/internal/testdir	1.949s [no tests to run]
+ok  	cmd/link	1.914s [no tests to run]
+?   	cmd/link/internal/amd64	[no test files]
+?   	cmd/link/internal/arm	[no test files]
+?   	cmd/link/internal/arm64	[no test files]
+ok  	cmd/link/internal/benchmark	1.912s [no tests to run]
+?   	cmd/link/internal/dwtest	[no test files]
+ok  	cmd/link/internal/ld	1.883s [no tests to run]
+?   	cmd/link/internal/loadelf	[no test files]
+ok  	cmd/link/internal/loader	1.866s [no tests to run]
+?   	cmd/link/internal/loadmacho	[no test files]
+?   	cmd/link/internal/loadpe	[no test files]
+?   	cmd/link/internal/loadxcoff	[no test files]
+?   	cmd/link/internal/loong64	[no test files]
+?   	cmd/link/internal/mips	[no test files]
+?   	cmd/link/internal/mips64	[no test files]
+?   	cmd/link/internal/ppc64	[no test files]
+?   	cmd/link/internal/riscv64	[no test files]
+?   	cmd/link/internal/s390x	[no test files]
+?   	cmd/link/internal/sym	[no test files]
+?   	cmd/link/internal/wasm	[no test files]
+?   	cmd/link/internal/x86	[no test files]
+ok  	cmd/nm	1.225s [no tests to run]
+ok  	cmd/objdump	1.394s [no tests to run]
+ok  	cmd/pack	1.160s [no tests to run]
+ok  	cmd/pprof	1.178s [no tests to run]
+?   	cmd/preprofile	[no test files]
+ok  	cmd/relnote	0.923s [no tests to run]
+?   	cmd/test2json	[no test files]
+ok  	cmd/trace	1.130s [no tests to run]
+ok  	cmd/vet	1.027s [no tests to run]
+ok  	cmp	0.891s [no tests to run]
+ok  	compress/bzip2	0.935s [no tests to run]
+ok  	compress/flate	0.853s [no tests to run]
+ok  	compress/gzip	0.934s [no tests to run]
+ok  	compress/lzw	1.129s [no tests to run]
+ok  	compress/zlib	1.216s [no tests to run]
+ok  	container/heap	1.108s [no tests to run]
+ok  	container/list	1.052s [no tests to run]
+ok  	container/ring	1.210s [no tests to run]
+ok  	context	1.670s
+ok  	crypto	1.663s [no tests to run]
+ok  	crypto/aes	1.384s [no tests to run]
+ok  	crypto/cipher	1.067s [no tests to run]
+ok  	crypto/des	1.341s [no tests to run]
+ok  	crypto/dsa	1.046s [no tests to run]
+ok  	crypto/ecdh	1.184s [no tests to run]
+ok  	crypto/ecdsa	1.628s [no tests to run]
+ok  	crypto/ed25519	1.162s [no tests to run]
+ok  	crypto/elliptic	1.319s [no tests to run]
+ok  	crypto/fips140	1.152s [no tests to run]
+ok  	crypto/hkdf	1.072s [no tests to run]
+ok  	crypto/hmac	1.043s [no tests to run]
+ok  	crypto/hpke	1.043s [no tests to run]
+ok  	crypto/internal/boring	0.779s [no tests to run]
+?   	crypto/internal/boring/bbig	[no test files]
+ok  	crypto/internal/boring/bcache	1.030s [no tests to run]
+?   	crypto/internal/boring/sig	[no test files]
+?   	crypto/internal/constanttime	[no test files]
+?   	crypto/internal/cryptotest	[no test files]
+?   	crypto/internal/entropy	[no test files]
+?   	crypto/internal/entropy/v1.0.0	[no test files]
+?   	crypto/internal/fips140	[no test files]
+ok  	crypto/internal/fips140/aes	0.866s [no tests to run]
+ok  	crypto/internal/fips140/aes/gcm	0.779s [no tests to run]
+?   	crypto/internal/fips140/alias	[no test files]
+ok  	crypto/internal/fips140/bigmod	0.795s [no tests to run]
+?   	crypto/internal/fips140/check	[no test files]
+?   	crypto/internal/fips140/check/checktest	[no test files]
+ok  	crypto/internal/fips140/drbg	1.011s [no tests to run]
+ok  	crypto/internal/fips140/ecdh	1.011s [no tests to run]
+ok  	crypto/internal/fips140/ecdsa	0.808s [no tests to run]
+?   	crypto/internal/fips140/ed25519	[no test files]
+ok  	crypto/internal/fips140/edwards25519	0.817s [no tests to run]
+ok  	crypto/internal/fips140/edwards25519/field	1.397s [no tests to run]
+?   	crypto/internal/fips140/hkdf	[no test files]
+?   	crypto/internal/fips140/hmac	[no test files]
+ok  	crypto/internal/fips140/mldsa	1.385s [no tests to run]
+ok  	crypto/internal/fips140/mlkem	1.377s [no tests to run]
+ok  	crypto/internal/fips140/nistec	1.370s [no tests to run]
+ok  	crypto/internal/fips140/nistec/fiat	1.355s [no tests to run]
+?   	crypto/internal/fips140/pbkdf2	[no test files]
+ok  	crypto/internal/fips140/rsa	1.355s [no tests to run]
+?   	crypto/internal/fips140/sha256	[no test files]
+?   	crypto/internal/fips140/sha3	[no test files]
+?   	crypto/internal/fips140/sha512	[no test files]
+?   	crypto/internal/fips140/ssh	[no test files]
+ok  	crypto/internal/fips140/subtle	1.366s [no tests to run]
+?   	crypto/internal/fips140/tls12	[no test files]
+?   	crypto/internal/fips140/tls13	[no test files]
+ok  	crypto/internal/fips140cache	1.354s [no tests to run]
+ok  	crypto/internal/fips140deps	1.340s [no tests to run]
+?   	crypto/internal/fips140deps/byteorder	[no test files]
+?   	crypto/internal/fips140deps/cpu	[no test files]
+?   	crypto/internal/fips140deps/godebug	[no test files]
+?   	crypto/internal/fips140deps/time	[no test files]
+?   	crypto/internal/fips140hash	[no test files]
+ok  	crypto/internal/fips140only	1.331s [no tests to run]
+ok  	crypto/internal/fips140test	1.333s [no tests to run]
+?   	crypto/internal/impl	[no test files]
+?   	crypto/internal/rand	[no test files]
+?   	crypto/internal/randutil	[no test files]
+ok  	crypto/internal/sysrand	1.321s [no tests to run]
+?   	crypto/internal/sysrand/internal/seccomp	[no test files]
+ok  	crypto/md5	1.316s [no tests to run]
+ok  	crypto/mlkem	1.304s [no tests to run]
+?   	crypto/mlkem/mlkemtest	[no test files]
+ok  	crypto/pbkdf2	1.247s [no tests to run]
+ok  	crypto/rand	1.251s [no tests to run]
+ok  	crypto/rc4	1.235s [no tests to run]
+ok  	crypto/rsa	1.476s [no tests to run]
+ok  	crypto/sha1	1.388s [no tests to run]
+ok  	crypto/sha256	1.370s [no tests to run]
+ok  	crypto/sha3	0.746s [no tests to run]
+ok  	crypto/sha512	1.348s [no tests to run]
+ok  	crypto/subtle	0.766s [no tests to run]
+ok  	crypto/tls	1.401s [no tests to run]
+?   	crypto/tls/internal/fips140tls	[no test files]
+ok  	crypto/x509	5.882s [no tests to run]
+?   	crypto/x509/pkix	[no test files]
+ok  	database/sql	1.312s [no tests to run]
+ok  	database/sql/driver	1.066s [no tests to run]
+ok  	debug/buildinfo	1.082s [no tests to run]
+ok  	debug/dwarf	1.120s [no tests to run]
+ok  	debug/elf	1.292s [no tests to run]
+ok  	debug/gosym	1.400s [no tests to run]
+ok  	debug/macho	1.259s [no tests to run]
+ok  	debug/pe	1.275s [no tests to run]
+ok  	debug/plan9obj	1.505s [no tests to run]
+ok  	embed	1.473s [no tests to run]
+ok  	embed/internal/embedtest	1.237s [no tests to run]
+?   	encoding	[no test files]
+ok  	encoding/ascii85	1.182s [no tests to run]
+ok  	encoding/asn1	1.138s [no tests to run]
+ok  	encoding/base32	1.179s [no tests to run]
+ok  	encoding/base64	0.989s [no tests to run]
+ok  	encoding/binary	1.000s [no tests to run]
+ok  	encoding/csv	0.950s [no tests to run]
+ok  	encoding/gob	1.153s [no tests to run]
+ok  	encoding/hex	1.030s [no tests to run]
+ok  	encoding/json	1.136s [no tests to run]
+ok  	encoding/pem	1.119s [no tests to run]
+ok  	encoding/xml	1.503s [no tests to run]
+ok  	errors	1.114s [no tests to run]
+ok  	expvar	1.704s [no tests to run]
+ok  	flag	1.702s [no tests to run]
+ok  	fmt	1.478s [no tests to run]
 [background-capture] node=rect id="" fill="lime" point=(3,1) local=(0.000000,1.500000) localOK=true layer=color.RGBA{R:0x0, G:0x50, B:0x0, A:0x50} destination=color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0} backdropBefore=color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0}
 [background-capture] node=rect id="" fill="lime" point=(4,1) local=(1.000000,0.500000) localOK=true layer=color.RGBA{R:0x0, G:0x80, B:0x0, A:0x80} destination=color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0} backdropBefore=color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0}
 [background-capture] node=rect id="" fill="red" point=(3,1) local=(0.000000,1.500000) localOK=true layer=color.RGBA{R:0x32, G:0x0, B:0x0, A:0x32} destination=color.RGBA{R:0x0, G:0x50, B:0x0, A:0x50} backdropBefore=color.RGBA{R:0x0, G:0x50, B:0x0, A:0x50}
@@ -50,10 +399,10 @@ Already up to date.
 [background-output] result=color.RGBA{R:0x7b, G:0x0, B:0x0, A:0x7b} weightSum=0.989583
 [background-capture] node=rect id="" fill="red" point=(3,1) local=(0.000000,1.500000) localOK=true layer=color.RGBA{R:0x44, G:0x0, B:0x0, A:0x44} destination=color.RGBA{R:0x0, G:0x50, B:0x0, A:0x50} backdropBefore=color.RGBA{R:0x0, G:0x50, B:0x0, A:0x50}
 [background-capture] node=rect id="" fill="red" point=(4,1) local=(1.000000,0.500000) localOK=true layer=color.RGBA{R:0x7b, G:0x0, B:0x0, A:0x7b} destination=color.RGBA{R:0x0, G:0x80, B:0x0, A:0x80} backdropBefore=color.RGBA{R:0x0, G:0x80, B:0x0, A:0x80}
---- FAIL: TestComposedAffineNestedSVGRegionScopesBackgroundAlpha (0.00s)
-    --- FAIL: TestComposedAffineNestedSVGRegionScopesBackgroundAlpha/filterRes-raster (0.00s)
+--- FAIL: TestComposedAffineNestedSVGRegionScopesBackgroundAlpha (0.31s)
+    --- FAIL: TestComposedAffineNestedSVGRegionScopesBackgroundAlpha/filterRes-raster (0.01s)
         background_test.go:260: pixel inside composed transformed region = color.RGBA{R:0x65, G:0x4d, B:0x0, A:0xb2}, want premultiplied red-over-green color.RGBA{R:0x80, G:0x40, B:0x0, A:0xc0}
-    --- FAIL: TestComposedAffineNestedSVGRegionScopesBackgroundAlpha/anisotropic-fractional-filterRes (0.00s)
+    --- FAIL: TestComposedAffineNestedSVGRegionScopesBackgroundAlpha/anisotropic-fractional-filterRes (0.30s)
         background_test.go:260: pixel inside composed transformed region = color.RGBA{R:0x7a, G:0x42, B:0x0, A:0xbd}, want premultiplied red-over-green color.RGBA{R:0x80, G:0x40, B:0x0, A:0xc0}
 [background-capture] node=rect id="" fill="blue" point=(3,1) local=(0.000000,1.500000) localOK=true layer=color.RGBA{R:0x0, G:0x0, B:0x9f, A:0x9f} destination=color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0} backdropBefore=color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0}
 [background-capture] node=rect id="" fill="blue" point=(4,1) local=(1.000000,0.500000) localOK=true layer=color.RGBA{R:0x0, G:0x0, B:0xff, A:0xff} destination=color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0} backdropBefore=color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0}
@@ -107,82 +456,82 @@ Already up to date.
 [background-output] result=color.RGBA{R:0x0, G:0x13, B:0x14, A:0xfe} weightSum=0.989583
 [background-capture] node=rect id="" fill="lime" point=(3,1) local=(0.000000,1.500000) localOK=true layer=color.RGBA{R:0x0, G:0x76, B:0x75, A:0xec} destination=color.RGBA{R:0x0, G:0x0, B:0x9f, A:0x9f} backdropBefore=color.RGBA{R:0x0, G:0x0, B:0x9f, A:0x9f}
 [background-capture] node=rect id="" fill="lime" point=(4,1) local=(1.000000,0.500000) localOK=true layer=color.RGBA{R:0x0, G:0x13, B:0x14, A:0xfe} destination=color.RGBA{R:0x0, G:0x0, B:0xff, A:0xff} backdropBefore=color.RGBA{R:0x0, G:0x0, B:0xff, A:0xff}
---- FAIL: TestComposedAffineNestedSVGRegionScopesBackgroundImage (0.00s)
-    --- FAIL: TestComposedAffineNestedSVGRegionScopesBackgroundImage/filterRes-raster (0.00s)
+--- FAIL: TestComposedAffineNestedSVGRegionScopesBackgroundImage (0.01s)
+    --- FAIL: TestComposedAffineNestedSVGRegionScopesBackgroundImage/filterRes-raster (0.01s)
         background_test.go:2970: pixel inside composed transformed region = color.RGBA{R:0x0, G:0x5e, B:0x52, A:0xff}, want opaque black
-    --- FAIL: TestComposedAffineNestedSVGRegionScopesBackgroundImage/anisotropic-fractional-filterRes (0.00s)
+    --- FAIL: TestComposedAffineNestedSVGRegionScopesBackgroundImage/anisotropic-fractional-filterRes (0.01s)
         background_test.go:2970: pixel inside composed transformed region = color.RGBA{R:0x0, G:0x13, B:0x15, A:0xff}, want opaque black
-[pattern-trace] filter-entry trace=feimage node=rect nodeID= filter=outer patternContext=false sampleTransformSet=false sampleTransform={a:0 b:0 c:0 d:0 e:0 f:0} frame=0x2049e9f91900 available=true generation=0 dst=(0,0)-(2,2)
+[pattern-trace] filter-entry trace=feimage node=rect nodeID= filter=outer patternContext=false sampleTransformSet=false sampleTransform={a:0 b:0 c:0 d:0 e:0 f:0} frame=0xcba8197d2c0 available=true generation=0 dst=(0,0)-(2,2)
 [temporary-pixel-trace] primitive-enter filter=outer index=0 name=feImage in="" in2="" result="" used=16777196
 [temporary-pixel-trace] allocate bounds=(0,0)-(2,2) pixels=4 usedBefore=16777196 usedAfter=16777200
-[pattern-trace] background-stack event=feimage-enter current=0x2049e9f91900 frame=0x2049e9f91900 frameGeneration=0 previous=0x2049e9f91900 previousGeneration=0 reservedPixels=16777200
-[pattern-trace] background-surface event=snapshot-enter frame=0x2049e9f91900 mode=1 available=true generation=0 surface=(0,0)-(2,2) requested=(0,0)-(2,2)
-[pattern-trace] background-surface event=ensure-enter frame=0x2049e9f91900 mode=1 available=true generation=0 surface=(0,0)-(2,2) requested=(0,0)-(2,2)
+[pattern-trace] background-stack event=feimage-enter current=0xcba8197d2c0 frame=0xcba8197d2c0 frameGeneration=0 previous=0xcba8197d2c0 previousGeneration=0 reservedPixels=16777200
+[pattern-trace] background-surface event=snapshot-enter frame=0xcba8197d2c0 mode=1 available=true generation=0 surface=(0,0)-(2,2) requested=(0,0)-(2,2)
+[pattern-trace] background-surface event=ensure-enter frame=0xcba8197d2c0 mode=1 available=true generation=0 surface=(0,0)-(2,2) requested=(0,0)-(2,2)
 [temporary-pixel-trace] allocate bounds=(0,0)-(2,2) pixels=4 usedBefore=16777200 usedAfter=16777204
-[pattern-trace] background-stack event=snapshot-push current=0x2049e9f91b80 frame=0x2049e9f91b80 frameGeneration=0 previous=0x2049e9f91900 previousGeneration=0 reservedPixels=16777204
-[pattern-trace] filter-entry trace=feimage node=rect nodeID= filter=middle patternContext=false sampleTransformSet=false sampleTransform={a:0 b:0 c:0 d:0 e:0 f:0} frame=0x2049e9f91b80 available=true generation=0 dst=(0,0)-(2,2)
+[pattern-trace] background-stack event=snapshot-push current=0xcba8197d540 frame=0xcba8197d540 frameGeneration=0 previous=0xcba8197d2c0 previousGeneration=0 reservedPixels=16777204
+[pattern-trace] filter-entry trace=feimage node=rect nodeID= filter=middle patternContext=false sampleTransformSet=false sampleTransform={a:0 b:0 c:0 d:0 e:0 f:0} frame=0xcba8197d540 available=true generation=0 dst=(0,0)-(2,2)
 [temporary-pixel-trace] primitive-enter filter=middle index=0 name=feImage in="" in2="" result="" used=16777204
 [temporary-pixel-trace] allocate bounds=(0,0)-(2,2) pixels=4 usedBefore=16777204 usedAfter=16777208
-[pattern-trace] background-stack event=feimage-enter current=0x2049e9f91b80 frame=0x2049e9f91b80 frameGeneration=0 previous=0x2049e9f91b80 previousGeneration=0 reservedPixels=16777208
-[pattern-trace] background-surface event=snapshot-enter frame=0x2049e9f91b80 mode=1 available=true generation=0 surface=(0,0)-(2,2) requested=(0,0)-(2,2)
-[pattern-trace] background-surface event=ensure-enter frame=0x2049e9f91b80 mode=1 available=true generation=0 surface=(0,0)-(2,2) requested=(0,0)-(2,2)
+[pattern-trace] background-stack event=feimage-enter current=0xcba8197d540 frame=0xcba8197d540 frameGeneration=0 previous=0xcba8197d540 previousGeneration=0 reservedPixels=16777208
+[pattern-trace] background-surface event=snapshot-enter frame=0xcba8197d540 mode=1 available=true generation=0 surface=(0,0)-(2,2) requested=(0,0)-(2,2)
+[pattern-trace] background-surface event=ensure-enter frame=0xcba8197d540 mode=1 available=true generation=0 surface=(0,0)-(2,2) requested=(0,0)-(2,2)
 [temporary-pixel-trace] allocate bounds=(0,0)-(2,2) pixels=4 usedBefore=16777208 usedAfter=16777212
-[pattern-trace] background-stack event=snapshot-push current=0x2049e9f91cc0 frame=0x2049e9f91cc0 frameGeneration=0 previous=0x2049e9f91b80 previousGeneration=0 reservedPixels=16777212
-[pattern-trace] filter-entry trace=feimage node=rect nodeID= filter=inner patternContext=false sampleTransformSet=false sampleTransform={a:0 b:0 c:0 d:0 e:0 f:0} frame=0x2049e9f91cc0 available=true generation=0 dst=(0,0)-(2,2)
-[pattern-trace] filter-background node= frame=0x2049e9f91cc0 available=true generation=0 surface=(0,0)-(2,2) pixel00=color.RGBA{R:0xff, G:0xb, B:0x13, A:0x80}
+[pattern-trace] background-stack event=snapshot-push current=0xcba8197d680 frame=0xcba8197d680 frameGeneration=0 previous=0xcba8197d540 previousGeneration=0 reservedPixels=16777212
+[pattern-trace] filter-entry trace=feimage node=rect nodeID= filter=inner patternContext=false sampleTransformSet=false sampleTransform={a:0 b:0 c:0 d:0 e:0 f:0} frame=0xcba8197d680 available=true generation=0 dst=(0,0)-(2,2)
+[pattern-trace] filter-background node= frame=0xcba8197d680 available=true generation=0 surface=(0,0)-(2,2) pixel00=color.RGBA{R:0xff, G:0xb, B:0x13, A:0x80}
 [temporary-pixel-trace] allocate bounds=(0,0)-(2,2) pixels=4 usedBefore=16777212 usedAfter=16777216
 [temporary-pixel-trace] primitive-enter filter=inner index=0 name=feFlood in="" in2="" result="alpha-read" used=16777216
 [temporary-pixel-trace] reject requested=4 used=16777216 limit=16777216 remaining=0
-goroutine 29 [running]:
+goroutine 263 [running]:
 runtime/debug.Stack()
 	C:/Program Files/Go/src/runtime/debug/stack.go:26 +0x5e
 runtime/debug.PrintStack()
 	C:/Program Files/Go/src/runtime/debug/stack.go:18 +0x13
-github.com/jilieryuyi/go-svg.(*temporarySurfaceBudget).reservePixels(0x2049e9f91a40, 0x4)
+github.com/jilieryuyi/go-svg.(*temporarySurfaceBudget).reservePixels(0xcba8197d400, 0x4)
 	D:/github/go-svg/engine.go:13281 +0x20a
 github.com/jilieryuyi/go-svg.(*temporarySurfaceBudget).allocate(0x0?, {{0x0, 0x0}, {0x2, 0x2}})
 	D:/github/go-svg/engine.go:13313 +0xde
 github.com/jilieryuyi/go-svg.allocateSVGFilterRasterSurface({{{0x0, 0x0}, {0x2, 0x2}}, {{{0x0, 0x0}, {0x2, 0x2}}, {{0x0, 0x0}, ...}, ...}}, ...)
 	D:/github/go-svg/filter.go:8580 +0xee
-github.com/jilieryuyi/go-svg.(*svgFilterRasterInvocation).allocateSurface(0x2049ea27a5a0?)
+github.com/jilieryuyi/go-svg.(*svgFilterRasterInvocation).allocateSurface(0xcba817540f0?)
 	D:/github/go-svg/filter.go:9337 +0x12b
 github.com/jilieryuyi/go-svg.applySVGFilter.func6.4(...)
 	D:/github/go-svg/filter.go:2367
-github.com/jilieryuyi/go-svg.applySVGFilter.func6(0x2049e9b97ba0, 0x2049ea27a5a0, 0x2049e9d8d880, 0x2049e9d8e368, {{0x0?, 0x0?}, {0x0?, 0x0?}}, 0x2049ea27b860, 0x2049e9d8d870, ...)
+github.com/jilieryuyi/go-svg.applySVGFilter.func6(0xcba81ba9860, 0xcba817540f0, 0xcba81837880, 0xcba81838368, {{0x0?, 0x0?}, {0x0?, 0x0?}}, 0xcba817553b0, 0xcba81837870, ...)
 	D:/github/go-svg/filter.go:3040 +0x2735
-github.com/jilieryuyi/go-svg.applySVGFilter(_, _, {{0x7ff66e497de0, 0x7ff66e4f7880}, {0x0, 0x0}, {0x0, 0x0}, {0x0, 0x0}, ...}, ...)
+github.com/jilieryuyi/go-svg.applySVGFilter(_, _, {{0x7ff735297de0, 0x7ff7352f7880}, {0x0, 0x0}, {0x0, 0x0}, {0x0, 0x0}, ...}, ...)
 	D:/github/go-svg/filter.go:3193 +0x761a
-github.com/jilieryuyi/go-svg.renderNode(_, _, {{0x7ff66e497de0, 0x7ff66e4f7880}, {0x0, 0x0}, {0x0, 0x0}, {0x0, 0x0}, ...}, ...)
+github.com/jilieryuyi/go-svg.renderNode(_, _, {{0x7ff735297de0, 0x7ff7352f7880}, {0x0, 0x0}, {0x0, 0x0}, {0x0, 0x0}, ...}, ...)
 	D:/github/go-svg/engine.go:13896 +0x3065
 github.com/jilieryuyi/go-svg.applySVGFilter.func6.6()
 	D:/github/go-svg/filter.go:2613 +0x5d0
 github.com/jilieryuyi/go-svg.renderFeImageFragment.func2()
 	D:/github/go-svg/filter.go:4680 +0xcb
-github.com/jilieryuyi/go-svg.renderWithSVGReferenceStack(0x2049e9f95530, {0x2049e9b74210, 0x14}, 0x2049e9d932a8, {0x2049e9d94488?, 0x0?, 0x0?})
+github.com/jilieryuyi/go-svg.renderWithSVGReferenceStack(0xcba8163fa70, {0xcba817b0168, 0x14}, 0xcba8183d2a8, {0xcba8183e488?, 0x0?, 0x0?})
 	D:/github/go-svg/filter.go:4604 +0x230
-github.com/jilieryuyi/go-svg.renderFeImageFragment(0x2049e9f8fe00, {{0x0?, 0x0?}, {0x0?, 0x2?}}, 0x2?, {0x2049e9b74210?, 0x0?}, 0x2?, 0x2049e9d94490, ...)
+github.com/jilieryuyi/go-svg.renderFeImageFragment(0xcba819200c0, {{0x0?, 0x0?}, {0x0?, 0x2?}}, 0x2?, {0xcba817b0168?, 0x0?}, 0x2?, 0xcba8183e490, ...)
 	D:/github/go-svg/filter.go:4614 +0xfb
-github.com/jilieryuyi/go-svg.applySVGFilter.func6(0x2049e9b97a00, 0x2049ea27a870, 0x2049e9d95e60, 0x2049e9d96948, {{0x0?, 0x0?}, {0x0?, 0x0?}}, 0x2049ea27b2c0, 0x2049e9d95e50, ...)
+github.com/jilieryuyi/go-svg.applySVGFilter.func6(0xcba81ba96c0, 0xcba817543c0, 0xcba8183fe60, 0xcba81840948, {{0x0?, 0x0?}, {0x0?, 0x0?}}, 0xcba81754e10, 0xcba8183fe50, ...)
 	D:/github/go-svg/filter.go:2574 +0xbb29
-github.com/jilieryuyi/go-svg.applySVGFilter(_, _, {{0x7ff66e497de0, 0x7ff66e4f7880}, {0x0, 0x0}, {0x0, 0x0}, {0x0, 0x0}, ...}, ...)
+github.com/jilieryuyi/go-svg.applySVGFilter(_, _, {{0x7ff735297de0, 0x7ff7352f7880}, {0x0, 0x0}, {0x0, 0x0}, {0x0, 0x0}, ...}, ...)
 	D:/github/go-svg/filter.go:3193 +0x761a
-github.com/jilieryuyi/go-svg.renderNode(_, _, {{0x7ff66e497de0, 0x7ff66e4f7880}, {0x0, 0x0}, {0x0, 0x0}, {0x0, 0x0}, ...}, ...)
+github.com/jilieryuyi/go-svg.renderNode(_, _, {{0x7ff735297de0, 0x7ff7352f7880}, {0x0, 0x0}, {0x0, 0x0}, {0x0, 0x0}, ...}, ...)
 	D:/github/go-svg/engine.go:13896 +0x3065
 github.com/jilieryuyi/go-svg.applySVGFilter.func6.6()
 	D:/github/go-svg/filter.go:2613 +0x5d0
 github.com/jilieryuyi/go-svg.renderFeImageFragment.func2()
 	D:/github/go-svg/filter.go:4680 +0xcb
-github.com/jilieryuyi/go-svg.renderWithSVGReferenceStack(0x2049e9f95530, {0x2049e9b741f8, 0x15}, 0x2049e9cf7888, {0x2049e9cf8a68?, 0x0?, 0x0?})
+github.com/jilieryuyi/go-svg.renderWithSVGReferenceStack(0xcba8163fa70, {0xcba817b0150, 0x15}, 0xcba8176d888, {0xcba8176ea68?, 0x0?, 0x0?})
 	D:/github/go-svg/filter.go:4604 +0x230
-github.com/jilieryuyi/go-svg.renderFeImageFragment(0x2049e9f8fd00, {{0x0?, 0x0?}, {0x0?, 0x2?}}, 0x2?, {0x2049e9b741f8?, 0x0?}, 0x2?, 0x2049e9cf8a70, ...)
+github.com/jilieryuyi/go-svg.renderFeImageFragment(0xcba81b9fec0, {{0x0?, 0x0?}, {0x0?, 0x2?}}, 0x2?, {0xcba817b0150?, 0x0?}, 0x2?, 0xcba8176ea70, ...)
 	D:/github/go-svg/filter.go:4614 +0xfb
-github.com/jilieryuyi/go-svg.applySVGFilter.func6(0x2049e9b97860, 0x2049ea27aa50, 0x2049e9cfa440, 0x2049e9cfaf28, {{0x0?, 0x0?}, {0x0?, 0x0?}}, 0x2049ea27ad20, 0x2049e9cfa430, ...)
+github.com/jilieryuyi/go-svg.applySVGFilter.func6(0xcba81ba9520, 0xcba817545a0, 0xcba81770440, 0xcba81770f28, {{0x0?, 0x0?}, {0x0?, 0x0?}}, 0xcba81754870, 0xcba81770430, ...)
 	D:/github/go-svg/filter.go:2574 +0xbb29
 github.com/jilieryuyi/go-svg.applySVGFilter(_, _, {{0x0, 0x0}, {0x0, 0x0}, {0x0, 0x0}, {0x0, 0x0}, ...}, ...)
 	D:/github/go-svg/filter.go:3193 +0x761a
-github.com/jilieryuyi/go-svg.TestMultiLevelFeImageBackgroundAlphaFailureRestoresAllScopesForRetry(0x2049e9f6ca00)
+github.com/jilieryuyi/go-svg.TestMultiLevelFeImageBackgroundAlphaFailureRestoresAllScopesForRetry(0xcba818f3800)
 	D:/github/go-svg/background_test.go:6803 +0x1626
-testing.tRunner(0x2049e9f6ca00, 0x7ff66e47d3b8)
+testing.tRunner(0xcba818f3800, 0x7ff73527d3b8)
 	C:/Program Files/Go/src/testing/testing.go:2036 +0xc3
 created by testing.(*T).Run in goroutine 1
 	C:/Program Files/Go/src/testing/testing.go:2101 +0x4a9
@@ -190,34 +539,34 @@ created by testing.(*T).Run in goroutine 1
 [temporary-pixel-trace] primitive-exit filter=inner index=0 name=feFlood err=allocate SVG filter intermediate raster: svg2image: temporary rendering surfaces exceed pixel budget used=16777216
 [temporary-pixel-trace] release bounds=(0,0)-(2,2) pixels=4 usedBefore=16777216 usedAfter=16777212
 [temporary-pixel-trace] release bounds=(0,0)-(2,2) pixels=4 usedBefore=16777212 usedAfter=16777208
-[pattern-trace] background-stack event=snapshot-restored current=0x2049e9f91b80 frame=0x2049e9f91cc0 frameGeneration=0 previous=0x2049e9f91b80 previousGeneration=0 reservedPixels=16777208
-[pattern-trace] background-stack event=feimage-snapshot-exit current=0x2049e9f91b80 frame=0x2049e9f91b80 frameGeneration=0 previous=0x2049e9f91b80 previousGeneration=0 reservedPixels=16777208
+[pattern-trace] background-stack event=snapshot-restored current=0xcba8197d540 frame=0xcba8197d680 frameGeneration=0 previous=0xcba8197d540 previousGeneration=0 reservedPixels=16777208
+[pattern-trace] background-stack event=feimage-snapshot-exit current=0xcba8197d540 frame=0xcba8197d540 frameGeneration=0 previous=0xcba8197d540 previousGeneration=0 reservedPixels=16777208
 [temporary-pixel-trace] release bounds=(0,0)-(2,2) pixels=4 usedBefore=16777208 usedAfter=16777204
 [temporary-pixel-trace] release bounds=(0,0)-(2,2) pixels=4 usedBefore=16777204 usedAfter=16777204
 [temporary-pixel-trace] primitive-exit filter=middle index=0 name=feImage err=allocate SVG filter intermediate raster: svg2image: temporary rendering surfaces exceed pixel budget used=16777204
 [temporary-pixel-trace] release bounds=(0,0)-(2,2) pixels=4 usedBefore=16777204 usedAfter=16777200
-[pattern-trace] background-stack event=snapshot-restored current=0x2049e9f91900 frame=0x2049e9f91b80 frameGeneration=0 previous=0x2049e9f91900 previousGeneration=0 reservedPixels=16777200
-[pattern-trace] background-stack event=feimage-snapshot-exit current=0x2049e9f91900 frame=0x2049e9f91900 frameGeneration=0 previous=0x2049e9f91900 previousGeneration=0 reservedPixels=16777200
+[pattern-trace] background-stack event=snapshot-restored current=0xcba8197d2c0 frame=0xcba8197d540 frameGeneration=0 previous=0xcba8197d2c0 previousGeneration=0 reservedPixels=16777200
+[pattern-trace] background-stack event=feimage-snapshot-exit current=0xcba8197d2c0 frame=0xcba8197d2c0 frameGeneration=0 previous=0xcba8197d2c0 previousGeneration=0 reservedPixels=16777200
 [temporary-pixel-trace] release bounds=(0,0)-(2,2) pixels=4 usedBefore=16777200 usedAfter=16777196
 [temporary-pixel-trace] release bounds=(0,0)-(2,2) pixels=4 usedBefore=16777196 usedAfter=16777196
 [temporary-pixel-trace] primitive-exit filter=outer index=0 name=feImage err=allocate SVG filter intermediate raster: svg2image: temporary rendering surfaces exceed pixel budget used=16777196
-[pattern-trace] filter-entry trace=feimage node=rect nodeID= filter=outer patternContext=false sampleTransformSet=false sampleTransform={a:0 b:0 c:0 d:0 e:0 f:0} frame=0x2049e9f91900 available=true generation=0 dst=(0,0)-(2,2)
+[pattern-trace] filter-entry trace=feimage node=rect nodeID= filter=outer patternContext=false sampleTransformSet=false sampleTransform={a:0 b:0 c:0 d:0 e:0 f:0} frame=0xcba8197d2c0 available=true generation=0 dst=(0,0)-(2,2)
 [temporary-pixel-trace] primitive-enter filter=outer index=0 name=feImage in="" in2="" result="" used=16777196
 [temporary-pixel-trace] allocate bounds=(0,0)-(2,2) pixels=4 usedBefore=16777196 usedAfter=16777200
-[pattern-trace] background-stack event=feimage-enter current=0x2049e9f91900 frame=0x2049e9f91900 frameGeneration=0 previous=0x2049e9f91900 previousGeneration=0 reservedPixels=16777200
-[pattern-trace] background-surface event=snapshot-enter frame=0x2049e9f91900 mode=1 available=true generation=0 surface=(0,0)-(2,2) requested=(0,0)-(2,2)
-[pattern-trace] background-surface event=ensure-enter frame=0x2049e9f91900 mode=1 available=true generation=0 surface=(0,0)-(2,2) requested=(0,0)-(2,2)
+[pattern-trace] background-stack event=feimage-enter current=0xcba8197d2c0 frame=0xcba8197d2c0 frameGeneration=0 previous=0xcba8197d2c0 previousGeneration=0 reservedPixels=16777200
+[pattern-trace] background-surface event=snapshot-enter frame=0xcba8197d2c0 mode=1 available=true generation=0 surface=(0,0)-(2,2) requested=(0,0)-(2,2)
+[pattern-trace] background-surface event=ensure-enter frame=0xcba8197d2c0 mode=1 available=true generation=0 surface=(0,0)-(2,2) requested=(0,0)-(2,2)
 [temporary-pixel-trace] allocate bounds=(0,0)-(2,2) pixels=4 usedBefore=16777200 usedAfter=16777204
-[pattern-trace] background-stack event=snapshot-push current=0x2049e9cec000 frame=0x2049e9cec000 frameGeneration=0 previous=0x2049e9f91900 previousGeneration=0 reservedPixels=16777204
-[pattern-trace] filter-entry trace=feimage node=rect nodeID= filter=middle patternContext=false sampleTransformSet=false sampleTransform={a:0 b:0 c:0 d:0 e:0 f:0} frame=0x2049e9cec000 available=true generation=0 dst=(0,0)-(2,2)
+[pattern-trace] background-stack event=snapshot-push current=0xcba8197d7c0 frame=0xcba8197d7c0 frameGeneration=0 previous=0xcba8197d2c0 previousGeneration=0 reservedPixels=16777204
+[pattern-trace] filter-entry trace=feimage node=rect nodeID= filter=middle patternContext=false sampleTransformSet=false sampleTransform={a:0 b:0 c:0 d:0 e:0 f:0} frame=0xcba8197d7c0 available=true generation=0 dst=(0,0)-(2,2)
 [temporary-pixel-trace] primitive-enter filter=middle index=0 name=feImage in="" in2="" result="" used=16777204
 [temporary-pixel-trace] allocate bounds=(0,0)-(2,2) pixels=4 usedBefore=16777204 usedAfter=16777208
-[pattern-trace] background-stack event=feimage-enter current=0x2049e9cec000 frame=0x2049e9cec000 frameGeneration=0 previous=0x2049e9cec000 previousGeneration=0 reservedPixels=16777208
-[pattern-trace] background-surface event=snapshot-enter frame=0x2049e9cec000 mode=1 available=true generation=0 surface=(0,0)-(2,2) requested=(0,0)-(2,2)
-[pattern-trace] background-surface event=ensure-enter frame=0x2049e9cec000 mode=1 available=true generation=0 surface=(0,0)-(2,2) requested=(0,0)-(2,2)
+[pattern-trace] background-stack event=feimage-enter current=0xcba8197d7c0 frame=0xcba8197d7c0 frameGeneration=0 previous=0xcba8197d7c0 previousGeneration=0 reservedPixels=16777208
+[pattern-trace] background-surface event=snapshot-enter frame=0xcba8197d7c0 mode=1 available=true generation=0 surface=(0,0)-(2,2) requested=(0,0)-(2,2)
+[pattern-trace] background-surface event=ensure-enter frame=0xcba8197d7c0 mode=1 available=true generation=0 surface=(0,0)-(2,2) requested=(0,0)-(2,2)
 [temporary-pixel-trace] allocate bounds=(0,0)-(2,2) pixels=4 usedBefore=16777208 usedAfter=16777212
-[pattern-trace] background-stack event=snapshot-push current=0x2049e9cec140 frame=0x2049e9cec140 frameGeneration=0 previous=0x2049e9cec000 previousGeneration=0 reservedPixels=16777212
-[pattern-trace] filter-entry trace=feimage node=rect nodeID= filter=inner patternContext=false sampleTransformSet=false sampleTransform={a:0 b:0 c:0 d:0 e:0 f:0} frame=0x2049e9cec140 available=true generation=0 dst=(0,0)-(2,2)
+[pattern-trace] background-stack event=snapshot-push current=0xcba8197d900 frame=0xcba8197d900 frameGeneration=0 previous=0xcba8197d7c0 previousGeneration=0 reservedPixels=16777212
+[pattern-trace] filter-entry trace=feimage node=rect nodeID= filter=inner patternContext=false sampleTransformSet=false sampleTransform={a:0 b:0 c:0 d:0 e:0 f:0} frame=0xcba8197d900 available=true generation=0 dst=(0,0)-(2,2)
 [temporary-pixel-trace] primitive-enter filter=inner index=0 name=feFlood in="" in2="" result="alpha-read" used=16777212
 [temporary-pixel-trace] allocate bounds=(0,0)-(2,2) pixels=4 usedBefore=16777212 usedAfter=16777216
 [temporary-pixel-trace] primitive-exit filter=inner index=0 name=feFlood err=<nil> used=16777216
@@ -235,8 +584,8 @@ created by testing.(*T).Run in goroutine 1
 [pattern-trace] composite-exit point=(6,6) dst=color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0}
 [temporary-pixel-trace] release bounds=(0,0)-(2,2) pixels=4 usedBefore=16777216 usedAfter=16777212
 [temporary-pixel-trace] release bounds=(0,0)-(2,2) pixels=4 usedBefore=16777212 usedAfter=16777208
-[pattern-trace] background-stack event=snapshot-restored current=0x2049e9cec000 frame=0x2049e9cec140 frameGeneration=0 previous=0x2049e9cec000 previousGeneration=0 reservedPixels=16777208
-[pattern-trace] background-stack event=feimage-snapshot-exit current=0x2049e9cec000 frame=0x2049e9cec000 frameGeneration=0 previous=0x2049e9cec000 previousGeneration=0 reservedPixels=16777208
+[pattern-trace] background-stack event=snapshot-restored current=0xcba8197d7c0 frame=0xcba8197d900 frameGeneration=0 previous=0xcba8197d7c0 previousGeneration=0 reservedPixels=16777208
+[pattern-trace] background-stack event=feimage-snapshot-exit current=0xcba8197d7c0 frame=0xcba8197d7c0 frameGeneration=0 previous=0xcba8197d7c0 previousGeneration=0 reservedPixels=16777208
 [temporary-pixel-trace] primitive-exit filter=middle index=0 name=feImage err=<nil> used=16777208
 [pattern-trace] composite-enter point=(0,0) dstBounds=(0,0)-(2,2) currentBounds=(0,0)-(2,2) dst=color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0} output=color.RGBA{R:0x0, G:0xff, B:0x0, A:0xff} region=(0,0)-(2,2) opacity=1 replaceBackdrop=false
 [pattern-trace] composite-enter point=(1,1) dstBounds=(0,0)-(2,2) currentBounds=(0,0)-(2,2) dst=color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0} output=color.RGBA{R:0x0, G:0xff, B:0x0, A:0xff} region=(0,0)-(2,2) opacity=1 replaceBackdrop=false
@@ -252,8 +601,8 @@ created by testing.(*T).Run in goroutine 1
 [pattern-trace] composite-exit point=(6,6) dst=color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0}
 [temporary-pixel-trace] release bounds=(0,0)-(2,2) pixels=4 usedBefore=16777208 usedAfter=16777204
 [temporary-pixel-trace] release bounds=(0,0)-(2,2) pixels=4 usedBefore=16777204 usedAfter=16777200
-[pattern-trace] background-stack event=snapshot-restored current=0x2049e9f91900 frame=0x2049e9cec000 frameGeneration=0 previous=0x2049e9f91900 previousGeneration=0 reservedPixels=16777200
-[pattern-trace] background-stack event=feimage-snapshot-exit current=0x2049e9f91900 frame=0x2049e9f91900 frameGeneration=0 previous=0x2049e9f91900 previousGeneration=0 reservedPixels=16777200
+[pattern-trace] background-stack event=snapshot-restored current=0xcba8197d2c0 frame=0xcba8197d7c0 frameGeneration=0 previous=0xcba8197d2c0 previousGeneration=0 reservedPixels=16777200
+[pattern-trace] background-stack event=feimage-snapshot-exit current=0xcba8197d2c0 frame=0xcba8197d2c0 frameGeneration=0 previous=0xcba8197d2c0 previousGeneration=0 reservedPixels=16777200
 [temporary-pixel-trace] primitive-exit filter=outer index=0 name=feImage err=<nil> used=16777200
 [pattern-trace] composite-enter point=(0,0) dstBounds=(0,0)-(2,2) currentBounds=(0,0)-(2,2) dst=color.RGBA{R:0x11, G:0x1f, B:0x2f, A:0x3f} output=color.RGBA{R:0x0, G:0xff, B:0x0, A:0xff} region=(0,0)-(2,2) opacity=1 replaceBackdrop=false
 [pattern-trace] composite-enter point=(1,1) dstBounds=(0,0)-(2,2) currentBounds=(0,0)-(2,2) dst=color.RGBA{R:0xc1, G:0xd3, B:0xe5, A:0xfb} output=color.RGBA{R:0x0, G:0xff, B:0x0, A:0xff} region=(0,0)-(2,2) opacity=1 replaceBackdrop=false
@@ -276,18 +625,18 @@ created by testing.(*T).Run in goroutine 1
     background_test.go:7630: nested feImage retry after BackgroundImage cleanup = allocate SVG filter intermediate raster: svg2image: temporary rendering surfaces exceed pixel budget
 --- FAIL: TestNestedFeImageCombinedBackgroundInputsFailureRestoresScopesForRetry (0.00s)
     background_test.go:7830: nested combined-background retry after cleanup = allocate SVG filter intermediate raster: svg2image: temporary rendering surfaces exceed pixel budget
---- FAIL: TestNestedFeImageCombinedBackgroundInputsKeepFullSnapshotAcrossNarrowPrimitive (0.00s)
+--- FAIL: TestNestedFeImageCombinedBackgroundInputsKeepFullSnapshotAcrossNarrowPrimitive (0.01s)
     background_test.go:7941: outside nested primitive region pixel (0,0) = color.RGBA{R:0x40, G:0x0, B:0x0, A:0x40}, want control color.RGBA{R:0x30, G:0x40, B:0x0, A:0x70}
     background_test.go:7941: outside nested primitive region pixel (2,0) = color.RGBA{R:0xbf, G:0x0, B:0x0, A:0xbf}, want control color.RGBA{R:0x30, G:0xbe, B:0x0, A:0xef}
     background_test.go:7941: outside nested primitive region pixel (3,0) = color.RGBA{R:0xbf, G:0x0, B:0x0, A:0xbf}, want control color.RGBA{R:0x30, G:0xbe, B:0x0, A:0xef}
     background_test.go:7941: outside nested primitive region pixel (0,1) = color.RGBA{R:0x40, G:0x0, B:0x0, A:0x40}, want control color.RGBA{R:0x30, G:0x40, B:0x0, A:0x70}
     background_test.go:7941: outside nested primitive region pixel (2,1) = color.RGBA{R:0xbf, G:0x0, B:0x0, A:0xbf}, want control color.RGBA{R:0x30, G:0xbe, B:0x0, A:0xef}
     background_test.go:7941: outside nested primitive region pixel (3,1) = color.RGBA{R:0xbf, G:0x0, B:0x0, A:0xbf}, want control color.RGBA{R:0x30, G:0xbe, B:0x0, A:0xef}
---- FAIL: TestNestedFeImageInsideMaskFilterKeepsCallerBackgroundPairPinned (0.01s)
+--- FAIL: TestNestedFeImageInsideMaskFilterKeepsCallerBackgroundPairPinned (0.02s)
     background_test.go:8304: nested target Filter did not affect the feImage rendered inside Mask content
 --- FAIL: TestNestedFeImageMaskFilterPreservesCallerBackgroundPair (0.01s)
     background_test.go:8367: nested Mask content Filter did not affect its feImage result
---- FAIL: TestNestedFeImageNarrowBackgroundAlphaRegionDoesNotClipOuterSnapshot (0.00s)
+--- FAIL: TestNestedFeImageNarrowBackgroundAlphaRegionDoesNotClipOuterSnapshot (0.01s)
     background_test.go:8438: inside-region pixel (1,0) after nested narrow BackgroundAlpha = color.RGBA{R:0x30, G:0x40, B:0x0, A:0x70}, want a result distinct from unfiltered control color.RGBA{R:0x30, G:0x40, B:0x0, A:0x70}
     background_test.go:8438: inside-region pixel (1,1) after nested narrow BackgroundAlpha = color.RGBA{R:0x30, G:0x40, B:0x0, A:0x70}, want a result distinct from unfiltered control color.RGBA{R:0x30, G:0x40, B:0x0, A:0x70}
 --- FAIL: TestNestedBackgroundPatternFilterFailurePreservesAncestorCacheAndRetries (0.00s)
@@ -301,28 +650,28 @@ created by testing.(*T).Run in goroutine 1
 --- FAIL: TestNestedBackgroundGenerationAndPatternIdentityAcrossScopeTransitions (0.00s)
     background_test.go:10375: inner imported pre-scope destination pixel = color.RGBA{R:0x0, G:0x0, B:0x78, A:0xff}, want transparent
 --- FAIL: TestBackgroundSnapshotOuterRestoreWaitsForNestedSnapshot (0.00s)
-    background_test.go:11400: inner restore selected 0x2049e9f7dcc0, want outer snapshot 0x2049e9fec140
---- FAIL: TestNestedSVGFilterRefreshesAncestorBackgroundAlphaAndImage (0.00s)
+    background_test.go:11400: inner restore selected 0xcba81872dc0, want outer snapshot 0xcba81873040
+--- FAIL: TestNestedSVGFilterRefreshesAncestorBackgroundAlphaAndImage (0.01s)
     background_test.go:11668: pixel (2,0) outside nested viewport alpha = 224, want approximately 192
     background_test.go:11668: pixel (3,0) outside nested viewport alpha = 224, want approximately 192
     background_test.go:11668: pixel (2,1) outside nested viewport alpha = 224, want approximately 192
     background_test.go:11668: pixel (3,1) outside nested viewport alpha = 224, want approximately 192
---- FAIL: TestNestedSVGMaskBackgroundFilterContributionRespectsClipPath (0.00s)
+--- FAIL: TestNestedSVGMaskBackgroundFilterContributionRespectsClipPath (0.01s)
     background_test.go:11927: pixel outside nested viewport (2,0) alpha=255, want original ancestor backdrop alpha about 192
     background_test.go:11927: pixel outside nested viewport (3,0) alpha=255, want original ancestor backdrop alpha about 192
     background_test.go:11927: pixel outside nested viewport (2,1) alpha=255, want original ancestor backdrop alpha about 192
     background_test.go:11927: pixel outside nested viewport (3,1) alpha=255, want original ancestor backdrop alpha about 192
---- FAIL: TestNestedSVGMaskContentClipPathConstrainsCombinedBackgroundFilter (0.00s)
+--- FAIL: TestNestedSVGMaskContentClipPathConstrainsCombinedBackgroundFilter (0.01s)
     background_test.go:12080: pixel outside nested viewport (2,0) alpha=255, want original ancestor backdrop alpha about 192
     background_test.go:12080: pixel outside nested viewport (3,0) alpha=255, want original ancestor backdrop alpha about 192
     background_test.go:12080: pixel outside nested viewport (2,1) alpha=255, want original ancestor backdrop alpha about 192
     background_test.go:12080: pixel outside nested viewport (3,1) alpha=255, want original ancestor backdrop alpha about 192
---- FAIL: TestPatternAfterNestedViewportExitUsesRestoredOuterBackgroundSnapshot (0.00s)
+--- FAIL: TestPatternAfterNestedViewportExitUsesRestoredOuterBackgroundSnapshot (0.01s)
     background_test.go:12319: pixel (2,0) outside nested viewport changed with its backdrop color: red=color.RGBA{R:0xe9, G:0x5e, B:0x5e, A:0xfd} blue=color.RGBA{R:0x5e, G:0x5e, B:0xe9, A:0xfd}
     background_test.go:12319: pixel (3,0) outside nested viewport changed with its backdrop color: red=color.RGBA{R:0xe9, G:0x5e, B:0x5e, A:0xfd} blue=color.RGBA{R:0x5e, G:0x5e, B:0xe9, A:0xfd}
     background_test.go:12319: pixel (2,1) outside nested viewport changed with its backdrop color: red=color.RGBA{R:0xe9, G:0x5e, B:0x5e, A:0xfd} blue=color.RGBA{R:0x5e, G:0x5e, B:0xe9, A:0xfd}
     background_test.go:12319: pixel (3,1) outside nested viewport changed with its backdrop color: red=color.RGBA{R:0xe9, G:0x5e, B:0x5e, A:0xfd} blue=color.RGBA{R:0x5e, G:0x5e, B:0xe9, A:0xfd}
---- FAIL: TestNestedViewportDualBackgroundFilterBudgetFailurePreservesContextualPatternCache (0.00s)
+--- FAIL: TestNestedViewportDualBackgroundFilterBudgetFailurePreservesContextualPatternCache (0.01s)
     background_test.go:12544: nested dual-background Filter failure 1 = <nil>, want ErrTemporaryPixelLimit
 --- FAIL: TestBackgroundCapturePublishesRotatedPatternInNestedViewBox (0.00s)
     background_test.go:14291: pixel in rotated Pattern mark (2,2) = color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0}, want color.RGBA{R:0x80, G:0x0, B:0x40, A:0xc0}
@@ -338,9 +687,9 @@ created by testing.(*T).Run in goroutine 1
     background_test.go:14380: pixel inside sheared region = color.RGBA{R:0x0, G:0x7b, B:0x91, A:0xf1}, want opaque black
 --- FAIL: TestPatternContextKeyChangesWhenNestedBackgroundScopeIsSeeded (0.00s)
     background_test.go:14534: seed transition cache accounting: entries=1 cachePixels=6 reserved=12, want 2/12/18
---- FAIL: TestSharedContextualPatternReadsEachSiblingBackgroundImage (0.00s)
+--- FAIL: TestSharedContextualPatternReadsEachSiblingBackgroundImage (0.01s)
     background_test.go:14773: shared Pattern did not observe each sibling's distinct BackgroundImage: left=color.RGBA{R:0xff, G:0xff, B:0xff, A:0xff} right=color.RGBA{R:0x0, G:0xff, B:0x0, A:0xff}
---- FAIL: TestSharedContextualPatternReadsEachSiblingBackgroundSnapshot (0.00s)
+--- FAIL: TestSharedContextualPatternReadsEachSiblingBackgroundSnapshot (0.01s)
     background_test.go:14816: first sibling alpha=112, want a value reflecting its 0.25 backdrop
 --- FAIL: TestBackgroundCapturePublishesShearedPatternInNestedViewBox (0.00s)
     background_test.go:15093: pixel in sheared Pattern mark (1,0) = color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0}, want color.RGBA{R:0x80, G:0x0, B:0x40, A:0xc0}
@@ -363,7 +712,7 @@ created by testing.(*T).Run in goroutine 1
 --- FAIL: TestBackgroundSnapshotRestoreWaitsForMixedAccumulateAndNewScopes (0.00s)
     background_test.go:16123: accumulate restore did not return to snapshot frame
 --- FAIL: TestBackgroundSnapshotRestoreWaitsForNestedNewScope (0.00s)
-    background_test.go:16193: child restore selected 0x2049ea0dbcc0, want snapshot 0x2049ea0fe000
+    background_test.go:16193: child restore selected 0xcba8191b7c0, want snapshot 0xcba8191b900
 --- FAIL: TestThreeStageFiltersConsumeRefreshedBackgroundInputs (0.00s)
     background_test.go:16856: pixel (0,0) alpha after three alternating background filters = 254, want 255
     background_test.go:16856: pixel (1,0) alpha after three alternating background filters = 254, want 255
@@ -389,58 +738,58 @@ created by testing.(*T).Run in goroutine 1
         filter_test.go:18690: render error = unavailable child canvas was not isolated, want injected unavailable-scope fragment failure
     --- FAIL: TestRenderFeImageFragmentIsolatesUnavailableBackgroundCanvas/panic (0.00s)
         filter_test.go:18682: panic = <nil>, want injected unavailable-scope fragment panic
---- FAIL: TestSVGLightingBackgroundInputsHonorAffineTransformedEnableBackgroundRegion (0.05s)
+--- FAIL: TestSVGLightingBackgroundInputsHonorAffineTransformedEnableBackgroundRegion (0.08s)
     --- FAIL: TestSVGLightingBackgroundInputsHonorAffineTransformedEnableBackgroundRegion/translate/feDiffuseLighting/BackgroundImage (0.00s)
         filter_test.go:22822: Lighting from BackgroundImage differs from equivalent transformed local height map
-    --- FAIL: TestSVGLightingBackgroundInputsHonorAffineTransformedEnableBackgroundRegion/translate/feDiffuseLighting/BackgroundAlpha (0.00s)
+    --- FAIL: TestSVGLightingBackgroundInputsHonorAffineTransformedEnableBackgroundRegion/translate/feDiffuseLighting/BackgroundAlpha (0.01s)
         filter_test.go:22822: Lighting from BackgroundAlpha differs from equivalent transformed local height map
     --- FAIL: TestSVGLightingBackgroundInputsHonorAffineTransformedEnableBackgroundRegion/translate/feSpecularLighting/BackgroundImage (0.00s)
         filter_test.go:22822: Lighting from BackgroundImage differs from equivalent transformed local height map
-    --- FAIL: TestSVGLightingBackgroundInputsHonorAffineTransformedEnableBackgroundRegion/translate/feSpecularLighting/BackgroundAlpha (0.00s)
+    --- FAIL: TestSVGLightingBackgroundInputsHonorAffineTransformedEnableBackgroundRegion/translate/feSpecularLighting/BackgroundAlpha (0.01s)
         filter_test.go:22822: Lighting from BackgroundAlpha differs from equivalent transformed local height map
     --- FAIL: TestSVGLightingBackgroundInputsHonorAffineTransformedEnableBackgroundRegion/non-uniform-scale/feDiffuseLighting/BackgroundImage (0.00s)
         filter_test.go:22822: Lighting from BackgroundImage differs from equivalent transformed local height map
     --- FAIL: TestSVGLightingBackgroundInputsHonorAffineTransformedEnableBackgroundRegion/non-uniform-scale/feDiffuseLighting/BackgroundAlpha (0.00s)
         filter_test.go:22822: Lighting from BackgroundAlpha differs from equivalent transformed local height map
-    --- FAIL: TestSVGLightingBackgroundInputsHonorAffineTransformedEnableBackgroundRegion/non-uniform-scale/feSpecularLighting/BackgroundImage (0.00s)
+    --- FAIL: TestSVGLightingBackgroundInputsHonorAffineTransformedEnableBackgroundRegion/non-uniform-scale/feSpecularLighting/BackgroundImage (0.01s)
         filter_test.go:22822: Lighting from BackgroundImage differs from equivalent transformed local height map
     --- FAIL: TestSVGLightingBackgroundInputsHonorAffineTransformedEnableBackgroundRegion/non-uniform-scale/feSpecularLighting/BackgroundAlpha (0.00s)
         filter_test.go:22822: Lighting from BackgroundAlpha differs from equivalent transformed local height map
-    --- FAIL: TestSVGLightingBackgroundInputsHonorAffineTransformedEnableBackgroundRegion/rotate/feDiffuseLighting/BackgroundImage (0.00s)
+    --- FAIL: TestSVGLightingBackgroundInputsHonorAffineTransformedEnableBackgroundRegion/rotate/feDiffuseLighting/BackgroundImage (0.01s)
         filter_test.go:22822: Lighting from BackgroundImage differs from equivalent transformed local height map
-    --- FAIL: TestSVGLightingBackgroundInputsHonorAffineTransformedEnableBackgroundRegion/rotate/feDiffuseLighting/BackgroundAlpha (0.00s)
+    --- FAIL: TestSVGLightingBackgroundInputsHonorAffineTransformedEnableBackgroundRegion/rotate/feDiffuseLighting/BackgroundAlpha (0.01s)
         filter_test.go:22822: Lighting from BackgroundAlpha differs from equivalent transformed local height map
-    --- FAIL: TestSVGLightingBackgroundInputsHonorAffineTransformedEnableBackgroundRegion/rotate/feSpecularLighting/BackgroundImage (0.00s)
+    --- FAIL: TestSVGLightingBackgroundInputsHonorAffineTransformedEnableBackgroundRegion/rotate/feSpecularLighting/BackgroundImage (0.01s)
         filter_test.go:22822: Lighting from BackgroundImage differs from equivalent transformed local height map
     --- FAIL: TestSVGLightingBackgroundInputsHonorAffineTransformedEnableBackgroundRegion/rotate/feSpecularLighting/BackgroundAlpha (0.00s)
         filter_test.go:22822: Lighting from BackgroundAlpha differs from equivalent transformed local height map
-    --- FAIL: TestSVGLightingBackgroundInputsHonorAffineTransformedEnableBackgroundRegion/shear-and-translate/feDiffuseLighting/BackgroundImage (0.00s)
+    --- FAIL: TestSVGLightingBackgroundInputsHonorAffineTransformedEnableBackgroundRegion/shear-and-translate/feDiffuseLighting/BackgroundImage (0.01s)
         filter_test.go:22822: Lighting from BackgroundImage differs from equivalent transformed local height map
     --- FAIL: TestSVGLightingBackgroundInputsHonorAffineTransformedEnableBackgroundRegion/shear-and-translate/feDiffuseLighting/BackgroundAlpha (0.00s)
         filter_test.go:22822: Lighting from BackgroundAlpha differs from equivalent transformed local height map
     --- FAIL: TestSVGLightingBackgroundInputsHonorAffineTransformedEnableBackgroundRegion/shear-and-translate/feSpecularLighting/BackgroundImage (0.00s)
         filter_test.go:22822: Lighting from BackgroundImage differs from equivalent transformed local height map
-    --- FAIL: TestSVGLightingBackgroundInputsHonorAffineTransformedEnableBackgroundRegion/shear-and-translate/feSpecularLighting/BackgroundAlpha (0.00s)
+    --- FAIL: TestSVGLightingBackgroundInputsHonorAffineTransformedEnableBackgroundRegion/shear-and-translate/feSpecularLighting/BackgroundAlpha (0.01s)
         filter_test.go:22822: Lighting from BackgroundAlpha differs from equivalent transformed local height map
---- FAIL: TestSVGLightingBackgroundAlphaHonorsExplicitEnableBackgroundRegion (0.01s)
+--- FAIL: TestSVGLightingBackgroundAlphaHonorsExplicitEnableBackgroundRegion (0.02s)
     --- FAIL: TestSVGLightingBackgroundAlphaHonorsExplicitEnableBackgroundRegion/feSpecularLighting/BackgroundImage (0.00s)
         filter_test.go:22880: Lighting from BackgroundImage differs from an equivalent half-alpha height map clipped to the explicit enable-background region
-    --- FAIL: TestSVGLightingBackgroundAlphaHonorsExplicitEnableBackgroundRegion/feSpecularLighting/BackgroundAlpha (0.00s)
+    --- FAIL: TestSVGLightingBackgroundAlphaHonorsExplicitEnableBackgroundRegion/feSpecularLighting/BackgroundAlpha (0.01s)
         filter_test.go:22880: Lighting from BackgroundAlpha differs from an equivalent half-alpha height map clipped to the explicit enable-background region
---- FAIL: TestSVGLightingBackgroundInputsHonorFractionalNegativeEnableBackgroundRegion (0.01s)
+--- FAIL: TestSVGLightingBackgroundInputsHonorFractionalNegativeEnableBackgroundRegion (0.02s)
     --- FAIL: TestSVGLightingBackgroundInputsHonorFractionalNegativeEnableBackgroundRegion/feDiffuseLighting/BackgroundImage (0.00s)
         filter_test.go:22927: Lighting from BackgroundImage differs from equivalent height map clipped to fractional negative enable-background region
-    --- FAIL: TestSVGLightingBackgroundInputsHonorFractionalNegativeEnableBackgroundRegion/feDiffuseLighting/BackgroundAlpha (0.00s)
+    --- FAIL: TestSVGLightingBackgroundInputsHonorFractionalNegativeEnableBackgroundRegion/feDiffuseLighting/BackgroundAlpha (0.01s)
         filter_test.go:22927: Lighting from BackgroundAlpha differs from equivalent height map clipped to fractional negative enable-background region
     --- FAIL: TestSVGLightingBackgroundInputsHonorFractionalNegativeEnableBackgroundRegion/feSpecularLighting/BackgroundImage (0.00s)
         filter_test.go:22927: Lighting from BackgroundImage differs from equivalent height map clipped to fractional negative enable-background region
-    --- FAIL: TestSVGLightingBackgroundInputsHonorFractionalNegativeEnableBackgroundRegion/feSpecularLighting/BackgroundAlpha (0.00s)
+    --- FAIL: TestSVGLightingBackgroundInputsHonorFractionalNegativeEnableBackgroundRegion/feSpecularLighting/BackgroundAlpha (0.01s)
         filter_test.go:22927: Lighting from BackgroundAlpha differs from equivalent height map clipped to fractional negative enable-background region
 --- FAIL: TestFeMergePreservesNamedBackgroundAlphaResultOrder (0.00s)
     filter_test.go:32249: named result over BackgroundImage alpha = 224, want approximately 192
---- FAIL: TestFeMergePreservesNestedFeImageAndBackgroundImageOrder (0.00s)
+--- FAIL: TestFeMergePreservesNestedFeImageAndBackgroundImageOrder (0.01s)
     filter_test.go:32575: nested feImage over BackgroundImage alpha = 224, want approximately 192
---- FAIL: TestFeImageNestedPatternFeTileReadsBothBackgroundInputsInPrivateScope (0.00s)
+--- FAIL: TestFeImageNestedPatternFeTileReadsBothBackgroundInputsInPrivateScope (0.01s)
     filter_test.go:38176: nested feImage Pattern gap at (2,0) changed under tiled dual-background Filter: color.RGBA{R:0x0, G:0x0, B:0xff, A:0xff} -> color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0}
     filter_test.go:38176: nested feImage Pattern gap at (3,0) changed under tiled dual-background Filter: color.RGBA{R:0x0, G:0x0, B:0xff, A:0xff} -> color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0}
     filter_test.go:38176: nested feImage Pattern gap at (6,0) changed under tiled dual-background Filter: color.RGBA{R:0x0, G:0x0, B:0xff, A:0xff} -> color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0}
@@ -485,38 +834,260 @@ created by testing.(*T).Run in goroutine 1
 --- FAIL: TestPatternDefinitionReleasePrecedesCacheAndBackgroundTeardown (0.00s)
     pattern_test.go:5948: static Pattern ownership/accounting changed unexpectedly: tile=true reserved=64 want=128
 --- FAIL: TestPatternContextCacheRejectsSuccessfulBuildAcrossBackgroundGeneration (0.00s)
-    pattern_test.go:5999: build spanning two Background generations was published: tile=0x2049e9d97580 ok=true
+    pattern_test.go:5999: build spanning two Background generations was published: tile=0xcba818fc800 ok=true
 FAIL
-FAIL	github.com/jilieryuyi/go-svg	0.695s
+FAIL	github.com/jilieryuyi/go-svg	3.288s
+ok  	github.com/jilieryuyi/go-svg/cmd/pngdiff	1.398s [no tests to run]
+?   	github.com/jilieryuyi/go-svg/cmd/svg2image	[no test files]
+ok  	go/ast	1.533s [no tests to run]
+ok  	go/build	1.490s [no tests to run]
+ok  	go/build/constraint	1.501s [no tests to run]
+ok  	go/constant	1.534s [no tests to run]
+ok  	go/doc	2.124s [no tests to run]
+ok  	go/doc/comment	1.986s [no tests to run]
+ok  	go/format	2.303s [no tests to run]
+ok  	go/importer	2.287s [no tests to run]
+ok  	go/internal/gccgoimporter	2.291s [no tests to run]
+ok  	go/internal/gcimporter	2.284s [no tests to run]
+?   	go/internal/scannerhooks	[no test files]
+ok  	go/internal/srcimporter	2.012s [no tests to run]
+ok  	go/parser	2.085s [no tests to run]
+ok  	go/printer	2.179s [no tests to run]
+ok  	go/scanner	1.890s [no tests to run]
+ok  	go/token	1.950s [no tests to run]
+ok  	go/types	1.869s [no tests to run]
+ok  	go/version	2.085s [no tests to run]
+ok  	hash	1.742s [no tests to run]
+ok  	hash/adler32	1.498s [no tests to run]
+ok  	hash/crc32	1.685s [no tests to run]
+ok  	hash/crc64	1.557s [no tests to run]
+ok  	hash/fnv	1.758s [no tests to run]
+ok  	hash/maphash	2.064s [no tests to run]
+ok  	html	1.934s [no tests to run]
+ok  	html/template	1.980s [no tests to run]
+ok  	image	1.572s [no tests to run]
+ok  	image/color	1.704s [no tests to run]
+?   	image/color/palette	[no test files]
+ok  	image/draw	1.616s [no tests to run]
+ok  	image/gif	1.515s [no tests to run]
+?   	image/internal/imageutil	[no test files]
+ok  	image/jpeg	1.460s [no tests to run]
+ok  	image/png	1.840s [no tests to run]
+ok  	index/suffixarray	1.492s [no tests to run]
+ok  	internal/abi	1.536s [no tests to run]
+?   	internal/asan	[no test files]
+?   	internal/bisect	[no test files]
+ok  	internal/buildcfg	1.756s [no tests to run]
+?   	internal/bytealg	[no test files]
+?   	internal/byteorder	[no test files]
+?   	internal/cfg	[no test files]
+ok  	internal/chacha8rand	1.327s [no tests to run]
+ok  	internal/copyright	1.511s [no tests to run]
+?   	internal/coverage	[no test files]
+?   	internal/coverage/calloc	[no test files]
+ok  	internal/coverage/cfile	1.287s [no tests to run]
+ok  	internal/coverage/cformat	1.495s [no tests to run]
+ok  	internal/coverage/cmerge	1.166s [no tests to run]
+?   	internal/coverage/decodecounter	[no test files]
+?   	internal/coverage/decodemeta	[no test files]
+?   	internal/coverage/encodecounter	[no test files]
+?   	internal/coverage/encodemeta	[no test files]
+ok  	internal/coverage/pods	1.176s [no tests to run]
+?   	internal/coverage/rtcov	[no test files]
+ok  	internal/coverage/slicereader	1.412s [no tests to run]
+ok  	internal/coverage/slicewriter	1.359s [no tests to run]
+?   	internal/coverage/stringtab	[no test files]
+ok  	internal/coverage/test	1.176s [no tests to run]
+?   	internal/coverage/uleb128	[no test files]
+ok  	internal/cpu	1.123s [no tests to run]
+ok  	internal/dag	1.112s [no tests to run]
+ok  	internal/diff	0.952s [no tests to run]
+?   	internal/exportdata	[no test files]
+?   	internal/filepathlite	[no test files]
+ok  	internal/fmtsort	1.064s [no tests to run]
+ok  	internal/fuzz	1.057s [no tests to run]
+?   	internal/goarch	[no test files]
+ok  	internal/godebug	1.017s [no tests to run]
+ok  	internal/godebugs	1.033s [no tests to run]
+?   	internal/goexperiment	[no test files]
+?   	internal/goos	[no test files]
+?   	internal/goroot	[no test files]
+ok  	internal/gover	0.756s [no tests to run]
+?   	internal/goversion	[no test files]
+?   	internal/lazyregexp	[no test files]
+?   	internal/lazytemplate	[no test files]
+?   	internal/msan	[no test files]
+?   	internal/nettrace	[no test files]
+?   	internal/obscuretestdata	[no test files]
+?   	internal/oserror	[no test files]
+ok  	internal/pkgbits	0.586s [no tests to run]
+ok  	internal/platform	0.680s [no tests to run]
+ok  	internal/poll	0.699s [no tests to run]
+ok  	internal/profile	0.575s [no tests to run]
+?   	internal/profilerecord	[no test files]
+?   	internal/race	[no test files]
+ok  	internal/reflectlite	0.533s [no tests to run]
+ok  	internal/runtime/atomic	0.531s [no tests to run]
+ok  	internal/runtime/cgobench	1.025s [no tests to run]
+ok  	internal/runtime/cgroup	1.541s [no tests to run]
+?   	internal/runtime/exithook	[no test files]
+?   	internal/runtime/gc	[no test files]
+?   	internal/runtime/gc/internal/gen	[no test files]
+ok  	internal/runtime/gc/scan	0.505s [no tests to run]
+ok  	internal/runtime/maps	0.649s [no tests to run]
+ok  	internal/runtime/math	0.487s [no tests to run]
+?   	internal/runtime/pprof/label	[no test files]
+?   	internal/runtime/startlinetest	[no test files]
+ok  	internal/runtime/sys	0.649s [no tests to run]
+?   	internal/runtime/syscall/windows	[no test files]
+ok  	internal/runtime/wasitest	0.650s [no tests to run]
+ok  	internal/saferio	1.024s [no tests to run]
+ok  	internal/singleflight	1.540s [no tests to run]
+ok  	internal/strconv	1.024s [no tests to run]
+?   	internal/stringslite	[no test files]
+ok  	internal/sync	1.025s [no tests to run]
+ok  	internal/synctest	1.024s [no tests to run]
+?   	internal/syscall/execenv	[no test files]
+ok  	internal/syscall/unix	1.540s [no tests to run]
+ok  	internal/syscall/windows	1.542s [no tests to run]
+ok  	internal/syscall/windows/registry	1.538s [no tests to run]
+?   	internal/syscall/windows/sysdll	[no test files]
+ok  	internal/sysinfo	0.468s [no tests to run]
+?   	internal/syslist	[no test files]
+ok  	internal/testenv	1.555s [no tests to run]
+?   	internal/testhash	[no test files]
+?   	internal/testlog	[no test files]
+?   	internal/testpty	[no test files]
+ok  	internal/trace	1.024s [no tests to run]
+?   	internal/trace/internal/testgen	[no test files]
+ok  	internal/trace/internal/tracev1	0.650s [no tests to run]
+?   	internal/trace/raw	[no test files]
+ok  	internal/trace/testtrace	1.533s [no tests to run]
+ok  	internal/trace/tracev2	1.024s [no tests to run]
+?   	internal/trace/traceviewer	[no test files]
+?   	internal/trace/traceviewer/format	[no test files]
+?   	internal/trace/version	[no test files]
+?   	internal/txtar	[no test files]
+ok  	internal/types/errors	1.025s [no tests to run]
+ok  	internal/unsafeheader	0.650s [no tests to run]
+ok  	internal/xcoff	1.539s [no tests to run]
+ok  	internal/zstd	1.023s [no tests to run]
+ok  	io	1.539s [no tests to run]
+ok  	io/fs	0.650s [no tests to run]
+ok  	io/ioutil	1.024s [no tests to run]
+ok  	iter	1.027s [no tests to run]
+ok  	log	1.025s [no tests to run]
+?   	log/internal	[no test files]
+ok  	log/slog	1.025s [no tests to run]
+?   	log/slog/internal	[no test files]
+ok  	log/slog/internal/benchmarks	0.649s [no tests to run]
+ok  	log/slog/internal/buffer	1.539s [no tests to run]
+?   	log/syslog	[no test files]
+ok  	maps	1.021s [no tests to run]
+ok  	math	1.531s [no tests to run]
+ok  	math/big	1.546s [no tests to run]
+ok  	math/big/internal/asmgen	1.539s [no tests to run]
+ok  	math/bits	1.023s [no tests to run]
+ok  	math/cmplx	1.538s [no tests to run]
+ok  	math/rand	1.540s [no tests to run]
+ok  	math/rand/v2	1.540s [no tests to run]
+ok  	mime	1.548s [no tests to run]
+ok  	mime/multipart	1.023s [no tests to run]
+ok  	mime/quotedprintable	1.024s [no tests to run]
+ok  	net	1.539s [no tests to run]
+ok  	net/http	1.540s
+ok  	net/http/cgi	1.535s [no tests to run]
+ok  	net/http/cookiejar	1.531s [no tests to run]
+ok  	net/http/fcgi	1.534s [no tests to run]
+ok  	net/http/httptest	1.524s [no tests to run]
+ok  	net/http/httptrace	1.011s [no tests to run]
+ok  	net/http/httputil	1.527s [no tests to run]
+ok  	net/http/internal	0.734s [no tests to run]
+ok  	net/http/internal/ascii	0.692s [no tests to run]
+?   	net/http/internal/httpcommon	[no test files]
+?   	net/http/internal/testcert	[no test files]
+ok  	net/http/pprof	1.151s [no tests to run]
+ok  	net/internal/cgotest	0.764s [no tests to run]
+?   	net/internal/socktest	[no test files]
+ok  	net/mail	1.092s [no tests to run]
+ok  	net/netip	1.026s [no tests to run]
+ok  	net/rpc	1.052s [no tests to run]
+ok  	net/rpc/jsonrpc	1.086s [no tests to run]
+ok  	net/smtp	1.081s [no tests to run]
+ok  	net/textproto	0.856s [no tests to run]
+ok  	net/url	0.693s [no tests to run]
+ok  	os	0.692s [no tests to run]
+ok  	os/exec	0.693s [no tests to run]
+ok  	os/exec/internal/fdtest	0.691s [no tests to run]
+ok  	os/signal	0.377s [no tests to run]
+ok  	os/user	0.690s [no tests to run]
+ok  	path	0.377s [no tests to run]
+ok  	path/filepath	0.689s [no tests to run]
+ok  	plugin	0.374s [no tests to run]
+ok  	reflect	0.861s [no tests to run]
+?   	reflect/internal/example1	[no test files]
+?   	reflect/internal/example2	[no test files]
+ok  	regexp	0.686s [no tests to run]
+ok  	regexp/syntax	0.685s [no tests to run]
+ok  	runtime	0.876s [no tests to run]
+ok  	runtime/cgo	0.681s [no tests to run]
+?   	runtime/coverage	[no test files]
+ok  	runtime/debug	0.678s [no tests to run]
+ok  	runtime/metrics	0.746s [no tests to run]
+ok  	runtime/pprof	0.727s [no tests to run]
+?   	runtime/race	[no test files]
+?   	runtime/race/internal/amd64v1	[no test files]
+ok  	runtime/trace	0.760s [no tests to run]
+ok  	slices	0.595s [no tests to run]
+ok  	sort	0.557s [no tests to run]
+ok  	strconv	0.742s [no tests to run]
+ok  	strings	0.740s [no tests to run]
+?   	structs	[no test files]
+ok  	sync	0.738s [no tests to run]
+ok  	sync/atomic	0.585s [no tests to run]
+ok  	syscall	0.738s [no tests to run]
+testing: warning: no tests to run
+FAIL: package testing must run tests
+FAIL
+FAIL	testing	0.736s
+ok  	testing/cryptotest	0.731s [no tests to run]
+ok  	testing/fstest	0.731s [no tests to run]
+?   	testing/internal/testdeps	[no test files]
+ok  	testing/iotest	0.732s [no tests to run]
+ok  	testing/quick	0.906s [no tests to run]
+ok  	testing/slogtest	0.809s [no tests to run]
+ok  	testing/synctest	0.954s [no tests to run]
+ok  	text/scanner	0.754s [no tests to run]
+ok  	text/tabwriter	0.761s [no tests to run]
+ok  	text/template	0.809s [no tests to run]
+ok  	text/template/parse	0.775s [no tests to run]
+ok  	time	0.906s [no tests to run]
+?   	time/tzdata	[no test files]
+ok  	unicode	0.824s [no tests to run]
+ok  	unicode/utf16	0.841s [no tests to run]
+ok  	unicode/utf8	0.872s [no tests to run]
+ok  	unique	0.921s [no tests to run]
+?   	unsafe	[no test files]
+ok  	weak	0.854s [no tests to run]
 FAIL
 
 ===== exit 1 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go vet ./... =====
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test -run '^(TestBackgroundSnapshotOuterRestoreWaitsForNestedSnapshot|TestBackgroundSnapshotRestoreWaitsForNestedAccumulateScope|TestBackgroundSnapshotRestoreWaitsForMixedAccumulateAndNewScopes|TestBackgroundSnapshotRestoreWaitsForNestedNewScope|TestPushBackgroundScopeRestoreWaitsForChildScope|TestAccumulateBackgroundRestoreWaitsForNestedNewScopeAndClearsBorrow|TestNestedFeImageBackgroundAlphaFailureReleasesCachesAndStacksForRetry|TestNestedFeImageBackgroundImageFailureReleasesSurfacesAndStacksForRetry|TestNestedFeImageCombinedBackgroundInputsFailureRestoresScopesForRetry)$' -count=1 -parallel=1 -timeout=180s . =====
---- FAIL: TestNestedFeImageBackgroundAlphaFailureReleasesCachesAndStacksForRetry (0.00s)
-    background_test.go:7426: nested feImage retry after BackgroundAlpha cleanup = allocate SVG filter intermediate raster: svg2image: temporary rendering surfaces exceed pixel budget
---- FAIL: TestNestedFeImageBackgroundImageFailureReleasesSurfacesAndStacksForRetry (0.00s)
-    background_test.go:7630: nested feImage retry after BackgroundImage cleanup = allocate SVG filter intermediate raster: svg2image: temporary rendering surfaces exceed pixel budget
---- FAIL: TestNestedFeImageCombinedBackgroundInputsFailureRestoresScopesForRetry (0.00s)
-    background_test.go:7830: nested combined-background retry after cleanup = allocate SVG filter intermediate raster: svg2image: temporary rendering surfaces exceed pixel budget
+===== C:\Program Files\Git\bin\bash.exe -c go test -run '^(TestBackgroundSnapshotOuterRestoreWaitsForNestedSnapshot|TestBackgroundSnapshotRestoreWaitsForNestedAccumulateScope|TestBackgroundSnapshotRestoreWaitsForMixedAccumulateAndNewScopes|TestBackgroundSnapshotRestoreWaitsForNestedNewScope|TestAccumulateBackgroundRestoreWaitsForNestedNewScopeAndClearsBorrow|TestPushBackgroundScopeRestoreWaitsForChildScope)$' -count=1 -parallel=1 -timeout=60s . =====
 --- FAIL: TestBackgroundSnapshotOuterRestoreWaitsForNestedSnapshot (0.00s)
-    background_test.go:11400: inner restore selected 0x3061f0473540, want outer snapshot 0x3061f04737c0
+    background_test.go:11400: inner restore selected 0x38b632084500, want outer snapshot 0x38b632084780
 --- FAIL: TestBackgroundSnapshotRestoreWaitsForNestedAccumulateScope (0.00s)
     background_test.go:15992: accumulate restore did not reinstate the still-live snapshot
 --- FAIL: TestBackgroundSnapshotRestoreWaitsForMixedAccumulateAndNewScopes (0.00s)
     background_test.go:16123: accumulate restore did not return to snapshot frame
 --- FAIL: TestBackgroundSnapshotRestoreWaitsForNestedNewScope (0.00s)
-    background_test.go:16193: child restore selected 0x3061f05e88c0, want snapshot 0x3061f05e8a00
+    background_test.go:16193: child restore selected 0x38b632085680, want snapshot 0x38b6320857c0
 --- FAIL: TestAccumulateBackgroundRestoreWaitsForNestedNewScopeAndClearsBorrow (0.00s)
     background_test.go:19363: child restore did not return to the accumulate frame
 --- FAIL: TestPushBackgroundScopeRestoreWaitsForChildScope (0.00s)
     enable_background_test.go:620: child restore did not return to the outer frame
 FAIL
-FAIL	github.com/jilieryuyi/go-svg	0.153s
+FAIL	github.com/jilieryuyi/go-svg	0.171s
 FAIL
 
 ===== exit 1 =====
