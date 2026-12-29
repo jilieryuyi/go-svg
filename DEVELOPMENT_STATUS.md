@@ -2197,3 +2197,17 @@ go test -run '^TestMultiLevelFeImageBackgroundAlphaFailureRestoresAllScopesForRe
 ```bash
 go test -run '^TestMultilevelNestedFeImageDualBackdropReadsRemainIsolated$' -count=1 -parallel=1 -v -timeout=180s .
 ```
+
+
+### DEV-1041 — 多层 BackgroundAlpha scope isolation 夹具修正复测 PASS（2026-12-29）
+
+- **用户本地定向测试 PASS：** `TestMultilevelNestedFeImageBackdropScopesRemainIsolated`，exit 0，测试耗时约 0.01s。
+- **本轮日志证据：** 仓库根目录 `debug.log` 显示先前提交的测试夹具修正已同步（`git pull` fast-forward 至包含 commit `1558224095c8213280daa408ce6bb195d7a04e51` 的代码），目标测试最终输出 `--- PASS`、`PASS`、`ok github.com/jilieryuyi/go-svg 1.454s`。
+- **Trace 边界：** 多层 feImage snapshot/scope 按 LIFO 恢复，temporary pixel reservation 最终归零。leaf 的 BackgroundAlpha 输出与 middle arithmetic subtraction 的中间 trace 仍有非透明像素记录，但最终 caller backdrop 像素断言通过；因此本条只记录测试验证通过，不将中间 trace 擅自解释为 renderer 缺陷或完全证明所有隔离路径。
+- **改动范围：** 本轮没有生产代码或测试夹具新修改；验证的是此前 `middle-target opacity="0"` 的测试夹具调整。没有提高预算、放宽断言或跳过测试。
+- **验证边界：** PASS 来自用户本地 Go 1.26 环境日志；远程 GitHub 编辑环境未执行 Go 命令。无 build/vet/full-suite/coverage 新结果。
+- **下一步：** 将 DEV-1041 五项核心回归合并运行，验证 rollback/retry、Pattern cache entry 保留、单 BackgroundAlpha 隔离和双 BackgroundAlpha/BackgroundImage 隔离在同一轮执行中均通过。
+
+```bash
+go test -run '^(TestMixedNewAccumulateScopesRestoreAfterNestedFeImageOuterFailure|TestNestedFeImageFailurePreservesMixedScopePatternCacheEntries|TestMultiLevelFeImageBackgroundAlphaFailureRestoresAllScopesForRetry|TestMultilevelNestedFeImageBackdropScopesRemainIsolated|TestMultilevelNestedFeImageDualBackdropReadsRemainIsolated)$' -count=1 -parallel=1 -v -timeout=300s .
+```
