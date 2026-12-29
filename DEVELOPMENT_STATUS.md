@@ -1,3 +1,14 @@
+## DEV-1041 复测进展 — 2026-12-29（双背景读取隔离 PASS）
+
+- **用户环境定向测试：PASS。** 根目录 `debug.log` 记录 `TestMultilevelNestedFeImageDualBackdropReadsRemainIsolated` 执行成功，测试耗时 0.01s，Go 测试进程耗时 1.519s，exit 0；日志未出现 FAIL、panic 或断言错误。
+- **测试覆盖范围：** 三层 feImage 引用链；leaf filter 在同一 primitive chain 中依次消费 `BackgroundAlpha` 与 `BackgroundImage`；middle filter 对相同 leaf target 重复引用并用 arithmetic subtraction 检查输出一致性；最终调用方半透明红色 backdrop 必须保持不变。
+- **trace 观察：** BackgroundImage lookup 在 leaf scope 中取得了半透明灰色像素；middle arithmetic subtraction 输出透明像素；feImage snapshot、scope 以 LIFO 顺序恢复，temporary surface 计数最终释放至 0。测试像素断言全部通过。
+- **修正关联：** 此 PASS 验证了 `dual-read-middle` 组增加 `opacity="0"`、抑制 Background seed 子元素作为被引用 feImage 可见输出污染的测试夹具调整。没有生产代码改动，没有提高预算或放宽像素断言。
+- **验证边界：** 仅关闭该双背景读取定向用例；不代表所有嵌套 Background、Pattern cache 或 retry 生命周期问题均已解决。无 coverage 数据。
+- **下一步：** 单独复测 `TestMultilevelNestedFeImageBackdropScopesRemainIsolated`，确认单 BackgroundAlpha 多层 scope 用例在当前 main 上仍通过。
+
+---
+
 ## DEV-1041 — 多层 nested feImage backdrop 隔离失败（2026-12-29）
 
 - **用户报告 FAIL：** `TestMultilevelNestedFeImageBackdropScopesRemainIsolated` 四个像素全部由调用方原始半透明红色变为 `RGBA{0x83,0x46,0x86,0xc3}`；失败位置 `background_test.go:7025`。不是单个边缘像素误差。
