@@ -9,28 +9,20 @@ Already up to date.
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go build =====
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go vet =====
-
-===== exit 0 =====
-
 ===== C:\Program Files\Git\bin\bash.exe -c go test -run '^(TestUserSpacePatternPercentagesIsolateMultipleUseNestedViewports|TestPatternViewportCacheSeparatesMultipleNestedViewBoxes|TestPatternViewportCacheSeparatesSiblingViewportsWithSameSizeAndDifferentOrigins|TestPatternContextCacheSeparatesViewportDimensionsAndOrigins)$' -count=1 -parallel=1 -v -timeout=180s . =====
 === RUN   TestPatternContextCacheSeparatesViewportDimensionsAndOrigins
 --- PASS: TestPatternContextCacheSeparatesViewportDimensionsAndOrigins (0.00s)
 === RUN   TestUserSpacePatternPercentagesIsolateMultipleUseNestedViewports
-[pattern-trace] background-stack event=scope-push current=0x15ce5e3ac780 frame=0x15ce5e3ac780 frameGeneration=0 previous=0x0 previousGeneration=0 reservedPixels=0
-[pattern-trace] background-surface event=seed-enter frame=0x15ce5e3ac780 mode=0 available=false generation=0 surface=(0,0)-(0,0) requested=(0,0)-(64,12)
+[pattern-trace] background-stack event=scope-push current=0x3b6a98b00780 frame=0x3b6a98b00780 frameGeneration=0 previous=0x0 previousGeneration=0 reservedPixels=0
+[pattern-trace] background-surface event=seed-enter frame=0x3b6a98b00780 mode=0 available=false generation=0 surface=(0,0)-(0,0) requested=(0,0)-(64,12)
 [pattern-trace] background-surface event=capture-enter node=defs nodeID= patternContext=false frame=0x0 mode=0 available=false generation=0 surface=(0,0)-(0,0) requested=(0,0)-(64,12)
 [pattern-trace] background-surface event=capture-enter node=svg nodeID= patternContext=false frame=0x0 mode=0 available=false generation=0 surface=(0,0)-(0,0) requested=(0,0)-(64,12)
-[pattern-trace] background-stack event=scope-push current=0x15ce5e3ac8c0 frame=0x15ce5e3ac8c0 frameGeneration=0 previous=0x15ce5e3ac780 previousGeneration=0 reservedPixels=768
-[pattern-trace] background-surface event=seed-enter frame=0x15ce5e3ac8c0 mode=0 available=false generation=0 surface=(0,0)-(0,0) requested=(0,0)-(64,12)
+[pattern-trace] background-stack event=scope-push current=0x3b6a98b008c0 frame=0x3b6a98b008c0 frameGeneration=0 previous=0x3b6a98b00780 previousGeneration=0 reservedPixels=768
+[pattern-trace] background-surface event=seed-enter frame=0x3b6a98b008c0 mode=0 available=false generation=0 surface=(0,0)-(0,0) requested=(0,0)-(64,12)
 [pattern-trace] background-surface event=capture-enter node=use nodeID= patternContext=false frame=0x0 mode=0 available=false generation=0 surface=(0,0)-(0,0) requested=(0,0)-(64,12)
 [pattern-trace] use-frame href="#shape" target=g attrs=(x:"",y:"",width:"",height:"") parentViewport=(16,12 origin=10,20) usePlacement={a:1 b:0 c:0 d:1 e:0 f:0} useMatrix={a:1 b:0 c:0 d:1 e:-10 f:-20} contextTransform={a:1 b:0 c:0 d:1 e:0 f:0} instanceViewportTransform={a:0 b:0 c:0 d:0 e:0 f:0} contextFrameTransform={a:1 b:0 c:0 d:1 e:-10 f:-20} contextUserTransform={a:1 b:0 c:0 d:1 e:-10 f:-20} inheritedPaintUserTransform={a:0 b:0 c:0 d:0 e:0 f:0} inheritedPaintUserTransformSet=false
-[pattern-trace] background-stack event=scope-push current=0x15ce5e3aca00 frame=0x15ce5e3aca00 frameGeneration=0 previous=0x15ce5e3ac8c0 previousGeneration=0 reservedPixels=768
-[pattern-trace] background-surface event=seed-enter frame=0x15ce5e3aca00 mode=0 available=false generation=0 surface=(0,0)-(0,0) requested=(0,0)-(64,12)
+[pattern-trace] background-stack event=scope-push current=0x3b6a98b00a00 frame=0x3b6a98b00a00 frameGeneration=0 previous=0x3b6a98b008c0 previousGeneration=0 reservedPixels=768
+[pattern-trace] background-surface event=seed-enter frame=0x3b6a98b00a00 mode=0 available=false generation=0 surface=(0,0)-(0,0) requested=(0,0)-(64,12)
 [pattern-trace] background-surface event=capture-enter node=rect nodeID= patternContext=false frame=0x0 mode=0 available=false generation=0 surface=(0,0)-(0,0) requested=(0,0)-(64,12)
 [pattern-trace] build id=p units=userSpaceOnUse contentUnits=userSpaceOnUse raw=("25%","0","50%","100%") resolved=(4,0,8,12) viewport=(10,20,16,12) bounds={minX:10 minY:20 maxX:34 maxY:32 valid:true} target={a:1 b:0 c:0 d:1 e:-10 f:-20} rasterScale=(4,4) tileBounds=(0,0)-(32,48) contentTransform={a:4 b:0 c:0 d:4 e:-16 f:0} patternTransform={a:1 b:0 c:0 d:1 e:0 f:0}
 [pattern-trace] content-map id=p target={a:1 b:0 c:0 d:1 e:-10 f:-20} bounds={minX:10 minY:20 maxX:34 maxY:32 valid:true} raster=(0,0)-(32,48) contentTransform={a:4 b:0 c:0 d:4 e:-16 f:0} paintUserTransform={a:1 b:0 c:0 d:1 e:-10 f:-20} inverseRaster={a:0.25 b:-0 c:-0 d:0.25 e:4 f:-0} paintUserSampleTransform={a:0.25 b:0 c:0 d:0.25 e:-6 f:-20}
@@ -40,15 +32,15 @@ Already up to date.
 [pattern-trace] sample id=p point=(3.5,5.5) bounds={minX:10 minY:20 maxX:34 maxY:32 valid:true} target={a:1 b:0 c:0 d:1 e:-10 f:-20} local={a:1 b:0 c:0 d:1 e:0 f:0} base={a:1 b:0 c:0 d:1 e:-10 f:-20} inverse={a:1 b:-0 c:-0 d:1 e:10 f:20} viewport=(16,12 origin=10,20) dynamic=true raw=("25%","0") percentageCoordinates=(true,false) inversePoint=(13.5,25.5) localPoint=(13.5,25.5) phase=(4,0) tilePoint=(1.5,1.5) sampleScale=(4,4) pixel=(6,6) tileBounds=(0,0)-(32,48) pixelColor={255 0 0 255} opacity=1
 [pattern-trace] resolve id=p point=(4.5,5.5) viewport=(16,12 origin=10,20) contextPaintViewport=false raw=("25%","0","50%","100%") parsed=(4,0,8,12) valid=(true,true,true,true)
 [pattern-trace] sample id=p point=(4.5,5.5) bounds={minX:10 minY:20 maxX:34 maxY:32 valid:true} target={a:1 b:0 c:0 d:1 e:-10 f:-20} local={a:1 b:0 c:0 d:1 e:0 f:0} base={a:1 b:0 c:0 d:1 e:-10 f:-20} inverse={a:1 b:-0 c:-0 d:1 e:10 f:20} viewport=(16,12 origin=10,20) dynamic=true raw=("25%","0") percentageCoordinates=(true,false) inversePoint=(14.5,25.5) localPoint=(14.5,25.5) phase=(4,0) tilePoint=(2.5,1.5) sampleScale=(4,4) pixel=(10,6) tileBounds=(0,0)-(32,48) pixelColor={0 0 0 0} opacity=1
-[pattern-trace] background-stack event=scope-restored current=0x15ce5e3ac8c0 frame=0x15ce5e3aca00 frameGeneration=0 previous=0x15ce5e3ac8c0 previousGeneration=0 reservedPixels=2304
-[pattern-trace] background-stack event=scope-restored current=0x15ce5e3ac780 frame=0x15ce5e3ac8c0 frameGeneration=0 previous=0x15ce5e3ac780 previousGeneration=0 reservedPixels=2304
+[pattern-trace] background-stack event=scope-restored current=0x3b6a98b008c0 frame=0x3b6a98b00a00 frameGeneration=0 previous=0x3b6a98b008c0 previousGeneration=0 reservedPixels=2304
+[pattern-trace] background-stack event=scope-restored current=0x3b6a98b00780 frame=0x3b6a98b008c0 frameGeneration=0 previous=0x3b6a98b00780 previousGeneration=0 reservedPixels=2304
 [pattern-trace] background-surface event=capture-enter node=svg nodeID= patternContext=false frame=0x0 mode=0 available=false generation=0 surface=(0,0)-(0,0) requested=(0,0)-(64,12)
-[pattern-trace] background-stack event=scope-push current=0x15ce5e3acb40 frame=0x15ce5e3acb40 frameGeneration=0 previous=0x15ce5e3ac780 previousGeneration=0 reservedPixels=2304
-[pattern-trace] background-surface event=seed-enter frame=0x15ce5e3acb40 mode=0 available=false generation=0 surface=(0,0)-(0,0) requested=(0,0)-(64,12)
+[pattern-trace] background-stack event=scope-push current=0x3b6a98d44000 frame=0x3b6a98d44000 frameGeneration=0 previous=0x3b6a98b00780 previousGeneration=0 reservedPixels=2304
+[pattern-trace] background-surface event=seed-enter frame=0x3b6a98d44000 mode=0 available=false generation=0 surface=(0,0)-(0,0) requested=(0,0)-(64,12)
 [pattern-trace] background-surface event=capture-enter node=use nodeID= patternContext=false frame=0x0 mode=0 available=false generation=0 surface=(0,0)-(0,0) requested=(0,0)-(64,12)
 [pattern-trace] use-frame href="#shape" target=g attrs=(x:"90",y:"180",width:"",height:"") parentViewport=(24,12 origin=100,200) usePlacement={a:1 b:0 c:0 d:1 e:90 f:180} useMatrix={a:1 b:0 c:0 d:1 e:14 f:-20} contextTransform={a:1 b:0 c:0 d:1 e:0 f:0} instanceViewportTransform={a:0 b:0 c:0 d:0 e:0 f:0} contextFrameTransform={a:1 b:0 c:0 d:1 e:14 f:-20} contextUserTransform={a:1 b:0 c:0 d:1 e:14 f:-20} inheritedPaintUserTransform={a:0 b:0 c:0 d:0 e:0 f:0} inheritedPaintUserTransformSet=false
-[pattern-trace] background-stack event=scope-push current=0x15ce5e3acc80 frame=0x15ce5e3acc80 frameGeneration=0 previous=0x15ce5e3acb40 previousGeneration=0 reservedPixels=2304
-[pattern-trace] background-surface event=seed-enter frame=0x15ce5e3acc80 mode=0 available=false generation=0 surface=(0,0)-(0,0) requested=(0,0)-(64,12)
+[pattern-trace] background-stack event=scope-push current=0x3b6a98d44140 frame=0x3b6a98d44140 frameGeneration=0 previous=0x3b6a98d44000 previousGeneration=0 reservedPixels=2304
+[pattern-trace] background-surface event=seed-enter frame=0x3b6a98d44140 mode=0 available=false generation=0 surface=(0,0)-(0,0) requested=(0,0)-(64,12)
 [pattern-trace] background-surface event=capture-enter node=rect nodeID= patternContext=false frame=0x0 mode=0 available=false generation=0 surface=(0,0)-(0,0) requested=(0,0)-(64,12)
 [pattern-trace] build id=p units=userSpaceOnUse contentUnits=userSpaceOnUse raw=("25%","0","50%","100%") resolved=(6,0,12,12) viewport=(100,200,24,12) bounds={minX:10 minY:20 maxX:34 maxY:32 valid:true} target={a:1 b:0 c:0 d:1 e:14 f:-20} rasterScale=(4,4) tileBounds=(0,0)-(48,48) contentTransform={a:4 b:0 c:0 d:4 e:-24 f:0} patternTransform={a:1 b:0 c:0 d:1 e:0 f:0}
 [pattern-trace] content-map id=p target={a:1 b:0 c:0 d:1 e:14 f:-20} bounds={minX:10 minY:20 maxX:34 maxY:32 valid:true} raster=(0,0)-(48,48) contentTransform={a:4 b:0 c:0 d:4 e:-24 f:0} paintUserTransform={a:1 b:0 c:0 d:1 e:14 f:-20} inverseRaster={a:0.25 b:-0 c:-0 d:0.25 e:6 f:-0} paintUserSampleTransform={a:0.25 b:0 c:0 d:0.25 e:20 f:-20}
@@ -58,8 +50,8 @@ Already up to date.
 [pattern-trace] sample id=p point=(30.5,5.5) bounds={minX:10 minY:20 maxX:34 maxY:32 valid:true} target={a:1 b:0 c:0 d:1 e:14 f:-20} local={a:1 b:0 c:0 d:1 e:0 f:0} base={a:1 b:0 c:0 d:1 e:14 f:-20} inverse={a:1 b:-0 c:-0 d:1 e:-14 f:20} viewport=(24,12 origin=100,200) dynamic=true raw=("25%","0") percentageCoordinates=(true,false) inversePoint=(16.5,25.5) localPoint=(16.5,25.5) phase=(6,0) tilePoint=(10.5,1.5) sampleScale=(4,4) pixel=(42,6) tileBounds=(0,0)-(48,48) pixelColor={0 0 0 0} opacity=1
 [pattern-trace] resolve id=p point=(42.5,5.5) viewport=(24,12 origin=100,200) contextPaintViewport=false raw=("25%","0","50%","100%") parsed=(6,0,12,12) valid=(true,true,true,true)
 [pattern-trace] sample id=p point=(42.5,5.5) bounds={minX:10 minY:20 maxX:34 maxY:32 valid:true} target={a:1 b:0 c:0 d:1 e:14 f:-20} local={a:1 b:0 c:0 d:1 e:0 f:0} base={a:1 b:0 c:0 d:1 e:14 f:-20} inverse={a:1 b:-0 c:-0 d:1 e:-14 f:20} viewport=(24,12 origin=100,200) dynamic=true raw=("25%","0") percentageCoordinates=(true,false) inversePoint=(28.5,25.5) localPoint=(28.5,25.5) phase=(6,0) tilePoint=(10.5,1.5) sampleScale=(4,4) pixel=(42,6) tileBounds=(0,0)-(48,48) pixelColor={0 0 0 0} opacity=1
-[pattern-trace] background-stack event=scope-restored current=0x15ce5e3acb40 frame=0x15ce5e3acc80 frameGeneration=0 previous=0x15ce5e3acb40 previousGeneration=0 reservedPixels=4608
-[pattern-trace] background-stack event=scope-restored current=0x15ce5e3ac780 frame=0x15ce5e3acb40 frameGeneration=0 previous=0x15ce5e3ac780 previousGeneration=0 reservedPixels=4608
+[pattern-trace] background-stack event=scope-restored current=0x3b6a98d44000 frame=0x3b6a98d44140 frameGeneration=0 previous=0x3b6a98d44000 previousGeneration=0 reservedPixels=4608
+[pattern-trace] background-stack event=scope-restored current=0x3b6a98b00780 frame=0x3b6a98d44000 frameGeneration=0 previous=0x3b6a98b00780 previousGeneration=0 reservedPixels=4608
 [pattern-trace] background-surface event=capture-enter node=rect nodeID= patternContext=false frame=0x0 mode=0 available=false generation=0 surface=(0,0)-(0,0) requested=(0,0)-(64,12)
 [pattern-trace] build id=p units=userSpaceOnUse contentUnits=userSpaceOnUse raw=("25%","0","50%","100%") resolved=(16,0,32,12) viewport=(0,0,64,12) bounds={minX:0 minY:0 maxX:64 maxY:12 valid:true} target={a:1 b:0 c:0 d:1 e:0 f:0} rasterScale=(4,4) tileBounds=(0,0)-(128,48) contentTransform={a:4 b:0 c:0 d:4 e:-64 f:0} patternTransform={a:1 b:0 c:0 d:1 e:0 f:0}
 [pattern-trace] content-map id=p target={a:1 b:0 c:0 d:1 e:0 f:0} bounds={minX:0 minY:0 maxX:64 maxY:12 valid:true} raster=(0,0)-(128,48) contentTransform={a:4 b:0 c:0 d:4 e:-64 f:0} paintUserTransform={a:1 b:0 c:0 d:1 e:0 f:0} inverseRaster={a:0.25 b:-0 c:-0 d:0.25 e:16 f:-0} paintUserSampleTransform={a:0.25 b:0 c:0 d:0.25 e:16 f:0}
@@ -73,16 +65,16 @@ Already up to date.
 [pattern-trace] sample id=p point=(30.5,5.5) bounds={minX:0 minY:0 maxX:64 maxY:12 valid:true} target={a:1 b:0 c:0 d:1 e:0 f:0} local={a:1 b:0 c:0 d:1 e:0 f:0} base={a:1 b:0 c:0 d:1 e:0 f:0} inverse={a:1 b:-0 c:-0 d:1 e:-0 f:-0} viewport=(64,12 origin=0,0) dynamic=true raw=("25%","0") percentageCoordinates=(true,false) inversePoint=(30.5,5.5) localPoint=(30.5,5.5) phase=(16,0) tilePoint=(14.5,5.5) sampleScale=(4,4) pixel=(58,22) tileBounds=(0,0)-(128,48) pixelColor={0 0 0 0} opacity=1
 [pattern-trace] resolve id=p point=(42.5,5.5) viewport=(64,12 origin=0,0) contextPaintViewport=false raw=("25%","0","50%","100%") parsed=(16,0,32,12) valid=(true,true,true,true)
 [pattern-trace] sample id=p point=(42.5,5.5) bounds={minX:0 minY:0 maxX:64 maxY:12 valid:true} target={a:1 b:0 c:0 d:1 e:0 f:0} local={a:1 b:0 c:0 d:1 e:0 f:0} base={a:1 b:0 c:0 d:1 e:0 f:0} inverse={a:1 b:-0 c:-0 d:1 e:-0 f:-0} viewport=(64,12 origin=0,0) dynamic=true raw=("25%","0") percentageCoordinates=(true,false) inversePoint=(42.5,5.5) localPoint=(42.5,5.5) phase=(16,0) tilePoint=(26.5,5.5) sampleScale=(4,4) pixel=(106,22) tileBounds=(0,0)-(128,48) pixelColor={0 0 0 0} opacity=1
-[pattern-trace] background-stack event=scope-restored current=0x0 frame=0x15ce5e3ac780 frameGeneration=0 previous=0x0 previousGeneration=0 reservedPixels=9984
+[pattern-trace] background-stack event=scope-restored current=0x0 frame=0x3b6a98b00780 frameGeneration=0 previous=0x0 previousGeneration=0 reservedPixels=9984
     pattern_test.go:14417: nested viewport Pattern mark missing at x=4: color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0}
---- FAIL: TestUserSpacePatternPercentagesIsolateMultipleUseNestedViewports (0.02s)
+--- FAIL: TestUserSpacePatternPercentagesIsolateMultipleUseNestedViewports (0.03s)
 === RUN   TestPatternViewportCacheSeparatesMultipleNestedViewBoxes
-[pattern-trace] background-stack event=scope-push current=0x15ce5e872140 frame=0x15ce5e872140 frameGeneration=0 previous=0x0 previousGeneration=0 reservedPixels=0
-[pattern-trace] background-surface event=seed-enter frame=0x15ce5e872140 mode=0 available=false generation=0 surface=(0,0)-(0,0) requested=(0,0)-(60,20)
+[pattern-trace] background-stack event=scope-push current=0x3b6a98b00140 frame=0x3b6a98b00140 frameGeneration=0 previous=0x0 previousGeneration=0 reservedPixels=0
+[pattern-trace] background-surface event=seed-enter frame=0x3b6a98b00140 mode=0 available=false generation=0 surface=(0,0)-(0,0) requested=(0,0)-(60,20)
 [pattern-trace] background-surface event=capture-enter node=defs nodeID= patternContext=false frame=0x0 mode=0 available=false generation=0 surface=(0,0)-(0,0) requested=(0,0)-(60,20)
 [pattern-trace] background-surface event=capture-enter node=svg nodeID= patternContext=false frame=0x0 mode=0 available=false generation=0 surface=(0,0)-(0,0) requested=(0,0)-(60,20)
-[pattern-trace] background-stack event=scope-push current=0x15ce5e872280 frame=0x15ce5e872280 frameGeneration=0 previous=0x15ce5e872140 previousGeneration=0 reservedPixels=1200
-[pattern-trace] background-surface event=seed-enter frame=0x15ce5e872280 mode=0 available=false generation=0 surface=(0,0)-(0,0) requested=(0,0)-(60,20)
+[pattern-trace] background-stack event=scope-push current=0x3b6a98b00280 frame=0x3b6a98b00280 frameGeneration=0 previous=0x3b6a98b00140 previousGeneration=0 reservedPixels=1200
+[pattern-trace] background-surface event=seed-enter frame=0x3b6a98b00280 mode=0 available=false generation=0 surface=(0,0)-(0,0) requested=(0,0)-(60,20)
 [pattern-trace] background-surface event=capture-enter node=rect nodeID= patternContext=false frame=0x0 mode=0 available=false generation=0 surface=(0,0)-(0,0) requested=(0,0)-(60,20)
 [pattern-trace] build id=p units=userSpaceOnUse contentUnits=userSpaceOnUse raw=("25%","0","50%","100%") resolved=(3,0,6,12) viewport=(10,20,12,12) bounds={minX:10 minY:20 maxX:22 maxY:32 valid:true} target={a:1 b:0 c:0 d:1 e:0 f:-20} rasterScale=(4,4) tileBounds=(0,0)-(24,48) contentTransform={a:4 b:0 c:0 d:4 e:-12 f:0} patternTransform={a:1 b:0 c:0 d:1 e:0 f:0}
 [pattern-trace] content-map id=p target={a:1 b:0 c:0 d:1 e:0 f:-20} bounds={minX:10 minY:20 maxX:22 maxY:32 valid:true} raster=(0,0)-(24,48) contentTransform={a:4 b:0 c:0 d:4 e:-12 f:0} paintUserTransform={a:1 b:0 c:0 d:1 e:0 f:-20} inverseRaster={a:0.25 b:-0 c:-0 d:0.25 e:3 f:-0} paintUserSampleTransform={a:0.25 b:0 c:0 d:0.25 e:3 f:-20}
@@ -90,27 +82,27 @@ Already up to date.
 [pattern-trace] content-complete id=p clip="auto" tile=(0,0)-(24,48) paintedPixels=384 alphaBounds=(0,0)-(8,48)
 [pattern-trace] resolve id=p point=(10.5,1.5) viewport=(12,12 origin=10,20) contextPaintViewport=false raw=("25%","0","50%","100%") parsed=(3,0,6,12) valid=(true,true,true,true)
 [pattern-trace] sample id=p point=(10.5,1.5) bounds={minX:10 minY:20 maxX:22 maxY:32 valid:true} target={a:1 b:0 c:0 d:1 e:0 f:-20} local={a:1 b:0 c:0 d:1 e:0 f:0} base={a:1 b:0 c:0 d:1 e:0 f:-20} inverse={a:1 b:-0 c:-0 d:1 e:-0 f:20} viewport=(12,12 origin=10,20) dynamic=true raw=("25%","0") percentageCoordinates=(true,false) inversePoint=(10.5,21.5) localPoint=(10.5,21.5) phase=(3,0) tilePoint=(1.5,9.5) sampleScale=(4,4) pixel=(6,38) tileBounds=(0,0)-(24,48) pixelColor={255 0 0 255} opacity=1
-[pattern-trace] background-stack event=scope-restored current=0x15ce5e872140 frame=0x15ce5e872280 frameGeneration=0 previous=0x15ce5e872140 previousGeneration=0 reservedPixels=2352
+[pattern-trace] background-stack event=scope-restored current=0x3b6a98b00140 frame=0x3b6a98b00280 frameGeneration=0 previous=0x3b6a98b00140 previousGeneration=0 reservedPixels=2352
 [pattern-trace] background-surface event=capture-enter node=svg nodeID= patternContext=false frame=0x0 mode=0 available=false generation=0 surface=(0,0)-(0,0) requested=(0,0)-(60,20)
-[pattern-trace] background-stack event=scope-push current=0x15ce5e8723c0 frame=0x15ce5e8723c0 frameGeneration=0 previous=0x15ce5e872140 previousGeneration=0 reservedPixels=2352
-[pattern-trace] background-surface event=seed-enter frame=0x15ce5e8723c0 mode=0 available=false generation=0 surface=(0,0)-(0,0) requested=(0,0)-(60,20)
+[pattern-trace] background-stack event=scope-push current=0x3b6a98b003c0 frame=0x3b6a98b003c0 frameGeneration=0 previous=0x3b6a98b00140 previousGeneration=0 reservedPixels=2352
+[pattern-trace] background-surface event=seed-enter frame=0x3b6a98b003c0 mode=0 available=false generation=0 surface=(0,0)-(0,0) requested=(0,0)-(60,20)
 [pattern-trace] background-surface event=capture-enter node=rect nodeID= patternContext=false frame=0x0 mode=0 available=false generation=0 surface=(0,0)-(0,0) requested=(0,0)-(60,20)
 [pattern-trace] build id=p units=userSpaceOnUse contentUnits=userSpaceOnUse raw=("25%","0","50%","100%") resolved=(5,0,10,12) viewport=(5,10,20,12) bounds={minX:5 minY:10 maxX:25 maxY:22 valid:true} target={a:1 b:0 c:0 d:1 e:25 f:-10} rasterScale=(4,4) tileBounds=(0,0)-(40,48) contentTransform={a:4 b:0 c:0 d:4 e:-20 f:0} patternTransform={a:1 b:0 c:0 d:1 e:0 f:0}
 [pattern-trace] content-map id=p target={a:1 b:0 c:0 d:1 e:25 f:-10} bounds={minX:5 minY:10 maxX:25 maxY:22 valid:true} raster=(0,0)-(40,48) contentTransform={a:4 b:0 c:0 d:4 e:-20 f:0} paintUserTransform={a:1 b:0 c:0 d:1 e:25 f:-10} inverseRaster={a:0.25 b:-0 c:-0 d:0.25 e:5 f:-0} paintUserSampleTransform={a:0.25 b:0 c:0 d:0.25 e:30 f:-10}
 [pattern-trace] content-viewport id=p viewBox="" clip="auto" activeViewport=(20,12 origin=5,10)
 [pattern-trace] content-complete id=p clip="auto" tile=(0,0)-(40,48) paintedPixels=384 alphaBounds=(0,0)-(8,48)
-[pattern-trace] background-stack event=scope-restored current=0x15ce5e872140 frame=0x15ce5e8723c0 frameGeneration=0 previous=0x15ce5e872140 previousGeneration=0 reservedPixels=4272
+[pattern-trace] background-stack event=scope-restored current=0x3b6a98b00140 frame=0x3b6a98b003c0 frameGeneration=0 previous=0x3b6a98b00140 previousGeneration=0 reservedPixels=4272
 [pattern-trace] background-surface event=capture-enter node=rect nodeID= patternContext=false frame=0x0 mode=0 available=false generation=0 surface=(0,0)-(0,0) requested=(0,0)-(60,20)
 [pattern-trace] build id=p units=userSpaceOnUse contentUnits=userSpaceOnUse raw=("25%","0","50%","100%") resolved=(15,0,30,20) viewport=(0,0,60,20) bounds={minX:0 minY:12 maxX:60 maxY:20 valid:true} target={a:1 b:0 c:0 d:1 e:0 f:0} rasterScale=(4,4) tileBounds=(0,0)-(120,80) contentTransform={a:4 b:0 c:0 d:4 e:-60 f:0} patternTransform={a:1 b:0 c:0 d:1 e:0 f:0}
 [pattern-trace] content-map id=p target={a:1 b:0 c:0 d:1 e:0 f:0} bounds={minX:0 minY:12 maxX:60 maxY:20 valid:true} raster=(0,0)-(120,80) contentTransform={a:4 b:0 c:0 d:4 e:-60 f:0} paintUserTransform={a:1 b:0 c:0 d:1 e:0 f:0} inverseRaster={a:0.25 b:-0 c:-0 d:0.25 e:15 f:-0} paintUserSampleTransform={a:0.25 b:0 c:0 d:0.25 e:15 f:0}
 [pattern-trace] content-viewport id=p viewBox="" clip="auto" activeViewport=(60,20 origin=0,0)
 [pattern-trace] content-complete id=p clip="auto" tile=(0,0)-(120,80) paintedPixels=640 alphaBounds=(0,0)-(8,80)
-[pattern-trace] background-stack event=scope-restored current=0x0 frame=0x15ce5e872140 frameGeneration=0 previous=0x0 previousGeneration=0 reservedPixels=12672
---- PASS: TestPatternViewportCacheSeparatesMultipleNestedViewBoxes (0.01s)
+[pattern-trace] background-stack event=scope-restored current=0x0 frame=0x3b6a98b00140 frameGeneration=0 previous=0x0 previousGeneration=0 reservedPixels=12672
+--- PASS: TestPatternViewportCacheSeparatesMultipleNestedViewBoxes (0.02s)
 === RUN   TestPatternViewportCacheSeparatesSiblingViewportsWithSameSizeAndDifferentOrigins
 --- PASS: TestPatternViewportCacheSeparatesSiblingViewportsWithSameSizeAndDifferentOrigins (0.01s)
 FAIL
-FAIL	github.com/jilieryuyi/go-svg	8.001s
+FAIL	github.com/jilieryuyi/go-svg	0.985s
 FAIL
 
 ===== exit 1 =====
