@@ -5,13 +5,7 @@ Updated 0 paths from the index
 ===== exit 0 =====
 
 ===== git pull =====
-From https://github.com/jilieryuyi/go-svg
-   ea1b44465..8a13d952d  main       -> origin/main
-Updating ea1b44465..8a13d952d
-Fast-forward
- DEVELOPMENT_LOG.md |  9 +++++++++
- engine.go          | 11 +++++++++++
- 2 files changed, 20 insertions(+)
+Already up to date.
 
 ===== exit 0 =====
 
@@ -67,7 +61,7 @@ Fast-forward
     --- FAIL: TestComposedAffineNestedSVGRegionScopesBackgroundImage/filterRes-raster (0.00s)
     --- FAIL: TestComposedAffineNestedSVGRegionScopesBackgroundImage/anisotropic-fractional-filterRes (0.00s)
 FAIL
-FAIL	github.com/jilieryuyi/go-svg	1.999s
+FAIL	github.com/jilieryuyi/go-svg	0.141s
 FAIL
 
 ===== exit 1 =====
