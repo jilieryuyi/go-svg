@@ -1792,3 +1792,11 @@ go test -run '^TestComposedAffineNestedSVGRegionScopesBackgroundImage$' -count=1
 - BackgroundImage 用例中，输入 blend 前 source green alpha=231、backdrop blue alpha=223；标准 premultiplied multiply 输出 {0,29,21,252}。最终恢复仍采入非目标颜色，说明不能把问题归因于 multiply 公式。
 - 目前证据显示 affine filterRes 的 raster cell center 并不与 device pixel center 重合；输入和输出两次双线性重建都跨越了嵌套 viewport/Background 区域边界。尚未证实应该修正栅格空间构造、改为在 filterRes 空间直接栅格化输入，还是调整区域边界的采样模型；不据此加入全局半像素偏移、不取消区域 tap 过滤、不改像素期望。
 - 本轮无生产算法修改。日志中的 build/vet 是用户本地有效结果；GitHub 编辑环境未执行 Go 测试。下一步审计 svgFilterRasterSpace 的构造与 filter region 的局部坐标定义，推导 rasterToUser/userToRaster 与 primitiveToDevice 的完整组合，再决定最小修复。
+
+
+### DEV-1075 — 栅格空间构造审计（2026-12-30）
+
+- 审计 `newSVGFilterRasterSpaceWithGeometry`：先以 filter region 的 `x/y/width/height` 建立 filterToRaster，再求逆得到 rasterToFilter，最终 `rasterToDevice = filterToDevice × rasterToFilter`，并求逆得到 deviceToRaster。矩阵组合本身是明确且互逆的；当前没有证据支持在此处增加固定半像素平移。
+- 本用例采用默认 objectBoundingBox filterUnits。filter region 的默认扩展范围经过目标 bbox 和 nested SVG CTM 映射后，8×8 filterRes 的 raster cell center (1.5,1.5) 对应 nested SVG local=(1,1)，再映射到 device=(4,2)。目标输出像素 (4,1) 的 device center=(4.5,1.5) 对应 nested local=(1,0.5)，所以输出时必须在不同 filterRes 样本之间重建。
+- 关键边界污染已可解释：输入 raster sample (4,2) 的设备空间双线性邻域包含 local=(0,1.5) 的 viewport 左边缘像素（alpha 80/159）和区域内像素；它们混合后即使目标 sample center 位于 local=(1,1) 内部，仍会把 viewport 边缘覆盖率带入 filterRes 样本。此处是先在 device grid 栅格化，再映射到 filterRes grid 的信息损失，不是 rasterToDevice/deviceToRaster 互逆失败。
+- 下一步应围绕“在 filterRes sample center 处直接评估/栅格化 SourceGraphic 与 Background 输入”设计最小路径；BackgroundImage 需要评估是否能在保留现有 backdrop snapshot 语义的同时，以更高分辨率或目标栅格变换读取。先建立 direct-vs-device raster 的窄范围回归，再改生产执行链。暂不修改算法或测试期望。
