@@ -1011,3 +1011,12 @@ go test -run '^(TestComposedAffineNestedSVGRegionScopesBackgroundAlpha|TestCompo
 ```bash
 go test -run '^(TestBackgroundSnapshotRestoreWaitsForNestedAccumulateScope|TestBackgroundSnapshotRestoreWaitsForMixedAccumulateAndNewScopes|TestBackgroundSnapshotRestoreWaitsForNestedNewScope|TestDeferredSnapshotRestorePreservesPatternCacheUntilSnapshotExit|TestAccumulateBackgroundRestoreWaitsForNestedNewScopeAndClearsBorrow|TestPushBackgroundScopeRestoreWaitsForChildScope)$' -count=1 -parallel=1 -timeout=180s .
 ```
+
+
+## DEV-1076 / DEV-1077 — 延迟恢复与 feImage 显式重试（2026-12-30）
+
+- 最新用户日志确认六项 Background Snapshot/Scope 定向测试 PASS；`go build ./...`、`go vet ./...` PASS。
+- 同一轮 `go test ./... -timeout=300s` FAIL，日志含大量失败记录，其中包括 feImage 的 pending snapshot 清理/调用方 backdrop 隔离，以及仍依赖自动级联的旧测试。此完整测试发生在 DEV-1077 源码变更之前。
+- DEV-1077 新增显式延迟恢复注册 helper，并让 `renderFeImageFragment` 在自身快照 restore 进入 pending 状态时，把 restore 重试挂到直接子 frame 的 `afterRestore` 回调。它不恢复通用 restore closure 的隐式级联。
+- 提交：`01f372e0d05b68cac72e18566547aff998be875c`（`engine.go`）、`a53d16a640e9ccc6adaa55465a8f8b8e4fcfea39`（`filter.go`）。**修复后测试/build/vet 均 NOT RUN**。
+- 后续需验证 feImage success/error/panic cleanup、回调顺序、嵌套 snapshot 手动恢复，以及全量测试中的旧级联契约；不可将日志中修复前的 build/vet 结果当作修复后验证。
