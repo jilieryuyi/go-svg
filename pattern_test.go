@@ -792,6 +792,7 @@ func TestMixedUnitPatternRespectsRotationAndSkew(t *testing.T) {
 
 func TestUserSpacePatternPercentagesResolveAgainstActiveNestedViewport(t *testing.T) {
 	t.Setenv("GO_SVG_PATTERN_TRACE_ID", "p")
+	t.Setenv("GO_SVG_PATTERN_TRACE_POINT", "10,5;20,5;23,5;26,5;29,5;32,5")
 	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="40" height="12" viewBox="0 0 40 12">
 		<defs>
 			<pattern id="p" patternUnits="userSpaceOnUse" x="25%" y="0" width="50%" height="100%">
@@ -865,6 +866,7 @@ func TestPatternContextCacheSeparatesViewportDimensionsAndOrigins(t *testing.T) 
 
 func TestUserSpacePatternPercentagesResolveInsideUseInNestedViewport(t *testing.T) {
 	t.Setenv("GO_SVG_PATTERN_TRACE_ID", "p")
+	t.Setenv("GO_SVG_PATTERN_TRACE_POINT", "23,5;26,5;29,5;32,5")
 	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="40" height="12" viewBox="0 0 40 12">
 		<defs>
 			<pattern id="p" patternUnits="userSpaceOnUse" x="25%" y="0" width="50%" height="100%">
@@ -1677,6 +1679,7 @@ func TestPatternSkewedContentRespectsNestedSVGViewportClip(t *testing.T) {
 
 func TestUserSpacePatternPercentagesUseNestedViewBoxBeforeParentTransform(t *testing.T) {
 	t.Setenv("GO_SVG_PATTERN_TRACE_ID", "p")
+	t.Setenv("GO_SVG_PATTERN_TRACE_POINT", "37,6;41,6;44,6;46,6;10,5;20,5")
 	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="56" height="20" viewBox="0 0 56 20">
 		<defs>
 			<pattern id="p" patternUnits="userSpaceOnUse" x="25%" y="0" width="50%" height="100%">
