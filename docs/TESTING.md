@@ -971,3 +971,5 @@ go test -run '^(TestNestedFeImageCombinedBackgroundInputsFailureRestoresScopesFo
 - BackgroundImage 的同一网格输入 backdrop alpha=223；SourceGraphic 对应输入 alpha=231；multiply 输出 alpha=252 且仍含 G/B 分量，最终像素 `{G:94,B:82,A:255}`，期望 opaque black。13×11 情况下两路输入接近 254，但最终仍有少量 G/B 残留。
 - 关键判断：缺陷并非只在输出恢复。输入阶段 Background 专用重采样和 SourceGraphic 通用重采样都会把 raster cell center 映射到 device pixel grid 的交界位置，再对相邻像素双线性采样；其中一个 tap 落在仿射 Background 区域外，另一个 tap 位于嵌套 SVG viewport 的抗锯齿边界。当前日志还不足以证明应该改变采样中心、边界 tap 策略或权重归一化中的哪一项。**禁止**仅为通过这两条测试而改成 nearest-neighbor、取消归一化、放宽半开边界或加全局半像素偏移。
 - 下一步需隔离 `resampleFilterSurfaceToRaster` 的 SourceGraphic tap 值，并与 Background 专用重采样在同一映射点对照；先确认 filterRes raster sample 的规范坐标/像素中心约定，再决定生产修复。DEV-1075 暂不修改生产代码，当前状态为诊断中。
+
+- 为隔离 SourceGraphic 输入侧，本轮在 `resampleFilterSurfaceToRaster` 增加了仅由现有 `GO_SVG_BACKGROUND_TRACE` 开关启用的诊断输出：打印 raster `(1,1)` 对应 device sample、源 surface bounds、双线性 sample 坐标及四个 tap 的权重/像素值。该代码只读诊断，不改变采样结果。提交 `28a8fd66`；随后修正诊断字符串换行提交 `557df395`。需由本地定向测试确认编译与输出。
