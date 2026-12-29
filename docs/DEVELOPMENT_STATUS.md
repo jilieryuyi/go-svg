@@ -5220,3 +5220,17 @@ The test-oracle updates are `14317ca209a1053ac773855c7ab64fe39da00c2e` (mixed-ca
 ```bash
 go test -run '^TestMultilevelNestedFeImageDualBackdropReadsRemainIsolated$' -count=1 -parallel=1 -timeout=180s .
 ```
+
+
+## 2026-12-29 — DEV-1068 focused nested-viewport Pattern recheck
+
+- User-reported focused test `TestPatternViewportCacheSeparatesMultipleNestedViewBoxes` PASS (`ok github.com/jilieryuyi/go-svg 0.501s`).
+- The same `debug.log` records `go build` and `go vet` PASS, and a synchronized `main` checkout (`git pull`: `Already up to date.`).
+- This verifies the exact nested-viewBox percentage/cache/root-viewport restoration regression on the user's current run. It does not certify sibling viewport cache isolation, transformed nested SVG content, meet/slice mapping, the full suite, or overall SVG protocol coverage.
+- No production/test source changes were made in this checkpoint. Remote GitHub source inspection did not execute Go commands. DEV-1068 remains OPEN pending adjacent viewport/cache regressions.
+
+**Next test:**
+
+```bash
+go test -run '^(TestPatternViewportCacheSeparatesSiblingViewportsWithSameSizeAndDifferentOrigins|TestPatternContextCacheSeparatesViewportDimensionsAndOrigins)$' -count=1 -parallel=1 -v -timeout=180s .
+```
