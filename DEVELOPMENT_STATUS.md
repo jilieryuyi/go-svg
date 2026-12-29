@@ -2257,3 +2257,11 @@ go test -run '^(TestMixedNewAccumulateScopesRestoreAfterNestedFeImageOuterFailur
 - 测试命令对应的 12 个用例均有独立 PASS 记录；本轮没有源码改动，没有调整预算、降低断言或跳过测试。
 - 验证来源为用户本地日志；远程 GitHub 编辑环境未执行 Go 测试。该结果不代表复杂 skew/clip、嵌套 use CSS 自定义属性依赖或完整 SVG 覆盖率已通过。
 - **下一阶段：** 扩展 skewed nested viewport 与 viewBox slice 裁剪，并联合验证 Pattern 派生依赖发现、嵌套 use/symbol 的 custom-property scope。
+
+
+### DEV-1074 — 双输入 Background retry 预算修正（2026-12-30）
+
+- 最新 `debug.log` 中，CombinedBackgroundInputs 用例的首次预期预算失败及 cleanup 断言通过，但缩减后的两 primitive retry 仍因预算不足失败；BackgroundImageThenAlpha 配对用例通过。
+- 审计发现测试漏计 filterRes 下独立分配的 BackgroundImage raster 输入；BackgroundAlpha 从该 raster 派生仍需单独 surface。测试预算由 24 调整为 28 pixels，生产代码和语义断言未动。
+- 提交：测试夹具 `f0d44b76b18a1ef748a84ac046ae37c948b9f596`；开发计划 `ecf46e1996b280df9fa8a853cb30845764fb7167`。修正后的 Go 测试尚未执行，不能标记 PASS。
+- 下一步：联合验证两个双输入 Background retry 测试；随后再处理未解决的 affine Background filterRes 采样问题。
