@@ -1,3 +1,13 @@
+## 2026-12-29 — DEV-1041：多层 feImage 双背景读取隔离定向测试通过
+
+- 读取仓库根目录唯一匹配 `debug*.log` 的文件 `debug.log`（47,537 bytes）；递归 Git tree 确认没有其它匹配日志。
+- 日志中的 `TestMultilevelNestedFeImageDualBackdropReadsRemainIsolated` 执行结果为 PASS，测试耗时 0.01s，包耗时 1.519s，进程 exit 0。
+- Trace 显示 leaf filter 同链消费 `BackgroundAlpha` 与 `BackgroundImage`；middle 对重复 leaf 结果执行 arithmetic subtraction 后得到透明结果；嵌套 snapshot/scope 按 LIFO 恢复，临时 surface 最终释放至 0。
+- 最终像素断言通过，调用方半透明红色 backdrop 保持不变。该结果验证的是测试夹具将 `dual-read-middle` 设为 `opacity="0"` 后的目标语义；没有生产代码改动、预算调整或断言放宽。
+- 后续继续验证 `TestMultilevelNestedFeImageBackdropScopesRemainIsolated`；DEV-1041 维持 OPEN，不将单项 PASS 扩大解释为整个问题域关闭。
+
+---
+
 ## 2026-12-29 — DEV-1041：确认混合 scope 外层失败清理与同预算重试通过
 
 - **用户复测：** `TestMixedNewAccumulateScopesRestoreAfterNestedFeImageOuterFailure` PASS；用户同时报告 `go build`、`go vet` 通过。
