@@ -622,3 +622,18 @@ go test -run '^(TestPatternViewportCacheSeparatesSiblingViewBoxesWithDifferentOr
 - No production code was changed in this verification pass. Do not weaken assertions or apply a global origin adjustment. Next fix must use the actual element-to-active-viewport transform, including `<use>` instance transforms.
 - No build, vet, race, coverage, or full-suite result is claimed from this log. The remote GitHub connection cannot execute Go tests.
 
+
+## 2026-12-29 — latest DEV-1068 Pattern coordinate-frame batch (HEAD 3a13d74)
+
+- Latest root debug.log records go build PASS and go vet PASS.
+- Focused command: go test -run '^(TestUserSpacePatternPercentagesIsolateMultipleUseNestedViewports|TestPatternViewportCacheSeparatesMultipleNestedViewBoxes|TestPatternViewportCacheSeparatesSiblingViewportsWithSameSizeAndDifferentOrigins)$' -count=1 -parallel=1 -v -timeout=180s .
+- Result: FAIL (exit 1): first and second tests fail; sibling-same-size/different-origins control passes.
+- Trace: direct nested ViewBox inverse mapping returns element user coordinate x=10.5; subtracting viewport origin 10 changes the sample phase incorrectly. In the use x=90 instance, inverse mapping returns source x=16.5 but active viewport user x=106.5; subtracting viewport origin 100 gives -83.5 and omits the instance placement.
+- Required invariant: percentage Pattern sampling must use an explicit mapping from the referencing element's coordinate frame into the active viewport user-space frame. Do not globally remove or apply origin subtraction as a substitute for that mapping. Existing assertions remain unchanged.
+- DEV-1068 remains OPEN. No full-suite, race, coverage, or conformance result is claimed. The GitHub remote editing connection does not execute Go tests.
+
+**Next focused verification:**
+
+```bash
+go test -run '^(TestUserSpacePatternPercentagesIsolateMultipleUseNestedViewports|TestPatternViewportCacheSeparatesMultipleNestedViewBoxes|TestPatternViewportCacheSeparatesSiblingViewportsWithSameSizeAndDifferentOrigins)$' -count=1 -parallel=1 -v -timeout=180s .
+```
