@@ -5309,3 +5309,17 @@ go test -run '^(TestPatternViewportCacheSeparatesSiblingViewBoxesWithDifferentOr
 - The prior zero-origin sibling companion used child `rect x=0` while its Pattern tile began at x=3, but asserted that the out-of-tile geometry should paint inside the tile. That fixture contradicted the user-space coordinate mapping under test. Its child now starts at x=3 so the test checks cache isolation without encoding the wrong coordinate expectation.
 - Commits: `27a5674bcaad019dfd3425dc0c9d02718c73d708` (`pattern.go`, unconditional tile-origin normalization); `1ef7f567984ef83029f208a30ce7c1526063b8e1` (`pattern_test.go`, corrected sibling fixture).
 - The previous user log remains the only runtime evidence: build/vet PASS, mixed-origin ViewBox test FAIL, zero-origin sibling test PASS before this patch. No post-patch Go result is available yet. DEV-1068 remains OPEN; no coverage/conformance percentage changes.
+
+
+## 2026-12-29 — DEV-1068 nested Pattern percentage fixture investigation
+
+- Latest user `debug.log` at HEAD `84feca567bdb7490020ff542a69f3d8fa0464233`: `go build` and `go vet` PASS; `TestUserSpacePatternPercentagesIsolateMultipleUseNestedViewports` FAILS at the first nested viewport sample x=4 (fully transparent). The two adjacent cache-isolation tests have no failure output in this run.
+- SVG 2 Coordinates §8.9 defines viewport-relative x/y percentages as percentages of the applied viewBox width/height parameters; the viewBox minX/minY are not an additional coordinate offset. SVG 2 Paint Servers §14.3.1 says userSpaceOnUse Pattern geometry percentages are relative to the current SVG viewport. Therefore the fixture's comments expecting x=25% to resolve to 14 and 106 by adding viewBox origins are not supported by the normative coordinate rules. Do not change production percentage parsing to add the origin merely to satisfy those assertions.
+- Added test-local, bounded trace filters for Pattern ID `p` and sample point `4,5` to capture resolved tile geometry, active viewport, content transform, phase, and sampled tile pixel on the next run. No assertions or production rendering code were changed in this diagnostic step.
+- Runtime verification of the instrumentation is pending the user's next run. DEV-1068 remains OPEN; no SVG protocol coverage/conformance percentage is claimed. The remote GitHub editing environment did not execute Go tests.
+
+**Next test:**
+
+```bash
+go test -run '^TestUserSpacePatternPercentagesIsolateMultipleUseNestedViewports$' -count=1 -parallel=1 -v -timeout=180s .
+```
