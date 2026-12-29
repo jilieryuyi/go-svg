@@ -5292,3 +5292,12 @@ go test -run '^(TestPatternViewportCacheSeparatesSiblingViewBoxesWithDifferentOr
 ```bash
 go test -run '^(TestPatternViewportCacheSeparatesSiblingViewBoxesWithDifferentOrigins|TestPatternViewportCacheSeparatesSiblingViewportsWithSameSizeAndDifferentOrigins)$' -count=1 -parallel=1 -v -timeout=180s .
 ```
+
+
+## 2026-12-29 — DEV-1068 trace interpretation
+
+- Latest user `debug.log`: build/vet PASS; zero-origin sibling viewport companion PASS; mixed-origin ViewBox test FAILS at (7,3) and (13,3).
+- Bounded trace for first sibling: tile origin (3,0), size 6×8; viewport origin (0,0); target CTM translate x=4; content raster transform scale(4,4), no translation; painted alpha bounds x=12..19. Sample point maps to local (3.5,3.5), phase (3,0), tile point (0.5,3.5), pixel (2,14), transparent.
+- Second sibling with viewBox origin (10,20) has content raster translation e=-12 and painted alpha bounds x=0..7. The two siblings therefore rasterize the same child content under different tile-origin normalization rules.
+- Root cause is now narrowed to a mismatch between content raster coordinates and canonical-phase sampling. A global unconditional -tile-origin shift is not safe because the companion x=0 child fixture passes without it. Next change must model the coordinate convention (including periodic wrap) rather than gate solely on viewport origin.
+- No production code changed this round. DEV-1068 remains OPEN; no coverage/conformance increase. Build/vet are user-reported; assistant did not execute Go tests.
