@@ -503,3 +503,18 @@ The 60-second full-suite timeout occurred while `TestUseReferenceDepthLimitRetur
 ```bash
 go test -run '^TestUseReferenceDepthLimitReturnsDocumentTooComplex$' -count=1 -parallel=1 -v -timeout=180s .
 ```
+
+
+## 2026-12-29 corrected full-suite timeout interpretation and affine filterRes failures
+
+- Current root `debug.log` records `go test -timeout=60s` FAIL with 598 top-level test failures before the package-wide timeout. The timeout interrupted `TestUseReferenceDepthLimitReturnsDocumentTooComplex` after that test had been running for about 1 second; the package had already consumed the 60-second global budget.
+- The isolated command `go test -run '^TestUseReferenceDepthLimitReturnsDocumentTooComplex$' -count=1 -parallel=1 -v -timeout=180s .` passes in about 1.39 seconds. Therefore the evidence does not support treating this test as the source of the full-suite delay. Do not change reference-depth behavior or CSS traversal based on that stack.
+- `go build` and `go vet` both exit 0 in this log.
+- First targeted failures are `TestComposedAffineNestedSVGRegionScopesBackgroundAlpha` and `TestComposedAffineNestedSVGRegionScopesBackgroundImage`: device-raster subtests pass, while filterRes and anisotropic fractional filterRes subtests fail. The observed pixel values indicate that the transformed Background input is sampled differently in the intermediate raster path. The exact defect (region predicate, raster mapping, or bilinear tap filtering) is not yet established.
+- Other failures include transformed BackgroundAlpha edge coverage and nested feImage temporary-surface retry behavior. Keep them separate pending targeted reproduction.
+
+**Next test:**
+
+```bash
+go test -run '^(TestComposedAffineNestedSVGRegionScopesBackgroundAlpha|TestComposedAffineNestedSVGRegionScopesBackgroundImage)$' -count=1 -parallel=1 -v -timeout=180s .
+```
