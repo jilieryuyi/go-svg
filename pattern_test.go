@@ -14437,7 +14437,7 @@ func TestUserSpacePatternPercentagesIsolateMultipleUseNestedViewports(t *testing
 func TestPatternViewportCacheSeparatesMultipleNestedViewBoxes(t *testing.T) {
 	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="60" height="20" viewBox="0 0 60 20">
 		<defs>
-			<pattern id="p" patternUnits="userSpaceOnUse" x="25%" y="0" width="50%" height="100%">
+			<pattern id="p" patternUnits="userSpaceOnUse" patternContentUnits="userSpaceOnUse" x="25%" y="0" width="50%" height="100%">
 				<rect width="2" height="20" fill="red"/>
 			</pattern>
 		</defs>
