@@ -7154,3 +7154,16 @@ Test commit: c51610d8a0721b5e500fe14ef11b9edfa5f41876. Not executed here; no pas
 - The previous conditional offset (only when `budget.viewportOriginX/Y != 0`) did not solve the issue. It restores the zero-origin sibling viewport test, but leaves the first sibling of the mixed-origin ViewBox test unpainted. The test fixture differs in Pattern child geometry (`rect x=3`) from the zero-origin sibling-viewport fixture (`rect` defaults to x=0); this indicates that viewport-origin gating alone is insufficient and the raster/sample coordinate relationship must be traced through both child content and tile phase.
 - Compared current `contentTransformForTile` with its pre-7890096 version: the only relevant delta is the userSpaceOnUse/userSpaceOnUse tile-origin translation and its later conditional guard. Do not add another heuristic based only on viewport origin or child minimum. Next investigation should capture the actual resolved Pattern coordinates, target CTM, content raster transform, and sample pixel for the failing first sibling, with output bounded to one/few points.
 - **Status:** DEV-1068 remains OPEN; both the unconditional and viewport-origin-conditional variants have known regressions in opposite fixtures. Do not claim either variant is correct. Build/vet pass; focused runtime suite remains failing. No coverage or conformance percentage changes.
+
+## 2026-12-29 — DEV-1068 trace evidence: content/sample phase mismatch
+
+The latest root `debug.log` (user HEAD `53b4696e0b9f35bf4728d653b756fc1f2db17262`) reports `go build` and `go vet` PASS. The zero-origin sibling-viewport companion passes; the mixed-origin ViewBox regression still fails at first-sibling samples (7,3) and (13,3).
+
+The test-local trace for Pattern `origin-sensitive`, sample (7.5,3.5), provides concrete evidence:
+
+- First sibling: active viewport is 12×8 at origin (0,0); resolved tile is (3,0) with size 6×8; target CTM translates x by 4; content raster transform is scale(4,4) with no translation; rendered alpha bounds are x=12..19; sampler local point is (3.5,3.5), phase is (3,0), tile-local point is (0.5,3.5), and it reads pixel (2,14), which is transparent.
+- Second sibling: active viewport origin is (10,20); target CTM is translate(14,-20); content raster transform includes e=-12; rendered alpha bounds are x=0..7. This is the branch that currently normalizes content by the tile origin.
+- Thus the first sibling's content is present but lies at a different raster coordinate from the canonical-phase sample. This is a content-raster/sample-coordinate mismatch, not a missing child render or a viewport-cache collision alone.
+- The all-zero-origin sibling viewport companion passes with a child rect at x=0, so unconditionally subtracting tile origin would regress it. Do not remove the origin guard or replace it with another origin-only heuristic. The next code investigation must reconcile the coordinate convention for absolute child geometry and canonical tile sampling, including repeated-period/wrap behavior, and add a regression matrix covering child x=0 and x=3 under both zero/nonzero viewBox origins.
+
+DEV-1068 remains OPEN. No production code change, conformance percentage, or coverage increase is claimed. Remote environment did not run Go tests; build/vet results are user-reported.
