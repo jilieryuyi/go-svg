@@ -6,20 +6,12 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-svg
-   86a20c2de..c7a302670  main       -> origin/main
-Updating 86a20c2de..c7a302670
+   32d46498a..af00de70e  main       -> origin/main
+Updating 32d46498a..af00de70e
 Fast-forward
- DEVELOPMENT_LOG.md |  4 +++-
- filter.go          | 36 +++++++++++++++++++++++++++++++++++-
- 2 files changed, 38 insertions(+), 2 deletions(-)
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go build =====
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go vet =====
+ DEVELOPMENT_LOG.md |  9 +++++++++
+ filter.go          | 18 ++++++++++++++++++
+ 2 files changed, 27 insertions(+)
 
 ===== exit 0 =====
 
@@ -33,6 +25,10 @@ Fast-forward
 [background-resample] tap=(3,2) weight=0.250000 inBounds=true inRegion=true local=(1.000000,1.500000) localOK=true rgba=color.RGBA{R:0x0, G:0x0, B:0xff, A:0xff}
 [background-resample] tap=(4,2) weight=0.250000 inBounds=true inRegion=false local=(2.000000,0.500000) localOK=true rgba=color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0}
 [background-resample] raster-result=(1,1) rgba=[0 0 223 223] weightSum=0.750000 sample=(3.500000,1.500000)
+[background-blend] input mode=multiply raster=(1,1) source=color.RGBA{R:0x0, G:0xe7, B:0x0, A:0xe7} backdrop=color.RGBA{R:0x0, G:0x0, B:0xdf, A:0xdf}
+[background-blend] input mode=multiply raster=(2,1) source=color.RGBA{R:0x0, G:0xff, B:0x0, A:0xff} backdrop=color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0}
+[background-blend] output mode=multiply raster=(1,1) rgba=color.RGBA{R:0x0, G:0x1d, B:0x15, A:0xfc}
+[background-blend] output mode=multiply raster=(2,1) rgba=color.RGBA{R:0x0, G:0xff, B:0x0, A:0xff}
 [background-output] device=(4,1) raster=(1.500000,1.083333) primitiveRegion={minX:0 minY:0 maxX:8 maxY:5 valid:true} sample=(1.000000,0.583333) centerInside=true
 [background-output] tap=(1,0) device=(5.200000,0.800000) inRegion=false rgba=color.RGBA{R:0x0, G:0x38, B:0x0, A:0x38}
 [background-output] tap=(2,0) device=(5.200000,2.000000) inRegion=false rgba=color.RGBA{R:0x0, G:0x4c, B:0x0, A:0x4c}
@@ -47,6 +43,10 @@ Fast-forward
 [background-resample] tap=(3,2) weight=0.000502 inBounds=true inRegion=true local=(1.000000,1.500000) localOK=true rgba=color.RGBA{R:0x0, G:0x0, B:0xff, A:0xff}
 [background-resample] tap=(4,2) weight=0.054743 inBounds=true inRegion=false local=(2.000000,0.500000) localOK=true rgba=color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0}
 [background-resample] raster-result=(2,1) rgba=[0 0 254 254] weightSum=0.945257 sample=(3.990909,1.055245)
+[background-blend] input mode=multiply raster=(1,1) source=color.RGBA{R:0x0, G:0xbc, B:0x0, A:0xbc} backdrop=color.RGBA{R:0x0, G:0x0, B:0xbd, A:0xbd}
+[background-blend] input mode=multiply raster=(2,1) source=color.RGBA{R:0x0, G:0xfe, B:0x0, A:0xfe} backdrop=color.RGBA{R:0x0, G:0x0, B:0xfe, A:0xfe}
+[background-blend] output mode=multiply raster=(1,1) rgba=color.RGBA{R:0x0, G:0x31, B:0x32, A:0xee}
+[background-blend] output mode=multiply raster=(2,1) rgba=color.RGBA{R:0x0, G:0x1, B:0x1, A:0xff}
 [background-output] device=(4,1) raster=(2.437500,1.489583) primitiveRegion={minX:0 minY:0 maxX:13 maxY:7 valid:true} sample=(1.937500,0.989583) centerInside=true
 [background-output] tap=(1,0) device=(5.363636,-0.055944) inRegion=false rgba=color.RGBA{R:0x0, G:0x16, B:0x0, A:0x16}
 [background-output] tap=(2,0) device=(5.363636,0.682517) inRegion=false rgba=color.RGBA{R:0x0, G:0x18, B:0x0, A:0x18}
@@ -54,12 +54,12 @@ Fast-forward
 [background-output] tap=(2,1) device=(4.490909,1.555245) inRegion=true rgba=color.RGBA{R:0x0, G:0xd, B:0xd, A:0xff}
 [background-output] result=color.RGBA{R:0x0, G:0x13, B:0x14, A:0xfe} weightSum=0.989583
     background_test.go:2971: pixel inside composed transformed region = color.RGBA{R:0x0, G:0x13, B:0x15, A:0xff}, want opaque black
---- FAIL: TestComposedAffineNestedSVGRegionScopesBackgroundImage (0.01s)
+--- FAIL: TestComposedAffineNestedSVGRegionScopesBackgroundImage (0.00s)
     --- PASS: TestComposedAffineNestedSVGRegionScopesBackgroundImage/device-raster (0.00s)
     --- FAIL: TestComposedAffineNestedSVGRegionScopesBackgroundImage/filterRes-raster (0.00s)
     --- FAIL: TestComposedAffineNestedSVGRegionScopesBackgroundImage/anisotropic-fractional-filterRes (0.00s)
 FAIL
-FAIL	github.com/jilieryuyi/go-svg	6.922s
+FAIL	github.com/jilieryuyi/go-svg	1.903s
 FAIL
 
 ===== exit 1 =====
