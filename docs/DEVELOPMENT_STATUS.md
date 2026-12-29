@@ -5448,3 +5448,11 @@ go test -run '^(TestUserSpacePatternPercentagesIsolateMultipleUseNestedViewports
 - The log-refresh commit `c66bacf95c95bdf292b73cee94266b717437f21a` changes only root `debug.log`; it records the successful run after pulling the fixture commit.
 - Next P0 verification: run the four outstanding nested-feImage regressions listed under DEV-1041—Pattern cache retention, multi-level BackgroundAlpha retry, nested backdrop isolation, and dual BackgroundImage/BackgroundAlpha isolation. Keep the pixel budget and all assertions unchanged.
 - Remote GitHub inspection did not execute Go commands; this PASS is user-provided local runtime evidence recorded in the repository log.
+
+
+## DEV-1074 — 双输入 Background retry 联合验证 PASS（2026-12-30）
+
+- 最新根目录 `debug.log`（提交 `74b04ae066ccf4518f2189e220ae1fbcddfc9710`）记录两个目标测试均 PASS，定向测试命令 exit 0；`go build ./...`、`go vet ./...` 均 exit 0。
+- `go build /` 的 exit 1 来自错误路径参数，不是有效项目构建结果；正确的 `go build ./...` 已单独通过。
+- DEV-1074 仅修正测试临时 surface 预算核算（24→28 pixels），未修改生产渲染逻辑。只将两个 retry 回归标记为通过，不扩展为全量测试、race、fuzz、coverage 或标准符合性通过。
+- **下一步：** 继续 DEV-1070 affine Background filterRes sampling P0，审计 filterToDevice 与两套采样网格的 cell-center 映射，保留现有 half-open region predicate 与像素期望。
