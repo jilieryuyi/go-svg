@@ -5272,3 +5272,9 @@ go test -run '^(TestPatternViewportCacheSeparatesSiblingViewBoxesWithDifferentOr
 ```bash
 go test -run '^(TestPatternViewportCacheSeparatesSiblingViewBoxesWithDifferentOrigins|TestPatternViewportCacheSeparatesSiblingViewportsWithSameSizeAndDifferentOrigins|TestPatternContextCacheSeparatesViewportDimensionsAndOrigins|TestPatternViewBoxPreserveAspectRatioAlignmentMatrix|TestPatternViewBoxSliceHonorsAlignment|TestPatternContentIsClippedToTileBounds)$' -count=1 -parallel=1 -timeout=180s .
 ```
+## 2026-12-29 — latest DEV-1068 rerun
+
+- User `debug.log` at HEAD `757415bf6e7c4fe9c3af4a10e2d80ae63e432f63`: `git pull`, `go build`, `go vet` PASS; six-test Pattern group FAILS only `TestPatternViewportCacheSeparatesSiblingViewBoxesWithDifferentOrigins`. Expected first-sibling red marks at (7,3) and (13,3) are transparent.
+- The viewport-origin conditional offset did not fix the mixed-origin sibling test. It avoids the previously observed failure in the all-zero-origin sibling test, but fails the first sibling when a sibling with a non-zero viewBox origin is also present. Comparing fixtures shows different Pattern child x coordinates (`x=3` versus default `x=0`), so a viewport-origin-only condition is not a valid general rule.
+- Further code heuristics are deferred until the actual content raster transform and sample coordinates for the failing first sibling are captured. Need bounded diagnostics around the resolved Pattern x/y/period, active viewport, target matrix, content transform, sample phase, and sampled pixel.
+- DEV-1068 remains OPEN. No SVG coverage/conformance status changed.
