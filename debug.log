@@ -5,17 +5,37 @@ Updated 0 paths from the index
 ===== exit 0 =====
 
 ===== git pull =====
-From https://github.com/jilieryuyi/go-svg
-   e58f1c867..aa80e5be7  main       -> origin/main
-Updating e58f1c867..aa80e5be7
-Fast-forward
- docs/DEVELOPMENT_PLAN.md   | 15 ++++++++-------
- docs/DEVELOPMENT_STATUS.md | 11 +++++++++++
- 2 files changed, 19 insertions(+), 7 deletions(-)
+Already up to date.
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test -run '^(TestNestedFeImageFailurePreservesMixedScopePatternCacheEntries|TestMultiLevelFeImageBackgroundAlphaFailureRestoresAllScopesForRetry|TestMultilevelNestedFeImageBackdropScopesRemainIsolated|TestMultilevelNestedFeImageDualBackdropReadsRemainIsolated)$' -count=1 -parallel=1 -timeout=300s . =====
-ok  	github.com/jilieryuyi/go-svg	1.362s
+===== C:\Program Files\Git\bin\bash.exe -c go test -run '^(TestReleaseFilterPrimitiveAuxiliarySurfacesOnPanic|TestFilterPinsBothBackdropInputsAcrossNestedFeImageReads|TestNestedFeImageBackdropReadFailureRestoresSnapshotAndCanRetry|TestNestedFeImageFailurePhasesShareCleanupInvariants|TestSVGFilterPositiveFilterResFeImagePreservesCallerBackdropSnapshot|TestSVGFilterPositiveFilterResNestedFeImageFailureUnwinds)$' -count=1 -parallel=1 -v -timeout=180s . =====
+=== RUN   TestReleaseFilterPrimitiveAuxiliarySurfacesOnPanic
+--- PASS: TestReleaseFilterPrimitiveAuxiliarySurfacesOnPanic (0.00s)
+=== RUN   TestFilterPinsBothBackdropInputsAcrossNestedFeImageReads
+--- PASS: TestFilterPinsBothBackdropInputsAcrossNestedFeImageReads (0.01s)
+=== RUN   TestNestedFeImageBackdropReadFailureRestoresSnapshotAndCanRetry
+    filter_test.go:43148: nested filter failure = <nil>, want ErrUnsupportedElement
+--- FAIL: TestNestedFeImageBackdropReadFailureRestoresSnapshotAndCanRetry (0.00s)
+=== RUN   TestNestedFeImageFailurePhasesShareCleanupInvariants
+=== RUN   TestNestedFeImageFailurePhasesShareCleanupInvariants/nested_filter_primitive
+=== RUN   TestNestedFeImageFailurePhasesShareCleanupInvariants/unresolved_nested_reference
+=== RUN   TestNestedFeImageFailurePhasesShareCleanupInvariants/recursive_nested_reference_is_non-rendering
+=== RUN   TestNestedFeImageFailurePhasesShareCleanupInvariants/referenced_descendant_dispatch
+=== RUN   TestNestedFeImageFailurePhasesShareCleanupInvariants/referenced_viewport_transform
+--- PASS: TestNestedFeImageFailurePhasesShareCleanupInvariants (0.00s)
+    --- PASS: TestNestedFeImageFailurePhasesShareCleanupInvariants/nested_filter_primitive (0.00s)
+    --- PASS: TestNestedFeImageFailurePhasesShareCleanupInvariants/unresolved_nested_reference (0.00s)
+    --- PASS: TestNestedFeImageFailurePhasesShareCleanupInvariants/recursive_nested_reference_is_non-rendering (0.00s)
+    --- PASS: TestNestedFeImageFailurePhasesShareCleanupInvariants/referenced_descendant_dispatch (0.00s)
+    --- PASS: TestNestedFeImageFailurePhasesShareCleanupInvariants/referenced_viewport_transform (0.00s)
+=== RUN   TestSVGFilterPositiveFilterResFeImagePreservesCallerBackdropSnapshot
+    filter_test.go:51659: outer BackgroundImage pixel (3,5) = color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0}, want original caller snapshot color.RGBA{R:0x5a, G:0x1e, B:0xa, A:0x80}
+--- FAIL: TestSVGFilterPositiveFilterResFeImagePreservesCallerBackdropSnapshot (0.00s)
+=== RUN   TestSVGFilterPositiveFilterResNestedFeImageFailureUnwinds
+--- PASS: TestSVGFilterPositiveFilterResNestedFeImageFailureUnwinds (0.00s)
+FAIL
+FAIL	github.com/jilieryuyi/go-svg	0.484s
+FAIL
 
-===== exit 0 =====
+===== exit 1 =====
