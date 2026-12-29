@@ -15,7 +15,7 @@ Already up to date.
     background_test.go:15053: sheared nested SVG pixel (0,1) alpha = 0, want 128
     background_test.go:15053: sheared nested SVG pixel (1,1) alpha = 80, want 128
 FAIL
-FAIL	github.com/jilieryuyi/go-svg	0.352s
+FAIL	github.com/jilieryuyi/go-svg	0.289s
 FAIL
 
 ===== exit 1 =====
