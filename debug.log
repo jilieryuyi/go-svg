@@ -20,63 +20,63 @@ no Go files in C:\Program Files\Git
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test -run '^(TestMixedNewAccumulateScopesRestoreAfterNestedFeImageOuterFailure|TestNestedFeImageFailurePreservesMixedScopePatternCacheEntries|TestMultiLevelFeImageBackgroundAlphaFailureRestoresAllScopesForRetry|TestMultilevelNestedFeImageBackdropScopesRemainIsolated|TestMultilevelNestedFeImageDualBackdropReadsRemainIsolated)$' -count=1 -parallel=1 -v -timeout=300s . =====
 === RUN   TestMixedNewAccumulateScopesRestoreAfterNestedFeImageOuterFailure
-[pattern-trace] background-stack event=scope-push current=0x12a3dcec0780 frame=0x12a3dcec0780 frameGeneration=0 previous=0x12a3dcec0500 previousGeneration=0 reservedPixels=16777189
-[pattern-trace] background-stack event=scope-push current=0x12a3dcec08c0 frame=0x12a3dcec08c0 frameGeneration=0 previous=0x12a3dcec0780 previousGeneration=0 reservedPixels=16777189
-[pattern-trace] background-stack event=scope-push current=0x12a3dcec0a00 frame=0x12a3dcec0a00 frameGeneration=0 previous=0x12a3dcec08c0 previousGeneration=0 reservedPixels=16777189
-[pattern-trace] filter-entry trace=feimage node=rect nodeID= filter=outer patternContext=false sampleTransformSet=false sampleTransform={a:0 b:0 c:0 d:0 e:0 f:0} frame=0x12a3dcec0a00 available=true generation=0 dst=(0,0)-(2,2)
+[pattern-trace] background-stack event=scope-push current=0x1987d95e780 frame=0x1987d95e780 frameGeneration=0 previous=0x1987d95e500 previousGeneration=0 reservedPixels=16777189
+[pattern-trace] background-stack event=scope-push current=0x1987d95e8c0 frame=0x1987d95e8c0 frameGeneration=0 previous=0x1987d95e780 previousGeneration=0 reservedPixels=16777189
+[pattern-trace] background-stack event=scope-push current=0x1987d95ea00 frame=0x1987d95ea00 frameGeneration=0 previous=0x1987d95e8c0 previousGeneration=0 reservedPixels=16777189
+[pattern-trace] filter-entry trace=feimage node=rect nodeID= filter=outer patternContext=false sampleTransformSet=false sampleTransform={a:0 b:0 c:0 d:0 e:0 f:0} frame=0x1987d95ea00 available=true generation=0 dst=(0,0)-(2,2)
 [temporary-pixel-trace] primitive-enter filter=outer index=0 name=feImage in="" in2="" result="nested" used=16777189
 [temporary-pixel-trace] allocate bounds=(0,0)-(2,2) pixels=4 usedBefore=16777189 usedAfter=16777193
-[pattern-trace] background-stack event=feimage-enter current=0x12a3dcec0a00 frame=0x12a3dcec0a00 frameGeneration=0 previous=0x12a3dcec0a00 previousGeneration=0 reservedPixels=16777193
-[pattern-trace] background-surface event=snapshot-enter frame=0x12a3dcec08c0 mode=1 available=true generation=0 surface=(0,0)-(0,0) requested=(0,0)-(2,2)
-[pattern-trace] background-surface event=ensure-enter frame=0x12a3dcec08c0 mode=1 available=true generation=0 surface=(0,0)-(0,0) requested=(0,0)-(2,2)
+[pattern-trace] background-stack event=feimage-enter current=0x1987d95ea00 frame=0x1987d95ea00 frameGeneration=0 previous=0x1987d95ea00 previousGeneration=0 reservedPixels=16777193
+[pattern-trace] background-surface event=snapshot-enter frame=0x1987d95e8c0 mode=1 available=true generation=0 surface=(0,0)-(0,0) requested=(0,0)-(2,2)
+[pattern-trace] background-surface event=ensure-enter frame=0x1987d95e8c0 mode=1 available=true generation=0 surface=(0,0)-(0,0) requested=(0,0)-(2,2)
 [temporary-pixel-trace] allocate bounds=(0,0)-(2,2) pixels=4 usedBefore=16777193 usedAfter=16777197
-[pattern-trace] background-surface event=ensure-allocated frame=0x12a3dcec08c0 mode=1 available=true generation=1 surface=(0,0)-(2,2) requested=(0,0)-(2,2)
+[pattern-trace] background-surface event=ensure-allocated frame=0x1987d95e8c0 mode=1 available=true generation=1 surface=(0,0)-(2,2) requested=(0,0)-(2,2)
 [pattern-trace] background-surface allocation-stack:
 goroutine 8 [running]:
 runtime/debug.Stack()
 	C:/Program Files/Go/src/runtime/debug/stack.go:26 +0x5e
-github.com/jilieryuyi/go-svg.traceBackgroundSurface({0x7ff738c9b85b, 0x10}, 0x12a3dcec08c0, {{0x0, 0x0}, {0x2, 0x2}})
+github.com/jilieryuyi/go-svg.traceBackgroundSurface({0x7ff7666ab85b, 0x10}, 0x1987d95e8c0, {{0x0, 0x0}, {0x2, 0x2}})
 	D:/github/go-svg/background_filter_inputs.go:32 +0x2e5
-github.com/jilieryuyi/go-svg.(*temporarySurfaceBudget).ensureBackgroundSurface(0x12a3dcec0640, {{0xe?, 0x12a3dcec08c0?}, {0x0?, 0x0?}})
+github.com/jilieryuyi/go-svg.(*temporarySurfaceBudget).ensureBackgroundSurface(0x1987d95e640, {{0xe?, 0x1987d95e8c0?}, {0x0?, 0x0?}})
 	D:/github/go-svg/engine.go:516 +0x11c
-github.com/jilieryuyi/go-svg.(*temporarySurfaceBudget).pushBackgroundSnapshot(0x12a3dcec0640, {{0xd?, 0x12a3dcec0640?}, {0x12a3dcec0a00?, 0x12a3dcec0a00?}}, {0x12a3dcf1b576, 0x1, 0x7ff737e84b05?})
+github.com/jilieryuyi/go-svg.(*temporarySurfaceBudget).pushBackgroundSnapshot(0x1987d95e640, {{0xd?, 0x1987d95e640?}, {0x1987d95ea00?, 0x1987d95ea00?}}, {0x1987da37576, 0x1, 0x7ff765894b05?})
 	D:/github/go-svg/engine.go:368 +0x117
 github.com/jilieryuyi/go-svg.renderFeImageFragment.func2()
 	D:/github/go-svg/filter.go:4634 +0x510
-github.com/jilieryuyi/go-svg.renderWithSVGReferenceStack(0x12a3dccf4fc0, {0x12a3dcce22d0, 0x15}, 0x12a3dcf1b7b8, {0x12a3dcf1c8f0?, 0x0?, 0x0?})
+github.com/jilieryuyi/go-svg.renderWithSVGReferenceStack(0x1987d812fc0, {0x1987d8002d0, 0x15}, 0x1987da377b8, {0x1987da388f0?, 0x0?, 0x0?})
 	D:/github/go-svg/filter.go:4586 +0x230
-github.com/jilieryuyi/go-svg.renderFeImageFragment(0x12a3dcdeed40, {{0x0?, 0x0?}, {0x0?, 0x2?}}, 0x2?, {0x12a3dcce22d0?, 0x0?}, 0x2?, 0x12a3dcf1c8f8, ...)
+github.com/jilieryuyi/go-svg.renderFeImageFragment(0x1987d90cd40, {{0x0?, 0x0?}, {0x0?, 0x2?}}, 0x2?, {0x1987d8002d0?, 0x0?}, 0x2?, 0x1987da388f8, ...)
 	D:/github/go-svg/filter.go:4596 +0xfb
-github.com/jilieryuyi/go-svg.applySVGFilter.func6(0x12a3dcd04680, 0x12a3dceec690, 0x12a3dcf1e2c8, 0x12a3dcf1edb0, {{0x0?, 0x0?}, {0x0?, 0x0?}}, 0x12a3dceecd20, 0x12a3dcf1e2b8, ...)
+github.com/jilieryuyi/go-svg.applySVGFilter.func6(0x1987d822680, 0x1987da0a690, 0x1987da3a2c8, 0x1987da3adb0, {{0x0?, 0x0?}, {0x0?, 0x0?}}, 0x1987da0ad20, 0x1987da3a2b8, ...)
 	D:/github/go-svg/filter.go:2574 +0xb4a9
 github.com/jilieryuyi/go-svg.applySVGFilter(_, _, {{0x0, 0x0}, {0x0, 0x0}, {0x0, 0x0}, {0x0, 0x0}, ...}, ...)
 	D:/github/go-svg/filter.go:3175 +0x761a
 github.com/jilieryuyi/go-svg.TestMixedNewAccumulateScopesRestoreAfterNestedFeImageOuterFailure.func1(...)
 	D:/github/go-svg/background_test.go:6335
-github.com/jilieryuyi/go-svg.TestMixedNewAccumulateScopesRestoreAfterNestedFeImageOuterFailure(0x12a3dccca400)
+github.com/jilieryuyi/go-svg.TestMixedNewAccumulateScopesRestoreAfterNestedFeImageOuterFailure(0x1987d7e8400)
 	D:/github/go-svg/background_test.go:6338 +0x1c16
-testing.tRunner(0x12a3dccca400, 0x7ff738fa7bb0)
+testing.tRunner(0x1987d7e8400, 0x7ff7669b7bb0)
 	C:/Program Files/Go/src/testing/testing.go:2036 +0xc3
 created by testing.(*T).Run in goroutine 1
 	C:/Program Files/Go/src/testing/testing.go:2101 +0x4a9
 [temporary-pixel-trace] allocate bounds=(0,0)-(2,2) pixels=4 usedBefore=16777197 usedAfter=16777201
-[pattern-trace] background-stack event=snapshot-push current=0x12a3dcec0b40 frame=0x12a3dcec0b40 frameGeneration=1 previous=0x12a3dcec0a00 previousGeneration=0 reservedPixels=16777201
-[pattern-trace] filter-entry trace=feimage node=rect nodeID= filter=middle patternContext=false sampleTransformSet=false sampleTransform={a:0 b:0 c:0 d:0 e:0 f:0} frame=0x12a3dcec0b40 available=true generation=1 dst=(0,0)-(2,2)
+[pattern-trace] background-stack event=snapshot-push current=0x1987d95eb40 frame=0x1987d95eb40 frameGeneration=1 previous=0x1987d95ea00 previousGeneration=0 reservedPixels=16777201
+[pattern-trace] filter-entry trace=feimage node=rect nodeID= filter=middle patternContext=false sampleTransformSet=false sampleTransform={a:0 b:0 c:0 d:0 e:0 f:0} frame=0x1987d95eb40 available=true generation=1 dst=(0,0)-(2,2)
 [temporary-pixel-trace] primitive-enter filter=middle index=0 name=feImage in="" in2="" result="" used=16777201
 [temporary-pixel-trace] allocate bounds=(0,0)-(2,2) pixels=4 usedBefore=16777201 usedAfter=16777205
-[pattern-trace] background-stack event=feimage-enter current=0x12a3dcec0b40 frame=0x12a3dcec0b40 frameGeneration=1 previous=0x12a3dcec0b40 previousGeneration=1 reservedPixels=16777205
-[pattern-trace] background-surface event=snapshot-enter frame=0x12a3dcec0b40 mode=1 available=true generation=1 surface=(0,0)-(2,2) requested=(0,0)-(2,2)
-[pattern-trace] background-surface event=ensure-enter frame=0x12a3dcec0b40 mode=1 available=true generation=1 surface=(0,0)-(2,2) requested=(0,0)-(2,2)
+[pattern-trace] background-stack event=feimage-enter current=0x1987d95eb40 frame=0x1987d95eb40 frameGeneration=1 previous=0x1987d95eb40 previousGeneration=1 reservedPixels=16777205
+[pattern-trace] background-surface event=snapshot-enter frame=0x1987d95eb40 mode=1 available=true generation=1 surface=(0,0)-(2,2) requested=(0,0)-(2,2)
+[pattern-trace] background-surface event=ensure-enter frame=0x1987d95eb40 mode=1 available=true generation=1 surface=(0,0)-(2,2) requested=(0,0)-(2,2)
 [temporary-pixel-trace] allocate bounds=(0,0)-(2,2) pixels=4 usedBefore=16777205 usedAfter=16777209
-[pattern-trace] background-stack event=snapshot-push current=0x12a3dcec0c80 frame=0x12a3dcec0c80 frameGeneration=1 previous=0x12a3dcec0b40 previousGeneration=1 reservedPixels=16777209
-[pattern-trace] filter-entry trace=feimage node=rect nodeID= filter=inner patternContext=false sampleTransformSet=false sampleTransform={a:0 b:0 c:0 d:0 e:0 f:0} frame=0x12a3dcec0c80 available=true generation=1 dst=(0,0)-(2,2)
-[pattern-trace] filter-background node= frame=0x12a3dcec0c80 available=true generation=1 surface=(0,0)-(2,2) pixel00=color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0}
+[pattern-trace] background-stack event=snapshot-push current=0x1987d95ec80 frame=0x1987d95ec80 frameGeneration=1 previous=0x1987d95eb40 previousGeneration=1 reservedPixels=16777209
+[pattern-trace] filter-entry trace=feimage node=rect nodeID= filter=inner patternContext=false sampleTransformSet=false sampleTransform={a:0 b:0 c:0 d:0 e:0 f:0} frame=0x1987d95ec80 available=true generation=1 dst=(0,0)-(2,2)
+[pattern-trace] filter-background node= frame=0x1987d95ec80 available=true generation=1 surface=(0,0)-(2,2) pixel00=color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0}
 [temporary-pixel-trace] allocate bounds=(0,0)-(1,1) pixels=1 usedBefore=16777209 usedAfter=16777210
 [temporary-pixel-trace] primitive-enter filter=inner index=0 name=feBlend in="BackgroundImage" in2="BackgroundImage" result="" used=16777210
-[pattern-trace] filter-lookup-background frame=0x12a3dcec0c80 generation=1 surface=(0,0)-(1,1) pixel00=color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0}
+[pattern-trace] filter-lookup-background frame=0x1987d95ec80 generation=1 surface=(0,0)-(1,1) pixel00=color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0}
 [pattern-trace] filter-lookup-value point=(0,0) surface=color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0} raster=color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0} rasterBounds=(0,0)-(1,1)
 [pattern-trace] filter-lookup-value point=(2,2) surface=color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0} raster=color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0} rasterBounds=(0,0)-(1,1)
-[pattern-trace] filter-lookup-background frame=0x12a3dcec0c80 generation=1 surface=(0,0)-(1,1) pixel00=color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0}
+[pattern-trace] filter-lookup-background frame=0x1987d95ec80 generation=1 surface=(0,0)-(1,1) pixel00=color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0}
 [pattern-trace] filter-lookup-value point=(0,0) surface=color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0} raster=color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0} rasterBounds=(0,0)-(1,1)
 [pattern-trace] filter-lookup-value point=(2,2) surface=color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0} raster=color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0} rasterBounds=(0,0)-(1,1)
 [temporary-pixel-trace] allocate bounds=(0,0)-(1,1) pixels=1 usedBefore=16777210 usedAfter=16777211
@@ -106,8 +106,8 @@ created by testing.(*T).Run in goroutine 1
 [temporary-pixel-trace] release bounds=(0,0)-(1,1) pixels=1 usedBefore=16777211 usedAfter=16777210
 [temporary-pixel-trace] release bounds=(0,0)-(1,1) pixels=1 usedBefore=16777210 usedAfter=16777209
 [temporary-pixel-trace] release bounds=(0,0)-(2,2) pixels=4 usedBefore=16777209 usedAfter=16777205
-[pattern-trace] background-stack event=snapshot-restored current=0x12a3dcec0b40 frame=0x12a3dcec0c80 frameGeneration=1 previous=0x12a3dcec0b40 previousGeneration=1 reservedPixels=16777205
-[pattern-trace] background-stack event=feimage-snapshot-exit current=0x12a3dcec0b40 frame=0x12a3dcec0b40 frameGeneration=1 previous=0x12a3dcec0b40 previousGeneration=1 reservedPixels=16777205
+[pattern-trace] background-stack event=snapshot-restored current=0x1987d95eb40 frame=0x1987d95ec80 frameGeneration=1 previous=0x1987d95eb40 previousGeneration=1 reservedPixels=16777205
+[pattern-trace] background-stack event=feimage-snapshot-exit current=0x1987d95eb40 frame=0x1987d95eb40 frameGeneration=1 previous=0x1987d95eb40 previousGeneration=1 reservedPixels=16777205
 [temporary-pixel-trace] primitive-exit filter=middle index=0 name=feImage err=<nil> used=16777205
 [pattern-trace] composite-enter point=(0,0) dstBounds=(0,0)-(2,2) currentBounds=(0,0)-(2,2) dst=color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0} output=color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0} region=(0,0)-(2,2) opacity=1 replaceBackdrop=false
 [pattern-trace] composite-enter point=(1,1) dstBounds=(0,0)-(2,2) currentBounds=(0,0)-(2,2) dst=color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0} output=color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0} region=(0,0)-(2,2) opacity=1 replaceBackdrop=false
@@ -123,11 +123,11 @@ created by testing.(*T).Run in goroutine 1
 [pattern-trace] composite-exit point=(6,6) dst=color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0}
 [temporary-pixel-trace] release bounds=(0,0)-(2,2) pixels=4 usedBefore=16777205 usedAfter=16777201
 [temporary-pixel-trace] release bounds=(0,0)-(2,2) pixels=4 usedBefore=16777201 usedAfter=16777197
-[pattern-trace] background-stack event=snapshot-restored current=0x12a3dcec0a00 frame=0x12a3dcec0b40 frameGeneration=1 previous=0x12a3dcec0a00 previousGeneration=0 reservedPixels=16777197
+[pattern-trace] background-stack event=snapshot-restored current=0x1987d95ea00 frame=0x1987d95eb40 frameGeneration=1 previous=0x1987d95ea00 previousGeneration=0 reservedPixels=16777197
 [temporary-pixel-trace] release bounds=(0,0)-(2,2) pixels=4 usedBefore=16777197 usedAfter=16777193
-[pattern-trace] background-surface event=feimage-owner-surface-rollback frame=0x12a3dcec08c0 mode=1 available=true generation=0 surface=(0,0)-(0,0) requested=(0,0)-(2,2)
-[pattern-trace] background-stack event=feimage-owner-surface-rollback current=0x12a3dcec0a00 frame=0x12a3dcec08c0 frameGeneration=0 previous=0x12a3dcec0a00 previousGeneration=0 reservedPixels=16777193
-[pattern-trace] background-stack event=feimage-snapshot-exit current=0x12a3dcec0a00 frame=0x12a3dcec0a00 frameGeneration=0 previous=0x12a3dcec0a00 previousGeneration=0 reservedPixels=16777193
+[pattern-trace] background-surface event=feimage-owner-surface-rollback frame=0x1987d95e8c0 mode=1 available=true generation=0 surface=(0,0)-(0,0) requested=(0,0)-(2,2)
+[pattern-trace] background-stack event=feimage-owner-surface-rollback current=0x1987d95ea00 frame=0x1987d95e8c0 frameGeneration=0 previous=0x1987d95ea00 previousGeneration=0 reservedPixels=16777193
+[pattern-trace] background-stack event=feimage-snapshot-exit current=0x1987d95ea00 frame=0x1987d95ea00 frameGeneration=0 previous=0x1987d95ea00 previousGeneration=0 reservedPixels=16777193
 [temporary-pixel-trace] primitive-exit filter=outer index=0 name=feImage err=<nil> used=16777193
 [temporary-pixel-trace] primitive-enter filter=outer index=1 name=feFlood in="" in2="" result="flood-a" used=16777193
 [temporary-pixel-trace] allocate bounds=(0,0)-(2,2) pixels=4 usedBefore=16777193 usedAfter=16777197
@@ -147,25 +147,25 @@ runtime/debug.Stack()
 	C:/Program Files/Go/src/runtime/debug/stack.go:26 +0x5e
 runtime/debug.PrintStack()
 	C:/Program Files/Go/src/runtime/debug/stack.go:18 +0x13
-github.com/jilieryuyi/go-svg.(*temporarySurfaceBudget).reservePixels(0x12a3dcec0640, 0x4)
+github.com/jilieryuyi/go-svg.(*temporarySurfaceBudget).reservePixels(0x1987d95e640, 0x4)
 	D:/github/go-svg/engine.go:13222 +0x20a
 github.com/jilieryuyi/go-svg.(*temporarySurfaceBudget).allocate(0x2?, {{0x0, 0x0}, {0x2, 0x2}})
 	D:/github/go-svg/engine.go:13254 +0xde
 github.com/jilieryuyi/go-svg.allocateSVGFilterRasterSurface({{{0x0, 0x0}, {0x2, 0x2}}, {{{0x0, 0x0}, {0x2, 0x2}}, {{0x0, 0x0}, ...}, ...}}, ...)
 	D:/github/go-svg/filter.go:8562 +0xee
-github.com/jilieryuyi/go-svg.(*svgFilterRasterInvocation).allocateSurface(0x12a3dcdef3c0?)
+github.com/jilieryuyi/go-svg.(*svgFilterRasterInvocation).allocateSurface(0x1987d90d3c0?)
 	D:/github/go-svg/filter.go:9267 +0x12b
 github.com/jilieryuyi/go-svg.applySVGFilter.func6.4(...)
 	D:/github/go-svg/filter.go:2367
-github.com/jilieryuyi/go-svg.applySVGFilter.func6(0x12a3dcd04680, 0x12a3dceeca50, 0x12a3dcf9e2c8, 0x12a3dcf9edb0, {{0x0?, 0x0?}, {0x0?, 0x0?}}, 0x12a3dceecd20, 0x12a3dcf9e2b8, ...)
+github.com/jilieryuyi/go-svg.applySVGFilter.func6(0x1987d822680, 0x1987da0aa50, 0x1987da9e2c8, 0x1987da9edb0, {{0x0?, 0x0?}, {0x0?, 0x0?}}, 0x1987da0ad20, 0x1987da9e2b8, ...)
 	D:/github/go-svg/filter.go:3065 +0x2535
 github.com/jilieryuyi/go-svg.applySVGFilter(_, _, {{0x0, 0x0}, {0x0, 0x0}, {0x0, 0x0}, {0x0, 0x0}, ...}, ...)
 	D:/github/go-svg/filter.go:3175 +0x761a
 github.com/jilieryuyi/go-svg.TestMixedNewAccumulateScopesRestoreAfterNestedFeImageOuterFailure.func1(...)
 	D:/github/go-svg/background_test.go:6335
-github.com/jilieryuyi/go-svg.TestMixedNewAccumulateScopesRestoreAfterNestedFeImageOuterFailure(0x12a3dccca400)
+github.com/jilieryuyi/go-svg.TestMixedNewAccumulateScopesRestoreAfterNestedFeImageOuterFailure(0x1987d7e8400)
 	D:/github/go-svg/background_test.go:6338 +0x1c16
-testing.tRunner(0x12a3dccca400, 0x7ff738fa7bb0)
+testing.tRunner(0x1987d7e8400, 0x7ff7669b7bb0)
 	C:/Program Files/Go/src/testing/testing.go:2036 +0xc3
 created by testing.(*T).Run in goroutine 1
 	C:/Program Files/Go/src/testing/testing.go:2101 +0x4a9
@@ -179,60 +179,60 @@ created by testing.(*T).Run in goroutine 1
 [temporary-pixel-trace] release bounds=(0,0)-(2,2) pixels=4 usedBefore=16777201 usedAfter=16777197
 [temporary-pixel-trace] release bounds=(0,0)-(2,2) pixels=4 usedBefore=16777197 usedAfter=16777193
 [temporary-pixel-trace] release bounds=(0,0)-(2,2) pixels=4 usedBefore=16777193 usedAfter=16777189
-[pattern-trace] filter-entry trace=feimage node=rect nodeID= filter=outer patternContext=false sampleTransformSet=false sampleTransform={a:0 b:0 c:0 d:0 e:0 f:0} frame=0x12a3dcec0a00 available=true generation=0 dst=(0,0)-(2,2)
+[pattern-trace] filter-entry trace=feimage node=rect nodeID= filter=outer patternContext=false sampleTransformSet=false sampleTransform={a:0 b:0 c:0 d:0 e:0 f:0} frame=0x1987d95ea00 available=true generation=0 dst=(0,0)-(2,2)
 [temporary-pixel-trace] primitive-enter filter=outer index=0 name=feImage in="" in2="" result="nested" used=16777189
 [temporary-pixel-trace] allocate bounds=(0,0)-(2,2) pixels=4 usedBefore=16777189 usedAfter=16777193
-[pattern-trace] background-stack event=feimage-enter current=0x12a3dcec0a00 frame=0x12a3dcec0a00 frameGeneration=0 previous=0x12a3dcec0a00 previousGeneration=0 reservedPixels=16777193
-[pattern-trace] background-surface event=snapshot-enter frame=0x12a3dcec08c0 mode=1 available=true generation=0 surface=(0,0)-(0,0) requested=(0,0)-(2,2)
-[pattern-trace] background-surface event=ensure-enter frame=0x12a3dcec08c0 mode=1 available=true generation=0 surface=(0,0)-(0,0) requested=(0,0)-(2,2)
+[pattern-trace] background-stack event=feimage-enter current=0x1987d95ea00 frame=0x1987d95ea00 frameGeneration=0 previous=0x1987d95ea00 previousGeneration=0 reservedPixels=16777193
+[pattern-trace] background-surface event=snapshot-enter frame=0x1987d95e8c0 mode=1 available=true generation=0 surface=(0,0)-(0,0) requested=(0,0)-(2,2)
+[pattern-trace] background-surface event=ensure-enter frame=0x1987d95e8c0 mode=1 available=true generation=0 surface=(0,0)-(0,0) requested=(0,0)-(2,2)
 [temporary-pixel-trace] allocate bounds=(0,0)-(2,2) pixels=4 usedBefore=16777193 usedAfter=16777197
-[pattern-trace] background-surface event=ensure-allocated frame=0x12a3dcec08c0 mode=1 available=true generation=1 surface=(0,0)-(2,2) requested=(0,0)-(2,2)
+[pattern-trace] background-surface event=ensure-allocated frame=0x1987d95e8c0 mode=1 available=true generation=1 surface=(0,0)-(2,2) requested=(0,0)-(2,2)
 [pattern-trace] background-surface allocation-stack:
 goroutine 8 [running]:
 runtime/debug.Stack()
 	C:/Program Files/Go/src/runtime/debug/stack.go:26 +0x5e
-github.com/jilieryuyi/go-svg.traceBackgroundSurface({0x7ff738c9b85b, 0x10}, 0x12a3dcec08c0, {{0x0, 0x0}, {0x2, 0x2}})
+github.com/jilieryuyi/go-svg.traceBackgroundSurface({0x7ff7666ab85b, 0x10}, 0x1987d95e8c0, {{0x0, 0x0}, {0x2, 0x2}})
 	D:/github/go-svg/background_filter_inputs.go:32 +0x2e5
-github.com/jilieryuyi/go-svg.(*temporarySurfaceBudget).ensureBackgroundSurface(0x12a3dcec0640, {{0xe?, 0x12a3dcec08c0?}, {0x0?, 0x0?}})
+github.com/jilieryuyi/go-svg.(*temporarySurfaceBudget).ensureBackgroundSurface(0x1987d95e640, {{0xe?, 0x1987d95e8c0?}, {0x0?, 0x0?}})
 	D:/github/go-svg/engine.go:516 +0x11c
-github.com/jilieryuyi/go-svg.(*temporarySurfaceBudget).pushBackgroundSnapshot(0x12a3dcec0640, {{0xd?, 0x12a3dcec0640?}, {0x12a3dcec0a00?, 0x12a3dcec0a00?}}, {0x12a3dcf9b576, 0x1, 0x7ff73972c326?})
+github.com/jilieryuyi/go-svg.(*temporarySurfaceBudget).pushBackgroundSnapshot(0x1987d95e640, {{0xd?, 0x1987d95e640?}, {0x1987d95ea00?, 0x1987d95ea00?}}, {0x1987da9b576, 0x1, 0x0?})
 	D:/github/go-svg/engine.go:368 +0x117
 github.com/jilieryuyi/go-svg.renderFeImageFragment.func2()
 	D:/github/go-svg/filter.go:4634 +0x510
-github.com/jilieryuyi/go-svg.renderWithSVGReferenceStack(0x12a3dccf4fc0, {0x12a3dce10000, 0x15}, 0x12a3dcf9b7b8, {0x12a3dcf9c8f0?, 0x0?, 0x0?})
+github.com/jilieryuyi/go-svg.renderWithSVGReferenceStack(0x1987d812fc0, {0x1987d800300, 0x15}, 0x1987da9b7b8, {0x1987da9c8f0?, 0x0?, 0x0?})
 	D:/github/go-svg/filter.go:4586 +0x230
-github.com/jilieryuyi/go-svg.renderFeImageFragment(0x12a3dce20040, {{0x0?, 0x0?}, {0x0?, 0x2?}}, 0x2?, {0x12a3dce10000?, 0x0?}, 0x2?, 0x12a3dcf9c8f8, ...)
+github.com/jilieryuyi/go-svg.renderFeImageFragment(0x1987d90d440, {{0x0?, 0x0?}, {0x0?, 0x2?}}, 0x2?, {0x1987d800300?, 0x0?}, 0x2?, 0x1987da9c8f8, ...)
 	D:/github/go-svg/filter.go:4596 +0xfb
-github.com/jilieryuyi/go-svg.applySVGFilter.func6(0x12a3dcd04ea0, 0x12a3dceec690, 0x12a3dcf9e2c8, 0x12a3dcf9edb0, {{0x0?, 0x0?}, {0x0?, 0x0?}}, 0x12a3dceecd20, 0x12a3dcf9e2b8, ...)
+github.com/jilieryuyi/go-svg.applySVGFilter.func6(0x1987d822ea0, 0x1987da0a690, 0x1987da9e2c8, 0x1987da9edb0, {{0x0?, 0x0?}, {0x0?, 0x0?}}, 0x1987da0ad20, 0x1987da9e2b8, ...)
 	D:/github/go-svg/filter.go:2574 +0xb4a9
 github.com/jilieryuyi/go-svg.applySVGFilter(_, _, {{0x0, 0x0}, {0x0, 0x0}, {0x0, 0x0}, {0x0, 0x0}, ...}, ...)
 	D:/github/go-svg/filter.go:3175 +0x761a
 github.com/jilieryuyi/go-svg.TestMixedNewAccumulateScopesRestoreAfterNestedFeImageOuterFailure.func1(...)
 	D:/github/go-svg/background_test.go:6335
-github.com/jilieryuyi/go-svg.TestMixedNewAccumulateScopesRestoreAfterNestedFeImageOuterFailure(0x12a3dccca400)
+github.com/jilieryuyi/go-svg.TestMixedNewAccumulateScopesRestoreAfterNestedFeImageOuterFailure(0x1987d7e8400)
 	D:/github/go-svg/background_test.go:6362 +0x2459
-testing.tRunner(0x12a3dccca400, 0x7ff738fa7bb0)
+testing.tRunner(0x1987d7e8400, 0x7ff7669b7bb0)
 	C:/Program Files/Go/src/testing/testing.go:2036 +0xc3
 created by testing.(*T).Run in goroutine 1
 	C:/Program Files/Go/src/testing/testing.go:2101 +0x4a9
 [temporary-pixel-trace] allocate bounds=(0,0)-(2,2) pixels=4 usedBefore=16777197 usedAfter=16777201
-[pattern-trace] background-stack event=snapshot-push current=0x12a3dce34000 frame=0x12a3dce34000 frameGeneration=1 previous=0x12a3dcec0a00 previousGeneration=0 reservedPixels=16777201
-[pattern-trace] filter-entry trace=feimage node=rect nodeID= filter=middle patternContext=false sampleTransformSet=false sampleTransform={a:0 b:0 c:0 d:0 e:0 f:0} frame=0x12a3dce34000 available=true generation=1 dst=(0,0)-(2,2)
+[pattern-trace] background-stack event=snapshot-push current=0x1987d95edc0 frame=0x1987d95edc0 frameGeneration=1 previous=0x1987d95ea00 previousGeneration=0 reservedPixels=16777201
+[pattern-trace] filter-entry trace=feimage node=rect nodeID= filter=middle patternContext=false sampleTransformSet=false sampleTransform={a:0 b:0 c:0 d:0 e:0 f:0} frame=0x1987d95edc0 available=true generation=1 dst=(0,0)-(2,2)
 [temporary-pixel-trace] primitive-enter filter=middle index=0 name=feImage in="" in2="" result="" used=16777201
 [temporary-pixel-trace] allocate bounds=(0,0)-(2,2) pixels=4 usedBefore=16777201 usedAfter=16777205
-[pattern-trace] background-stack event=feimage-enter current=0x12a3dce34000 frame=0x12a3dce34000 frameGeneration=1 previous=0x12a3dce34000 previousGeneration=1 reservedPixels=16777205
-[pattern-trace] background-surface event=snapshot-enter frame=0x12a3dce34000 mode=1 available=true generation=1 surface=(0,0)-(2,2) requested=(0,0)-(2,2)
-[pattern-trace] background-surface event=ensure-enter frame=0x12a3dce34000 mode=1 available=true generation=1 surface=(0,0)-(2,2) requested=(0,0)-(2,2)
+[pattern-trace] background-stack event=feimage-enter current=0x1987d95edc0 frame=0x1987d95edc0 frameGeneration=1 previous=0x1987d95edc0 previousGeneration=1 reservedPixels=16777205
+[pattern-trace] background-surface event=snapshot-enter frame=0x1987d95edc0 mode=1 available=true generation=1 surface=(0,0)-(2,2) requested=(0,0)-(2,2)
+[pattern-trace] background-surface event=ensure-enter frame=0x1987d95edc0 mode=1 available=true generation=1 surface=(0,0)-(2,2) requested=(0,0)-(2,2)
 [temporary-pixel-trace] allocate bounds=(0,0)-(2,2) pixels=4 usedBefore=16777205 usedAfter=16777209
-[pattern-trace] background-stack event=snapshot-push current=0x12a3dce34140 frame=0x12a3dce34140 frameGeneration=1 previous=0x12a3dce34000 previousGeneration=1 reservedPixels=16777209
-[pattern-trace] filter-entry trace=feimage node=rect nodeID= filter=inner patternContext=false sampleTransformSet=false sampleTransform={a:0 b:0 c:0 d:0 e:0 f:0} frame=0x12a3dce34140 available=true generation=1 dst=(0,0)-(2,2)
-[pattern-trace] filter-background node= frame=0x12a3dce34140 available=true generation=1 surface=(0,0)-(2,2) pixel00=color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0}
+[pattern-trace] background-stack event=snapshot-push current=0x1987d95ef00 frame=0x1987d95ef00 frameGeneration=1 previous=0x1987d95edc0 previousGeneration=1 reservedPixels=16777209
+[pattern-trace] filter-entry trace=feimage node=rect nodeID= filter=inner patternContext=false sampleTransformSet=false sampleTransform={a:0 b:0 c:0 d:0 e:0 f:0} frame=0x1987d95ef00 available=true generation=1 dst=(0,0)-(2,2)
+[pattern-trace] filter-background node= frame=0x1987d95ef00 available=true generation=1 surface=(0,0)-(2,2) pixel00=color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0}
 [temporary-pixel-trace] allocate bounds=(0,0)-(1,1) pixels=1 usedBefore=16777209 usedAfter=16777210
 [temporary-pixel-trace] primitive-enter filter=inner index=0 name=feBlend in="BackgroundImage" in2="BackgroundImage" result="" used=16777210
-[pattern-trace] filter-lookup-background frame=0x12a3dce34140 generation=1 surface=(0,0)-(1,1) pixel00=color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0}
+[pattern-trace] filter-lookup-background frame=0x1987d95ef00 generation=1 surface=(0,0)-(1,1) pixel00=color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0}
 [pattern-trace] filter-lookup-value point=(0,0) surface=color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0} raster=color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0} rasterBounds=(0,0)-(1,1)
 [pattern-trace] filter-lookup-value point=(2,2) surface=color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0} raster=color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0} rasterBounds=(0,0)-(1,1)
-[pattern-trace] filter-lookup-background frame=0x12a3dce34140 generation=1 surface=(0,0)-(1,1) pixel00=color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0}
+[pattern-trace] filter-lookup-background frame=0x1987d95ef00 generation=1 surface=(0,0)-(1,1) pixel00=color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0}
 [pattern-trace] filter-lookup-value point=(0,0) surface=color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0} raster=color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0} rasterBounds=(0,0)-(1,1)
 [pattern-trace] filter-lookup-value point=(2,2) surface=color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0} raster=color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0} rasterBounds=(0,0)-(1,1)
 [temporary-pixel-trace] allocate bounds=(0,0)-(1,1) pixels=1 usedBefore=16777210 usedAfter=16777211
@@ -262,8 +262,8 @@ created by testing.(*T).Run in goroutine 1
 [temporary-pixel-trace] release bounds=(0,0)-(1,1) pixels=1 usedBefore=16777211 usedAfter=16777210
 [temporary-pixel-trace] release bounds=(0,0)-(1,1) pixels=1 usedBefore=16777210 usedAfter=16777209
 [temporary-pixel-trace] release bounds=(0,0)-(2,2) pixels=4 usedBefore=16777209 usedAfter=16777205
-[pattern-trace] background-stack event=snapshot-restored current=0x12a3dce34000 frame=0x12a3dce34140 frameGeneration=1 previous=0x12a3dce34000 previousGeneration=1 reservedPixels=16777205
-[pattern-trace] background-stack event=feimage-snapshot-exit current=0x12a3dce34000 frame=0x12a3dce34000 frameGeneration=1 previous=0x12a3dce34000 previousGeneration=1 reservedPixels=16777205
+[pattern-trace] background-stack event=snapshot-restored current=0x1987d95edc0 frame=0x1987d95ef00 frameGeneration=1 previous=0x1987d95edc0 previousGeneration=1 reservedPixels=16777205
+[pattern-trace] background-stack event=feimage-snapshot-exit current=0x1987d95edc0 frame=0x1987d95edc0 frameGeneration=1 previous=0x1987d95edc0 previousGeneration=1 reservedPixels=16777205
 [temporary-pixel-trace] primitive-exit filter=middle index=0 name=feImage err=<nil> used=16777205
 [pattern-trace] composite-enter point=(0,0) dstBounds=(0,0)-(2,2) currentBounds=(0,0)-(2,2) dst=color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0} output=color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0} region=(0,0)-(2,2) opacity=1 replaceBackdrop=false
 [pattern-trace] composite-enter point=(1,1) dstBounds=(0,0)-(2,2) currentBounds=(0,0)-(2,2) dst=color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0} output=color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0} region=(0,0)-(2,2) opacity=1 replaceBackdrop=false
@@ -279,11 +279,11 @@ created by testing.(*T).Run in goroutine 1
 [pattern-trace] composite-exit point=(6,6) dst=color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0}
 [temporary-pixel-trace] release bounds=(0,0)-(2,2) pixels=4 usedBefore=16777205 usedAfter=16777201
 [temporary-pixel-trace] release bounds=(0,0)-(2,2) pixels=4 usedBefore=16777201 usedAfter=16777197
-[pattern-trace] background-stack event=snapshot-restored current=0x12a3dcec0a00 frame=0x12a3dce34000 frameGeneration=1 previous=0x12a3dcec0a00 previousGeneration=0 reservedPixels=16777197
+[pattern-trace] background-stack event=snapshot-restored current=0x1987d95ea00 frame=0x1987d95edc0 frameGeneration=1 previous=0x1987d95ea00 previousGeneration=0 reservedPixels=16777197
 [temporary-pixel-trace] release bounds=(0,0)-(2,2) pixels=4 usedBefore=16777197 usedAfter=16777193
-[pattern-trace] background-surface event=feimage-owner-surface-rollback frame=0x12a3dcec08c0 mode=1 available=true generation=0 surface=(0,0)-(0,0) requested=(0,0)-(2,2)
-[pattern-trace] background-stack event=feimage-owner-surface-rollback current=0x12a3dcec0a00 frame=0x12a3dcec08c0 frameGeneration=0 previous=0x12a3dcec0a00 previousGeneration=0 reservedPixels=16777193
-[pattern-trace] background-stack event=feimage-snapshot-exit current=0x12a3dcec0a00 frame=0x12a3dcec0a00 frameGeneration=0 previous=0x12a3dcec0a00 previousGeneration=0 reservedPixels=16777193
+[pattern-trace] background-surface event=feimage-owner-surface-rollback frame=0x1987d95e8c0 mode=1 available=true generation=0 surface=(0,0)-(0,0) requested=(0,0)-(2,2)
+[pattern-trace] background-stack event=feimage-owner-surface-rollback current=0x1987d95ea00 frame=0x1987d95e8c0 frameGeneration=0 previous=0x1987d95ea00 previousGeneration=0 reservedPixels=16777193
+[pattern-trace] background-stack event=feimage-snapshot-exit current=0x1987d95ea00 frame=0x1987d95ea00 frameGeneration=0 previous=0x1987d95ea00 previousGeneration=0 reservedPixels=16777193
 [temporary-pixel-trace] primitive-exit filter=outer index=0 name=feImage err=<nil> used=16777193
 [pattern-trace] composite-enter point=(0,0) dstBounds=(0,0)-(2,2) currentBounds=(0,0)-(2,2) dst=color.RGBA{R:0x3, G:0x5, B:0x7, A:0xb} output=color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0} region=(0,0)-(2,2) opacity=1 replaceBackdrop=false
 [pattern-trace] composite-enter point=(1,1) dstBounds=(0,0)-(2,2) currentBounds=(0,0)-(2,2) dst=color.RGBA{R:0x2b, G:0x2f, B:0x35, A:0x3b} output=color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0} region=(0,0)-(2,2) opacity=1 replaceBackdrop=false
@@ -298,84 +298,84 @@ created by testing.(*T).Run in goroutine 1
 [pattern-trace] composite-exit point=(2,6) dst=color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0}
 [pattern-trace] composite-exit point=(6,6) dst=color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0}
 [temporary-pixel-trace] release bounds=(0,0)-(2,2) pixels=4 usedBefore=16777193 usedAfter=16777189
-[pattern-trace] background-stack event=scope-restored current=0x12a3dcec08c0 frame=0x12a3dcec0a00 frameGeneration=0 previous=0x12a3dcec08c0 previousGeneration=0 reservedPixels=16777189
-[pattern-trace] background-stack event=scope-restored current=0x12a3dcec0780 frame=0x12a3dcec08c0 frameGeneration=0 previous=0x12a3dcec0780 previousGeneration=0 reservedPixels=16777189
-[pattern-trace] background-stack event=scope-restored current=0x12a3dcec0500 frame=0x12a3dcec0780 frameGeneration=0 previous=0x12a3dcec0500 previousGeneration=0 reservedPixels=16777189
---- PASS: TestMixedNewAccumulateScopesRestoreAfterNestedFeImageOuterFailure (0.02s)
+[pattern-trace] background-stack event=scope-restored current=0x1987d95e8c0 frame=0x1987d95ea00 frameGeneration=0 previous=0x1987d95e8c0 previousGeneration=0 reservedPixels=16777189
+[pattern-trace] background-stack event=scope-restored current=0x1987d95e780 frame=0x1987d95e8c0 frameGeneration=0 previous=0x1987d95e780 previousGeneration=0 reservedPixels=16777189
+[pattern-trace] background-stack event=scope-restored current=0x1987d95e500 frame=0x1987d95e780 frameGeneration=0 previous=0x1987d95e500 previousGeneration=0 reservedPixels=16777189
+--- PASS: TestMixedNewAccumulateScopesRestoreAfterNestedFeImageOuterFailure (0.01s)
 === RUN   TestNestedFeImageFailurePreservesMixedScopePatternCacheEntries
 --- PASS: TestNestedFeImageFailurePreservesMixedScopePatternCacheEntries (0.00s)
 === RUN   TestMultiLevelFeImageBackgroundAlphaFailureRestoresAllScopesForRetry
-[pattern-trace] filter-entry trace=feimage node=rect nodeID= filter=outer patternContext=false sampleTransformSet=false sampleTransform={a:0 b:0 c:0 d:0 e:0 f:0} frame=0x12a3dce348c0 available=true generation=0 dst=(0,0)-(2,2)
+[pattern-trace] filter-entry trace=feimage node=rect nodeID= filter=outer patternContext=false sampleTransformSet=false sampleTransform={a:0 b:0 c:0 d:0 e:0 f:0} frame=0x1987d95f680 available=true generation=0 dst=(0,0)-(2,2)
 [temporary-pixel-trace] primitive-enter filter=outer index=0 name=feImage in="" in2="" result="" used=16777196
 [temporary-pixel-trace] allocate bounds=(0,0)-(2,2) pixels=4 usedBefore=16777196 usedAfter=16777200
-[pattern-trace] background-stack event=feimage-enter current=0x12a3dce348c0 frame=0x12a3dce348c0 frameGeneration=0 previous=0x12a3dce348c0 previousGeneration=0 reservedPixels=16777200
-[pattern-trace] background-surface event=snapshot-enter frame=0x12a3dce348c0 mode=1 available=true generation=0 surface=(0,0)-(2,2) requested=(0,0)-(2,2)
-[pattern-trace] background-surface event=ensure-enter frame=0x12a3dce348c0 mode=1 available=true generation=0 surface=(0,0)-(2,2) requested=(0,0)-(2,2)
+[pattern-trace] background-stack event=feimage-enter current=0x1987d95f680 frame=0x1987d95f680 frameGeneration=0 previous=0x1987d95f680 previousGeneration=0 reservedPixels=16777200
+[pattern-trace] background-surface event=snapshot-enter frame=0x1987d95f680 mode=1 available=true generation=0 surface=(0,0)-(2,2) requested=(0,0)-(2,2)
+[pattern-trace] background-surface event=ensure-enter frame=0x1987d95f680 mode=1 available=true generation=0 surface=(0,0)-(2,2) requested=(0,0)-(2,2)
 [temporary-pixel-trace] allocate bounds=(0,0)-(2,2) pixels=4 usedBefore=16777200 usedAfter=16777204
-[pattern-trace] background-stack event=snapshot-push current=0x12a3dce34b40 frame=0x12a3dce34b40 frameGeneration=0 previous=0x12a3dce348c0 previousGeneration=0 reservedPixels=16777204
-[pattern-trace] filter-entry trace=feimage node=rect nodeID= filter=middle patternContext=false sampleTransformSet=false sampleTransform={a:0 b:0 c:0 d:0 e:0 f:0} frame=0x12a3dce34b40 available=true generation=0 dst=(0,0)-(2,2)
+[pattern-trace] background-stack event=snapshot-push current=0x1987d95f900 frame=0x1987d95f900 frameGeneration=0 previous=0x1987d95f680 previousGeneration=0 reservedPixels=16777204
+[pattern-trace] filter-entry trace=feimage node=rect nodeID= filter=middle patternContext=false sampleTransformSet=false sampleTransform={a:0 b:0 c:0 d:0 e:0 f:0} frame=0x1987d95f900 available=true generation=0 dst=(0,0)-(2,2)
 [temporary-pixel-trace] primitive-enter filter=middle index=0 name=feImage in="" in2="" result="" used=16777204
 [temporary-pixel-trace] allocate bounds=(0,0)-(2,2) pixels=4 usedBefore=16777204 usedAfter=16777208
-[pattern-trace] background-stack event=feimage-enter current=0x12a3dce34b40 frame=0x12a3dce34b40 frameGeneration=0 previous=0x12a3dce34b40 previousGeneration=0 reservedPixels=16777208
-[pattern-trace] background-surface event=snapshot-enter frame=0x12a3dce34b40 mode=1 available=true generation=0 surface=(0,0)-(2,2) requested=(0,0)-(2,2)
-[pattern-trace] background-surface event=ensure-enter frame=0x12a3dce34b40 mode=1 available=true generation=0 surface=(0,0)-(2,2) requested=(0,0)-(2,2)
+[pattern-trace] background-stack event=feimage-enter current=0x1987d95f900 frame=0x1987d95f900 frameGeneration=0 previous=0x1987d95f900 previousGeneration=0 reservedPixels=16777208
+[pattern-trace] background-surface event=snapshot-enter frame=0x1987d95f900 mode=1 available=true generation=0 surface=(0,0)-(2,2) requested=(0,0)-(2,2)
+[pattern-trace] background-surface event=ensure-enter frame=0x1987d95f900 mode=1 available=true generation=0 surface=(0,0)-(2,2) requested=(0,0)-(2,2)
 [temporary-pixel-trace] allocate bounds=(0,0)-(2,2) pixels=4 usedBefore=16777208 usedAfter=16777212
-[pattern-trace] background-stack event=snapshot-push current=0x12a3dce34c80 frame=0x12a3dce34c80 frameGeneration=0 previous=0x12a3dce34b40 previousGeneration=0 reservedPixels=16777212
-[pattern-trace] filter-entry trace=feimage node=rect nodeID= filter=inner patternContext=false sampleTransformSet=false sampleTransform={a:0 b:0 c:0 d:0 e:0 f:0} frame=0x12a3dce34c80 available=true generation=0 dst=(0,0)-(2,2)
-[pattern-trace] filter-background node= frame=0x12a3dce34c80 available=true generation=0 surface=(0,0)-(2,2) pixel00=color.RGBA{R:0xff, G:0xb, B:0x13, A:0x80}
+[pattern-trace] background-stack event=snapshot-push current=0x1987d95fa40 frame=0x1987d95fa40 frameGeneration=0 previous=0x1987d95f900 previousGeneration=0 reservedPixels=16777212
+[pattern-trace] filter-entry trace=feimage node=rect nodeID= filter=inner patternContext=false sampleTransformSet=false sampleTransform={a:0 b:0 c:0 d:0 e:0 f:0} frame=0x1987d95fa40 available=true generation=0 dst=(0,0)-(2,2)
+[pattern-trace] filter-background node= frame=0x1987d95fa40 available=true generation=0 surface=(0,0)-(2,2) pixel00=color.RGBA{R:0xff, G:0xb, B:0x13, A:0x80}
 [temporary-pixel-trace] allocate bounds=(0,0)-(2,2) pixels=4 usedBefore=16777212 usedAfter=16777216
 [temporary-pixel-trace] primitive-enter filter=inner index=0 name=feFlood in="" in2="" result="alpha-read" used=16777216
 [temporary-pixel-trace] reject requested=4 used=16777216 limit=16777216 remaining=0
-goroutine 19 [running]:
+goroutine 10 [running]:
 runtime/debug.Stack()
 	C:/Program Files/Go/src/runtime/debug/stack.go:26 +0x5e
 runtime/debug.PrintStack()
 	C:/Program Files/Go/src/runtime/debug/stack.go:18 +0x13
-github.com/jilieryuyi/go-svg.(*temporarySurfaceBudget).reservePixels(0x12a3dce34a00, 0x4)
+github.com/jilieryuyi/go-svg.(*temporarySurfaceBudget).reservePixels(0x1987d95f7c0, 0x4)
 	D:/github/go-svg/engine.go:13222 +0x20a
 github.com/jilieryuyi/go-svg.(*temporarySurfaceBudget).allocate(0x0?, {{0x0, 0x0}, {0x2, 0x2}})
 	D:/github/go-svg/engine.go:13254 +0xde
 github.com/jilieryuyi/go-svg.allocateSVGFilterRasterSurface({{{0x0, 0x0}, {0x2, 0x2}}, {{{0x0, 0x0}, {0x2, 0x2}}, {{0x0, 0x0}, ...}, ...}}, ...)
 	D:/github/go-svg/filter.go:8562 +0xee
-github.com/jilieryuyi/go-svg.(*svgFilterRasterInvocation).allocateSurface(0x12a3dce6c000?)
+github.com/jilieryuyi/go-svg.(*svgFilterRasterInvocation).allocateSurface(0x1987da2e3c0?)
 	D:/github/go-svg/filter.go:9267 +0x12b
 github.com/jilieryuyi/go-svg.applySVGFilter.func6.4(...)
 	D:/github/go-svg/filter.go:2367
-github.com/jilieryuyi/go-svg.applySVGFilter.func6(0x12a3dce4ab60, 0x12a3dce6c000, 0x12a3dcf8d9d0, 0x12a3dcf8e4b8, {{0x0?, 0x0?}, {0x0?, 0x0?}}, 0x12a3dce6d2c0, 0x12a3dcf8d9c0, ...)
+github.com/jilieryuyi/go-svg.applySVGFilter.func6(0x1987d823ba0, 0x1987da2e3c0, 0x1987da8d9d0, 0x1987da8e4b8, {{0x0?, 0x0?}, {0x0?, 0x0?}}, 0x1987da2f680, 0x1987da8d9c0, ...)
 	D:/github/go-svg/filter.go:3040 +0x2735
-github.com/jilieryuyi/go-svg.applySVGFilter(_, _, {{0x7ff738fc2620, 0x7ff739022060}, {0x0, 0x0}, {0x0, 0x0}, {0x0, 0x0}, ...}, ...)
+github.com/jilieryuyi/go-svg.applySVGFilter(_, _, {{0x7ff7669d2620, 0x7ff766a32060}, {0x0, 0x0}, {0x0, 0x0}, {0x0, 0x0}, ...}, ...)
 	D:/github/go-svg/filter.go:3175 +0x761a
-github.com/jilieryuyi/go-svg.renderNode(_, _, {{0x7ff738fc2620, 0x7ff739022060}, {0x0, 0x0}, {0x0, 0x0}, {0x0, 0x0}, ...}, ...)
+github.com/jilieryuyi/go-svg.renderNode(_, _, {{0x7ff7669d2620, 0x7ff766a32060}, {0x0, 0x0}, {0x0, 0x0}, {0x0, 0x0}, ...}, ...)
 	D:/github/go-svg/engine.go:13837 +0x3065
 github.com/jilieryuyi/go-svg.applySVGFilter.func6.6()
 	D:/github/go-svg/filter.go:2613 +0x5d0
 github.com/jilieryuyi/go-svg.renderFeImageFragment.func2()
 	D:/github/go-svg/filter.go:4662 +0xcb
-github.com/jilieryuyi/go-svg.renderWithSVGReferenceStack(0x12a3dce25a40, {0x12a3dce10060, 0x14}, 0x12a3dcf933f8, {0x12a3dcf94530?, 0x0?, 0x0?})
+github.com/jilieryuyi/go-svg.renderWithSVGReferenceStack(0x1987da2c300, {0x1987d800360, 0x14}, 0x1987da933f8, {0x1987da94530?, 0x0?, 0x0?})
 	D:/github/go-svg/filter.go:4586 +0x230
-github.com/jilieryuyi/go-svg.renderFeImageFragment(0x12a3dce20980, {{0x0?, 0x0?}, {0x0?, 0x2?}}, 0x2?, {0x12a3dce10060?, 0x0?}, 0x2?, 0x12a3dcf94538, ...)
+github.com/jilieryuyi/go-svg.renderFeImageFragment(0x1987d90dd80, {{0x0?, 0x0?}, {0x0?, 0x2?}}, 0x2?, {0x1987d800360?, 0x0?}, 0x2?, 0x1987da94538, ...)
 	D:/github/go-svg/filter.go:4596 +0xfb
-github.com/jilieryuyi/go-svg.applySVGFilter.func6(0x12a3dce4a9c0, 0x12a3dce6c2d0, 0x12a3dcf95f08, 0x12a3dcf969f0, {{0x0?, 0x0?}, {0x0?, 0x0?}}, 0x12a3dce6cd20, 0x12a3dcf95ef8, ...)
+github.com/jilieryuyi/go-svg.applySVGFilter.func6(0x1987d823a00, 0x1987da2e690, 0x1987da95f08, 0x1987da969f0, {{0x0?, 0x0?}, {0x0?, 0x0?}}, 0x1987da2f0e0, 0x1987da95ef8, ...)
 	D:/github/go-svg/filter.go:2574 +0xb4a9
-github.com/jilieryuyi/go-svg.applySVGFilter(_, _, {{0x7ff738fc2620, 0x7ff739022060}, {0x0, 0x0}, {0x0, 0x0}, {0x0, 0x0}, ...}, ...)
+github.com/jilieryuyi/go-svg.applySVGFilter(_, _, {{0x7ff7669d2620, 0x7ff766a32060}, {0x0, 0x0}, {0x0, 0x0}, {0x0, 0x0}, ...}, ...)
 	D:/github/go-svg/filter.go:3175 +0x761a
-github.com/jilieryuyi/go-svg.renderNode(_, _, {{0x7ff738fc2620, 0x7ff739022060}, {0x0, 0x0}, {0x0, 0x0}, {0x0, 0x0}, ...}, ...)
+github.com/jilieryuyi/go-svg.renderNode(_, _, {{0x7ff7669d2620, 0x7ff766a32060}, {0x0, 0x0}, {0x0, 0x0}, {0x0, 0x0}, ...}, ...)
 	D:/github/go-svg/engine.go:13837 +0x3065
 github.com/jilieryuyi/go-svg.applySVGFilter.func6.6()
 	D:/github/go-svg/filter.go:2613 +0x5d0
 github.com/jilieryuyi/go-svg.renderFeImageFragment.func2()
 	D:/github/go-svg/filter.go:4662 +0xcb
-github.com/jilieryuyi/go-svg.renderWithSVGReferenceStack(0x12a3dce25a40, {0x12a3dce10048, 0x15}, 0x12a3dcf1b930, {0x12a3dcf1ca68?, 0x0?, 0x0?})
+github.com/jilieryuyi/go-svg.renderWithSVGReferenceStack(0x1987da2c300, {0x1987d800348, 0x15}, 0x1987da7b930, {0x1987da7ca68?, 0x0?, 0x0?})
 	D:/github/go-svg/filter.go:4586 +0x230
-github.com/jilieryuyi/go-svg.renderFeImageFragment(0x12a3dce20880, {{0x0?, 0x0?}, {0x0?, 0x2?}}, 0x2?, {0x12a3dce10048?, 0x0?}, 0x2?, 0x12a3dcf1ca70, ...)
+github.com/jilieryuyi/go-svg.renderFeImageFragment(0x1987d90dc80, {{0x0?, 0x0?}, {0x0?, 0x2?}}, 0x2?, {0x1987d800348?, 0x0?}, 0x2?, 0x1987da7ca70, ...)
 	D:/github/go-svg/filter.go:4596 +0xfb
-github.com/jilieryuyi/go-svg.applySVGFilter.func6(0x12a3dce4a820, 0x12a3dce6c4b0, 0x12a3dcf1e440, 0x12a3dcf1ef28, {{0x0?, 0x0?}, {0x0?, 0x0?}}, 0x12a3dce6c780, 0x12a3dcf1e430, ...)
+github.com/jilieryuyi/go-svg.applySVGFilter.func6(0x1987d823860, 0x1987da2e870, 0x1987da7e440, 0x1987da7ef28, {{0x0?, 0x0?}, {0x0?, 0x0?}}, 0x1987da2eb40, 0x1987da7e430, ...)
 	D:/github/go-svg/filter.go:2574 +0xb4a9
 github.com/jilieryuyi/go-svg.applySVGFilter(_, _, {{0x0, 0x0}, {0x0, 0x0}, {0x0, 0x0}, {0x0, 0x0}, ...}, ...)
 	D:/github/go-svg/filter.go:3175 +0x761a
-github.com/jilieryuyi/go-svg.TestMultiLevelFeImageBackgroundAlphaFailureRestoresAllScopesForRetry(0x12a3dce5a200)
+github.com/jilieryuyi/go-svg.TestMultiLevelFeImageBackgroundAlphaFailureRestoresAllScopesForRetry(0x1987d7e8800)
 	D:/github/go-svg/background_test.go:6801 +0x1626
-testing.tRunner(0x12a3dce5a200, 0x7ff738fa7ce0)
+testing.tRunner(0x1987d7e8800, 0x7ff7669b7ce0)
 	C:/Program Files/Go/src/testing/testing.go:2036 +0xc3
 created by testing.(*T).Run in goroutine 1
 	C:/Program Files/Go/src/testing/testing.go:2101 +0x4a9
@@ -383,34 +383,34 @@ created by testing.(*T).Run in goroutine 1
 [temporary-pixel-trace] primitive-exit filter=inner index=0 name=feFlood err=allocate SVG filter intermediate raster: svg2image: temporary rendering surfaces exceed pixel budget used=16777216
 [temporary-pixel-trace] release bounds=(0,0)-(2,2) pixels=4 usedBefore=16777216 usedAfter=16777212
 [temporary-pixel-trace] release bounds=(0,0)-(2,2) pixels=4 usedBefore=16777212 usedAfter=16777208
-[pattern-trace] background-stack event=snapshot-restored current=0x12a3dce34b40 frame=0x12a3dce34c80 frameGeneration=0 previous=0x12a3dce34b40 previousGeneration=0 reservedPixels=16777208
-[pattern-trace] background-stack event=feimage-snapshot-exit current=0x12a3dce34b40 frame=0x12a3dce34b40 frameGeneration=0 previous=0x12a3dce34b40 previousGeneration=0 reservedPixels=16777208
+[pattern-trace] background-stack event=snapshot-restored current=0x1987d95f900 frame=0x1987d95fa40 frameGeneration=0 previous=0x1987d95f900 previousGeneration=0 reservedPixels=16777208
+[pattern-trace] background-stack event=feimage-snapshot-exit current=0x1987d95f900 frame=0x1987d95f900 frameGeneration=0 previous=0x1987d95f900 previousGeneration=0 reservedPixels=16777208
 [temporary-pixel-trace] release bounds=(0,0)-(2,2) pixels=4 usedBefore=16777208 usedAfter=16777204
 [temporary-pixel-trace] release bounds=(0,0)-(2,2) pixels=4 usedBefore=16777204 usedAfter=16777204
 [temporary-pixel-trace] primitive-exit filter=middle index=0 name=feImage err=allocate SVG filter intermediate raster: svg2image: temporary rendering surfaces exceed pixel budget used=16777204
 [temporary-pixel-trace] release bounds=(0,0)-(2,2) pixels=4 usedBefore=16777204 usedAfter=16777200
-[pattern-trace] background-stack event=snapshot-restored current=0x12a3dce348c0 frame=0x12a3dce34b40 frameGeneration=0 previous=0x12a3dce348c0 previousGeneration=0 reservedPixels=16777200
-[pattern-trace] background-stack event=feimage-snapshot-exit current=0x12a3dce348c0 frame=0x12a3dce348c0 frameGeneration=0 previous=0x12a3dce348c0 previousGeneration=0 reservedPixels=16777200
+[pattern-trace] background-stack event=snapshot-restored current=0x1987d95f680 frame=0x1987d95f900 frameGeneration=0 previous=0x1987d95f680 previousGeneration=0 reservedPixels=16777200
+[pattern-trace] background-stack event=feimage-snapshot-exit current=0x1987d95f680 frame=0x1987d95f680 frameGeneration=0 previous=0x1987d95f680 previousGeneration=0 reservedPixels=16777200
 [temporary-pixel-trace] release bounds=(0,0)-(2,2) pixels=4 usedBefore=16777200 usedAfter=16777196
 [temporary-pixel-trace] release bounds=(0,0)-(2,2) pixels=4 usedBefore=16777196 usedAfter=16777196
 [temporary-pixel-trace] primitive-exit filter=outer index=0 name=feImage err=allocate SVG filter intermediate raster: svg2image: temporary rendering surfaces exceed pixel budget used=16777196
-[pattern-trace] filter-entry trace=feimage node=rect nodeID= filter=outer patternContext=false sampleTransformSet=false sampleTransform={a:0 b:0 c:0 d:0 e:0 f:0} frame=0x12a3dce348c0 available=true generation=0 dst=(0,0)-(2,2)
+[pattern-trace] filter-entry trace=feimage node=rect nodeID= filter=outer patternContext=false sampleTransformSet=false sampleTransform={a:0 b:0 c:0 d:0 e:0 f:0} frame=0x1987d95f680 available=true generation=0 dst=(0,0)-(2,2)
 [temporary-pixel-trace] primitive-enter filter=outer index=0 name=feImage in="" in2="" result="" used=16777196
 [temporary-pixel-trace] allocate bounds=(0,0)-(2,2) pixels=4 usedBefore=16777196 usedAfter=16777200
-[pattern-trace] background-stack event=feimage-enter current=0x12a3dce348c0 frame=0x12a3dce348c0 frameGeneration=0 previous=0x12a3dce348c0 previousGeneration=0 reservedPixels=16777200
-[pattern-trace] background-surface event=snapshot-enter frame=0x12a3dce348c0 mode=1 available=true generation=0 surface=(0,0)-(2,2) requested=(0,0)-(2,2)
-[pattern-trace] background-surface event=ensure-enter frame=0x12a3dce348c0 mode=1 available=true generation=0 surface=(0,0)-(2,2) requested=(0,0)-(2,2)
+[pattern-trace] background-stack event=feimage-enter current=0x1987d95f680 frame=0x1987d95f680 frameGeneration=0 previous=0x1987d95f680 previousGeneration=0 reservedPixels=16777200
+[pattern-trace] background-surface event=snapshot-enter frame=0x1987d95f680 mode=1 available=true generation=0 surface=(0,0)-(2,2) requested=(0,0)-(2,2)
+[pattern-trace] background-surface event=ensure-enter frame=0x1987d95f680 mode=1 available=true generation=0 surface=(0,0)-(2,2) requested=(0,0)-(2,2)
 [temporary-pixel-trace] allocate bounds=(0,0)-(2,2) pixels=4 usedBefore=16777200 usedAfter=16777204
-[pattern-trace] background-stack event=snapshot-push current=0x12a3dce34dc0 frame=0x12a3dce34dc0 frameGeneration=0 previous=0x12a3dce348c0 previousGeneration=0 reservedPixels=16777204
-[pattern-trace] filter-entry trace=feimage node=rect nodeID= filter=middle patternContext=false sampleTransformSet=false sampleTransform={a:0 b:0 c:0 d:0 e:0 f:0} frame=0x12a3dce34dc0 available=true generation=0 dst=(0,0)-(2,2)
+[pattern-trace] background-stack event=snapshot-push current=0x1987d95fb80 frame=0x1987d95fb80 frameGeneration=0 previous=0x1987d95f680 previousGeneration=0 reservedPixels=16777204
+[pattern-trace] filter-entry trace=feimage node=rect nodeID= filter=middle patternContext=false sampleTransformSet=false sampleTransform={a:0 b:0 c:0 d:0 e:0 f:0} frame=0x1987d95fb80 available=true generation=0 dst=(0,0)-(2,2)
 [temporary-pixel-trace] primitive-enter filter=middle index=0 name=feImage in="" in2="" result="" used=16777204
 [temporary-pixel-trace] allocate bounds=(0,0)-(2,2) pixels=4 usedBefore=16777204 usedAfter=16777208
-[pattern-trace] background-stack event=feimage-enter current=0x12a3dce34dc0 frame=0x12a3dce34dc0 frameGeneration=0 previous=0x12a3dce34dc0 previousGeneration=0 reservedPixels=16777208
-[pattern-trace] background-surface event=snapshot-enter frame=0x12a3dce34dc0 mode=1 available=true generation=0 surface=(0,0)-(2,2) requested=(0,0)-(2,2)
-[pattern-trace] background-surface event=ensure-enter frame=0x12a3dce34dc0 mode=1 available=true generation=0 surface=(0,0)-(2,2) requested=(0,0)-(2,2)
+[pattern-trace] background-stack event=feimage-enter current=0x1987d95fb80 frame=0x1987d95fb80 frameGeneration=0 previous=0x1987d95fb80 previousGeneration=0 reservedPixels=16777208
+[pattern-trace] background-surface event=snapshot-enter frame=0x1987d95fb80 mode=1 available=true generation=0 surface=(0,0)-(2,2) requested=(0,0)-(2,2)
+[pattern-trace] background-surface event=ensure-enter frame=0x1987d95fb80 mode=1 available=true generation=0 surface=(0,0)-(2,2) requested=(0,0)-(2,2)
 [temporary-pixel-trace] allocate bounds=(0,0)-(2,2) pixels=4 usedBefore=16777208 usedAfter=16777212
-[pattern-trace] background-stack event=snapshot-push current=0x12a3dce34f00 frame=0x12a3dce34f00 frameGeneration=0 previous=0x12a3dce34dc0 previousGeneration=0 reservedPixels=16777212
-[pattern-trace] filter-entry trace=feimage node=rect nodeID= filter=inner patternContext=false sampleTransformSet=false sampleTransform={a:0 b:0 c:0 d:0 e:0 f:0} frame=0x12a3dce34f00 available=true generation=0 dst=(0,0)-(2,2)
+[pattern-trace] background-stack event=snapshot-push current=0x1987d95fcc0 frame=0x1987d95fcc0 frameGeneration=0 previous=0x1987d95fb80 previousGeneration=0 reservedPixels=16777212
+[pattern-trace] filter-entry trace=feimage node=rect nodeID= filter=inner patternContext=false sampleTransformSet=false sampleTransform={a:0 b:0 c:0 d:0 e:0 f:0} frame=0x1987d95fcc0 available=true generation=0 dst=(0,0)-(2,2)
 [temporary-pixel-trace] primitive-enter filter=inner index=0 name=feFlood in="" in2="" result="alpha-read" used=16777212
 [temporary-pixel-trace] allocate bounds=(0,0)-(2,2) pixels=4 usedBefore=16777212 usedAfter=16777216
 [temporary-pixel-trace] primitive-exit filter=inner index=0 name=feFlood err=<nil> used=16777216
@@ -428,8 +428,8 @@ created by testing.(*T).Run in goroutine 1
 [pattern-trace] composite-exit point=(6,6) dst=color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0}
 [temporary-pixel-trace] release bounds=(0,0)-(2,2) pixels=4 usedBefore=16777216 usedAfter=16777212
 [temporary-pixel-trace] release bounds=(0,0)-(2,2) pixels=4 usedBefore=16777212 usedAfter=16777208
-[pattern-trace] background-stack event=snapshot-restored current=0x12a3dce34dc0 frame=0x12a3dce34f00 frameGeneration=0 previous=0x12a3dce34dc0 previousGeneration=0 reservedPixels=16777208
-[pattern-trace] background-stack event=feimage-snapshot-exit current=0x12a3dce34dc0 frame=0x12a3dce34dc0 frameGeneration=0 previous=0x12a3dce34dc0 previousGeneration=0 reservedPixels=16777208
+[pattern-trace] background-stack event=snapshot-restored current=0x1987d95fb80 frame=0x1987d95fcc0 frameGeneration=0 previous=0x1987d95fb80 previousGeneration=0 reservedPixels=16777208
+[pattern-trace] background-stack event=feimage-snapshot-exit current=0x1987d95fb80 frame=0x1987d95fb80 frameGeneration=0 previous=0x1987d95fb80 previousGeneration=0 reservedPixels=16777208
 [temporary-pixel-trace] primitive-exit filter=middle index=0 name=feImage err=<nil> used=16777208
 [pattern-trace] composite-enter point=(0,0) dstBounds=(0,0)-(2,2) currentBounds=(0,0)-(2,2) dst=color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0} output=color.RGBA{R:0x0, G:0xff, B:0x0, A:0xff} region=(0,0)-(2,2) opacity=1 replaceBackdrop=false
 [pattern-trace] composite-enter point=(1,1) dstBounds=(0,0)-(2,2) currentBounds=(0,0)-(2,2) dst=color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0} output=color.RGBA{R:0x0, G:0xff, B:0x0, A:0xff} region=(0,0)-(2,2) opacity=1 replaceBackdrop=false
@@ -445,8 +445,8 @@ created by testing.(*T).Run in goroutine 1
 [pattern-trace] composite-exit point=(6,6) dst=color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0}
 [temporary-pixel-trace] release bounds=(0,0)-(2,2) pixels=4 usedBefore=16777208 usedAfter=16777204
 [temporary-pixel-trace] release bounds=(0,0)-(2,2) pixels=4 usedBefore=16777204 usedAfter=16777200
-[pattern-trace] background-stack event=snapshot-restored current=0x12a3dce348c0 frame=0x12a3dce34dc0 frameGeneration=0 previous=0x12a3dce348c0 previousGeneration=0 reservedPixels=16777200
-[pattern-trace] background-stack event=feimage-snapshot-exit current=0x12a3dce348c0 frame=0x12a3dce348c0 frameGeneration=0 previous=0x12a3dce348c0 previousGeneration=0 reservedPixels=16777200
+[pattern-trace] background-stack event=snapshot-restored current=0x1987d95f680 frame=0x1987d95fb80 frameGeneration=0 previous=0x1987d95f680 previousGeneration=0 reservedPixels=16777200
+[pattern-trace] background-stack event=feimage-snapshot-exit current=0x1987d95f680 frame=0x1987d95f680 frameGeneration=0 previous=0x1987d95f680 previousGeneration=0 reservedPixels=16777200
 [temporary-pixel-trace] primitive-exit filter=outer index=0 name=feImage err=<nil> used=16777200
 [pattern-trace] composite-enter point=(0,0) dstBounds=(0,0)-(2,2) currentBounds=(0,0)-(2,2) dst=color.RGBA{R:0x11, G:0x1f, B:0x2f, A:0x3f} output=color.RGBA{R:0x0, G:0xff, B:0x0, A:0xff} region=(0,0)-(2,2) opacity=1 replaceBackdrop=false
 [pattern-trace] composite-enter point=(1,1) dstBounds=(0,0)-(2,2) currentBounds=(0,0)-(2,2) dst=color.RGBA{R:0xc1, G:0xd3, B:0xe5, A:0xfb} output=color.RGBA{R:0x0, G:0xff, B:0x0, A:0xff} region=(0,0)-(2,2) opacity=1 replaceBackdrop=false
@@ -461,212 +461,212 @@ created by testing.(*T).Run in goroutine 1
 [pattern-trace] composite-exit point=(2,6) dst=color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0}
 [pattern-trace] composite-exit point=(6,6) dst=color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0}
 [temporary-pixel-trace] release bounds=(0,0)-(2,2) pixels=4 usedBefore=16777200 usedAfter=16777196
---- PASS: TestMultiLevelFeImageBackgroundAlphaFailureRestoresAllScopesForRetry (0.01s)
+--- PASS: TestMultiLevelFeImageBackgroundAlphaFailureRestoresAllScopesForRetry (0.00s)
 === RUN   TestMultilevelNestedFeImageBackdropScopesRemainIsolated
-[pattern-trace] background-stack event=scope-push current=0x12a3dce35180 frame=0x12a3dce35180 frameGeneration=0 previous=0x0 previousGeneration=0 reservedPixels=0
-[pattern-trace] background-surface event=seed-enter frame=0x12a3dce35180 mode=0 available=false generation=0 surface=(0,0)-(0,0) requested=(0,0)-(2,2)
+[pattern-trace] background-stack event=scope-push current=0x1987dac0140 frame=0x1987dac0140 frameGeneration=0 previous=0x0 previousGeneration=0 reservedPixels=0
+[pattern-trace] background-surface event=seed-enter frame=0x1987dac0140 mode=0 available=false generation=0 surface=(0,0)-(0,0) requested=(0,0)-(2,2)
 [temporary-pixel-trace] allocate bounds=(0,0)-(8,8) pixels=64 usedBefore=0 usedAfter=64
 [pattern-trace] background-surface event=capture-enter node=defs nodeID= patternContext=false frame=0x0 mode=0 available=false generation=0 surface=(0,0)-(0,0) requested=(0,0)-(2,2)
 [pattern-trace] background-surface event=capture-enter node=g nodeID= patternContext=false frame=0x0 mode=0 available=false generation=0 surface=(0,0)-(0,0) requested=(0,0)-(2,2)
-[pattern-trace] background-stack event=scope-push current=0x12a3dce352c0 frame=0x12a3dce352c0 frameGeneration=0 previous=0x12a3dce35180 previousGeneration=0 reservedPixels=64
+[pattern-trace] background-stack event=scope-push current=0x1987dac0280 frame=0x1987dac0280 frameGeneration=0 previous=0x1987dac0140 previousGeneration=0 reservedPixels=64
 [temporary-pixel-trace] allocate bounds=(0,0)-(2,2) pixels=4 usedBefore=64 usedAfter=68
-[pattern-trace] background-surface event=seed-enter frame=0x12a3dce352c0 mode=1 available=true generation=0 surface=(0,0)-(0,0) requested=(0,0)-(2,2)
+[pattern-trace] background-surface event=seed-enter frame=0x1987dac0280 mode=1 available=true generation=0 surface=(0,0)-(0,0) requested=(0,0)-(2,2)
 [temporary-pixel-trace] allocate bounds=(0,0)-(2,2) pixels=4 usedBefore=68 usedAfter=72
-[pattern-trace] background-seed parent depth=0 frame=0x12a3dce35180 mode=0 available=false surface=(0,0)-(0,0) generation=0
-[pattern-trace] background-seed decision frame=0x12a3dce352c0 ancestor=0x0 dst=(0,0)-(2,2)
-[pattern-trace] background-surface event=seed-allocated frame=0x12a3dce352c0 mode=1 available=true generation=1 surface=(0,0)-(2,2) requested=(0,0)-(2,2)
+[pattern-trace] background-seed parent depth=0 frame=0x1987dac0140 mode=0 available=false surface=(0,0)-(0,0) generation=0
+[pattern-trace] background-seed decision frame=0x1987dac0280 ancestor=0x0 dst=(0,0)-(2,2)
+[pattern-trace] background-surface event=seed-allocated frame=0x1987dac0280 mode=1 available=true generation=1 surface=(0,0)-(2,2) requested=(0,0)-(2,2)
 [pattern-trace] background-surface allocation-stack:
-goroutine 20 [running]:
+goroutine 11 [running]:
 runtime/debug.Stack()
 	C:/Program Files/Go/src/runtime/debug/stack.go:26 +0x5e
-github.com/jilieryuyi/go-svg.traceBackgroundSurface({0x7ff738c9786f, 0xe}, 0x12a3dce352c0, {{0x0, 0x0}, {0x2, 0x2}})
+github.com/jilieryuyi/go-svg.traceBackgroundSurface({0x7ff7666a786f, 0xe}, 0x1987dac0280, {{0x0, 0x0}, {0x2, 0x2}})
 	D:/github/go-svg/background_filter_inputs.go:32 +0x2e5
-github.com/jilieryuyi/go-svg.(*temporarySurfaceBudget).seedCurrentBackgroundScope(0x12a3dce35040, 0x12a3dce213c0)
+github.com/jilieryuyi/go-svg.(*temporarySurfaceBudget).seedCurrentBackgroundScope(0x1987dac0000, 0x1987da768c0)
 	D:/github/go-svg/background_filter_inputs.go:151 +0x559
-github.com/jilieryuyi/go-svg.renderNodeContent(_, _, {{0x7ff738fc2620, 0x7ff739022060}, {0x0, 0x0}, {0x0, 0x0}, {0x0, 0x0}, ...}, ...)
+github.com/jilieryuyi/go-svg.renderNodeContent(_, _, {{0x7ff7669d2620, 0x7ff766a32060}, {0x0, 0x0}, {0x0, 0x0}, {0x0, 0x0}, ...}, ...)
 	D:/github/go-svg/engine.go:15726 +0x1565
-github.com/jilieryuyi/go-svg.renderNode(_, _, {{0x7ff738fc2620, 0x7ff739022060}, {0x0, 0x0}, {0x0, 0x0}, {0x0, 0x0}, ...}, ...)
+github.com/jilieryuyi/go-svg.renderNode(_, _, {{0x7ff7669d2620, 0x7ff766a32060}, {0x0, 0x0}, {0x0, 0x0}, {0x0, 0x0}, ...}, ...)
 	D:/github/go-svg/engine.go:13952 +0x4208
-github.com/jilieryuyi/go-svg.renderNodeWithBackgroundCapture(_, _, {{0x7ff738fc2620, 0x7ff739022060}, {0x0, 0x0}, {0x0, 0x0}, {0x0, 0x0}, ...}, ...)
+github.com/jilieryuyi/go-svg.renderNodeWithBackgroundCapture(_, _, {{0x7ff7669d2620, 0x7ff766a32060}, {0x0, 0x0}, {0x0, 0x0}, {0x0, 0x0}, ...}, ...)
 	D:/github/go-svg/engine.go:16630 +0x76a
-github.com/jilieryuyi/go-svg.renderTreeWithBudget(0x12a3dcf1ac30, 0x12a3dce20d40, 0x0)
+github.com/jilieryuyi/go-svg.renderTreeWithBudget(0x1987da70ff0, 0x1987da76240, 0x0)
 	D:/github/go-svg/engine.go:16915 +0x1965
 github.com/jilieryuyi/go-svg.renderTree(...)
 	D:/github/go-svg/engine.go:16776
-github.com/jilieryuyi/go-svg.renderDocument({0x7ff738fc2580?, 0x12a3dce124c0?}, 0x12a3dce20d40)
+github.com/jilieryuyi/go-svg.renderDocument({0x7ff7669d2580?, 0x1987d901020?}, 0x1987da76240)
 	D:/github/go-svg/engine.go:16690 +0x48
-github.com/jilieryuyi/go-svg.TestMultilevelNestedFeImageBackdropScopesRemainIsolated(0x12a3dce5a400)
+github.com/jilieryuyi/go-svg.TestMultilevelNestedFeImageBackdropScopesRemainIsolated(0x1987d7e8a00)
 	D:/github/go-svg/background_test.go:7018 +0xbe
-testing.tRunner(0x12a3dce5a400, 0x7ff738fa7cf8)
+testing.tRunner(0x1987d7e8a00, 0x7ff7669b7cf8)
 	C:/Program Files/Go/src/testing/testing.go:2036 +0xc3
 created by testing.(*T).Run in goroutine 1
 	C:/Program Files/Go/src/testing/testing.go:2101 +0x4a9
-[pattern-trace] background-surface event=capture-enter node=rect nodeID= patternContext=false frame=0x12a3dce352c0 mode=1 available=true generation=1 surface=(0,0)-(2,2) requested=(0,0)-(2,2)
-[pattern-trace] background-surface event=ensure-enter frame=0x12a3dce352c0 mode=1 available=true generation=1 surface=(0,0)-(2,2) requested=(0,0)-(2,2)
+[pattern-trace] background-surface event=capture-enter node=rect nodeID= patternContext=false frame=0x1987dac0280 mode=1 available=true generation=1 surface=(0,0)-(2,2) requested=(0,0)-(2,2)
+[pattern-trace] background-surface event=ensure-enter frame=0x1987dac0280 mode=1 available=true generation=1 surface=(0,0)-(2,2) requested=(0,0)-(2,2)
 [temporary-pixel-trace] allocate bounds=(0,0)-(2,2) pixels=4 usedBefore=72 usedAfter=76
 [temporary-pixel-trace] release bounds=(0,0)-(2,2) pixels=4 usedBefore=76 usedAfter=72
-[pattern-trace] background-surface event=capture-enter node=rect nodeID= patternContext=false frame=0x12a3dce352c0 mode=1 available=true generation=3 surface=(0,0)-(2,2) requested=(0,0)-(2,2)
-[pattern-trace] background-surface event=ensure-enter frame=0x12a3dce352c0 mode=1 available=true generation=3 surface=(0,0)-(2,2) requested=(0,0)-(2,2)
+[pattern-trace] background-surface event=capture-enter node=rect nodeID= patternContext=false frame=0x1987dac0280 mode=1 available=true generation=3 surface=(0,0)-(2,2) requested=(0,0)-(2,2)
+[pattern-trace] background-surface event=ensure-enter frame=0x1987dac0280 mode=1 available=true generation=3 surface=(0,0)-(2,2) requested=(0,0)-(2,2)
 [temporary-pixel-trace] allocate bounds=(0,0)-(2,2) pixels=4 usedBefore=72 usedAfter=76
-[pattern-trace] filter-entry trace=feimage node=rect nodeID= filter=outer-reference-middle patternContext=false sampleTransformSet=false sampleTransform={a:0 b:0 c:0 d:0 e:0 f:0} frame=0x12a3dce352c0 available=true generation=3 dst=(0,0)-(2,2)
+[pattern-trace] filter-entry trace=feimage node=rect nodeID= filter=outer-reference-middle patternContext=false sampleTransformSet=false sampleTransform={a:0 b:0 c:0 d:0 e:0 f:0} frame=0x1987dac0280 available=true generation=3 dst=(0,0)-(2,2)
 [temporary-pixel-trace] primitive-enter filter=outer-reference-middle index=0 name=feImage in="" in2="" result="" used=76
 [temporary-pixel-trace] allocate bounds=(-1,-1)-(3,3) pixels=16 usedBefore=76 usedAfter=92
-[pattern-trace] background-stack event=feimage-enter current=0x12a3dce352c0 frame=0x12a3dce352c0 frameGeneration=3 previous=0x12a3dce352c0 previousGeneration=3 reservedPixels=92
-[pattern-trace] background-surface event=snapshot-enter frame=0x12a3dce352c0 mode=1 available=true generation=3 surface=(0,0)-(2,2) requested=(0,0)-(2,2)
-[pattern-trace] background-surface event=ensure-enter frame=0x12a3dce352c0 mode=1 available=true generation=3 surface=(0,0)-(2,2) requested=(0,0)-(2,2)
+[pattern-trace] background-stack event=feimage-enter current=0x1987dac0280 frame=0x1987dac0280 frameGeneration=3 previous=0x1987dac0280 previousGeneration=3 reservedPixels=92
+[pattern-trace] background-surface event=snapshot-enter frame=0x1987dac0280 mode=1 available=true generation=3 surface=(0,0)-(2,2) requested=(0,0)-(2,2)
+[pattern-trace] background-surface event=ensure-enter frame=0x1987dac0280 mode=1 available=true generation=3 surface=(0,0)-(2,2) requested=(0,0)-(2,2)
 [temporary-pixel-trace] allocate bounds=(0,0)-(2,2) pixels=4 usedBefore=92 usedAfter=96
-[pattern-trace] background-stack event=snapshot-push current=0x12a3dce35400 frame=0x12a3dce35400 frameGeneration=3 previous=0x12a3dce352c0 previousGeneration=3 reservedPixels=96
+[pattern-trace] background-stack event=snapshot-push current=0x1987dac03c0 frame=0x1987dac03c0 frameGeneration=3 previous=0x1987dac0280 previousGeneration=3 reservedPixels=96
 [temporary-pixel-trace] allocate bounds=(-1,-1)-(3,3) pixels=16 usedBefore=96 usedAfter=112
-[pattern-trace] background-stack event=scope-push current=0x12a3dce35540 frame=0x12a3dce35540 frameGeneration=0 previous=0x12a3dce35400 previousGeneration=3 reservedPixels=112
+[pattern-trace] background-stack event=scope-push current=0x1987dac0500 frame=0x1987dac0500 frameGeneration=0 previous=0x1987dac03c0 previousGeneration=3 reservedPixels=112
 [temporary-pixel-trace] allocate bounds=(-1,-1)-(3,3) pixels=16 usedBefore=112 usedAfter=128
-[pattern-trace] background-surface event=seed-enter frame=0x12a3dce35540 mode=1 available=true generation=0 surface=(0,0)-(0,0) requested=(-1,-1)-(3,3)
+[pattern-trace] background-surface event=seed-enter frame=0x1987dac0500 mode=1 available=true generation=0 surface=(0,0)-(0,0) requested=(-1,-1)-(3,3)
 [temporary-pixel-trace] allocate bounds=(-1,-1)-(3,3) pixels=16 usedBefore=128 usedAfter=144
-[pattern-trace] background-seed parent depth=0 frame=0x12a3dce35400 mode=1 available=true surface=(0,0)-(2,2) generation=3
-[pattern-trace] background-seed decision frame=0x12a3dce35540 ancestor=0x12a3dce35400 dst=(-1,-1)-(3,3)
-[pattern-trace] background-surface event=seed-allocated frame=0x12a3dce35540 mode=1 available=true generation=1 surface=(-1,-1)-(3,3) requested=(-1,-1)-(3,3)
+[pattern-trace] background-seed parent depth=0 frame=0x1987dac03c0 mode=1 available=true surface=(0,0)-(2,2) generation=3
+[pattern-trace] background-seed decision frame=0x1987dac0500 ancestor=0x1987dac03c0 dst=(-1,-1)-(3,3)
+[pattern-trace] background-surface event=seed-allocated frame=0x1987dac0500 mode=1 available=true generation=1 surface=(-1,-1)-(3,3) requested=(-1,-1)-(3,3)
 [pattern-trace] background-surface allocation-stack:
-goroutine 20 [running]:
+goroutine 11 [running]:
 runtime/debug.Stack()
 	C:/Program Files/Go/src/runtime/debug/stack.go:26 +0x5e
-github.com/jilieryuyi/go-svg.traceBackgroundSurface({0x7ff738c9786f, 0xe}, 0x12a3dce35540, {{0xffffffffffffffff, 0xffffffffffffffff}, {0x3, 0x3}})
+github.com/jilieryuyi/go-svg.traceBackgroundSurface({0x7ff7666a786f, 0xe}, 0x1987dac0500, {{0xffffffffffffffff, 0xffffffffffffffff}, {0x3, 0x3}})
 	D:/github/go-svg/background_filter_inputs.go:32 +0x2e5
-github.com/jilieryuyi/go-svg.(*temporarySurfaceBudget).seedCurrentBackgroundScope(0x12a3dce35040, 0x12a3dce21740)
+github.com/jilieryuyi/go-svg.(*temporarySurfaceBudget).seedCurrentBackgroundScope(0x1987dac0000, 0x1987da76c40)
 	D:/github/go-svg/background_filter_inputs.go:151 +0x559
-github.com/jilieryuyi/go-svg.renderNodeContent(_, _, {{0x7ff738fc2620, 0x7ff739022060}, {0x0, 0x0}, {0x0, 0x0}, {0x0, 0x0}, ...}, ...)
+github.com/jilieryuyi/go-svg.renderNodeContent(_, _, {{0x7ff7669d2620, 0x7ff766a32060}, {0x0, 0x0}, {0x0, 0x0}, {0x0, 0x0}, ...}, ...)
 	D:/github/go-svg/engine.go:15726 +0x1565
-github.com/jilieryuyi/go-svg.renderNode(_, _, {{0x7ff738fc2620, 0x7ff739022060}, {0x0, 0x0}, {0x0, 0x0}, {0x0, 0x0}, ...}, ...)
+github.com/jilieryuyi/go-svg.renderNode(_, _, {{0x7ff7669d2620, 0x7ff766a32060}, {0x0, 0x0}, {0x0, 0x0}, {0x0, 0x0}, ...}, ...)
 	D:/github/go-svg/engine.go:13879 +0x36f5
 github.com/jilieryuyi/go-svg.applySVGFilter.func6.6()
 	D:/github/go-svg/filter.go:2613 +0x5d0
 github.com/jilieryuyi/go-svg.renderFeImageFragment.func2()
 	D:/github/go-svg/filter.go:4662 +0xcb
-github.com/jilieryuyi/go-svg.renderWithSVGReferenceStack(0x12a3dcfb5140, {0x12a3dce10168, 0x15}, 0x12a3dcf8f728, {0x12a3dcf90860?, 0x0?, 0x0?})
+github.com/jilieryuyi/go-svg.renderWithSVGReferenceStack(0x1987da7f8f0, {0x1987d800468, 0x15}, 0x1987da8f728, {0x1987da90860?, 0x0?, 0x0?})
 	D:/github/go-svg/filter.go:4586 +0x230
-github.com/jilieryuyi/go-svg.renderFeImageFragment(0x12a3dce215c0, {{0x0?, 0xffffffffffffffff?}, {0xffffffffffffffff?, 0x3?}}, 0x3?, {0x12a3dce10168?, 0xffffffffffffffff?}, 0x3?, 0x12a3dcf90868, ...)
+github.com/jilieryuyi/go-svg.renderFeImageFragment(0x1987da76ac0, {{0x0?, 0xffffffffffffffff?}, {0xffffffffffffffff?, 0x3?}}, 0x3?, {0x1987d800468?, 0xffffffffffffffff?}, 0x3?, 0x1987da90868, ...)
 	D:/github/go-svg/filter.go:4596 +0xfb
-github.com/jilieryuyi/go-svg.applySVGFilter.func6(0x12a3dce4b520, 0x12a3dcf1b860, 0x12a3dcf92238, 0x12a3dcf92d20, {{0x0?, 0x0?}, {0x0?, 0x0?}}, 0x12a3dcfbc1e0, 0x12a3dcf92228, ...)
+github.com/jilieryuyi/go-svg.applySVGFilter.func6(0x1987da7a680, 0x1987da71c20, 0x1987da92238, 0x1987da92d20, {{0x0?, 0x0?}, {0x0?, 0x0?}}, 0x1987dab45a0, 0x1987da92228, ...)
 	D:/github/go-svg/filter.go:2574 +0xb4a9
-github.com/jilieryuyi/go-svg.applySVGFilter(_, _, {{0x7ff738fc2620, 0x7ff739022060}, {0x0, 0x0}, {0x0, 0x0}, {0x0, 0x0}, ...}, ...)
+github.com/jilieryuyi/go-svg.applySVGFilter(_, _, {{0x7ff7669d2620, 0x7ff766a32060}, {0x0, 0x0}, {0x0, 0x0}, {0x0, 0x0}, ...}, ...)
 	D:/github/go-svg/filter.go:3175 +0x761a
-github.com/jilieryuyi/go-svg.renderNode(_, _, {{0x7ff738fc2620, 0x7ff739022060}, {0x0, 0x0}, {0x0, 0x0}, {0x0, 0x0}, ...}, ...)
+github.com/jilieryuyi/go-svg.renderNode(_, _, {{0x7ff7669d2620, 0x7ff766a32060}, {0x0, 0x0}, {0x0, 0x0}, {0x0, 0x0}, ...}, ...)
 	D:/github/go-svg/engine.go:13837 +0x3065
-github.com/jilieryuyi/go-svg.renderNodeWithBackgroundCapture(_, _, {{0x7ff738fc2620, 0x7ff739022060}, {0x0, 0x0}, {0x0, 0x0}, {0x0, 0x0}, ...}, ...)
+github.com/jilieryuyi/go-svg.renderNodeWithBackgroundCapture(_, _, {{0x7ff7669d2620, 0x7ff766a32060}, {0x0, 0x0}, {0x0, 0x0}, {0x0, 0x0}, ...}, ...)
 	D:/github/go-svg/engine.go:16665 +0x538
-github.com/jilieryuyi/go-svg.renderNodeContent(_, _, {{0x7ff738fc2620, 0x7ff739022060}, {0x0, 0x0}, {0x0, 0x0}, {0x0, 0x0}, ...}, ...)
+github.com/jilieryuyi/go-svg.renderNodeContent(_, _, {{0x7ff7669d2620, 0x7ff766a32060}, {0x0, 0x0}, {0x0, 0x0}, {0x0, 0x0}, ...}, ...)
 	D:/github/go-svg/engine.go:16330 +0x6806
-github.com/jilieryuyi/go-svg.renderNode(_, _, {{0x7ff738fc2620, 0x7ff739022060}, {0x0, 0x0}, {0x0, 0x0}, {0x0, 0x0}, ...}, ...)
+github.com/jilieryuyi/go-svg.renderNode(_, _, {{0x7ff7669d2620, 0x7ff766a32060}, {0x0, 0x0}, {0x0, 0x0}, {0x0, 0x0}, ...}, ...)
 	D:/github/go-svg/engine.go:13952 +0x4208
-github.com/jilieryuyi/go-svg.renderNodeWithBackgroundCapture(_, _, {{0x7ff738fc2620, 0x7ff739022060}, {0x0, 0x0}, {0x0, 0x0}, {0x0, 0x0}, ...}, ...)
+github.com/jilieryuyi/go-svg.renderNodeWithBackgroundCapture(_, _, {{0x7ff7669d2620, 0x7ff766a32060}, {0x0, 0x0}, {0x0, 0x0}, {0x0, 0x0}, ...}, ...)
 	D:/github/go-svg/engine.go:16630 +0x76a
-github.com/jilieryuyi/go-svg.renderTreeWithBudget(0x12a3dcf1ac30, 0x12a3dce20d40, 0x0)
+github.com/jilieryuyi/go-svg.renderTreeWithBudget(0x1987da70ff0, 0x1987da76240, 0x0)
 	D:/github/go-svg/engine.go:16915 +0x1965
 github.com/jilieryuyi/go-svg.renderTree(...)
 	D:/github/go-svg/engine.go:16776
-github.com/jilieryuyi/go-svg.renderDocument({0x7ff738fc2580?, 0x12a3dce124c0?}, 0x12a3dce20d40)
+github.com/jilieryuyi/go-svg.renderDocument({0x7ff7669d2580?, 0x1987d901020?}, 0x1987da76240)
 	D:/github/go-svg/engine.go:16690 +0x48
-github.com/jilieryuyi/go-svg.TestMultilevelNestedFeImageBackdropScopesRemainIsolated(0x12a3dce5a400)
+github.com/jilieryuyi/go-svg.TestMultilevelNestedFeImageBackdropScopesRemainIsolated(0x1987d7e8a00)
 	D:/github/go-svg/background_test.go:7018 +0xbe
-testing.tRunner(0x12a3dce5a400, 0x7ff738fa7cf8)
+testing.tRunner(0x1987d7e8a00, 0x7ff7669b7cf8)
 	C:/Program Files/Go/src/testing/testing.go:2036 +0xc3
 created by testing.(*T).Run in goroutine 1
 	C:/Program Files/Go/src/testing/testing.go:2101 +0x4a9
-[pattern-trace] background-surface event=capture-enter node=rect nodeID= patternContext=false frame=0x12a3dce35540 mode=1 available=true generation=1 surface=(-1,-1)-(3,3) requested=(-1,-1)-(3,3)
-[pattern-trace] background-surface event=ensure-enter frame=0x12a3dce35540 mode=1 available=true generation=1 surface=(-1,-1)-(3,3) requested=(-1,-1)-(3,3)
+[pattern-trace] background-surface event=capture-enter node=rect nodeID= patternContext=false frame=0x1987dac0500 mode=1 available=true generation=1 surface=(-1,-1)-(3,3) requested=(-1,-1)-(3,3)
+[pattern-trace] background-surface event=ensure-enter frame=0x1987dac0500 mode=1 available=true generation=1 surface=(-1,-1)-(3,3) requested=(-1,-1)-(3,3)
 [temporary-pixel-trace] allocate bounds=(-1,-1)-(3,3) pixels=16 usedBefore=144 usedAfter=160
 [temporary-pixel-trace] release bounds=(-1,-1)-(3,3) pixels=16 usedBefore=160 usedAfter=144
-[pattern-trace] background-surface event=capture-enter node=rect nodeID= patternContext=false frame=0x12a3dce35540 mode=1 available=true generation=3 surface=(-1,-1)-(3,3) requested=(-1,-1)-(3,3)
-[pattern-trace] background-surface event=ensure-enter frame=0x12a3dce35540 mode=1 available=true generation=3 surface=(-1,-1)-(3,3) requested=(-1,-1)-(3,3)
+[pattern-trace] background-surface event=capture-enter node=rect nodeID= patternContext=false frame=0x1987dac0500 mode=1 available=true generation=3 surface=(-1,-1)-(3,3) requested=(-1,-1)-(3,3)
+[pattern-trace] background-surface event=ensure-enter frame=0x1987dac0500 mode=1 available=true generation=3 surface=(-1,-1)-(3,3) requested=(-1,-1)-(3,3)
 [temporary-pixel-trace] allocate bounds=(-1,-1)-(3,3) pixels=16 usedBefore=144 usedAfter=160
-[pattern-trace] filter-entry trace=feimage node=rect nodeID= filter=middle-compare-leaves patternContext=false sampleTransformSet=false sampleTransform={a:0 b:0 c:0 d:0 e:0 f:0} frame=0x12a3dce35540 available=true generation=3 dst=(-1,-1)-(3,3)
+[pattern-trace] filter-entry trace=feimage node=rect nodeID= filter=middle-compare-leaves patternContext=false sampleTransformSet=false sampleTransform={a:0 b:0 c:0 d:0 e:0 f:0} frame=0x1987dac0500 available=true generation=3 dst=(-1,-1)-(3,3)
 [temporary-pixel-trace] primitive-enter filter=middle-compare-leaves index=0 name=feImage in="" in2="" result="first" used=160
 [temporary-pixel-trace] allocate bounds=(-1,-1)-(3,3) pixels=16 usedBefore=160 usedAfter=176
-[pattern-trace] background-stack event=feimage-enter current=0x12a3dce35540 frame=0x12a3dce35540 frameGeneration=3 previous=0x12a3dce35540 previousGeneration=3 reservedPixels=176
-[pattern-trace] background-surface event=snapshot-enter frame=0x12a3dce35540 mode=1 available=true generation=3 surface=(-1,-1)-(3,3) requested=(-1,-1)-(3,3)
-[pattern-trace] background-surface event=ensure-enter frame=0x12a3dce35540 mode=1 available=true generation=3 surface=(-1,-1)-(3,3) requested=(-1,-1)-(3,3)
+[pattern-trace] background-stack event=feimage-enter current=0x1987dac0500 frame=0x1987dac0500 frameGeneration=3 previous=0x1987dac0500 previousGeneration=3 reservedPixels=176
+[pattern-trace] background-surface event=snapshot-enter frame=0x1987dac0500 mode=1 available=true generation=3 surface=(-1,-1)-(3,3) requested=(-1,-1)-(3,3)
+[pattern-trace] background-surface event=ensure-enter frame=0x1987dac0500 mode=1 available=true generation=3 surface=(-1,-1)-(3,3) requested=(-1,-1)-(3,3)
 [temporary-pixel-trace] allocate bounds=(-1,-1)-(3,3) pixels=16 usedBefore=176 usedAfter=192
-[pattern-trace] background-stack event=snapshot-push current=0x12a3dce35680 frame=0x12a3dce35680 frameGeneration=3 previous=0x12a3dce35540 previousGeneration=3 reservedPixels=192
-[pattern-trace] background-stack event=scope-push current=0x12a3dce357c0 frame=0x12a3dce357c0 frameGeneration=0 previous=0x12a3dce35680 previousGeneration=3 reservedPixels=192
+[pattern-trace] background-stack event=snapshot-push current=0x1987dac0640 frame=0x1987dac0640 frameGeneration=3 previous=0x1987dac0500 previousGeneration=3 reservedPixels=192
+[pattern-trace] background-stack event=scope-push current=0x1987dac0780 frame=0x1987dac0780 frameGeneration=0 previous=0x1987dac0640 previousGeneration=3 reservedPixels=192
 [temporary-pixel-trace] allocate bounds=(-1,-1)-(3,3) pixels=16 usedBefore=192 usedAfter=208
-[pattern-trace] background-surface event=seed-enter frame=0x12a3dce357c0 mode=1 available=true generation=0 surface=(0,0)-(0,0) requested=(-1,-1)-(3,3)
+[pattern-trace] background-surface event=seed-enter frame=0x1987dac0780 mode=1 available=true generation=0 surface=(0,0)-(0,0) requested=(-1,-1)-(3,3)
 [temporary-pixel-trace] allocate bounds=(-1,-1)-(3,3) pixels=16 usedBefore=208 usedAfter=224
-[pattern-trace] background-seed parent depth=0 frame=0x12a3dce35680 mode=1 available=true surface=(-1,-1)-(3,3) generation=3
-[pattern-trace] background-seed decision frame=0x12a3dce357c0 ancestor=0x12a3dce35680 dst=(-1,-1)-(3,3)
-[pattern-trace] background-surface event=seed-allocated frame=0x12a3dce357c0 mode=1 available=true generation=1 surface=(-1,-1)-(3,3) requested=(-1,-1)-(3,3)
+[pattern-trace] background-seed parent depth=0 frame=0x1987dac0640 mode=1 available=true surface=(-1,-1)-(3,3) generation=3
+[pattern-trace] background-seed decision frame=0x1987dac0780 ancestor=0x1987dac0640 dst=(-1,-1)-(3,3)
+[pattern-trace] background-surface event=seed-allocated frame=0x1987dac0780 mode=1 available=true generation=1 surface=(-1,-1)-(3,3) requested=(-1,-1)-(3,3)
 [pattern-trace] background-surface allocation-stack:
-goroutine 20 [running]:
+goroutine 11 [running]:
 runtime/debug.Stack()
 	C:/Program Files/Go/src/runtime/debug/stack.go:26 +0x5e
-github.com/jilieryuyi/go-svg.traceBackgroundSurface({0x7ff738c9786f, 0xe}, 0x12a3dce357c0, {{0xffffffffffffffff, 0xffffffffffffffff}, {0x3, 0x3}})
+github.com/jilieryuyi/go-svg.traceBackgroundSurface({0x7ff7666a786f, 0xe}, 0x1987dac0780, {{0xffffffffffffffff, 0xffffffffffffffff}, {0x3, 0x3}})
 	D:/github/go-svg/background_filter_inputs.go:32 +0x2e5
-github.com/jilieryuyi/go-svg.(*temporarySurfaceBudget).seedCurrentBackgroundScope(0x12a3dce35040, 0x12a3dce21a40)
+github.com/jilieryuyi/go-svg.(*temporarySurfaceBudget).seedCurrentBackgroundScope(0x1987dac0000, 0x1987da76f40)
 	D:/github/go-svg/background_filter_inputs.go:151 +0x559
-github.com/jilieryuyi/go-svg.renderNodeContent(_, _, {{0x7ff738fc2620, 0x7ff739022060}, {0x0, 0x0}, {0x0, 0x0}, {0x0, 0x0}, ...}, ...)
+github.com/jilieryuyi/go-svg.renderNodeContent(_, _, {{0x7ff7669d2620, 0x7ff766a32060}, {0x0, 0x0}, {0x0, 0x0}, {0x0, 0x0}, ...}, ...)
 	D:/github/go-svg/engine.go:15726 +0x1565
-github.com/jilieryuyi/go-svg.renderNode(_, _, {{0x7ff738fc2620, 0x7ff739022060}, {0x0, 0x0}, {0x0, 0x0}, {0x0, 0x0}, ...}, ...)
+github.com/jilieryuyi/go-svg.renderNode(_, _, {{0x7ff7669d2620, 0x7ff766a32060}, {0x0, 0x0}, {0x0, 0x0}, {0x0, 0x0}, ...}, ...)
 	D:/github/go-svg/engine.go:13952 +0x4208
 github.com/jilieryuyi/go-svg.applySVGFilter.func6.6()
 	D:/github/go-svg/filter.go:2613 +0x5d0
 github.com/jilieryuyi/go-svg.renderFeImageFragment.func2()
 	D:/github/go-svg/filter.go:4662 +0xcb
-github.com/jilieryuyi/go-svg.renderWithSVGReferenceStack(0x12a3dcfb5140, {0x12a3dce10180, 0x13}, 0x12a3dd01fd28, {0x12a3dd020e60?, 0x0?, 0x0?})
+github.com/jilieryuyi/go-svg.renderWithSVGReferenceStack(0x1987da7f8f0, {0x1987d800480, 0x13}, 0x1987db1fd28, {0x1987db20e60?, 0x0?, 0x0?})
 	D:/github/go-svg/filter.go:4586 +0x230
-github.com/jilieryuyi/go-svg.renderFeImageFragment(0x12a3dce21940, {{0x0?, 0xffffffffffffffff?}, {0xffffffffffffffff?, 0x3?}}, 0x3?, {0x12a3dce10180?, 0xffffffffffffffff?}, 0x3?, 0x12a3dd020e68, ...)
+github.com/jilieryuyi/go-svg.renderFeImageFragment(0x1987da76e40, {{0x0?, 0xffffffffffffffff?}, {0xffffffffffffffff?, 0x3?}}, 0x3?, {0x1987d800480?, 0xffffffffffffffff?}, 0x3?, 0x1987db20e68, ...)
 	D:/github/go-svg/filter.go:4596 +0xfb
-github.com/jilieryuyi/go-svg.applySVGFilter.func6(0x12a3dce4b6c0, 0x12a3dcf1b3b0, 0x12a3dd022838, 0x12a3dd023320, {{0x0?, 0x0?}, {0x0?, 0x0?}}, 0x12a3dcfbca50, 0x12a3dd022828, ...)
+github.com/jilieryuyi/go-svg.applySVGFilter.func6(0x1987da7a820, 0x1987da71770, 0x1987db22838, 0x1987db23320, {{0x0?, 0x0?}, {0x0?, 0x0?}}, 0x1987dab4e10, 0x1987db22828, ...)
 	D:/github/go-svg/filter.go:2574 +0xb4a9
-github.com/jilieryuyi/go-svg.applySVGFilter(_, _, {{0x7ff738fc2620, 0x7ff739022060}, {0x0, 0x0}, {0x0, 0x0}, {0x0, 0x0}, ...}, ...)
+github.com/jilieryuyi/go-svg.applySVGFilter(_, _, {{0x7ff7669d2620, 0x7ff766a32060}, {0x0, 0x0}, {0x0, 0x0}, {0x0, 0x0}, ...}, ...)
 	D:/github/go-svg/filter.go:3175 +0x761a
-github.com/jilieryuyi/go-svg.renderNode(_, _, {{0x7ff738fc2620, 0x7ff739022060}, {0x0, 0x0}, {0x0, 0x0}, {0x0, 0x0}, ...}, ...)
+github.com/jilieryuyi/go-svg.renderNode(_, _, {{0x7ff7669d2620, 0x7ff766a32060}, {0x0, 0x0}, {0x0, 0x0}, {0x0, 0x0}, ...}, ...)
 	D:/github/go-svg/engine.go:13837 +0x3065
-github.com/jilieryuyi/go-svg.renderNodeWithBackgroundCapture(_, _, {{0x7ff738fc2620, 0x7ff739022060}, {0x0, 0x0}, {0x0, 0x0}, {0x0, 0x0}, ...}, ...)
+github.com/jilieryuyi/go-svg.renderNodeWithBackgroundCapture(_, _, {{0x7ff7669d2620, 0x7ff766a32060}, {0x0, 0x0}, {0x0, 0x0}, {0x0, 0x0}, ...}, ...)
 	D:/github/go-svg/engine.go:16665 +0x538
-github.com/jilieryuyi/go-svg.renderNodeContent(_, _, {{0x7ff738fc2620, 0x7ff739022060}, {0x0, 0x0}, {0x0, 0x0}, {0x0, 0x0}, ...}, ...)
+github.com/jilieryuyi/go-svg.renderNodeContent(_, _, {{0x7ff7669d2620, 0x7ff766a32060}, {0x0, 0x0}, {0x0, 0x0}, {0x0, 0x0}, ...}, ...)
 	D:/github/go-svg/engine.go:16330 +0x6806
-github.com/jilieryuyi/go-svg.renderNode(_, _, {{0x7ff738fc2620, 0x7ff739022060}, {0x0, 0x0}, {0x0, 0x0}, {0x0, 0x0}, ...}, ...)
+github.com/jilieryuyi/go-svg.renderNode(_, _, {{0x7ff7669d2620, 0x7ff766a32060}, {0x0, 0x0}, {0x0, 0x0}, {0x0, 0x0}, ...}, ...)
 	D:/github/go-svg/engine.go:13879 +0x36f5
 github.com/jilieryuyi/go-svg.applySVGFilter.func6.6()
 	D:/github/go-svg/filter.go:2613 +0x5d0
 github.com/jilieryuyi/go-svg.renderFeImageFragment.func2()
 	D:/github/go-svg/filter.go:4662 +0xcb
-github.com/jilieryuyi/go-svg.renderWithSVGReferenceStack(0x12a3dcfb5140, {0x12a3dce10168, 0x15}, 0x12a3dcf8f728, {0x12a3dcf90860?, 0x0?, 0x0?})
+github.com/jilieryuyi/go-svg.renderWithSVGReferenceStack(0x1987da7f8f0, {0x1987d800468, 0x15}, 0x1987da8f728, {0x1987da90860?, 0x0?, 0x0?})
 	D:/github/go-svg/filter.go:4586 +0x230
-github.com/jilieryuyi/go-svg.renderFeImageFragment(0x12a3dce215c0, {{0x0?, 0xffffffffffffffff?}, {0xffffffffffffffff?, 0x3?}}, 0x3?, {0x12a3dce10168?, 0xffffffffffffffff?}, 0x3?, 0x12a3dcf90868, ...)
+github.com/jilieryuyi/go-svg.renderFeImageFragment(0x1987da76ac0, {{0x0?, 0xffffffffffffffff?}, {0xffffffffffffffff?, 0x3?}}, 0x3?, {0x1987d800468?, 0xffffffffffffffff?}, 0x3?, 0x1987da90868, ...)
 	D:/github/go-svg/filter.go:4596 +0xfb
-github.com/jilieryuyi/go-svg.applySVGFilter.func6(0x12a3dce4b520, 0x12a3dcf1b860, 0x12a3dcf92238, 0x12a3dcf92d20, {{0x0?, 0x0?}, {0x0?, 0x0?}}, 0x12a3dcfbc1e0, 0x12a3dcf92228, ...)
+github.com/jilieryuyi/go-svg.applySVGFilter.func6(0x1987da7a680, 0x1987da71c20, 0x1987da92238, 0x1987da92d20, {{0x0?, 0x0?}, {0x0?, 0x0?}}, 0x1987dab45a0, 0x1987da92228, ...)
 	D:/github/go-svg/filter.go:2574 +0xb4a9
-github.com/jilieryuyi/go-svg.applySVGFilter(_, _, {{0x7ff738fc2620, 0x7ff739022060}, {0x0, 0x0}, {0x0, 0x0}, {0x0, 0x0}, ...}, ...)
+github.com/jilieryuyi/go-svg.applySVGFilter(_, _, {{0x7ff7669d2620, 0x7ff766a32060}, {0x0, 0x0}, {0x0, 0x0}, {0x0, 0x0}, ...}, ...)
 	D:/github/go-svg/filter.go:3175 +0x761a
-github.com/jilieryuyi/go-svg.renderNode(_, _, {{0x7ff738fc2620, 0x7ff739022060}, {0x0, 0x0}, {0x0, 0x0}, {0x0, 0x0}, ...}, ...)
+github.com/jilieryuyi/go-svg.renderNode(_, _, {{0x7ff7669d2620, 0x7ff766a32060}, {0x0, 0x0}, {0x0, 0x0}, {0x0, 0x0}, ...}, ...)
 	D:/github/go-svg/engine.go:13837 +0x3065
-github.com/jilieryuyi/go-svg.renderNodeWithBackgroundCapture(_, _, {{0x7ff738fc2620, 0x7ff739022060}, {0x0, 0x0}, {0x0, 0x0}, {0x0, 0x0}, ...}, ...)
+github.com/jilieryuyi/go-svg.renderNodeWithBackgroundCapture(_, _, {{0x7ff7669d2620, 0x7ff766a32060}, {0x0, 0x0}, {0x0, 0x0}, {0x0, 0x0}, ...}, ...)
 	D:/github/go-svg/engine.go:16665 +0x538
-github.com/jilieryuyi/go-svg.renderNodeContent(_, _, {{0x7ff738fc2620, 0x7ff739022060}, {0x0, 0x0}, {0x0, 0x0}, {0x0, 0x0}, ...}, ...)
+github.com/jilieryuyi/go-svg.renderNodeContent(_, _, {{0x7ff7669d2620, 0x7ff766a32060}, {0x0, 0x0}, {0x0, 0x0}, {0x0, 0x0}, ...}, ...)
 	D:/github/go-svg/engine.go:16330 +0x6806
-github.com/jilieryuyi/go-svg.renderNode(_, _, {{0x7ff738fc2620, 0x7ff739022060}, {0x0, 0x0}, {0x0, 0x0}, {0x0, 0x0}, ...}, ...)
+github.com/jilieryuyi/go-svg.renderNode(_, _, {{0x7ff7669d2620, 0x7ff766a32060}, {0x0, 0x0}, {0x0, 0x0}, {0x0, 0x0}, ...}, ...)
 	D:/github/go-svg/engine.go:13952 +0x4208
-github.com/jilieryuyi/go-svg.renderNodeWithBackgroundCapture(_, _, {{0x7ff738fc2620, 0x7ff739022060}, {0x0, 0x0}, {0x0, 0x0}, {0x0, 0x0}, ...}, ...)
+github.com/jilieryuyi/go-svg.renderNodeWithBackgroundCapture(_, _, {{0x7ff7669d2620, 0x7ff766a32060}, {0x0, 0x0}, {0x0, 0x0}, {0x0, 0x0}, ...}, ...)
 	D:/github/go-svg/engine.go:16630 +0x76a
-github.com/jilieryuyi/go-svg.renderTreeWithBudget(0x12a3dcf1ac30, 0x12a3dce20d40, 0x0)
+github.com/jilieryuyi/go-svg.renderTreeWithBudget(0x1987da70ff0, 0x1987da76240, 0x0)
 	D:/github/go-svg/engine.go:16915 +0x1965
 github.com/jilieryuyi/go-svg.renderTree(...)
 	D:/github/go-svg/engine.go:16776
-github.com/jilieryuyi/go-svg.renderDocument({0x7ff738fc2580?, 0x12a3dce124c0?}, 0x12a3dce20d40)
+github.com/jilieryuyi/go-svg.renderDocument({0x7ff7669d2580?, 0x1987d901020?}, 0x1987da76240)
 	D:/github/go-svg/engine.go:16690 +0x48
-github.com/jilieryuyi/go-svg.TestMultilevelNestedFeImageBackdropScopesRemainIsolated(0x12a3dce5a400)
+github.com/jilieryuyi/go-svg.TestMultilevelNestedFeImageBackdropScopesRemainIsolated(0x1987d7e8a00)
 	D:/github/go-svg/background_test.go:7018 +0xbe
-testing.tRunner(0x12a3dce5a400, 0x7ff738fa7cf8)
+testing.tRunner(0x1987d7e8a00, 0x7ff7669b7cf8)
 	C:/Program Files/Go/src/testing/testing.go:2036 +0xc3
 created by testing.(*T).Run in goroutine 1
 	C:/Program Files/Go/src/testing/testing.go:2101 +0x4a9
-[pattern-trace] background-surface event=capture-enter node=rect nodeID= patternContext=false frame=0x12a3dce357c0 mode=1 available=true generation=1 surface=(-1,-1)-(3,3) requested=(-1,-1)-(3,3)
-[pattern-trace] background-surface event=ensure-enter frame=0x12a3dce357c0 mode=1 available=true generation=1 surface=(-1,-1)-(3,3) requested=(-1,-1)-(3,3)
+[pattern-trace] background-surface event=capture-enter node=rect nodeID= patternContext=false frame=0x1987dac0780 mode=1 available=true generation=1 surface=(-1,-1)-(3,3) requested=(-1,-1)-(3,3)
+[pattern-trace] background-surface event=ensure-enter frame=0x1987dac0780 mode=1 available=true generation=1 surface=(-1,-1)-(3,3) requested=(-1,-1)-(3,3)
 [temporary-pixel-trace] allocate bounds=(-1,-1)-(3,3) pixels=16 usedBefore=224 usedAfter=240
 [temporary-pixel-trace] release bounds=(-1,-1)-(3,3) pixels=16 usedBefore=240 usedAfter=224
-[pattern-trace] background-surface event=capture-enter node=rect nodeID= patternContext=false frame=0x12a3dce357c0 mode=1 available=true generation=3 surface=(-1,-1)-(3,3) requested=(-1,-1)-(3,3)
-[pattern-trace] background-surface event=ensure-enter frame=0x12a3dce357c0 mode=1 available=true generation=3 surface=(-1,-1)-(3,3) requested=(-1,-1)-(3,3)
+[pattern-trace] background-surface event=capture-enter node=rect nodeID= patternContext=false frame=0x1987dac0780 mode=1 available=true generation=3 surface=(-1,-1)-(3,3) requested=(-1,-1)-(3,3)
+[pattern-trace] background-surface event=ensure-enter frame=0x1987dac0780 mode=1 available=true generation=3 surface=(-1,-1)-(3,3) requested=(-1,-1)-(3,3)
 [temporary-pixel-trace] allocate bounds=(-1,-1)-(3,3) pixels=16 usedBefore=224 usedAfter=240
-[pattern-trace] filter-entry trace=feimage node=rect nodeID= filter=leaf-read-alpha patternContext=false sampleTransformSet=false sampleTransform={a:0 b:0 c:0 d:0 e:0 f:0} frame=0x12a3dce357c0 available=true generation=3 dst=(-1,-1)-(3,3)
-[pattern-trace] filter-background node= frame=0x12a3dce357c0 available=true generation=3 surface=(-1,-1)-(3,3) pixel00=color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0}
+[pattern-trace] filter-entry trace=feimage node=rect nodeID= filter=leaf-read-alpha patternContext=false sampleTransformSet=false sampleTransform={a:0 b:0 c:0 d:0 e:0 f:0} frame=0x1987dac0780 available=true generation=3 dst=(-1,-1)-(3,3)
+[pattern-trace] filter-background node= frame=0x1987dac0780 available=true generation=3 surface=(-1,-1)-(3,3) pixel00=color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0}
 [temporary-pixel-trace] allocate bounds=(-1,-1)-(3,3) pixels=16 usedBefore=240 usedAfter=256
 [temporary-pixel-trace] allocate bounds=(-1,-1)-(3,3) pixels=16 usedBefore=256 usedAfter=272
 [temporary-pixel-trace] primitive-enter filter=leaf-read-alpha index=0 name=feComposite in="SourceGraphic" in2="BackgroundAlpha" result="" used=272
@@ -691,100 +691,100 @@ created by testing.(*T).Run in goroutine 1
 [temporary-pixel-trace] release bounds=(-1,-1)-(3,3) pixels=16 usedBefore=240 usedAfter=224
 [temporary-pixel-trace] release bounds=(-1,-1)-(3,3) pixels=16 usedBefore=224 usedAfter=208
 [temporary-pixel-trace] release bounds=(-1,-1)-(3,3) pixels=16 usedBefore=208 usedAfter=192
-[pattern-trace] background-stack event=scope-restored current=0x12a3dce35680 frame=0x12a3dce357c0 frameGeneration=5 previous=0x12a3dce35680 previousGeneration=3 reservedPixels=192
+[pattern-trace] background-stack event=scope-restored current=0x1987dac0640 frame=0x1987dac0780 frameGeneration=5 previous=0x1987dac0640 previousGeneration=3 reservedPixels=192
 [temporary-pixel-trace] release bounds=(-1,-1)-(3,3) pixels=16 usedBefore=192 usedAfter=176
-[pattern-trace] background-stack event=snapshot-restored current=0x12a3dce35540 frame=0x12a3dce35680 frameGeneration=3 previous=0x12a3dce35540 previousGeneration=3 reservedPixels=176
-[pattern-trace] background-stack event=feimage-snapshot-exit current=0x12a3dce35540 frame=0x12a3dce35540 frameGeneration=3 previous=0x12a3dce35540 previousGeneration=3 reservedPixels=176
+[pattern-trace] background-stack event=snapshot-restored current=0x1987dac0500 frame=0x1987dac0640 frameGeneration=3 previous=0x1987dac0500 previousGeneration=3 reservedPixels=176
+[pattern-trace] background-stack event=feimage-snapshot-exit current=0x1987dac0500 frame=0x1987dac0500 frameGeneration=3 previous=0x1987dac0500 previousGeneration=3 reservedPixels=176
 [temporary-pixel-trace] primitive-exit filter=middle-compare-leaves index=0 name=feImage err=<nil> used=176
 [temporary-pixel-trace] primitive-enter filter=middle-compare-leaves index=1 name=feImage in="" in2="" result="second" used=176
 [temporary-pixel-trace] allocate bounds=(-1,-1)-(3,3) pixels=16 usedBefore=176 usedAfter=192
-[pattern-trace] background-stack event=feimage-enter current=0x12a3dce35540 frame=0x12a3dce35540 frameGeneration=3 previous=0x12a3dce35540 previousGeneration=3 reservedPixels=192
-[pattern-trace] background-surface event=snapshot-enter frame=0x12a3dce35540 mode=1 available=true generation=3 surface=(-1,-1)-(3,3) requested=(-1,-1)-(3,3)
-[pattern-trace] background-surface event=ensure-enter frame=0x12a3dce35540 mode=1 available=true generation=3 surface=(-1,-1)-(3,3) requested=(-1,-1)-(3,3)
+[pattern-trace] background-stack event=feimage-enter current=0x1987dac0500 frame=0x1987dac0500 frameGeneration=3 previous=0x1987dac0500 previousGeneration=3 reservedPixels=192
+[pattern-trace] background-surface event=snapshot-enter frame=0x1987dac0500 mode=1 available=true generation=3 surface=(-1,-1)-(3,3) requested=(-1,-1)-(3,3)
+[pattern-trace] background-surface event=ensure-enter frame=0x1987dac0500 mode=1 available=true generation=3 surface=(-1,-1)-(3,3) requested=(-1,-1)-(3,3)
 [temporary-pixel-trace] allocate bounds=(-1,-1)-(3,3) pixels=16 usedBefore=192 usedAfter=208
-[pattern-trace] background-stack event=snapshot-push current=0x12a3dce35900 frame=0x12a3dce35900 frameGeneration=3 previous=0x12a3dce35540 previousGeneration=3 reservedPixels=208
-[pattern-trace] background-stack event=scope-push current=0x12a3dce35a40 frame=0x12a3dce35a40 frameGeneration=0 previous=0x12a3dce35900 previousGeneration=3 reservedPixels=208
+[pattern-trace] background-stack event=snapshot-push current=0x1987dac08c0 frame=0x1987dac08c0 frameGeneration=3 previous=0x1987dac0500 previousGeneration=3 reservedPixels=208
+[pattern-trace] background-stack event=scope-push current=0x1987dac0a00 frame=0x1987dac0a00 frameGeneration=0 previous=0x1987dac08c0 previousGeneration=3 reservedPixels=208
 [temporary-pixel-trace] allocate bounds=(-1,-1)-(3,3) pixels=16 usedBefore=208 usedAfter=224
-[pattern-trace] background-surface event=seed-enter frame=0x12a3dce35a40 mode=1 available=true generation=0 surface=(0,0)-(0,0) requested=(-1,-1)-(3,3)
+[pattern-trace] background-surface event=seed-enter frame=0x1987dac0a00 mode=1 available=true generation=0 surface=(0,0)-(0,0) requested=(-1,-1)-(3,3)
 [temporary-pixel-trace] allocate bounds=(-1,-1)-(3,3) pixels=16 usedBefore=224 usedAfter=240
-[pattern-trace] background-seed parent depth=0 frame=0x12a3dce35900 mode=1 available=true surface=(-1,-1)-(3,3) generation=3
-[pattern-trace] background-seed decision frame=0x12a3dce35a40 ancestor=0x12a3dce35900 dst=(-1,-1)-(3,3)
-[pattern-trace] background-surface event=seed-allocated frame=0x12a3dce35a40 mode=1 available=true generation=1 surface=(-1,-1)-(3,3) requested=(-1,-1)-(3,3)
+[pattern-trace] background-seed parent depth=0 frame=0x1987dac08c0 mode=1 available=true surface=(-1,-1)-(3,3) generation=3
+[pattern-trace] background-seed decision frame=0x1987dac0a00 ancestor=0x1987dac08c0 dst=(-1,-1)-(3,3)
+[pattern-trace] background-surface event=seed-allocated frame=0x1987dac0a00 mode=1 available=true generation=1 surface=(-1,-1)-(3,3) requested=(-1,-1)-(3,3)
 [pattern-trace] background-surface allocation-stack:
-goroutine 20 [running]:
+goroutine 11 [running]:
 runtime/debug.Stack()
 	C:/Program Files/Go/src/runtime/debug/stack.go:26 +0x5e
-github.com/jilieryuyi/go-svg.traceBackgroundSurface({0x7ff738c9786f, 0xe}, 0x12a3dce35a40, {{0xffffffffffffffff, 0xffffffffffffffff}, {0x3, 0x3}})
+github.com/jilieryuyi/go-svg.traceBackgroundSurface({0x7ff7666a786f, 0xe}, 0x1987dac0a00, {{0xffffffffffffffff, 0xffffffffffffffff}, {0x3, 0x3}})
 	D:/github/go-svg/background_filter_inputs.go:32 +0x2e5
-github.com/jilieryuyi/go-svg.(*temporarySurfaceBudget).seedCurrentBackgroundScope(0x12a3dce35040, 0x12a3dce21ec0)
+github.com/jilieryuyi/go-svg.(*temporarySurfaceBudget).seedCurrentBackgroundScope(0x1987dac0000, 0x1987da773c0)
 	D:/github/go-svg/background_filter_inputs.go:151 +0x559
-github.com/jilieryuyi/go-svg.renderNodeContent(_, _, {{0x7ff738fc2620, 0x7ff739022060}, {0x0, 0x0}, {0x0, 0x0}, {0x0, 0x0}, ...}, ...)
+github.com/jilieryuyi/go-svg.renderNodeContent(_, _, {{0x7ff7669d2620, 0x7ff766a32060}, {0x0, 0x0}, {0x0, 0x0}, {0x0, 0x0}, ...}, ...)
 	D:/github/go-svg/engine.go:15726 +0x1565
-github.com/jilieryuyi/go-svg.renderNode(_, _, {{0x7ff738fc2620, 0x7ff739022060}, {0x0, 0x0}, {0x0, 0x0}, {0x0, 0x0}, ...}, ...)
+github.com/jilieryuyi/go-svg.renderNode(_, _, {{0x7ff7669d2620, 0x7ff766a32060}, {0x0, 0x0}, {0x0, 0x0}, {0x0, 0x0}, ...}, ...)
 	D:/github/go-svg/engine.go:13952 +0x4208
 github.com/jilieryuyi/go-svg.applySVGFilter.func6.6()
 	D:/github/go-svg/filter.go:2613 +0x5d0
 github.com/jilieryuyi/go-svg.renderFeImageFragment.func2()
 	D:/github/go-svg/filter.go:4662 +0xcb
-github.com/jilieryuyi/go-svg.renderWithSVGReferenceStack(0x12a3dcfb5140, {0x12a3dce10198, 0x13}, 0x12a3dd01fd28, {0x12a3dd020e60?, 0x0?, 0x0?})
+github.com/jilieryuyi/go-svg.renderWithSVGReferenceStack(0x1987da7f8f0, {0x1987d800498, 0x13}, 0x1987db1fd28, {0x1987db20e60?, 0x0?, 0x0?})
 	D:/github/go-svg/filter.go:4586 +0x230
-github.com/jilieryuyi/go-svg.renderFeImageFragment(0x12a3dce21dc0, {{0x0?, 0xffffffffffffffff?}, {0xffffffffffffffff?, 0x3?}}, 0x3?, {0x12a3dce10198?, 0xffffffffffffffff?}, 0x3?, 0x12a3dd020e68, ...)
+github.com/jilieryuyi/go-svg.renderFeImageFragment(0x1987da772c0, {{0x0?, 0xffffffffffffffff?}, {0xffffffffffffffff?, 0x3?}}, 0x3?, {0x1987d800498?, 0xffffffffffffffff?}, 0x3?, 0x1987db20e68, ...)
 	D:/github/go-svg/filter.go:4596 +0xfb
-github.com/jilieryuyi/go-svg.applySVGFilter.func6(0x12a3dce4b6c0, 0x12a3dcf1b4a0, 0x12a3dd022838, 0x12a3dd023320, {{0x0?, 0x0?}, {0x0?, 0x0?}}, 0x12a3dcfbca50, 0x12a3dd022828, ...)
+github.com/jilieryuyi/go-svg.applySVGFilter.func6(0x1987da7a820, 0x1987da71860, 0x1987db22838, 0x1987db23320, {{0x0?, 0x0?}, {0x0?, 0x0?}}, 0x1987dab4e10, 0x1987db22828, ...)
 	D:/github/go-svg/filter.go:2574 +0xb4a9
-github.com/jilieryuyi/go-svg.applySVGFilter(_, _, {{0x7ff738fc2620, 0x7ff739022060}, {0x0, 0x0}, {0x0, 0x0}, {0x0, 0x0}, ...}, ...)
+github.com/jilieryuyi/go-svg.applySVGFilter(_, _, {{0x7ff7669d2620, 0x7ff766a32060}, {0x0, 0x0}, {0x0, 0x0}, {0x0, 0x0}, ...}, ...)
 	D:/github/go-svg/filter.go:3175 +0x761a
-github.com/jilieryuyi/go-svg.renderNode(_, _, {{0x7ff738fc2620, 0x7ff739022060}, {0x0, 0x0}, {0x0, 0x0}, {0x0, 0x0}, ...}, ...)
+github.com/jilieryuyi/go-svg.renderNode(_, _, {{0x7ff7669d2620, 0x7ff766a32060}, {0x0, 0x0}, {0x0, 0x0}, {0x0, 0x0}, ...}, ...)
 	D:/github/go-svg/engine.go:13837 +0x3065
-github.com/jilieryuyi/go-svg.renderNodeWithBackgroundCapture(_, _, {{0x7ff738fc2620, 0x7ff739022060}, {0x0, 0x0}, {0x0, 0x0}, {0x0, 0x0}, ...}, ...)
+github.com/jilieryuyi/go-svg.renderNodeWithBackgroundCapture(_, _, {{0x7ff7669d2620, 0x7ff766a32060}, {0x0, 0x0}, {0x0, 0x0}, {0x0, 0x0}, ...}, ...)
 	D:/github/go-svg/engine.go:16665 +0x538
-github.com/jilieryuyi/go-svg.renderNodeContent(_, _, {{0x7ff738fc2620, 0x7ff739022060}, {0x0, 0x0}, {0x0, 0x0}, {0x0, 0x0}, ...}, ...)
+github.com/jilieryuyi/go-svg.renderNodeContent(_, _, {{0x7ff7669d2620, 0x7ff766a32060}, {0x0, 0x0}, {0x0, 0x0}, {0x0, 0x0}, ...}, ...)
 	D:/github/go-svg/engine.go:16330 +0x6806
-github.com/jilieryuyi/go-svg.renderNode(_, _, {{0x7ff738fc2620, 0x7ff739022060}, {0x0, 0x0}, {0x0, 0x0}, {0x0, 0x0}, ...}, ...)
+github.com/jilieryuyi/go-svg.renderNode(_, _, {{0x7ff7669d2620, 0x7ff766a32060}, {0x0, 0x0}, {0x0, 0x0}, {0x0, 0x0}, ...}, ...)
 	D:/github/go-svg/engine.go:13879 +0x36f5
 github.com/jilieryuyi/go-svg.applySVGFilter.func6.6()
 	D:/github/go-svg/filter.go:2613 +0x5d0
 github.com/jilieryuyi/go-svg.renderFeImageFragment.func2()
 	D:/github/go-svg/filter.go:4662 +0xcb
-github.com/jilieryuyi/go-svg.renderWithSVGReferenceStack(0x12a3dcfb5140, {0x12a3dce10168, 0x15}, 0x12a3dcf8f728, {0x12a3dcf90860?, 0x0?, 0x0?})
+github.com/jilieryuyi/go-svg.renderWithSVGReferenceStack(0x1987da7f8f0, {0x1987d800468, 0x15}, 0x1987da8f728, {0x1987da90860?, 0x0?, 0x0?})
 	D:/github/go-svg/filter.go:4586 +0x230
-github.com/jilieryuyi/go-svg.renderFeImageFragment(0x12a3dce215c0, {{0x0?, 0xffffffffffffffff?}, {0xffffffffffffffff?, 0x3?}}, 0x3?, {0x12a3dce10168?, 0xffffffffffffffff?}, 0x3?, 0x12a3dcf90868, ...)
+github.com/jilieryuyi/go-svg.renderFeImageFragment(0x1987da76ac0, {{0x0?, 0xffffffffffffffff?}, {0xffffffffffffffff?, 0x3?}}, 0x3?, {0x1987d800468?, 0xffffffffffffffff?}, 0x3?, 0x1987da90868, ...)
 	D:/github/go-svg/filter.go:4596 +0xfb
-github.com/jilieryuyi/go-svg.applySVGFilter.func6(0x12a3dce4b520, 0x12a3dcf1b860, 0x12a3dcf92238, 0x12a3dcf92d20, {{0x0?, 0x0?}, {0x0?, 0x0?}}, 0x12a3dcfbc1e0, 0x12a3dcf92228, ...)
+github.com/jilieryuyi/go-svg.applySVGFilter.func6(0x1987da7a680, 0x1987da71c20, 0x1987da92238, 0x1987da92d20, {{0x0?, 0x0?}, {0x0?, 0x0?}}, 0x1987dab45a0, 0x1987da92228, ...)
 	D:/github/go-svg/filter.go:2574 +0xb4a9
-github.com/jilieryuyi/go-svg.applySVGFilter(_, _, {{0x7ff738fc2620, 0x7ff739022060}, {0x0, 0x0}, {0x0, 0x0}, {0x0, 0x0}, ...}, ...)
+github.com/jilieryuyi/go-svg.applySVGFilter(_, _, {{0x7ff7669d2620, 0x7ff766a32060}, {0x0, 0x0}, {0x0, 0x0}, {0x0, 0x0}, ...}, ...)
 	D:/github/go-svg/filter.go:3175 +0x761a
-github.com/jilieryuyi/go-svg.renderNode(_, _, {{0x7ff738fc2620, 0x7ff739022060}, {0x0, 0x0}, {0x0, 0x0}, {0x0, 0x0}, ...}, ...)
+github.com/jilieryuyi/go-svg.renderNode(_, _, {{0x7ff7669d2620, 0x7ff766a32060}, {0x0, 0x0}, {0x0, 0x0}, {0x0, 0x0}, ...}, ...)
 	D:/github/go-svg/engine.go:13837 +0x3065
-github.com/jilieryuyi/go-svg.renderNodeWithBackgroundCapture(_, _, {{0x7ff738fc2620, 0x7ff739022060}, {0x0, 0x0}, {0x0, 0x0}, {0x0, 0x0}, ...}, ...)
+github.com/jilieryuyi/go-svg.renderNodeWithBackgroundCapture(_, _, {{0x7ff7669d2620, 0x7ff766a32060}, {0x0, 0x0}, {0x0, 0x0}, {0x0, 0x0}, ...}, ...)
 	D:/github/go-svg/engine.go:16665 +0x538
-github.com/jilieryuyi/go-svg.renderNodeContent(_, _, {{0x7ff738fc2620, 0x7ff739022060}, {0x0, 0x0}, {0x0, 0x0}, {0x0, 0x0}, ...}, ...)
+github.com/jilieryuyi/go-svg.renderNodeContent(_, _, {{0x7ff7669d2620, 0x7ff766a32060}, {0x0, 0x0}, {0x0, 0x0}, {0x0, 0x0}, ...}, ...)
 	D:/github/go-svg/engine.go:16330 +0x6806
-github.com/jilieryuyi/go-svg.renderNode(_, _, {{0x7ff738fc2620, 0x7ff739022060}, {0x0, 0x0}, {0x0, 0x0}, {0x0, 0x0}, ...}, ...)
+github.com/jilieryuyi/go-svg.renderNode(_, _, {{0x7ff7669d2620, 0x7ff766a32060}, {0x0, 0x0}, {0x0, 0x0}, {0x0, 0x0}, ...}, ...)
 	D:/github/go-svg/engine.go:13952 +0x4208
-github.com/jilieryuyi/go-svg.renderNodeWithBackgroundCapture(_, _, {{0x7ff738fc2620, 0x7ff739022060}, {0x0, 0x0}, {0x0, 0x0}, {0x0, 0x0}, ...}, ...)
+github.com/jilieryuyi/go-svg.renderNodeWithBackgroundCapture(_, _, {{0x7ff7669d2620, 0x7ff766a32060}, {0x0, 0x0}, {0x0, 0x0}, {0x0, 0x0}, ...}, ...)
 	D:/github/go-svg/engine.go:16630 +0x76a
-github.com/jilieryuyi/go-svg.renderTreeWithBudget(0x12a3dcf1ac30, 0x12a3dce20d40, 0x0)
+github.com/jilieryuyi/go-svg.renderTreeWithBudget(0x1987da70ff0, 0x1987da76240, 0x0)
 	D:/github/go-svg/engine.go:16915 +0x1965
 github.com/jilieryuyi/go-svg.renderTree(...)
 	D:/github/go-svg/engine.go:16776
-github.com/jilieryuyi/go-svg.renderDocument({0x7ff738fc2580?, 0x12a3dce124c0?}, 0x12a3dce20d40)
+github.com/jilieryuyi/go-svg.renderDocument({0x7ff7669d2580?, 0x1987d901020?}, 0x1987da76240)
 	D:/github/go-svg/engine.go:16690 +0x48
-github.com/jilieryuyi/go-svg.TestMultilevelNestedFeImageBackdropScopesRemainIsolated(0x12a3dce5a400)
+github.com/jilieryuyi/go-svg.TestMultilevelNestedFeImageBackdropScopesRemainIsolated(0x1987d7e8a00)
 	D:/github/go-svg/background_test.go:7018 +0xbe
-testing.tRunner(0x12a3dce5a400, 0x7ff738fa7cf8)
+testing.tRunner(0x1987d7e8a00, 0x7ff7669b7cf8)
 	C:/Program Files/Go/src/testing/testing.go:2036 +0xc3
 created by testing.(*T).Run in goroutine 1
 	C:/Program Files/Go/src/testing/testing.go:2101 +0x4a9
-[pattern-trace] background-surface event=capture-enter node=rect nodeID= patternContext=false frame=0x12a3dce35a40 mode=1 available=true generation=1 surface=(-1,-1)-(3,3) requested=(-1,-1)-(3,3)
-[pattern-trace] background-surface event=ensure-enter frame=0x12a3dce35a40 mode=1 available=true generation=1 surface=(-1,-1)-(3,3) requested=(-1,-1)-(3,3)
+[pattern-trace] background-surface event=capture-enter node=rect nodeID= patternContext=false frame=0x1987dac0a00 mode=1 available=true generation=1 surface=(-1,-1)-(3,3) requested=(-1,-1)-(3,3)
+[pattern-trace] background-surface event=ensure-enter frame=0x1987dac0a00 mode=1 available=true generation=1 surface=(-1,-1)-(3,3) requested=(-1,-1)-(3,3)
 [temporary-pixel-trace] allocate bounds=(-1,-1)-(3,3) pixels=16 usedBefore=240 usedAfter=256
 [temporary-pixel-trace] release bounds=(-1,-1)-(3,3) pixels=16 usedBefore=256 usedAfter=240
-[pattern-trace] background-surface event=capture-enter node=rect nodeID= patternContext=false frame=0x12a3dce35a40 mode=1 available=true generation=3 surface=(-1,-1)-(3,3) requested=(-1,-1)-(3,3)
-[pattern-trace] background-surface event=ensure-enter frame=0x12a3dce35a40 mode=1 available=true generation=3 surface=(-1,-1)-(3,3) requested=(-1,-1)-(3,3)
+[pattern-trace] background-surface event=capture-enter node=rect nodeID= patternContext=false frame=0x1987dac0a00 mode=1 available=true generation=3 surface=(-1,-1)-(3,3) requested=(-1,-1)-(3,3)
+[pattern-trace] background-surface event=ensure-enter frame=0x1987dac0a00 mode=1 available=true generation=3 surface=(-1,-1)-(3,3) requested=(-1,-1)-(3,3)
 [temporary-pixel-trace] allocate bounds=(-1,-1)-(3,3) pixels=16 usedBefore=240 usedAfter=256
-[pattern-trace] filter-entry trace=feimage node=rect nodeID= filter=leaf-read-alpha patternContext=false sampleTransformSet=false sampleTransform={a:0 b:0 c:0 d:0 e:0 f:0} frame=0x12a3dce35a40 available=true generation=3 dst=(-1,-1)-(3,3)
-[pattern-trace] filter-background node= frame=0x12a3dce35a40 available=true generation=3 surface=(-1,-1)-(3,3) pixel00=color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0}
+[pattern-trace] filter-entry trace=feimage node=rect nodeID= filter=leaf-read-alpha patternContext=false sampleTransformSet=false sampleTransform={a:0 b:0 c:0 d:0 e:0 f:0} frame=0x1987dac0a00 available=true generation=3 dst=(-1,-1)-(3,3)
+[pattern-trace] filter-background node= frame=0x1987dac0a00 available=true generation=3 surface=(-1,-1)-(3,3) pixel00=color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0}
 [temporary-pixel-trace] allocate bounds=(-1,-1)-(3,3) pixels=16 usedBefore=256 usedAfter=272
 [temporary-pixel-trace] allocate bounds=(-1,-1)-(3,3) pixels=16 usedBefore=272 usedAfter=288
 [temporary-pixel-trace] primitive-enter filter=leaf-read-alpha index=0 name=feComposite in="SourceGraphic" in2="BackgroundAlpha" result="" used=288
@@ -809,10 +809,10 @@ created by testing.(*T).Run in goroutine 1
 [temporary-pixel-trace] release bounds=(-1,-1)-(3,3) pixels=16 usedBefore=256 usedAfter=240
 [temporary-pixel-trace] release bounds=(-1,-1)-(3,3) pixels=16 usedBefore=240 usedAfter=224
 [temporary-pixel-trace] release bounds=(-1,-1)-(3,3) pixels=16 usedBefore=224 usedAfter=208
-[pattern-trace] background-stack event=scope-restored current=0x12a3dce35900 frame=0x12a3dce35a40 frameGeneration=5 previous=0x12a3dce35900 previousGeneration=3 reservedPixels=208
+[pattern-trace] background-stack event=scope-restored current=0x1987dac08c0 frame=0x1987dac0a00 frameGeneration=5 previous=0x1987dac08c0 previousGeneration=3 reservedPixels=208
 [temporary-pixel-trace] release bounds=(-1,-1)-(3,3) pixels=16 usedBefore=208 usedAfter=192
-[pattern-trace] background-stack event=snapshot-restored current=0x12a3dce35540 frame=0x12a3dce35900 frameGeneration=3 previous=0x12a3dce35540 previousGeneration=3 reservedPixels=192
-[pattern-trace] background-stack event=feimage-snapshot-exit current=0x12a3dce35540 frame=0x12a3dce35540 frameGeneration=3 previous=0x12a3dce35540 previousGeneration=3 reservedPixels=192
+[pattern-trace] background-stack event=snapshot-restored current=0x1987dac0500 frame=0x1987dac08c0 frameGeneration=3 previous=0x1987dac0500 previousGeneration=3 reservedPixels=192
+[pattern-trace] background-stack event=feimage-snapshot-exit current=0x1987dac0500 frame=0x1987dac0500 frameGeneration=3 previous=0x1987dac0500 previousGeneration=3 reservedPixels=192
 [temporary-pixel-trace] primitive-exit filter=middle-compare-leaves index=1 name=feImage err=<nil> used=192
 [temporary-pixel-trace] primitive-enter filter=middle-compare-leaves index=2 name=feComposite in="first" in2="second" result="" used=192
 [temporary-pixel-trace] allocate bounds=(-1,-1)-(3,3) pixels=16 usedBefore=192 usedAfter=208
@@ -835,11 +835,11 @@ created by testing.(*T).Run in goroutine 1
 [temporary-pixel-trace] release bounds=(-1,-1)-(3,3) pixels=16 usedBefore=160 usedAfter=144
 [temporary-pixel-trace] release bounds=(-1,-1)-(3,3) pixels=16 usedBefore=144 usedAfter=128
 [temporary-pixel-trace] release bounds=(-1,-1)-(3,3) pixels=16 usedBefore=128 usedAfter=112
-[pattern-trace] background-stack event=scope-restored current=0x12a3dce35400 frame=0x12a3dce35540 frameGeneration=5 previous=0x12a3dce35400 previousGeneration=3 reservedPixels=112
+[pattern-trace] background-stack event=scope-restored current=0x1987dac03c0 frame=0x1987dac0500 frameGeneration=5 previous=0x1987dac03c0 previousGeneration=3 reservedPixels=112
 [temporary-pixel-trace] release bounds=(-1,-1)-(3,3) pixels=16 usedBefore=112 usedAfter=96
 [temporary-pixel-trace] release bounds=(0,0)-(2,2) pixels=4 usedBefore=96 usedAfter=92
-[pattern-trace] background-stack event=snapshot-restored current=0x12a3dce352c0 frame=0x12a3dce35400 frameGeneration=3 previous=0x12a3dce352c0 previousGeneration=3 reservedPixels=92
-[pattern-trace] background-stack event=feimage-snapshot-exit current=0x12a3dce352c0 frame=0x12a3dce352c0 frameGeneration=3 previous=0x12a3dce352c0 previousGeneration=3 reservedPixels=92
+[pattern-trace] background-stack event=snapshot-restored current=0x1987dac0280 frame=0x1987dac03c0 frameGeneration=3 previous=0x1987dac0280 previousGeneration=3 reservedPixels=92
+[pattern-trace] background-stack event=feimage-snapshot-exit current=0x1987dac0280 frame=0x1987dac0280 frameGeneration=3 previous=0x1987dac0280 previousGeneration=3 reservedPixels=92
 [temporary-pixel-trace] primitive-exit filter=outer-reference-middle index=0 name=feImage err=<nil> used=92
 [pattern-trace] composite-enter point=(0,0) dstBounds=(0,0)-(2,2) currentBounds=(-1,-1)-(3,3) dst=color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0} output=color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0} region=(0,0)-(2,2) opacity=1 replaceBackdrop=false
 [pattern-trace] composite-enter point=(1,1) dstBounds=(0,0)-(2,2) currentBounds=(-1,-1)-(3,3) dst=color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0} output=color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0} region=(0,0)-(2,2) opacity=1 replaceBackdrop=false
@@ -857,215 +857,215 @@ created by testing.(*T).Run in goroutine 1
 [temporary-pixel-trace] release bounds=(0,0)-(2,2) pixels=4 usedBefore=76 usedAfter=72
 [temporary-pixel-trace] release bounds=(0,0)-(2,2) pixels=4 usedBefore=72 usedAfter=68
 [temporary-pixel-trace] release bounds=(0,0)-(2,2) pixels=4 usedBefore=68 usedAfter=64
-[pattern-trace] background-stack event=scope-restored current=0x12a3dce35180 frame=0x12a3dce352c0 frameGeneration=5 previous=0x12a3dce35180 previousGeneration=0 reservedPixels=64
+[pattern-trace] background-stack event=scope-restored current=0x1987dac0140 frame=0x1987dac0280 frameGeneration=5 previous=0x1987dac0140 previousGeneration=0 reservedPixels=64
 [temporary-pixel-trace] release bounds=(0,0)-(8,8) pixels=64 usedBefore=64 usedAfter=0
-[pattern-trace] background-stack event=scope-restored current=0x0 frame=0x12a3dce35180 frameGeneration=0 previous=0x0 previousGeneration=0 reservedPixels=0
+[pattern-trace] background-stack event=scope-restored current=0x0 frame=0x1987dac0140 frameGeneration=0 previous=0x0 previousGeneration=0 reservedPixels=0
 --- PASS: TestMultilevelNestedFeImageBackdropScopesRemainIsolated (0.01s)
 === RUN   TestMultilevelNestedFeImageDualBackdropReadsRemainIsolated
-[pattern-trace] background-stack event=scope-push current=0x12a3dce35cc0 frame=0x12a3dce35cc0 frameGeneration=0 previous=0x0 previousGeneration=0 reservedPixels=0
-[pattern-trace] background-surface event=seed-enter frame=0x12a3dce35cc0 mode=0 available=false generation=0 surface=(0,0)-(0,0) requested=(0,0)-(2,2)
+[pattern-trace] background-stack event=scope-push current=0x1987dac0c80 frame=0x1987dac0c80 frameGeneration=0 previous=0x0 previousGeneration=0 reservedPixels=0
+[pattern-trace] background-surface event=seed-enter frame=0x1987dac0c80 mode=0 available=false generation=0 surface=(0,0)-(0,0) requested=(0,0)-(2,2)
 [temporary-pixel-trace] allocate bounds=(0,0)-(8,8) pixels=64 usedBefore=0 usedAfter=64
 [pattern-trace] background-surface event=capture-enter node=defs nodeID= patternContext=false frame=0x0 mode=0 available=false generation=0 surface=(0,0)-(0,0) requested=(0,0)-(2,2)
 [pattern-trace] background-surface event=capture-enter node=g nodeID= patternContext=false frame=0x0 mode=0 available=false generation=0 surface=(0,0)-(0,0) requested=(0,0)-(2,2)
-[pattern-trace] background-stack event=scope-push current=0x12a3dd07a000 frame=0x12a3dd07a000 frameGeneration=0 previous=0x12a3dce35cc0 previousGeneration=0 reservedPixels=64
+[pattern-trace] background-stack event=scope-push current=0x1987dac0dc0 frame=0x1987dac0dc0 frameGeneration=0 previous=0x1987dac0c80 previousGeneration=0 reservedPixels=64
 [temporary-pixel-trace] allocate bounds=(0,0)-(2,2) pixels=4 usedBefore=64 usedAfter=68
-[pattern-trace] background-surface event=seed-enter frame=0x12a3dd07a000 mode=1 available=true generation=0 surface=(0,0)-(0,0) requested=(0,0)-(2,2)
+[pattern-trace] background-surface event=seed-enter frame=0x1987dac0dc0 mode=1 available=true generation=0 surface=(0,0)-(0,0) requested=(0,0)-(2,2)
 [temporary-pixel-trace] allocate bounds=(0,0)-(2,2) pixels=4 usedBefore=68 usedAfter=72
-[pattern-trace] background-seed parent depth=0 frame=0x12a3dce35cc0 mode=0 available=false surface=(0,0)-(0,0) generation=0
-[pattern-trace] background-seed decision frame=0x12a3dd07a000 ancestor=0x0 dst=(0,0)-(2,2)
-[pattern-trace] background-surface event=seed-allocated frame=0x12a3dd07a000 mode=1 available=true generation=1 surface=(0,0)-(2,2) requested=(0,0)-(2,2)
+[pattern-trace] background-seed parent depth=0 frame=0x1987dac0c80 mode=0 available=false surface=(0,0)-(0,0) generation=0
+[pattern-trace] background-seed decision frame=0x1987dac0dc0 ancestor=0x0 dst=(0,0)-(2,2)
+[pattern-trace] background-surface event=seed-allocated frame=0x1987dac0dc0 mode=1 available=true generation=1 surface=(0,0)-(2,2) requested=(0,0)-(2,2)
 [pattern-trace] background-surface allocation-stack:
-goroutine 21 [running]:
+goroutine 12 [running]:
 runtime/debug.Stack()
 	C:/Program Files/Go/src/runtime/debug/stack.go:26 +0x5e
-github.com/jilieryuyi/go-svg.traceBackgroundSurface({0x7ff738c9786f, 0xe}, 0x12a3dd07a000, {{0x0, 0x0}, {0x2, 0x2}})
+github.com/jilieryuyi/go-svg.traceBackgroundSurface({0x7ff7666a786f, 0xe}, 0x1987dac0dc0, {{0x0, 0x0}, {0x2, 0x2}})
 	D:/github/go-svg/background_filter_inputs.go:32 +0x2e5
-github.com/jilieryuyi/go-svg.(*temporarySurfaceBudget).seedCurrentBackgroundScope(0x12a3dce35b80, 0x12a3dcfc8a40)
+github.com/jilieryuyi/go-svg.(*temporarySurfaceBudget).seedCurrentBackgroundScope(0x1987dac0b40, 0x1987da77e40)
 	D:/github/go-svg/background_filter_inputs.go:151 +0x559
-github.com/jilieryuyi/go-svg.renderNodeContent(_, _, {{0x7ff738fc2620, 0x7ff739022060}, {0x0, 0x0}, {0x0, 0x0}, {0x0, 0x0}, ...}, ...)
+github.com/jilieryuyi/go-svg.renderNodeContent(_, _, {{0x7ff7669d2620, 0x7ff766a32060}, {0x0, 0x0}, {0x0, 0x0}, {0x0, 0x0}, ...}, ...)
 	D:/github/go-svg/engine.go:15726 +0x1565
-github.com/jilieryuyi/go-svg.renderNode(_, _, {{0x7ff738fc2620, 0x7ff739022060}, {0x0, 0x0}, {0x0, 0x0}, {0x0, 0x0}, ...}, ...)
+github.com/jilieryuyi/go-svg.renderNode(_, _, {{0x7ff7669d2620, 0x7ff766a32060}, {0x0, 0x0}, {0x0, 0x0}, {0x0, 0x0}, ...}, ...)
 	D:/github/go-svg/engine.go:13952 +0x4208
-github.com/jilieryuyi/go-svg.renderNodeWithBackgroundCapture(_, _, {{0x7ff738fc2620, 0x7ff739022060}, {0x0, 0x0}, {0x0, 0x0}, {0x0, 0x0}, ...}, ...)
+github.com/jilieryuyi/go-svg.renderNodeWithBackgroundCapture(_, _, {{0x7ff7669d2620, 0x7ff766a32060}, {0x0, 0x0}, {0x0, 0x0}, {0x0, 0x0}, ...}, ...)
 	D:/github/go-svg/engine.go:16630 +0x76a
-github.com/jilieryuyi/go-svg.renderTreeWithBudget(0x12a3dcfc4870, 0x12a3dcfc8380, 0x0)
+github.com/jilieryuyi/go-svg.renderTreeWithBudget(0x1987dab8c30, 0x1987da77780, 0x0)
 	D:/github/go-svg/engine.go:16915 +0x1965
 github.com/jilieryuyi/go-svg.renderTree(...)
 	D:/github/go-svg/engine.go:16776
-github.com/jilieryuyi/go-svg.renderDocument({0x7ff738fc2580?, 0x12a3dce12ee0?}, 0x12a3dcfc8380)
+github.com/jilieryuyi/go-svg.renderDocument({0x7ff7669d2580?, 0x1987d901a40?}, 0x1987da77780)
 	D:/github/go-svg/engine.go:16690 +0x48
-github.com/jilieryuyi/go-svg.TestMultilevelNestedFeImageDualBackdropReadsRemainIsolated(0x12a3dce5a600)
+github.com/jilieryuyi/go-svg.TestMultilevelNestedFeImageDualBackdropReadsRemainIsolated(0x1987d7e8c00)
 	D:/github/go-svg/background_test.go:7083 +0xbe
-testing.tRunner(0x12a3dce5a600, 0x7ff738fa7d00)
+testing.tRunner(0x1987d7e8c00, 0x7ff7669b7d00)
 	C:/Program Files/Go/src/testing/testing.go:2036 +0xc3
 created by testing.(*T).Run in goroutine 1
 	C:/Program Files/Go/src/testing/testing.go:2101 +0x4a9
-[pattern-trace] background-surface event=capture-enter node=rect nodeID= patternContext=false frame=0x12a3dd07a000 mode=1 available=true generation=1 surface=(0,0)-(2,2) requested=(0,0)-(2,2)
-[pattern-trace] background-surface event=ensure-enter frame=0x12a3dd07a000 mode=1 available=true generation=1 surface=(0,0)-(2,2) requested=(0,0)-(2,2)
+[pattern-trace] background-surface event=capture-enter node=rect nodeID= patternContext=false frame=0x1987dac0dc0 mode=1 available=true generation=1 surface=(0,0)-(2,2) requested=(0,0)-(2,2)
+[pattern-trace] background-surface event=ensure-enter frame=0x1987dac0dc0 mode=1 available=true generation=1 surface=(0,0)-(2,2) requested=(0,0)-(2,2)
 [temporary-pixel-trace] allocate bounds=(0,0)-(2,2) pixels=4 usedBefore=72 usedAfter=76
 [temporary-pixel-trace] release bounds=(0,0)-(2,2) pixels=4 usedBefore=76 usedAfter=72
-[pattern-trace] background-surface event=capture-enter node=rect nodeID= patternContext=false frame=0x12a3dd07a000 mode=1 available=true generation=3 surface=(0,0)-(2,2) requested=(0,0)-(2,2)
-[pattern-trace] background-surface event=ensure-enter frame=0x12a3dd07a000 mode=1 available=true generation=3 surface=(0,0)-(2,2) requested=(0,0)-(2,2)
+[pattern-trace] background-surface event=capture-enter node=rect nodeID= patternContext=false frame=0x1987dac0dc0 mode=1 available=true generation=3 surface=(0,0)-(2,2) requested=(0,0)-(2,2)
+[pattern-trace] background-surface event=ensure-enter frame=0x1987dac0dc0 mode=1 available=true generation=3 surface=(0,0)-(2,2) requested=(0,0)-(2,2)
 [temporary-pixel-trace] allocate bounds=(0,0)-(2,2) pixels=4 usedBefore=72 usedAfter=76
-[pattern-trace] filter-entry trace=feimage node=rect nodeID= filter=outer-reference-middle patternContext=false sampleTransformSet=false sampleTransform={a:0 b:0 c:0 d:0 e:0 f:0} frame=0x12a3dd07a000 available=true generation=3 dst=(0,0)-(2,2)
+[pattern-trace] filter-entry trace=feimage node=rect nodeID= filter=outer-reference-middle patternContext=false sampleTransformSet=false sampleTransform={a:0 b:0 c:0 d:0 e:0 f:0} frame=0x1987dac0dc0 available=true generation=3 dst=(0,0)-(2,2)
 [temporary-pixel-trace] primitive-enter filter=outer-reference-middle index=0 name=feImage in="" in2="" result="" used=76
 [temporary-pixel-trace] allocate bounds=(-1,-1)-(3,3) pixels=16 usedBefore=76 usedAfter=92
-[pattern-trace] background-stack event=feimage-enter current=0x12a3dd07a000 frame=0x12a3dd07a000 frameGeneration=3 previous=0x12a3dd07a000 previousGeneration=3 reservedPixels=92
-[pattern-trace] background-surface event=snapshot-enter frame=0x12a3dd07a000 mode=1 available=true generation=3 surface=(0,0)-(2,2) requested=(0,0)-(2,2)
-[pattern-trace] background-surface event=ensure-enter frame=0x12a3dd07a000 mode=1 available=true generation=3 surface=(0,0)-(2,2) requested=(0,0)-(2,2)
+[pattern-trace] background-stack event=feimage-enter current=0x1987dac0dc0 frame=0x1987dac0dc0 frameGeneration=3 previous=0x1987dac0dc0 previousGeneration=3 reservedPixels=92
+[pattern-trace] background-surface event=snapshot-enter frame=0x1987dac0dc0 mode=1 available=true generation=3 surface=(0,0)-(2,2) requested=(0,0)-(2,2)
+[pattern-trace] background-surface event=ensure-enter frame=0x1987dac0dc0 mode=1 available=true generation=3 surface=(0,0)-(2,2) requested=(0,0)-(2,2)
 [temporary-pixel-trace] allocate bounds=(0,0)-(2,2) pixels=4 usedBefore=92 usedAfter=96
-[pattern-trace] background-stack event=snapshot-push current=0x12a3dd07a140 frame=0x12a3dd07a140 frameGeneration=3 previous=0x12a3dd07a000 previousGeneration=3 reservedPixels=96
+[pattern-trace] background-stack event=snapshot-push current=0x1987dac0f00 frame=0x1987dac0f00 frameGeneration=3 previous=0x1987dac0dc0 previousGeneration=3 reservedPixels=96
 [temporary-pixel-trace] allocate bounds=(-1,-1)-(3,3) pixels=16 usedBefore=96 usedAfter=112
-[pattern-trace] background-stack event=scope-push current=0x12a3dd07a280 frame=0x12a3dd07a280 frameGeneration=0 previous=0x12a3dd07a140 previousGeneration=3 reservedPixels=112
+[pattern-trace] background-stack event=scope-push current=0x1987dac1040 frame=0x1987dac1040 frameGeneration=0 previous=0x1987dac0f00 previousGeneration=3 reservedPixels=112
 [temporary-pixel-trace] allocate bounds=(-1,-1)-(3,3) pixels=16 usedBefore=112 usedAfter=128
-[pattern-trace] background-surface event=seed-enter frame=0x12a3dd07a280 mode=1 available=true generation=0 surface=(0,0)-(0,0) requested=(-1,-1)-(3,3)
+[pattern-trace] background-surface event=seed-enter frame=0x1987dac1040 mode=1 available=true generation=0 surface=(0,0)-(0,0) requested=(-1,-1)-(3,3)
 [temporary-pixel-trace] allocate bounds=(-1,-1)-(3,3) pixels=16 usedBefore=128 usedAfter=144
-[pattern-trace] background-seed parent depth=0 frame=0x12a3dd07a140 mode=1 available=true surface=(0,0)-(2,2) generation=3
-[pattern-trace] background-seed decision frame=0x12a3dd07a280 ancestor=0x12a3dd07a140 dst=(-1,-1)-(3,3)
-[pattern-trace] background-surface event=seed-allocated frame=0x12a3dd07a280 mode=1 available=true generation=1 surface=(-1,-1)-(3,3) requested=(-1,-1)-(3,3)
+[pattern-trace] background-seed parent depth=0 frame=0x1987dac0f00 mode=1 available=true surface=(0,0)-(2,2) generation=3
+[pattern-trace] background-seed decision frame=0x1987dac1040 ancestor=0x1987dac0f00 dst=(-1,-1)-(3,3)
+[pattern-trace] background-surface event=seed-allocated frame=0x1987dac1040 mode=1 available=true generation=1 surface=(-1,-1)-(3,3) requested=(-1,-1)-(3,3)
 [pattern-trace] background-surface allocation-stack:
-goroutine 21 [running]:
+goroutine 12 [running]:
 runtime/debug.Stack()
 	C:/Program Files/Go/src/runtime/debug/stack.go:26 +0x5e
-github.com/jilieryuyi/go-svg.traceBackgroundSurface({0x7ff738c9786f, 0xe}, 0x12a3dd07a280, {{0xffffffffffffffff, 0xffffffffffffffff}, {0x3, 0x3}})
+github.com/jilieryuyi/go-svg.traceBackgroundSurface({0x7ff7666a786f, 0xe}, 0x1987dac1040, {{0xffffffffffffffff, 0xffffffffffffffff}, {0x3, 0x3}})
 	D:/github/go-svg/background_filter_inputs.go:32 +0x2e5
-github.com/jilieryuyi/go-svg.(*temporarySurfaceBudget).seedCurrentBackgroundScope(0x12a3dce35b80, 0x12a3dcfc8dc0)
+github.com/jilieryuyi/go-svg.(*temporarySurfaceBudget).seedCurrentBackgroundScope(0x1987dac0b40, 0x1987db2e2c0)
 	D:/github/go-svg/background_filter_inputs.go:151 +0x559
-github.com/jilieryuyi/go-svg.renderNodeContent(_, _, {{0x7ff738fc2620, 0x7ff739022060}, {0x0, 0x0}, {0x0, 0x0}, {0x0, 0x0}, ...}, ...)
+github.com/jilieryuyi/go-svg.renderNodeContent(_, _, {{0x7ff7669d2620, 0x7ff766a32060}, {0x0, 0x0}, {0x0, 0x0}, {0x0, 0x0}, ...}, ...)
 	D:/github/go-svg/engine.go:15726 +0x1565
-github.com/jilieryuyi/go-svg.renderNode(_, _, {{0x7ff738fc2620, 0x7ff739022060}, {0x0, 0x0}, {0x0, 0x0}, {0x0, 0x0}, ...}, ...)
+github.com/jilieryuyi/go-svg.renderNode(_, _, {{0x7ff7669d2620, 0x7ff766a32060}, {0x0, 0x0}, {0x0, 0x0}, {0x0, 0x0}, ...}, ...)
 	D:/github/go-svg/engine.go:13879 +0x36f5
 github.com/jilieryuyi/go-svg.applySVGFilter.func6.6()
 	D:/github/go-svg/filter.go:2613 +0x5d0
 github.com/jilieryuyi/go-svg.renderFeImageFragment.func2()
 	D:/github/go-svg/filter.go:4662 +0xcb
-github.com/jilieryuyi/go-svg.renderWithSVGReferenceStack(0x12a3dd0453e0, {0x12a3dce10288, 0x18}, 0x12a3dd00f728, {0x12a3dd010860?, 0x0?, 0x0?})
+github.com/jilieryuyi/go-svg.renderWithSVGReferenceStack(0x1987dabfb90, {0x1987d800588, 0x18}, 0x1987db8f728, {0x1987db90860?, 0x0?, 0x0?})
 	D:/github/go-svg/filter.go:4586 +0x230
-github.com/jilieryuyi/go-svg.renderFeImageFragment(0x12a3dcfc8c40, {{0x0?, 0xffffffffffffffff?}, {0xffffffffffffffff?, 0x3?}}, 0x3?, {0x12a3dce10288?, 0xffffffffffffffff?}, 0x3?, 0x12a3dd010868, ...)
+github.com/jilieryuyi/go-svg.renderFeImageFragment(0x1987db2e140, {{0x0?, 0xffffffffffffffff?}, {0xffffffffffffffff?, 0x3?}}, 0x3?, {0x1987d800588?, 0xffffffffffffffff?}, 0x3?, 0x1987db90868, ...)
 	D:/github/go-svg/filter.go:4596 +0xfb
-github.com/jilieryuyi/go-svg.applySVGFilter.func6(0x12a3dd024000, 0x12a3dcfc5590, 0x12a3dd012238, 0x12a3dd012d20, {{0x0?, 0x0?}, {0x0?, 0x0?}}, 0x12a3dcfc5e00, 0x12a3dd012228, ...)
+github.com/jilieryuyi/go-svg.applySVGFilter.func6(0x1987da7b040, 0x1987dab9950, 0x1987db92238, 0x1987db92d20, {{0x0?, 0x0?}, {0x0?, 0x0?}}, 0x1987db0a2d0, 0x1987db92228, ...)
 	D:/github/go-svg/filter.go:2574 +0xb4a9
-github.com/jilieryuyi/go-svg.applySVGFilter(_, _, {{0x7ff738fc2620, 0x7ff739022060}, {0x0, 0x0}, {0x0, 0x0}, {0x0, 0x0}, ...}, ...)
+github.com/jilieryuyi/go-svg.applySVGFilter(_, _, {{0x7ff7669d2620, 0x7ff766a32060}, {0x0, 0x0}, {0x0, 0x0}, {0x0, 0x0}, ...}, ...)
 	D:/github/go-svg/filter.go:3175 +0x761a
-github.com/jilieryuyi/go-svg.renderNode(_, _, {{0x7ff738fc2620, 0x7ff739022060}, {0x0, 0x0}, {0x0, 0x0}, {0x0, 0x0}, ...}, ...)
+github.com/jilieryuyi/go-svg.renderNode(_, _, {{0x7ff7669d2620, 0x7ff766a32060}, {0x0, 0x0}, {0x0, 0x0}, {0x0, 0x0}, ...}, ...)
 	D:/github/go-svg/engine.go:13837 +0x3065
-github.com/jilieryuyi/go-svg.renderNodeWithBackgroundCapture(_, _, {{0x7ff738fc2620, 0x7ff739022060}, {0x0, 0x0}, {0x0, 0x0}, {0x0, 0x0}, ...}, ...)
+github.com/jilieryuyi/go-svg.renderNodeWithBackgroundCapture(_, _, {{0x7ff7669d2620, 0x7ff766a32060}, {0x0, 0x0}, {0x0, 0x0}, {0x0, 0x0}, ...}, ...)
 	D:/github/go-svg/engine.go:16665 +0x538
-github.com/jilieryuyi/go-svg.renderNodeContent(_, _, {{0x7ff738fc2620, 0x7ff739022060}, {0x0, 0x0}, {0x0, 0x0}, {0x0, 0x0}, ...}, ...)
+github.com/jilieryuyi/go-svg.renderNodeContent(_, _, {{0x7ff7669d2620, 0x7ff766a32060}, {0x0, 0x0}, {0x0, 0x0}, {0x0, 0x0}, ...}, ...)
 	D:/github/go-svg/engine.go:16330 +0x6806
-github.com/jilieryuyi/go-svg.renderNode(_, _, {{0x7ff738fc2620, 0x7ff739022060}, {0x0, 0x0}, {0x0, 0x0}, {0x0, 0x0}, ...}, ...)
+github.com/jilieryuyi/go-svg.renderNode(_, _, {{0x7ff7669d2620, 0x7ff766a32060}, {0x0, 0x0}, {0x0, 0x0}, {0x0, 0x0}, ...}, ...)
 	D:/github/go-svg/engine.go:13952 +0x4208
-github.com/jilieryuyi/go-svg.renderNodeWithBackgroundCapture(_, _, {{0x7ff738fc2620, 0x7ff739022060}, {0x0, 0x0}, {0x0, 0x0}, {0x0, 0x0}, ...}, ...)
+github.com/jilieryuyi/go-svg.renderNodeWithBackgroundCapture(_, _, {{0x7ff7669d2620, 0x7ff766a32060}, {0x0, 0x0}, {0x0, 0x0}, {0x0, 0x0}, ...}, ...)
 	D:/github/go-svg/engine.go:16630 +0x76a
-github.com/jilieryuyi/go-svg.renderTreeWithBudget(0x12a3dcfc4870, 0x12a3dcfc8380, 0x0)
+github.com/jilieryuyi/go-svg.renderTreeWithBudget(0x1987dab8c30, 0x1987da77780, 0x0)
 	D:/github/go-svg/engine.go:16915 +0x1965
 github.com/jilieryuyi/go-svg.renderTree(...)
 	D:/github/go-svg/engine.go:16776
-github.com/jilieryuyi/go-svg.renderDocument({0x7ff738fc2580?, 0x12a3dce12ee0?}, 0x12a3dcfc8380)
+github.com/jilieryuyi/go-svg.renderDocument({0x7ff7669d2580?, 0x1987d901a40?}, 0x1987da77780)
 	D:/github/go-svg/engine.go:16690 +0x48
-github.com/jilieryuyi/go-svg.TestMultilevelNestedFeImageDualBackdropReadsRemainIsolated(0x12a3dce5a600)
+github.com/jilieryuyi/go-svg.TestMultilevelNestedFeImageDualBackdropReadsRemainIsolated(0x1987d7e8c00)
 	D:/github/go-svg/background_test.go:7083 +0xbe
-testing.tRunner(0x12a3dce5a600, 0x7ff738fa7d00)
+testing.tRunner(0x1987d7e8c00, 0x7ff7669b7d00)
 	C:/Program Files/Go/src/testing/testing.go:2036 +0xc3
 created by testing.(*T).Run in goroutine 1
 	C:/Program Files/Go/src/testing/testing.go:2101 +0x4a9
-[pattern-trace] background-surface event=capture-enter node=rect nodeID= patternContext=false frame=0x12a3dd07a280 mode=1 available=true generation=1 surface=(-1,-1)-(3,3) requested=(-1,-1)-(3,3)
-[pattern-trace] background-surface event=ensure-enter frame=0x12a3dd07a280 mode=1 available=true generation=1 surface=(-1,-1)-(3,3) requested=(-1,-1)-(3,3)
+[pattern-trace] background-surface event=capture-enter node=rect nodeID= patternContext=false frame=0x1987dac1040 mode=1 available=true generation=1 surface=(-1,-1)-(3,3) requested=(-1,-1)-(3,3)
+[pattern-trace] background-surface event=ensure-enter frame=0x1987dac1040 mode=1 available=true generation=1 surface=(-1,-1)-(3,3) requested=(-1,-1)-(3,3)
 [temporary-pixel-trace] allocate bounds=(-1,-1)-(3,3) pixels=16 usedBefore=144 usedAfter=160
 [temporary-pixel-trace] release bounds=(-1,-1)-(3,3) pixels=16 usedBefore=160 usedAfter=144
-[pattern-trace] background-surface event=capture-enter node=rect nodeID= patternContext=false frame=0x12a3dd07a280 mode=1 available=true generation=3 surface=(-1,-1)-(3,3) requested=(-1,-1)-(3,3)
-[pattern-trace] background-surface event=ensure-enter frame=0x12a3dd07a280 mode=1 available=true generation=3 surface=(-1,-1)-(3,3) requested=(-1,-1)-(3,3)
+[pattern-trace] background-surface event=capture-enter node=rect nodeID= patternContext=false frame=0x1987dac1040 mode=1 available=true generation=3 surface=(-1,-1)-(3,3) requested=(-1,-1)-(3,3)
+[pattern-trace] background-surface event=ensure-enter frame=0x1987dac1040 mode=1 available=true generation=3 surface=(-1,-1)-(3,3) requested=(-1,-1)-(3,3)
 [temporary-pixel-trace] allocate bounds=(-1,-1)-(3,3) pixels=16 usedBefore=144 usedAfter=160
-[pattern-trace] filter-entry trace=feimage node=rect nodeID= filter=middle-compare-leaves patternContext=false sampleTransformSet=false sampleTransform={a:0 b:0 c:0 d:0 e:0 f:0} frame=0x12a3dd07a280 available=true generation=3 dst=(-1,-1)-(3,3)
+[pattern-trace] filter-entry trace=feimage node=rect nodeID= filter=middle-compare-leaves patternContext=false sampleTransformSet=false sampleTransform={a:0 b:0 c:0 d:0 e:0 f:0} frame=0x1987dac1040 available=true generation=3 dst=(-1,-1)-(3,3)
 [temporary-pixel-trace] primitive-enter filter=middle-compare-leaves index=0 name=feImage in="" in2="" result="first" used=160
 [temporary-pixel-trace] allocate bounds=(-1,-1)-(3,3) pixels=16 usedBefore=160 usedAfter=176
-[pattern-trace] background-stack event=feimage-enter current=0x12a3dd07a280 frame=0x12a3dd07a280 frameGeneration=3 previous=0x12a3dd07a280 previousGeneration=3 reservedPixels=176
-[pattern-trace] background-surface event=snapshot-enter frame=0x12a3dd07a280 mode=1 available=true generation=3 surface=(-1,-1)-(3,3) requested=(-1,-1)-(3,3)
-[pattern-trace] background-surface event=ensure-enter frame=0x12a3dd07a280 mode=1 available=true generation=3 surface=(-1,-1)-(3,3) requested=(-1,-1)-(3,3)
+[pattern-trace] background-stack event=feimage-enter current=0x1987dac1040 frame=0x1987dac1040 frameGeneration=3 previous=0x1987dac1040 previousGeneration=3 reservedPixels=176
+[pattern-trace] background-surface event=snapshot-enter frame=0x1987dac1040 mode=1 available=true generation=3 surface=(-1,-1)-(3,3) requested=(-1,-1)-(3,3)
+[pattern-trace] background-surface event=ensure-enter frame=0x1987dac1040 mode=1 available=true generation=3 surface=(-1,-1)-(3,3) requested=(-1,-1)-(3,3)
 [temporary-pixel-trace] allocate bounds=(-1,-1)-(3,3) pixels=16 usedBefore=176 usedAfter=192
-[pattern-trace] background-stack event=snapshot-push current=0x12a3dd07a3c0 frame=0x12a3dd07a3c0 frameGeneration=3 previous=0x12a3dd07a280 previousGeneration=3 reservedPixels=192
-[pattern-trace] background-stack event=scope-push current=0x12a3dd07a500 frame=0x12a3dd07a500 frameGeneration=0 previous=0x12a3dd07a3c0 previousGeneration=3 reservedPixels=192
+[pattern-trace] background-stack event=snapshot-push current=0x1987dac1180 frame=0x1987dac1180 frameGeneration=3 previous=0x1987dac1040 previousGeneration=3 reservedPixels=192
+[pattern-trace] background-stack event=scope-push current=0x1987dac12c0 frame=0x1987dac12c0 frameGeneration=0 previous=0x1987dac1180 previousGeneration=3 reservedPixels=192
 [temporary-pixel-trace] allocate bounds=(-1,-1)-(3,3) pixels=16 usedBefore=192 usedAfter=208
-[pattern-trace] background-surface event=seed-enter frame=0x12a3dd07a500 mode=1 available=true generation=0 surface=(0,0)-(0,0) requested=(-1,-1)-(3,3)
+[pattern-trace] background-surface event=seed-enter frame=0x1987dac12c0 mode=1 available=true generation=0 surface=(0,0)-(0,0) requested=(-1,-1)-(3,3)
 [temporary-pixel-trace] allocate bounds=(-1,-1)-(3,3) pixels=16 usedBefore=208 usedAfter=224
-[pattern-trace] background-seed parent depth=0 frame=0x12a3dd07a3c0 mode=1 available=true surface=(-1,-1)-(3,3) generation=3
-[pattern-trace] background-seed decision frame=0x12a3dd07a500 ancestor=0x12a3dd07a3c0 dst=(-1,-1)-(3,3)
-[pattern-trace] background-surface event=seed-allocated frame=0x12a3dd07a500 mode=1 available=true generation=1 surface=(-1,-1)-(3,3) requested=(-1,-1)-(3,3)
+[pattern-trace] background-seed parent depth=0 frame=0x1987dac1180 mode=1 available=true surface=(-1,-1)-(3,3) generation=3
+[pattern-trace] background-seed decision frame=0x1987dac12c0 ancestor=0x1987dac1180 dst=(-1,-1)-(3,3)
+[pattern-trace] background-surface event=seed-allocated frame=0x1987dac12c0 mode=1 available=true generation=1 surface=(-1,-1)-(3,3) requested=(-1,-1)-(3,3)
 [pattern-trace] background-surface allocation-stack:
-goroutine 21 [running]:
+goroutine 12 [running]:
 runtime/debug.Stack()
 	C:/Program Files/Go/src/runtime/debug/stack.go:26 +0x5e
-github.com/jilieryuyi/go-svg.traceBackgroundSurface({0x7ff738c9786f, 0xe}, 0x12a3dd07a500, {{0xffffffffffffffff, 0xffffffffffffffff}, {0x3, 0x3}})
+github.com/jilieryuyi/go-svg.traceBackgroundSurface({0x7ff7666a786f, 0xe}, 0x1987dac12c0, {{0xffffffffffffffff, 0xffffffffffffffff}, {0x3, 0x3}})
 	D:/github/go-svg/background_filter_inputs.go:32 +0x2e5
-github.com/jilieryuyi/go-svg.(*temporarySurfaceBudget).seedCurrentBackgroundScope(0x12a3dce35b80, 0x12a3dcfc90c0)
+github.com/jilieryuyi/go-svg.(*temporarySurfaceBudget).seedCurrentBackgroundScope(0x1987dac0b40, 0x1987db2e5c0)
 	D:/github/go-svg/background_filter_inputs.go:151 +0x559
-github.com/jilieryuyi/go-svg.renderNodeContent(_, _, {{0x7ff738fc2620, 0x7ff739022060}, {0x0, 0x0}, {0x0, 0x0}, {0x0, 0x0}, ...}, ...)
+github.com/jilieryuyi/go-svg.renderNodeContent(_, _, {{0x7ff7669d2620, 0x7ff766a32060}, {0x0, 0x0}, {0x0, 0x0}, {0x0, 0x0}, ...}, ...)
 	D:/github/go-svg/engine.go:15726 +0x1565
-github.com/jilieryuyi/go-svg.renderNode(_, _, {{0x7ff738fc2620, 0x7ff739022060}, {0x0, 0x0}, {0x0, 0x0}, {0x0, 0x0}, ...}, ...)
+github.com/jilieryuyi/go-svg.renderNode(_, _, {{0x7ff7669d2620, 0x7ff766a32060}, {0x0, 0x0}, {0x0, 0x0}, {0x0, 0x0}, ...}, ...)
 	D:/github/go-svg/engine.go:13952 +0x4208
 github.com/jilieryuyi/go-svg.applySVGFilter.func6.6()
 	D:/github/go-svg/filter.go:2613 +0x5d0
 github.com/jilieryuyi/go-svg.renderFeImageFragment.func2()
 	D:/github/go-svg/filter.go:4662 +0xcb
-github.com/jilieryuyi/go-svg.renderWithSVGReferenceStack(0x12a3dd0453e0, {0x12a3dce102a0, 0x16}, 0x12a3dd09fd28, {0x12a3dd0a0e60?, 0x0?, 0x0?})
+github.com/jilieryuyi/go-svg.renderWithSVGReferenceStack(0x1987dabfb90, {0x1987d8005a0, 0x16}, 0x1987dbbfd28, {0x1987dbc0e60?, 0x0?, 0x0?})
 	D:/github/go-svg/filter.go:4586 +0x230
-github.com/jilieryuyi/go-svg.renderFeImageFragment(0x12a3dcfc8fc0, {{0x0?, 0xffffffffffffffff?}, {0xffffffffffffffff?, 0x3?}}, 0x3?, {0x12a3dce102a0?, 0xffffffffffffffff?}, 0x3?, 0x12a3dd0a0e68, ...)
+github.com/jilieryuyi/go-svg.renderFeImageFragment(0x1987db2e4c0, {{0x0?, 0xffffffffffffffff?}, {0xffffffffffffffff?, 0x3?}}, 0x3?, {0x1987d8005a0?, 0xffffffffffffffff?}, 0x3?, 0x1987dbc0e68, ...)
 	D:/github/go-svg/filter.go:4596 +0xfb
-github.com/jilieryuyi/go-svg.applySVGFilter.func6(0x12a3dd0241a0, 0x12a3dcfc50e0, 0x12a3dd0a2838, 0x12a3dd0a3320, {{0x0?, 0x0?}, {0x0?, 0x0?}}, 0x12a3dd074780, 0x12a3dd0a2828, ...)
+github.com/jilieryuyi/go-svg.applySVGFilter.func6(0x1987da7b1e0, 0x1987dab94a0, 0x1987dbc2838, 0x1987dbc3320, {{0x0?, 0x0?}, {0x0?, 0x0?}}, 0x1987db0ab40, 0x1987dbc2828, ...)
 	D:/github/go-svg/filter.go:2574 +0xb4a9
-github.com/jilieryuyi/go-svg.applySVGFilter(_, _, {{0x7ff738fc2620, 0x7ff739022060}, {0x0, 0x0}, {0x0, 0x0}, {0x0, 0x0}, ...}, ...)
+github.com/jilieryuyi/go-svg.applySVGFilter(_, _, {{0x7ff7669d2620, 0x7ff766a32060}, {0x0, 0x0}, {0x0, 0x0}, {0x0, 0x0}, ...}, ...)
 	D:/github/go-svg/filter.go:3175 +0x761a
-github.com/jilieryuyi/go-svg.renderNode(_, _, {{0x7ff738fc2620, 0x7ff739022060}, {0x0, 0x0}, {0x0, 0x0}, {0x0, 0x0}, ...}, ...)
+github.com/jilieryuyi/go-svg.renderNode(_, _, {{0x7ff7669d2620, 0x7ff766a32060}, {0x0, 0x0}, {0x0, 0x0}, {0x0, 0x0}, ...}, ...)
 	D:/github/go-svg/engine.go:13837 +0x3065
-github.com/jilieryuyi/go-svg.renderNodeWithBackgroundCapture(_, _, {{0x7ff738fc2620, 0x7ff739022060}, {0x0, 0x0}, {0x0, 0x0}, {0x0, 0x0}, ...}, ...)
+github.com/jilieryuyi/go-svg.renderNodeWithBackgroundCapture(_, _, {{0x7ff7669d2620, 0x7ff766a32060}, {0x0, 0x0}, {0x0, 0x0}, {0x0, 0x0}, ...}, ...)
 	D:/github/go-svg/engine.go:16665 +0x538
-github.com/jilieryuyi/go-svg.renderNodeContent(_, _, {{0x7ff738fc2620, 0x7ff739022060}, {0x0, 0x0}, {0x0, 0x0}, {0x0, 0x0}, ...}, ...)
+github.com/jilieryuyi/go-svg.renderNodeContent(_, _, {{0x7ff7669d2620, 0x7ff766a32060}, {0x0, 0x0}, {0x0, 0x0}, {0x0, 0x0}, ...}, ...)
 	D:/github/go-svg/engine.go:16330 +0x6806
-github.com/jilieryuyi/go-svg.renderNode(_, _, {{0x7ff738fc2620, 0x7ff739022060}, {0x0, 0x0}, {0x0, 0x0}, {0x0, 0x0}, ...}, ...)
+github.com/jilieryuyi/go-svg.renderNode(_, _, {{0x7ff7669d2620, 0x7ff766a32060}, {0x0, 0x0}, {0x0, 0x0}, {0x0, 0x0}, ...}, ...)
 	D:/github/go-svg/engine.go:13879 +0x36f5
 github.com/jilieryuyi/go-svg.applySVGFilter.func6.6()
 	D:/github/go-svg/filter.go:2613 +0x5d0
 github.com/jilieryuyi/go-svg.renderFeImageFragment.func2()
 	D:/github/go-svg/filter.go:4662 +0xcb
-github.com/jilieryuyi/go-svg.renderWithSVGReferenceStack(0x12a3dd0453e0, {0x12a3dce10288, 0x18}, 0x12a3dd00f728, {0x12a3dd010860?, 0x0?, 0x0?})
+github.com/jilieryuyi/go-svg.renderWithSVGReferenceStack(0x1987dabfb90, {0x1987d800588, 0x18}, 0x1987db8f728, {0x1987db90860?, 0x0?, 0x0?})
 	D:/github/go-svg/filter.go:4586 +0x230
-github.com/jilieryuyi/go-svg.renderFeImageFragment(0x12a3dcfc8c40, {{0x0?, 0xffffffffffffffff?}, {0xffffffffffffffff?, 0x3?}}, 0x3?, {0x12a3dce10288?, 0xffffffffffffffff?}, 0x3?, 0x12a3dd010868, ...)
+github.com/jilieryuyi/go-svg.renderFeImageFragment(0x1987db2e140, {{0x0?, 0xffffffffffffffff?}, {0xffffffffffffffff?, 0x3?}}, 0x3?, {0x1987d800588?, 0xffffffffffffffff?}, 0x3?, 0x1987db90868, ...)
 	D:/github/go-svg/filter.go:4596 +0xfb
-github.com/jilieryuyi/go-svg.applySVGFilter.func6(0x12a3dd024000, 0x12a3dcfc5590, 0x12a3dd012238, 0x12a3dd012d20, {{0x0?, 0x0?}, {0x0?, 0x0?}}, 0x12a3dcfc5e00, 0x12a3dd012228, ...)
+github.com/jilieryuyi/go-svg.applySVGFilter.func6(0x1987da7b040, 0x1987dab9950, 0x1987db92238, 0x1987db92d20, {{0x0?, 0x0?}, {0x0?, 0x0?}}, 0x1987db0a2d0, 0x1987db92228, ...)
 	D:/github/go-svg/filter.go:2574 +0xb4a9
-github.com/jilieryuyi/go-svg.applySVGFilter(_, _, {{0x7ff738fc2620, 0x7ff739022060}, {0x0, 0x0}, {0x0, 0x0}, {0x0, 0x0}, ...}, ...)
+github.com/jilieryuyi/go-svg.applySVGFilter(_, _, {{0x7ff7669d2620, 0x7ff766a32060}, {0x0, 0x0}, {0x0, 0x0}, {0x0, 0x0}, ...}, ...)
 	D:/github/go-svg/filter.go:3175 +0x761a
-github.com/jilieryuyi/go-svg.renderNode(_, _, {{0x7ff738fc2620, 0x7ff739022060}, {0x0, 0x0}, {0x0, 0x0}, {0x0, 0x0}, ...}, ...)
+github.com/jilieryuyi/go-svg.renderNode(_, _, {{0x7ff7669d2620, 0x7ff766a32060}, {0x0, 0x0}, {0x0, 0x0}, {0x0, 0x0}, ...}, ...)
 	D:/github/go-svg/engine.go:13837 +0x3065
-github.com/jilieryuyi/go-svg.renderNodeWithBackgroundCapture(_, _, {{0x7ff738fc2620, 0x7ff739022060}, {0x0, 0x0}, {0x0, 0x0}, {0x0, 0x0}, ...}, ...)
+github.com/jilieryuyi/go-svg.renderNodeWithBackgroundCapture(_, _, {{0x7ff7669d2620, 0x7ff766a32060}, {0x0, 0x0}, {0x0, 0x0}, {0x0, 0x0}, ...}, ...)
 	D:/github/go-svg/engine.go:16665 +0x538
-github.com/jilieryuyi/go-svg.renderNodeContent(_, _, {{0x7ff738fc2620, 0x7ff739022060}, {0x0, 0x0}, {0x0, 0x0}, {0x0, 0x0}, ...}, ...)
+github.com/jilieryuyi/go-svg.renderNodeContent(_, _, {{0x7ff7669d2620, 0x7ff766a32060}, {0x0, 0x0}, {0x0, 0x0}, {0x0, 0x0}, ...}, ...)
 	D:/github/go-svg/engine.go:16330 +0x6806
-github.com/jilieryuyi/go-svg.renderNode(_, _, {{0x7ff738fc2620, 0x7ff739022060}, {0x0, 0x0}, {0x0, 0x0}, {0x0, 0x0}, ...}, ...)
+github.com/jilieryuyi/go-svg.renderNode(_, _, {{0x7ff7669d2620, 0x7ff766a32060}, {0x0, 0x0}, {0x0, 0x0}, {0x0, 0x0}, ...}, ...)
 	D:/github/go-svg/engine.go:13952 +0x4208
-github.com/jilieryuyi/go-svg.renderNodeWithBackgroundCapture(_, _, {{0x7ff738fc2620, 0x7ff739022060}, {0x0, 0x0}, {0x0, 0x0}, {0x0, 0x0}, ...}, ...)
+github.com/jilieryuyi/go-svg.renderNodeWithBackgroundCapture(_, _, {{0x7ff7669d2620, 0x7ff766a32060}, {0x0, 0x0}, {0x0, 0x0}, {0x0, 0x0}, ...}, ...)
 	D:/github/go-svg/engine.go:16630 +0x76a
-github.com/jilieryuyi/go-svg.renderTreeWithBudget(0x12a3dcfc4870, 0x12a3dcfc8380, 0x0)
+github.com/jilieryuyi/go-svg.renderTreeWithBudget(0x1987dab8c30, 0x1987da77780, 0x0)
 	D:/github/go-svg/engine.go:16915 +0x1965
 github.com/jilieryuyi/go-svg.renderTree(...)
 	D:/github/go-svg/engine.go:16776
-github.com/jilieryuyi/go-svg.renderDocument({0x7ff738fc2580?, 0x12a3dce12ee0?}, 0x12a3dcfc8380)
+github.com/jilieryuyi/go-svg.renderDocument({0x7ff7669d2580?, 0x1987d901a40?}, 0x1987da77780)
 	D:/github/go-svg/engine.go:16690 +0x48
-github.com/jilieryuyi/go-svg.TestMultilevelNestedFeImageDualBackdropReadsRemainIsolated(0x12a3dce5a600)
+github.com/jilieryuyi/go-svg.TestMultilevelNestedFeImageDualBackdropReadsRemainIsolated(0x1987d7e8c00)
 	D:/github/go-svg/background_test.go:7083 +0xbe
-testing.tRunner(0x12a3dce5a600, 0x7ff738fa7d00)
+testing.tRunner(0x1987d7e8c00, 0x7ff7669b7d00)
 	C:/Program Files/Go/src/testing/testing.go:2036 +0xc3
 created by testing.(*T).Run in goroutine 1
 	C:/Program Files/Go/src/testing/testing.go:2101 +0x4a9
-[pattern-trace] background-surface event=capture-enter node=rect nodeID= patternContext=false frame=0x12a3dd07a500 mode=1 available=true generation=1 surface=(-1,-1)-(3,3) requested=(-1,-1)-(3,3)
-[pattern-trace] background-surface event=ensure-enter frame=0x12a3dd07a500 mode=1 available=true generation=1 surface=(-1,-1)-(3,3) requested=(-1,-1)-(3,3)
+[pattern-trace] background-surface event=capture-enter node=rect nodeID= patternContext=false frame=0x1987dac12c0 mode=1 available=true generation=1 surface=(-1,-1)-(3,3) requested=(-1,-1)-(3,3)
+[pattern-trace] background-surface event=ensure-enter frame=0x1987dac12c0 mode=1 available=true generation=1 surface=(-1,-1)-(3,3) requested=(-1,-1)-(3,3)
 [temporary-pixel-trace] allocate bounds=(-1,-1)-(3,3) pixels=16 usedBefore=224 usedAfter=240
 [temporary-pixel-trace] release bounds=(-1,-1)-(3,3) pixels=16 usedBefore=240 usedAfter=224
-[pattern-trace] background-surface event=capture-enter node=rect nodeID= patternContext=false frame=0x12a3dd07a500 mode=1 available=true generation=3 surface=(-1,-1)-(3,3) requested=(-1,-1)-(3,3)
-[pattern-trace] background-surface event=ensure-enter frame=0x12a3dd07a500 mode=1 available=true generation=3 surface=(-1,-1)-(3,3) requested=(-1,-1)-(3,3)
+[pattern-trace] background-surface event=capture-enter node=rect nodeID= patternContext=false frame=0x1987dac12c0 mode=1 available=true generation=3 surface=(-1,-1)-(3,3) requested=(-1,-1)-(3,3)
+[pattern-trace] background-surface event=ensure-enter frame=0x1987dac12c0 mode=1 available=true generation=3 surface=(-1,-1)-(3,3) requested=(-1,-1)-(3,3)
 [temporary-pixel-trace] allocate bounds=(-1,-1)-(3,3) pixels=16 usedBefore=224 usedAfter=240
-[pattern-trace] filter-entry trace=feimage node=rect nodeID= filter=leaf-read-both-backdrops patternContext=false sampleTransformSet=false sampleTransform={a:0 b:0 c:0 d:0 e:0 f:0} frame=0x12a3dd07a500 available=true generation=3 dst=(-1,-1)-(3,3)
-[pattern-trace] filter-background node= frame=0x12a3dd07a500 available=true generation=3 surface=(-1,-1)-(3,3) pixel00=color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0}
+[pattern-trace] filter-entry trace=feimage node=rect nodeID= filter=leaf-read-both-backdrops patternContext=false sampleTransformSet=false sampleTransform={a:0 b:0 c:0 d:0 e:0 f:0} frame=0x1987dac12c0 available=true generation=3 dst=(-1,-1)-(3,3)
+[pattern-trace] filter-background node= frame=0x1987dac12c0 available=true generation=3 surface=(-1,-1)-(3,3) pixel00=color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0}
 [temporary-pixel-trace] allocate bounds=(-1,-1)-(3,3) pixels=16 usedBefore=240 usedAfter=256
 [temporary-pixel-trace] allocate bounds=(-1,-1)-(3,3) pixels=16 usedBefore=256 usedAfter=272
 [temporary-pixel-trace] allocate bounds=(-1,-1)-(3,3) pixels=16 usedBefore=272 usedAfter=288
@@ -1074,7 +1074,7 @@ created by testing.(*T).Run in goroutine 1
 [temporary-pixel-trace] primitive-exit filter=leaf-read-both-backdrops index=0 name=feComposite err=<nil> used=304
 [temporary-pixel-trace] release bounds=(-1,-1)-(3,3) pixels=16 usedBefore=304 usedAfter=288
 [temporary-pixel-trace] primitive-enter filter=leaf-read-both-backdrops index=1 name=feBlend in="alpha-gated" in2="BackgroundImage" result="" used=288
-[pattern-trace] filter-lookup-background frame=0x12a3dd07a500 generation=3 surface=(-1,-1)-(3,3) pixel00=color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0}
+[pattern-trace] filter-lookup-background frame=0x1987dac12c0 generation=3 surface=(-1,-1)-(3,3) pixel00=color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0}
 [pattern-trace] filter-lookup-value point=(0,0) surface=color.RGBA{R:0x80, G:0x80, B:0x80, A:0x80} raster=color.RGBA{R:0x80, G:0x80, B:0x80, A:0x80} rasterBounds=(-1,-1)-(3,3)
 [pattern-trace] filter-lookup-value point=(2,2) surface=color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0} raster=color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0} rasterBounds=(-1,-1)-(3,3)
 [temporary-pixel-trace] allocate bounds=(-1,-1)-(3,3) pixels=16 usedBefore=288 usedAfter=304
@@ -1109,100 +1109,100 @@ created by testing.(*T).Run in goroutine 1
 [temporary-pixel-trace] release bounds=(-1,-1)-(3,3) pixels=16 usedBefore=240 usedAfter=224
 [temporary-pixel-trace] release bounds=(-1,-1)-(3,3) pixels=16 usedBefore=224 usedAfter=208
 [temporary-pixel-trace] release bounds=(-1,-1)-(3,3) pixels=16 usedBefore=208 usedAfter=192
-[pattern-trace] background-stack event=scope-restored current=0x12a3dd07a3c0 frame=0x12a3dd07a500 frameGeneration=5 previous=0x12a3dd07a3c0 previousGeneration=3 reservedPixels=192
+[pattern-trace] background-stack event=scope-restored current=0x1987dac1180 frame=0x1987dac12c0 frameGeneration=5 previous=0x1987dac1180 previousGeneration=3 reservedPixels=192
 [temporary-pixel-trace] release bounds=(-1,-1)-(3,3) pixels=16 usedBefore=192 usedAfter=176
-[pattern-trace] background-stack event=snapshot-restored current=0x12a3dd07a280 frame=0x12a3dd07a3c0 frameGeneration=3 previous=0x12a3dd07a280 previousGeneration=3 reservedPixels=176
-[pattern-trace] background-stack event=feimage-snapshot-exit current=0x12a3dd07a280 frame=0x12a3dd07a280 frameGeneration=3 previous=0x12a3dd07a280 previousGeneration=3 reservedPixels=176
+[pattern-trace] background-stack event=snapshot-restored current=0x1987dac1040 frame=0x1987dac1180 frameGeneration=3 previous=0x1987dac1040 previousGeneration=3 reservedPixels=176
+[pattern-trace] background-stack event=feimage-snapshot-exit current=0x1987dac1040 frame=0x1987dac1040 frameGeneration=3 previous=0x1987dac1040 previousGeneration=3 reservedPixels=176
 [temporary-pixel-trace] primitive-exit filter=middle-compare-leaves index=0 name=feImage err=<nil> used=176
 [temporary-pixel-trace] primitive-enter filter=middle-compare-leaves index=1 name=feImage in="" in2="" result="second" used=176
 [temporary-pixel-trace] allocate bounds=(-1,-1)-(3,3) pixels=16 usedBefore=176 usedAfter=192
-[pattern-trace] background-stack event=feimage-enter current=0x12a3dd07a280 frame=0x12a3dd07a280 frameGeneration=3 previous=0x12a3dd07a280 previousGeneration=3 reservedPixels=192
-[pattern-trace] background-surface event=snapshot-enter frame=0x12a3dd07a280 mode=1 available=true generation=3 surface=(-1,-1)-(3,3) requested=(-1,-1)-(3,3)
-[pattern-trace] background-surface event=ensure-enter frame=0x12a3dd07a280 mode=1 available=true generation=3 surface=(-1,-1)-(3,3) requested=(-1,-1)-(3,3)
+[pattern-trace] background-stack event=feimage-enter current=0x1987dac1040 frame=0x1987dac1040 frameGeneration=3 previous=0x1987dac1040 previousGeneration=3 reservedPixels=192
+[pattern-trace] background-surface event=snapshot-enter frame=0x1987dac1040 mode=1 available=true generation=3 surface=(-1,-1)-(3,3) requested=(-1,-1)-(3,3)
+[pattern-trace] background-surface event=ensure-enter frame=0x1987dac1040 mode=1 available=true generation=3 surface=(-1,-1)-(3,3) requested=(-1,-1)-(3,3)
 [temporary-pixel-trace] allocate bounds=(-1,-1)-(3,3) pixels=16 usedBefore=192 usedAfter=208
-[pattern-trace] background-stack event=snapshot-push current=0x12a3dd07a640 frame=0x12a3dd07a640 frameGeneration=3 previous=0x12a3dd07a280 previousGeneration=3 reservedPixels=208
-[pattern-trace] background-stack event=scope-push current=0x12a3dd07a780 frame=0x12a3dd07a780 frameGeneration=0 previous=0x12a3dd07a640 previousGeneration=3 reservedPixels=208
+[pattern-trace] background-stack event=snapshot-push current=0x1987dac1400 frame=0x1987dac1400 frameGeneration=3 previous=0x1987dac1040 previousGeneration=3 reservedPixels=208
+[pattern-trace] background-stack event=scope-push current=0x1987dac1540 frame=0x1987dac1540 frameGeneration=0 previous=0x1987dac1400 previousGeneration=3 reservedPixels=208
 [temporary-pixel-trace] allocate bounds=(-1,-1)-(3,3) pixels=16 usedBefore=208 usedAfter=224
-[pattern-trace] background-surface event=seed-enter frame=0x12a3dd07a780 mode=1 available=true generation=0 surface=(0,0)-(0,0) requested=(-1,-1)-(3,3)
+[pattern-trace] background-surface event=seed-enter frame=0x1987dac1540 mode=1 available=true generation=0 surface=(0,0)-(0,0) requested=(-1,-1)-(3,3)
 [temporary-pixel-trace] allocate bounds=(-1,-1)-(3,3) pixels=16 usedBefore=224 usedAfter=240
-[pattern-trace] background-seed parent depth=0 frame=0x12a3dd07a640 mode=1 available=true surface=(-1,-1)-(3,3) generation=3
-[pattern-trace] background-seed decision frame=0x12a3dd07a780 ancestor=0x12a3dd07a640 dst=(-1,-1)-(3,3)
-[pattern-trace] background-surface event=seed-allocated frame=0x12a3dd07a780 mode=1 available=true generation=1 surface=(-1,-1)-(3,3) requested=(-1,-1)-(3,3)
+[pattern-trace] background-seed parent depth=0 frame=0x1987dac1400 mode=1 available=true surface=(-1,-1)-(3,3) generation=3
+[pattern-trace] background-seed decision frame=0x1987dac1540 ancestor=0x1987dac1400 dst=(-1,-1)-(3,3)
+[pattern-trace] background-surface event=seed-allocated frame=0x1987dac1540 mode=1 available=true generation=1 surface=(-1,-1)-(3,3) requested=(-1,-1)-(3,3)
 [pattern-trace] background-surface allocation-stack:
-goroutine 21 [running]:
+goroutine 12 [running]:
 runtime/debug.Stack()
 	C:/Program Files/Go/src/runtime/debug/stack.go:26 +0x5e
-github.com/jilieryuyi/go-svg.traceBackgroundSurface({0x7ff738c9786f, 0xe}, 0x12a3dd07a780, {{0xffffffffffffffff, 0xffffffffffffffff}, {0x3, 0x3}})
+github.com/jilieryuyi/go-svg.traceBackgroundSurface({0x7ff7666a786f, 0xe}, 0x1987dac1540, {{0xffffffffffffffff, 0xffffffffffffffff}, {0x3, 0x3}})
 	D:/github/go-svg/background_filter_inputs.go:32 +0x2e5
-github.com/jilieryuyi/go-svg.(*temporarySurfaceBudget).seedCurrentBackgroundScope(0x12a3dce35b80, 0x12a3dcfc9780)
+github.com/jilieryuyi/go-svg.(*temporarySurfaceBudget).seedCurrentBackgroundScope(0x1987dac0b40, 0x1987db2ec80)
 	D:/github/go-svg/background_filter_inputs.go:151 +0x559
-github.com/jilieryuyi/go-svg.renderNodeContent(_, _, {{0x7ff738fc2620, 0x7ff739022060}, {0x0, 0x0}, {0x0, 0x0}, {0x0, 0x0}, ...}, ...)
+github.com/jilieryuyi/go-svg.renderNodeContent(_, _, {{0x7ff7669d2620, 0x7ff766a32060}, {0x0, 0x0}, {0x0, 0x0}, {0x0, 0x0}, ...}, ...)
 	D:/github/go-svg/engine.go:15726 +0x1565
-github.com/jilieryuyi/go-svg.renderNode(_, _, {{0x7ff738fc2620, 0x7ff739022060}, {0x0, 0x0}, {0x0, 0x0}, {0x0, 0x0}, ...}, ...)
+github.com/jilieryuyi/go-svg.renderNode(_, _, {{0x7ff7669d2620, 0x7ff766a32060}, {0x0, 0x0}, {0x0, 0x0}, {0x0, 0x0}, ...}, ...)
 	D:/github/go-svg/engine.go:13952 +0x4208
 github.com/jilieryuyi/go-svg.applySVGFilter.func6.6()
 	D:/github/go-svg/filter.go:2613 +0x5d0
 github.com/jilieryuyi/go-svg.renderFeImageFragment.func2()
 	D:/github/go-svg/filter.go:4662 +0xcb
-github.com/jilieryuyi/go-svg.renderWithSVGReferenceStack(0x12a3dd0453e0, {0x12a3dce102b8, 0x16}, 0x12a3dd09fd28, {0x12a3dd0a0e60?, 0x0?, 0x0?})
+github.com/jilieryuyi/go-svg.renderWithSVGReferenceStack(0x1987dabfb90, {0x1987d8005b8, 0x16}, 0x1987dbbfd28, {0x1987dbc0e60?, 0x0?, 0x0?})
 	D:/github/go-svg/filter.go:4586 +0x230
-github.com/jilieryuyi/go-svg.renderFeImageFragment(0x12a3dcfc9680, {{0x0?, 0xffffffffffffffff?}, {0xffffffffffffffff?, 0x3?}}, 0x3?, {0x12a3dce102b8?, 0xffffffffffffffff?}, 0x3?, 0x12a3dd0a0e68, ...)
+github.com/jilieryuyi/go-svg.renderFeImageFragment(0x1987db2eb80, {{0x0?, 0xffffffffffffffff?}, {0xffffffffffffffff?, 0x3?}}, 0x3?, {0x1987d8005b8?, 0xffffffffffffffff?}, 0x3?, 0x1987dbc0e68, ...)
 	D:/github/go-svg/filter.go:4596 +0xfb
-github.com/jilieryuyi/go-svg.applySVGFilter.func6(0x12a3dd0241a0, 0x12a3dcfc51d0, 0x12a3dd0a2838, 0x12a3dd0a3320, {{0x0?, 0x0?}, {0x0?, 0x0?}}, 0x12a3dd074780, 0x12a3dd0a2828, ...)
+github.com/jilieryuyi/go-svg.applySVGFilter.func6(0x1987da7b1e0, 0x1987dab9590, 0x1987dbc2838, 0x1987dbc3320, {{0x0?, 0x0?}, {0x0?, 0x0?}}, 0x1987db0ab40, 0x1987dbc2828, ...)
 	D:/github/go-svg/filter.go:2574 +0xb4a9
-github.com/jilieryuyi/go-svg.applySVGFilter(_, _, {{0x7ff738fc2620, 0x7ff739022060}, {0x0, 0x0}, {0x0, 0x0}, {0x0, 0x0}, ...}, ...)
+github.com/jilieryuyi/go-svg.applySVGFilter(_, _, {{0x7ff7669d2620, 0x7ff766a32060}, {0x0, 0x0}, {0x0, 0x0}, {0x0, 0x0}, ...}, ...)
 	D:/github/go-svg/filter.go:3175 +0x761a
-github.com/jilieryuyi/go-svg.renderNode(_, _, {{0x7ff738fc2620, 0x7ff739022060}, {0x0, 0x0}, {0x0, 0x0}, {0x0, 0x0}, ...}, ...)
+github.com/jilieryuyi/go-svg.renderNode(_, _, {{0x7ff7669d2620, 0x7ff766a32060}, {0x0, 0x0}, {0x0, 0x0}, {0x0, 0x0}, ...}, ...)
 	D:/github/go-svg/engine.go:13837 +0x3065
-github.com/jilieryuyi/go-svg.renderNodeWithBackgroundCapture(_, _, {{0x7ff738fc2620, 0x7ff739022060}, {0x0, 0x0}, {0x0, 0x0}, {0x0, 0x0}, ...}, ...)
+github.com/jilieryuyi/go-svg.renderNodeWithBackgroundCapture(_, _, {{0x7ff7669d2620, 0x7ff766a32060}, {0x0, 0x0}, {0x0, 0x0}, {0x0, 0x0}, ...}, ...)
 	D:/github/go-svg/engine.go:16665 +0x538
-github.com/jilieryuyi/go-svg.renderNodeContent(_, _, {{0x7ff738fc2620, 0x7ff739022060}, {0x0, 0x0}, {0x0, 0x0}, {0x0, 0x0}, ...}, ...)
+github.com/jilieryuyi/go-svg.renderNodeContent(_, _, {{0x7ff7669d2620, 0x7ff766a32060}, {0x0, 0x0}, {0x0, 0x0}, {0x0, 0x0}, ...}, ...)
 	D:/github/go-svg/engine.go:16330 +0x6806
-github.com/jilieryuyi/go-svg.renderNode(_, _, {{0x7ff738fc2620, 0x7ff739022060}, {0x0, 0x0}, {0x0, 0x0}, {0x0, 0x0}, ...}, ...)
+github.com/jilieryuyi/go-svg.renderNode(_, _, {{0x7ff7669d2620, 0x7ff766a32060}, {0x0, 0x0}, {0x0, 0x0}, {0x0, 0x0}, ...}, ...)
 	D:/github/go-svg/engine.go:13879 +0x36f5
 github.com/jilieryuyi/go-svg.applySVGFilter.func6.6()
 	D:/github/go-svg/filter.go:2613 +0x5d0
 github.com/jilieryuyi/go-svg.renderFeImageFragment.func2()
 	D:/github/go-svg/filter.go:4662 +0xcb
-github.com/jilieryuyi/go-svg.renderWithSVGReferenceStack(0x12a3dd0453e0, {0x12a3dce10288, 0x18}, 0x12a3dd00f728, {0x12a3dd010860?, 0x0?, 0x0?})
+github.com/jilieryuyi/go-svg.renderWithSVGReferenceStack(0x1987dabfb90, {0x1987d800588, 0x18}, 0x1987db8f728, {0x1987db90860?, 0x0?, 0x0?})
 	D:/github/go-svg/filter.go:4586 +0x230
-github.com/jilieryuyi/go-svg.renderFeImageFragment(0x12a3dcfc8c40, {{0x0?, 0xffffffffffffffff?}, {0xffffffffffffffff?, 0x3?}}, 0x3?, {0x12a3dce10288?, 0xffffffffffffffff?}, 0x3?, 0x12a3dd010868, ...)
+github.com/jilieryuyi/go-svg.renderFeImageFragment(0x1987db2e140, {{0x0?, 0xffffffffffffffff?}, {0xffffffffffffffff?, 0x3?}}, 0x3?, {0x1987d800588?, 0xffffffffffffffff?}, 0x3?, 0x1987db90868, ...)
 	D:/github/go-svg/filter.go:4596 +0xfb
-github.com/jilieryuyi/go-svg.applySVGFilter.func6(0x12a3dd024000, 0x12a3dcfc5590, 0x12a3dd012238, 0x12a3dd012d20, {{0x0?, 0x0?}, {0x0?, 0x0?}}, 0x12a3dcfc5e00, 0x12a3dd012228, ...)
+github.com/jilieryuyi/go-svg.applySVGFilter.func6(0x1987da7b040, 0x1987dab9950, 0x1987db92238, 0x1987db92d20, {{0x0?, 0x0?}, {0x0?, 0x0?}}, 0x1987db0a2d0, 0x1987db92228, ...)
 	D:/github/go-svg/filter.go:2574 +0xb4a9
-github.com/jilieryuyi/go-svg.applySVGFilter(_, _, {{0x7ff738fc2620, 0x7ff739022060}, {0x0, 0x0}, {0x0, 0x0}, {0x0, 0x0}, ...}, ...)
+github.com/jilieryuyi/go-svg.applySVGFilter(_, _, {{0x7ff7669d2620, 0x7ff766a32060}, {0x0, 0x0}, {0x0, 0x0}, {0x0, 0x0}, ...}, ...)
 	D:/github/go-svg/filter.go:3175 +0x761a
-github.com/jilieryuyi/go-svg.renderNode(_, _, {{0x7ff738fc2620, 0x7ff739022060}, {0x0, 0x0}, {0x0, 0x0}, {0x0, 0x0}, ...}, ...)
+github.com/jilieryuyi/go-svg.renderNode(_, _, {{0x7ff7669d2620, 0x7ff766a32060}, {0x0, 0x0}, {0x0, 0x0}, {0x0, 0x0}, ...}, ...)
 	D:/github/go-svg/engine.go:13837 +0x3065
-github.com/jilieryuyi/go-svg.renderNodeWithBackgroundCapture(_, _, {{0x7ff738fc2620, 0x7ff739022060}, {0x0, 0x0}, {0x0, 0x0}, {0x0, 0x0}, ...}, ...)
+github.com/jilieryuyi/go-svg.renderNodeWithBackgroundCapture(_, _, {{0x7ff7669d2620, 0x7ff766a32060}, {0x0, 0x0}, {0x0, 0x0}, {0x0, 0x0}, ...}, ...)
 	D:/github/go-svg/engine.go:16665 +0x538
-github.com/jilieryuyi/go-svg.renderNodeContent(_, _, {{0x7ff738fc2620, 0x7ff739022060}, {0x0, 0x0}, {0x0, 0x0}, {0x0, 0x0}, ...}, ...)
+github.com/jilieryuyi/go-svg.renderNodeContent(_, _, {{0x7ff7669d2620, 0x7ff766a32060}, {0x0, 0x0}, {0x0, 0x0}, {0x0, 0x0}, ...}, ...)
 	D:/github/go-svg/engine.go:16330 +0x6806
-github.com/jilieryuyi/go-svg.renderNode(_, _, {{0x7ff738fc2620, 0x7ff739022060}, {0x0, 0x0}, {0x0, 0x0}, {0x0, 0x0}, ...}, ...)
+github.com/jilieryuyi/go-svg.renderNode(_, _, {{0x7ff7669d2620, 0x7ff766a32060}, {0x0, 0x0}, {0x0, 0x0}, {0x0, 0x0}, ...}, ...)
 	D:/github/go-svg/engine.go:13952 +0x4208
-github.com/jilieryuyi/go-svg.renderNodeWithBackgroundCapture(_, _, {{0x7ff738fc2620, 0x7ff739022060}, {0x0, 0x0}, {0x0, 0x0}, {0x0, 0x0}, ...}, ...)
+github.com/jilieryuyi/go-svg.renderNodeWithBackgroundCapture(_, _, {{0x7ff7669d2620, 0x7ff766a32060}, {0x0, 0x0}, {0x0, 0x0}, {0x0, 0x0}, ...}, ...)
 	D:/github/go-svg/engine.go:16630 +0x76a
-github.com/jilieryuyi/go-svg.renderTreeWithBudget(0x12a3dcfc4870, 0x12a3dcfc8380, 0x0)
+github.com/jilieryuyi/go-svg.renderTreeWithBudget(0x1987dab8c30, 0x1987da77780, 0x0)
 	D:/github/go-svg/engine.go:16915 +0x1965
 github.com/jilieryuyi/go-svg.renderTree(...)
 	D:/github/go-svg/engine.go:16776
-github.com/jilieryuyi/go-svg.renderDocument({0x7ff738fc2580?, 0x12a3dce12ee0?}, 0x12a3dcfc8380)
+github.com/jilieryuyi/go-svg.renderDocument({0x7ff7669d2580?, 0x1987d901a40?}, 0x1987da77780)
 	D:/github/go-svg/engine.go:16690 +0x48
-github.com/jilieryuyi/go-svg.TestMultilevelNestedFeImageDualBackdropReadsRemainIsolated(0x12a3dce5a600)
+github.com/jilieryuyi/go-svg.TestMultilevelNestedFeImageDualBackdropReadsRemainIsolated(0x1987d7e8c00)
 	D:/github/go-svg/background_test.go:7083 +0xbe
-testing.tRunner(0x12a3dce5a600, 0x7ff738fa7d00)
+testing.tRunner(0x1987d7e8c00, 0x7ff7669b7d00)
 	C:/Program Files/Go/src/testing/testing.go:2036 +0xc3
 created by testing.(*T).Run in goroutine 1
 	C:/Program Files/Go/src/testing/testing.go:2101 +0x4a9
-[pattern-trace] background-surface event=capture-enter node=rect nodeID= patternContext=false frame=0x12a3dd07a780 mode=1 available=true generation=1 surface=(-1,-1)-(3,3) requested=(-1,-1)-(3,3)
-[pattern-trace] background-surface event=ensure-enter frame=0x12a3dd07a780 mode=1 available=true generation=1 surface=(-1,-1)-(3,3) requested=(-1,-1)-(3,3)
+[pattern-trace] background-surface event=capture-enter node=rect nodeID= patternContext=false frame=0x1987dac1540 mode=1 available=true generation=1 surface=(-1,-1)-(3,3) requested=(-1,-1)-(3,3)
+[pattern-trace] background-surface event=ensure-enter frame=0x1987dac1540 mode=1 available=true generation=1 surface=(-1,-1)-(3,3) requested=(-1,-1)-(3,3)
 [temporary-pixel-trace] allocate bounds=(-1,-1)-(3,3) pixels=16 usedBefore=240 usedAfter=256
 [temporary-pixel-trace] release bounds=(-1,-1)-(3,3) pixels=16 usedBefore=256 usedAfter=240
-[pattern-trace] background-surface event=capture-enter node=rect nodeID= patternContext=false frame=0x12a3dd07a780 mode=1 available=true generation=3 surface=(-1,-1)-(3,3) requested=(-1,-1)-(3,3)
-[pattern-trace] background-surface event=ensure-enter frame=0x12a3dd07a780 mode=1 available=true generation=3 surface=(-1,-1)-(3,3) requested=(-1,-1)-(3,3)
+[pattern-trace] background-surface event=capture-enter node=rect nodeID= patternContext=false frame=0x1987dac1540 mode=1 available=true generation=3 surface=(-1,-1)-(3,3) requested=(-1,-1)-(3,3)
+[pattern-trace] background-surface event=ensure-enter frame=0x1987dac1540 mode=1 available=true generation=3 surface=(-1,-1)-(3,3) requested=(-1,-1)-(3,3)
 [temporary-pixel-trace] allocate bounds=(-1,-1)-(3,3) pixels=16 usedBefore=240 usedAfter=256
-[pattern-trace] filter-entry trace=feimage node=rect nodeID= filter=leaf-read-both-backdrops patternContext=false sampleTransformSet=false sampleTransform={a:0 b:0 c:0 d:0 e:0 f:0} frame=0x12a3dd07a780 available=true generation=3 dst=(-1,-1)-(3,3)
-[pattern-trace] filter-background node= frame=0x12a3dd07a780 available=true generation=3 surface=(-1,-1)-(3,3) pixel00=color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0}
+[pattern-trace] filter-entry trace=feimage node=rect nodeID= filter=leaf-read-both-backdrops patternContext=false sampleTransformSet=false sampleTransform={a:0 b:0 c:0 d:0 e:0 f:0} frame=0x1987dac1540 available=true generation=3 dst=(-1,-1)-(3,3)
+[pattern-trace] filter-background node= frame=0x1987dac1540 available=true generation=3 surface=(-1,-1)-(3,3) pixel00=color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0}
 [temporary-pixel-trace] allocate bounds=(-1,-1)-(3,3) pixels=16 usedBefore=256 usedAfter=272
 [temporary-pixel-trace] allocate bounds=(-1,-1)-(3,3) pixels=16 usedBefore=272 usedAfter=288
 [temporary-pixel-trace] allocate bounds=(-1,-1)-(3,3) pixels=16 usedBefore=288 usedAfter=304
@@ -1211,7 +1211,7 @@ created by testing.(*T).Run in goroutine 1
 [temporary-pixel-trace] primitive-exit filter=leaf-read-both-backdrops index=0 name=feComposite err=<nil> used=320
 [temporary-pixel-trace] release bounds=(-1,-1)-(3,3) pixels=16 usedBefore=320 usedAfter=304
 [temporary-pixel-trace] primitive-enter filter=leaf-read-both-backdrops index=1 name=feBlend in="alpha-gated" in2="BackgroundImage" result="" used=304
-[pattern-trace] filter-lookup-background frame=0x12a3dd07a780 generation=3 surface=(-1,-1)-(3,3) pixel00=color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0}
+[pattern-trace] filter-lookup-background frame=0x1987dac1540 generation=3 surface=(-1,-1)-(3,3) pixel00=color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0}
 [pattern-trace] filter-lookup-value point=(0,0) surface=color.RGBA{R:0x80, G:0x80, B:0x80, A:0x80} raster=color.RGBA{R:0x80, G:0x80, B:0x80, A:0x80} rasterBounds=(-1,-1)-(3,3)
 [pattern-trace] filter-lookup-value point=(2,2) surface=color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0} raster=color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0} rasterBounds=(-1,-1)-(3,3)
 [temporary-pixel-trace] allocate bounds=(-1,-1)-(3,3) pixels=16 usedBefore=304 usedAfter=320
@@ -1246,10 +1246,10 @@ created by testing.(*T).Run in goroutine 1
 [temporary-pixel-trace] release bounds=(-1,-1)-(3,3) pixels=16 usedBefore=256 usedAfter=240
 [temporary-pixel-trace] release bounds=(-1,-1)-(3,3) pixels=16 usedBefore=240 usedAfter=224
 [temporary-pixel-trace] release bounds=(-1,-1)-(3,3) pixels=16 usedBefore=224 usedAfter=208
-[pattern-trace] background-stack event=scope-restored current=0x12a3dd07a640 frame=0x12a3dd07a780 frameGeneration=5 previous=0x12a3dd07a640 previousGeneration=3 reservedPixels=208
+[pattern-trace] background-stack event=scope-restored current=0x1987dac1400 frame=0x1987dac1540 frameGeneration=5 previous=0x1987dac1400 previousGeneration=3 reservedPixels=208
 [temporary-pixel-trace] release bounds=(-1,-1)-(3,3) pixels=16 usedBefore=208 usedAfter=192
-[pattern-trace] background-stack event=snapshot-restored current=0x12a3dd07a280 frame=0x12a3dd07a640 frameGeneration=3 previous=0x12a3dd07a280 previousGeneration=3 reservedPixels=192
-[pattern-trace] background-stack event=feimage-snapshot-exit current=0x12a3dd07a280 frame=0x12a3dd07a280 frameGeneration=3 previous=0x12a3dd07a280 previousGeneration=3 reservedPixels=192
+[pattern-trace] background-stack event=snapshot-restored current=0x1987dac1040 frame=0x1987dac1400 frameGeneration=3 previous=0x1987dac1040 previousGeneration=3 reservedPixels=192
+[pattern-trace] background-stack event=feimage-snapshot-exit current=0x1987dac1040 frame=0x1987dac1040 frameGeneration=3 previous=0x1987dac1040 previousGeneration=3 reservedPixels=192
 [temporary-pixel-trace] primitive-exit filter=middle-compare-leaves index=1 name=feImage err=<nil> used=192
 [temporary-pixel-trace] primitive-enter filter=middle-compare-leaves index=2 name=feComposite in="first" in2="second" result="" used=192
 [temporary-pixel-trace] allocate bounds=(-1,-1)-(3,3) pixels=16 usedBefore=192 usedAfter=208
@@ -1272,11 +1272,11 @@ created by testing.(*T).Run in goroutine 1
 [temporary-pixel-trace] release bounds=(-1,-1)-(3,3) pixels=16 usedBefore=160 usedAfter=144
 [temporary-pixel-trace] release bounds=(-1,-1)-(3,3) pixels=16 usedBefore=144 usedAfter=128
 [temporary-pixel-trace] release bounds=(-1,-1)-(3,3) pixels=16 usedBefore=128 usedAfter=112
-[pattern-trace] background-stack event=scope-restored current=0x12a3dd07a140 frame=0x12a3dd07a280 frameGeneration=5 previous=0x12a3dd07a140 previousGeneration=3 reservedPixels=112
+[pattern-trace] background-stack event=scope-restored current=0x1987dac0f00 frame=0x1987dac1040 frameGeneration=5 previous=0x1987dac0f00 previousGeneration=3 reservedPixels=112
 [temporary-pixel-trace] release bounds=(-1,-1)-(3,3) pixels=16 usedBefore=112 usedAfter=96
 [temporary-pixel-trace] release bounds=(0,0)-(2,2) pixels=4 usedBefore=96 usedAfter=92
-[pattern-trace] background-stack event=snapshot-restored current=0x12a3dd07a000 frame=0x12a3dd07a140 frameGeneration=3 previous=0x12a3dd07a000 previousGeneration=3 reservedPixels=92
-[pattern-trace] background-stack event=feimage-snapshot-exit current=0x12a3dd07a000 frame=0x12a3dd07a000 frameGeneration=3 previous=0x12a3dd07a000 previousGeneration=3 reservedPixels=92
+[pattern-trace] background-stack event=snapshot-restored current=0x1987dac0dc0 frame=0x1987dac0f00 frameGeneration=3 previous=0x1987dac0dc0 previousGeneration=3 reservedPixels=92
+[pattern-trace] background-stack event=feimage-snapshot-exit current=0x1987dac0dc0 frame=0x1987dac0dc0 frameGeneration=3 previous=0x1987dac0dc0 previousGeneration=3 reservedPixels=92
 [temporary-pixel-trace] primitive-exit filter=outer-reference-middle index=0 name=feImage err=<nil> used=92
 [pattern-trace] composite-enter point=(0,0) dstBounds=(0,0)-(2,2) currentBounds=(-1,-1)-(3,3) dst=color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0} output=color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0} region=(0,0)-(2,2) opacity=1 replaceBackdrop=false
 [pattern-trace] composite-enter point=(1,1) dstBounds=(0,0)-(2,2) currentBounds=(-1,-1)-(3,3) dst=color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0} output=color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0} region=(0,0)-(2,2) opacity=1 replaceBackdrop=false
@@ -1294,11 +1294,11 @@ created by testing.(*T).Run in goroutine 1
 [temporary-pixel-trace] release bounds=(0,0)-(2,2) pixels=4 usedBefore=76 usedAfter=72
 [temporary-pixel-trace] release bounds=(0,0)-(2,2) pixels=4 usedBefore=72 usedAfter=68
 [temporary-pixel-trace] release bounds=(0,0)-(2,2) pixels=4 usedBefore=68 usedAfter=64
-[pattern-trace] background-stack event=scope-restored current=0x12a3dce35cc0 frame=0x12a3dd07a000 frameGeneration=5 previous=0x12a3dce35cc0 previousGeneration=0 reservedPixels=64
+[pattern-trace] background-stack event=scope-restored current=0x1987dac0c80 frame=0x1987dac0dc0 frameGeneration=5 previous=0x1987dac0c80 previousGeneration=0 reservedPixels=64
 [temporary-pixel-trace] release bounds=(0,0)-(8,8) pixels=64 usedBefore=64 usedAfter=0
-[pattern-trace] background-stack event=scope-restored current=0x0 frame=0x12a3dce35cc0 frameGeneration=0 previous=0x0 previousGeneration=0 reservedPixels=0
+[pattern-trace] background-stack event=scope-restored current=0x0 frame=0x1987dac0c80 frameGeneration=0 previous=0x0 previousGeneration=0 reservedPixels=0
 --- PASS: TestMultilevelNestedFeImageDualBackdropReadsRemainIsolated (0.01s)
 PASS
-ok  	github.com/jilieryuyi/go-svg	0.994s
+ok  	github.com/jilieryuyi/go-svg	0.529s
 
 ===== exit 0 =====
