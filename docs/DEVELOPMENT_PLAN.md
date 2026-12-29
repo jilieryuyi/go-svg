@@ -30,16 +30,17 @@
 
 > 阶段完成度是工作计划进度，不代表 SVG 规范覆盖率。`docs/SVG2_CONFORMANCE_LEDGER.md` 是 SVG 2 主台账；`docs/SVG11_CONFORMANCE_LEDGER.md` 仅作为 SVG 1.1 兼容性台账；`docs/SVG_PROTOCOL_COVERAGE.md` 当前是增量开发记录，不应误作完整规范分母。两套标准必须分别逐条统计与验收。
 
-## DEV-1041：嵌套 feImage 多层背景隔离与缓存失效（进行中）
+## DEV-1041：嵌套 feImage 多层背景隔离与缓存失效（核心定向回归通过；整体验收待完成）
 
 - 关联模块：Filter Effects / feImage / enable-background / Pattern contextual cache。
 - 完成条件：Pattern cache 祖先 entry/fast path 保留；多层 BackgroundAlpha retry 成功；多层 BackgroundImage 与 BackgroundAlpha 重复读取隔离且一致；失败重试不残留 surface reservation、filter/use stack 或错误快照；随后执行全量测试、build、vet。
-- **2026-12-29 最新证据：** 用户报告 `TestMixedNewAccumulateScopesRestoreAfterNestedFeImageOuterFailure` 单项 PASS，且同轮 `go build`、`go vet` PASS。trace 显示首次外层 4-pixel 分配因仅余 3 pixels 而按预期拒绝，回滚后预算恢复 baseline `16777189`；在相同混合 scope 链下 retry 成功，预算保持 baseline，filter/use stack 清空，scope 按 LIFO 恢复。
-- **历史失败说明：** 前一轮同一用例曾在 retry 阶段报告 `ErrTemporaryPixelLimit`；最新单项复测已通过，故该 FAIL 不再代表当前最新结果，但作为曾经发生的间歇/状态差异保留。单项 PASS 不足以证明问题已彻底排除。
-- **剩余阻塞：** `TestNestedFeImageFailurePreservesMixedScopePatternCacheEntries`、`TestMultiLevelFeImageBackgroundAlphaFailureRestoresAllScopesForRetry`、`TestMultilevelNestedFeImageBackdropScopesRemainIsolated`、`TestMultilevelNestedFeImageDualBackdropReadsRemainIsolated` 尚需本轮验证。
-- **约束：** 不提高 `maxTemporarySurfacePixels`，不调整 fixture headroom，不放宽断言；不把一次单测 PASS 推广为整组或全量 PASS。
-- **验证边界：** 以上 build/vet/test 是用户提供的本地结果；远程 GitHub 编辑环境未执行 Go 命令。没有 exact local HEAD 与 Go 版本 stdout，不升级 SVG 规范台账或覆盖率。
-- **下一步：** 运行上述四项剩余核心回归，优先确认 Pattern cache entry 生命周期、BackgroundAlpha 重试以及双输入 backdrop 隔离。
+- **2026-12-30 最新验证：** 用户本地在同步 main 后执行四项核心回归，debug.log 记录命令退出码 0、ok github.com/jilieryuyi/go-svg 0.601s。通过项：TestNestedFeImageFailurePreservesMixedScopePatternCacheEntries、TestMultiLevelFeImageBackgroundAlphaFailureRestoresAllScopesForRetry、TestMultilevelNestedFeImageBackdropScopesRemainIsolated、TestMultilevelNestedFeImageDualBackdropReadsRemainIsolated。源码中四个测试函数均存在，测试匹配有效。
+- **此前证据：** 用户报告 TestMixedNewAccumulateScopesRestoreAfterNestedFeImageOuterFailure 单项 PASS，且同轮 go build、go vet PASS。trace 显示首次外层 4-pixel 分配因仅余 3 pixels 而按预期拒绝，回滚后预算恢复 baseline 16777189；在相同混合 scope 链下 retry 成功，预算保持 baseline，filter/use stack 清空，scope 按 LIFO 恢复。
+- **历史失败说明：** 前一轮同一 retry 用例曾报告 ErrTemporaryPixelLimit；最新复测通过，保留历史记录但不将旧 FAIL 当作当前结果。核心四项通过扩大了证据范围，但仍不等于全量验收。
+- **剩余工作：** 核心 Pattern cache、BackgroundAlpha retry、多层 backdrop scope 与双输入隔离回归均已通过。下一步补跑相邻的 panic 清理与外层 BackgroundImage/BackgroundAlpha 快照保留测试，再执行 DEV-1041 完成条件中的全量测试、build、vet。
+- **约束：** 不提高 maxTemporarySurfacePixels，不调整 fixture headroom，不放宽断言；不把定向测试 PASS 推广为全量 PASS。
+- **验证边界：** PASS 是用户本地运行后写入仓库根目录日志的证据；本远程 GitHub 编辑环境未执行 Go 命令。日志未提供 Go 版本 stdout 或测试时本地 HEAD 的显式 SHA；仓库当前 main HEAD 为日志提交 e58f1c8674c175960d562bde01ad011cb6f39459。
+- **下一步：** 运行 panic cleanup 与两种 backdrop 快照保留测试，确认嵌套失败/恢复边界后再做全量验证。
 ## 本轮增量任务
 
 ## DEV-789：闭合路径首尾重复点的统一接缝方向
