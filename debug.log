@@ -5,7 +5,12 @@ Updated 0 paths from the index
 ===== exit 0 =====
 
 ===== git pull =====
-Already up to date.
+From https://github.com/jilieryuyi/go-svg
+   6419f6b10..f547632d5  main       -> origin/main
+Updating 6419f6b10..f547632d5
+Fast-forward
+ pattern_test.go | 4 ++--
+ 1 file changed, 2 insertions(+), 2 deletions(-)
 
 ===== exit 0 =====
 
@@ -21,7 +26,7 @@ Already up to date.
 --- FAIL: TestUserSpacePatternPercentagesIsolateMultipleUseNestedViewports (0.01s)
     pattern_test.go:14414: nested viewport Pattern mark missing at x=4: color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0}
 FAIL
-FAIL	github.com/jilieryuyi/go-svg	0.215s
+FAIL	github.com/jilieryuyi/go-svg	1.712s
 FAIL
 
 ===== exit 1 =====
