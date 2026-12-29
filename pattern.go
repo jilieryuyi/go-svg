@@ -1488,6 +1488,20 @@ func (p *svgPattern) sampleWithContext(x, y float64, bounds floatBounds, m matri
 	}
 	lx, ly := inv.point(x, y)
 	if !finiteMatrixValue(lx) || !finiteMatrixValue(ly) { return nil }
+	// Percentage Pattern coordinates are measured from the active viewport
+	// origin. The inverse target transform returns coordinates in the
+	// viewBox user space, whose origin may be non-zero; convert back to the
+	// viewport-relative coordinate frame before applying the tile phase.
+	// Absolute x/y lengths already use the user coordinate system and must
+	// not receive this offset.
+	if p.dynamicViewportCoordinates && p.budget != nil {
+		if strings.HasSuffix(trimPatternXMLWhitespace(p.rawX), "%") {
+			lx -= p.budget.viewportOriginX
+		}
+		if strings.HasSuffix(trimPatternXMLWhitespace(p.rawY), "%") {
+			ly -= p.budget.viewportOriginY
+		}
+	}
 	// Reduce the tile origin to its canonical phase before sampling. Besides
 	// avoiding large-coordinate precision loss, this makes origins separated
 	// by an integral number of periods follow the exact same pixel path.
