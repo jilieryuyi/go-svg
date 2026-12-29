@@ -559,3 +559,16 @@ go test -run '^(TestPatternViewBoxPreserveAspectRatioAlignmentMatrix|TestPattern
 ```bash
 go test -run '^(TestPatternViewportCacheSeparatesSiblingViewBoxesWithDifferentOrigins|TestPatternViewportCacheSeparatesSiblingViewportsWithSameSizeAndDifferentOrigins|TestPatternContextCacheSeparatesViewportDimensionsAndOrigins|TestPatternViewBoxPreserveAspectRatioAlignmentMatrix|TestPatternViewBoxSliceHonorsAlignment|TestPatternContentIsClippedToTileBounds)$' -count=1 -parallel=1 -timeout=180s .
 ```
+## 2026-12-29 — Pattern tile-origin follow-up (DEV-1068)
+
+- Latest user `debug.log` for the six-test group: `go build` PASS; `go vet` PASS. `TestPatternViewportCacheSeparatesSiblingViewBoxesWithDifferentOrigins`, `TestPatternContextCacheSeparatesViewportDimensionsAndOrigins`, the 18-case ViewBox alignment matrix, slice alignment, and tile clipping PASS. `TestPatternViewportCacheSeparatesSiblingViewportsWithSameSizeAndDifferentOrigins` FAIL; package exit code 1.
+- Root cause of this new regression: the preceding change translated all userSpaceOnUse/userSpaceOnUse Pattern content by `-p.x/-p.y`. In the failing test, the active viewport origin is zero, p.x resolves to 3, and the child rect starts at zero; translating it by -3 moves its coverage outside the canonical tile.
+- Follow-up change commit 376220a2d7002e183e36d5c5e0ff7f12d103284e applies the translation only when the active viewport origin is non-zero. This narrowing is not runtime-verified yet.
+- Removed the test's GO_SVG_PATTERN_TRACE_ID override in commit 0747d7cc39eee6e3a1949943c6f98173551805cc. The old diagnostic override caused very large per-pixel stderr output; the test's rendering assertions are unchanged.
+- No SVG conformance or coverage percentage changes. Both commits require a fresh local Go 1.26.5 build/test run.
+
+**Next focused verification:**
+
+```bash
+go test -run '^(TestPatternViewportCacheSeparatesSiblingViewBoxesWithDifferentOrigins|TestPatternViewportCacheSeparatesSiblingViewportsWithSameSizeAndDifferentOrigins|TestPatternContextCacheSeparatesViewportDimensionsAndOrigins|TestPatternViewBoxPreserveAspectRatioAlignmentMatrix|TestPatternViewBoxSliceHonorsAlignment|TestPatternContentIsClippedToTileBounds)$' -count=1 -parallel=1 -timeout=180s .
+```
