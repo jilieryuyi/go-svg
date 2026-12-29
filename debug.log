@@ -5,127 +5,42 @@ Updated 0 paths from the index
 ===== exit 0 =====
 
 ===== git pull =====
-From https://github.com/jilieryuyi/go-svg
-   1a28a0bca..9fa1cfe18  main       -> origin/main
-Updating 1a28a0bca..9fa1cfe18
-Fast-forward
- pattern_test.go | 19 +++++++++++--------
- 1 file changed, 11 insertions(+), 8 deletions(-)
+Already up to date.
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test -run '^(TestUserSpacePatternPercentagesIsolateMultipleUseNestedViewports|TestPatternViewportCacheSeparatesMultipleNestedViewBoxes|TestPatternViewportCacheSeparatesSiblingViewportsWithSameSizeAndDifferentOrigins|TestPatternContextCacheSeparatesViewportDimensionsAndOrigins)$' -count=1 -parallel=1 -v -timeout=180s . =====
-=== RUN   TestPatternContextCacheSeparatesViewportDimensionsAndOrigins
---- PASS: TestPatternContextCacheSeparatesViewportDimensionsAndOrigins (0.00s)
-=== RUN   TestUserSpacePatternPercentagesIsolateMultipleUseNestedViewports
-[pattern-trace] background-stack event=scope-push current=0x161729ad2780 frame=0x161729ad2780 frameGeneration=0 previous=0x0 previousGeneration=0 reservedPixels=0
-[pattern-trace] background-surface event=seed-enter frame=0x161729ad2780 mode=0 available=false generation=0 surface=(0,0)-(0,0) requested=(0,0)-(64,12)
-[pattern-trace] background-surface event=capture-enter node=defs nodeID= patternContext=false frame=0x0 mode=0 available=false generation=0 surface=(0,0)-(0,0) requested=(0,0)-(64,12)
-[pattern-trace] background-surface event=capture-enter node=svg nodeID= patternContext=false frame=0x0 mode=0 available=false generation=0 surface=(0,0)-(0,0) requested=(0,0)-(64,12)
-[pattern-trace] background-stack event=scope-push current=0x161729ad28c0 frame=0x161729ad28c0 frameGeneration=0 previous=0x161729ad2780 previousGeneration=0 reservedPixels=768
-[pattern-trace] background-surface event=seed-enter frame=0x161729ad28c0 mode=0 available=false generation=0 surface=(0,0)-(0,0) requested=(0,0)-(64,12)
-[pattern-trace] background-surface event=capture-enter node=use nodeID= patternContext=false frame=0x0 mode=0 available=false generation=0 surface=(0,0)-(0,0) requested=(0,0)-(64,12)
-[pattern-trace] use-frame href="#shape" target=g attrs=(x:"",y:"",width:"",height:"") parentViewport=(16,12 origin=10,20) usePlacement={a:1 b:0 c:0 d:1 e:0 f:0} useMatrix={a:1 b:0 c:0 d:1 e:-10 f:-20} contextTransform={a:1 b:0 c:0 d:1 e:0 f:0} instanceViewportTransform={a:0 b:0 c:0 d:0 e:0 f:0} contextFrameTransform={a:1 b:0 c:0 d:1 e:-10 f:-20} contextUserTransform={a:1 b:0 c:0 d:1 e:-10 f:-20} inheritedPaintUserTransform={a:0 b:0 c:0 d:0 e:0 f:0} inheritedPaintUserTransformSet=false
-[pattern-trace] background-stack event=scope-push current=0x161729ad2a00 frame=0x161729ad2a00 frameGeneration=0 previous=0x161729ad28c0 previousGeneration=0 reservedPixels=768
-[pattern-trace] background-surface event=seed-enter frame=0x161729ad2a00 mode=0 available=false generation=0 surface=(0,0)-(0,0) requested=(0,0)-(64,12)
-[pattern-trace] background-surface event=capture-enter node=rect nodeID= patternContext=false frame=0x0 mode=0 available=false generation=0 surface=(0,0)-(0,0) requested=(0,0)-(64,12)
-[pattern-trace] build id=p units=userSpaceOnUse contentUnits=userSpaceOnUse raw=("25%","0","50%","100%") resolved=(4,0,8,12) viewport=(10,20,16,12) bounds={minX:10 minY:20 maxX:34 maxY:32 valid:true} target={a:1 b:0 c:0 d:1 e:-10 f:-20} rasterScale=(4,4) tileBounds=(0,0)-(32,48) contentTransform={a:4 b:0 c:0 d:4 e:-16 f:0} patternTransform={a:1 b:0 c:0 d:1 e:0 f:0}
-[pattern-trace] content-map id=p target={a:1 b:0 c:0 d:1 e:-10 f:-20} bounds={minX:10 minY:20 maxX:34 maxY:32 valid:true} raster=(0,0)-(32,48) contentTransform={a:4 b:0 c:0 d:4 e:-16 f:0} paintUserTransform={a:1 b:0 c:0 d:1 e:-10 f:-20} inverseRaster={a:0.25 b:-0 c:-0 d:0.25 e:4 f:-0} paintUserSampleTransform={a:0.25 b:0 c:0 d:0.25 e:-6 f:-20}
-[pattern-trace] content-viewport id=p viewBox="" clip="auto" activeViewport=(16,12 origin=10,20)
-[pattern-trace] content-complete id=p clip="auto" tile=(0,0)-(32,48) paintedPixels=384 alphaBounds=(0,0)-(8,48)
-[pattern-trace] resolve id=p point=(2.5,5.5) viewport=(16,12 origin=10,20) contextPaintViewport=false raw=("25%","0","50%","100%") parsed=(4,0,8,12) valid=(true,true,true,true)
-[pattern-trace] sample id=p point=(2.5,5.5) bounds={minX:10 minY:20 maxX:34 maxY:32 valid:true} target={a:1 b:0 c:0 d:1 e:-10 f:-20} local={a:1 b:0 c:0 d:1 e:0 f:0} base={a:1 b:0 c:0 d:1 e:-10 f:-20} inverse={a:1 b:-0 c:-0 d:1 e:10 f:20} viewport=(16,12 origin=10,20) dynamic=true raw=("25%","0") percentageCoordinates=(true,false) inversePoint=(12.5,25.5) localPoint=(12.5,25.5) phase=(4,0) tilePoint=(0.5,1.5) sampleScale=(4,4) pixel=(2,6) tileBounds=(0,0)-(32,48) pixelColor={255 0 0 255} opacity=1
-[pattern-trace] resolve id=p point=(3.5,5.5) viewport=(16,12 origin=10,20) contextPaintViewport=false raw=("25%","0","50%","100%") parsed=(4,0,8,12) valid=(true,true,true,true)
-[pattern-trace] sample id=p point=(3.5,5.5) bounds={minX:10 minY:20 maxX:34 maxY:32 valid:true} target={a:1 b:0 c:0 d:1 e:-10 f:-20} local={a:1 b:0 c:0 d:1 e:0 f:0} base={a:1 b:0 c:0 d:1 e:-10 f:-20} inverse={a:1 b:-0 c:-0 d:1 e:10 f:20} viewport=(16,12 origin=10,20) dynamic=true raw=("25%","0") percentageCoordinates=(true,false) inversePoint=(13.5,25.5) localPoint=(13.5,25.5) phase=(4,0) tilePoint=(1.5,1.5) sampleScale=(4,4) pixel=(6,6) tileBounds=(0,0)-(32,48) pixelColor={255 0 0 255} opacity=1
-[pattern-trace] resolve id=p point=(4.5,5.5) viewport=(16,12 origin=10,20) contextPaintViewport=false raw=("25%","0","50%","100%") parsed=(4,0,8,12) valid=(true,true,true,true)
-[pattern-trace] sample id=p point=(4.5,5.5) bounds={minX:10 minY:20 maxX:34 maxY:32 valid:true} target={a:1 b:0 c:0 d:1 e:-10 f:-20} local={a:1 b:0 c:0 d:1 e:0 f:0} base={a:1 b:0 c:0 d:1 e:-10 f:-20} inverse={a:1 b:-0 c:-0 d:1 e:10 f:20} viewport=(16,12 origin=10,20) dynamic=true raw=("25%","0") percentageCoordinates=(true,false) inversePoint=(14.5,25.5) localPoint=(14.5,25.5) phase=(4,0) tilePoint=(2.5,1.5) sampleScale=(4,4) pixel=(10,6) tileBounds=(0,0)-(32,48) pixelColor={0 0 0 0} opacity=1
-[pattern-trace] background-stack event=scope-restored current=0x161729ad28c0 frame=0x161729ad2a00 frameGeneration=0 previous=0x161729ad28c0 previousGeneration=0 reservedPixels=2304
-[pattern-trace] background-stack event=scope-restored current=0x161729ad2780 frame=0x161729ad28c0 frameGeneration=0 previous=0x161729ad2780 previousGeneration=0 reservedPixels=2304
-[pattern-trace] background-surface event=capture-enter node=svg nodeID= patternContext=false frame=0x0 mode=0 available=false generation=0 surface=(0,0)-(0,0) requested=(0,0)-(64,12)
-[pattern-trace] background-stack event=scope-push current=0x161729ad2b40 frame=0x161729ad2b40 frameGeneration=0 previous=0x161729ad2780 previousGeneration=0 reservedPixels=2304
-[pattern-trace] background-surface event=seed-enter frame=0x161729ad2b40 mode=0 available=false generation=0 surface=(0,0)-(0,0) requested=(0,0)-(64,12)
-[pattern-trace] background-surface event=capture-enter node=use nodeID= patternContext=false frame=0x0 mode=0 available=false generation=0 surface=(0,0)-(0,0) requested=(0,0)-(64,12)
-[pattern-trace] use-frame href="#shape" target=g attrs=(x:"90",y:"180",width:"",height:"") parentViewport=(24,12 origin=100,200) usePlacement={a:1 b:0 c:0 d:1 e:90 f:180} useMatrix={a:1 b:0 c:0 d:1 e:14 f:-20} contextTransform={a:1 b:0 c:0 d:1 e:0 f:0} instanceViewportTransform={a:0 b:0 c:0 d:0 e:0 f:0} contextFrameTransform={a:1 b:0 c:0 d:1 e:14 f:-20} contextUserTransform={a:1 b:0 c:0 d:1 e:14 f:-20} inheritedPaintUserTransform={a:0 b:0 c:0 d:0 e:0 f:0} inheritedPaintUserTransformSet=false
-[pattern-trace] background-stack event=scope-push current=0x161729ad2c80 frame=0x161729ad2c80 frameGeneration=0 previous=0x161729ad2b40 previousGeneration=0 reservedPixels=2304
-[pattern-trace] background-surface event=seed-enter frame=0x161729ad2c80 mode=0 available=false generation=0 surface=(0,0)-(0,0) requested=(0,0)-(64,12)
-[pattern-trace] background-surface event=capture-enter node=rect nodeID= patternContext=false frame=0x0 mode=0 available=false generation=0 surface=(0,0)-(0,0) requested=(0,0)-(64,12)
-[pattern-trace] build id=p units=userSpaceOnUse contentUnits=userSpaceOnUse raw=("25%","0","50%","100%") resolved=(6,0,12,12) viewport=(100,200,24,12) bounds={minX:10 minY:20 maxX:34 maxY:32 valid:true} target={a:1 b:0 c:0 d:1 e:14 f:-20} rasterScale=(4,4) tileBounds=(0,0)-(48,48) contentTransform={a:4 b:0 c:0 d:4 e:-24 f:0} patternTransform={a:1 b:0 c:0 d:1 e:0 f:0}
-[pattern-trace] content-map id=p target={a:1 b:0 c:0 d:1 e:14 f:-20} bounds={minX:10 minY:20 maxX:34 maxY:32 valid:true} raster=(0,0)-(48,48) contentTransform={a:4 b:0 c:0 d:4 e:-24 f:0} paintUserTransform={a:1 b:0 c:0 d:1 e:14 f:-20} inverseRaster={a:0.25 b:-0 c:-0 d:0.25 e:6 f:-0} paintUserSampleTransform={a:0.25 b:0 c:0 d:0.25 e:20 f:-20}
-[pattern-trace] content-viewport id=p viewBox="" clip="auto" activeViewport=(24,12 origin=100,200)
-[pattern-trace] content-complete id=p clip="auto" tile=(0,0)-(48,48) paintedPixels=384 alphaBounds=(0,0)-(8,48)
-[pattern-trace] resolve id=p point=(30.5,5.5) viewport=(24,12 origin=100,200) contextPaintViewport=false raw=("25%","0","50%","100%") parsed=(6,0,12,12) valid=(true,true,true,true)
-[pattern-trace] sample id=p point=(30.5,5.5) bounds={minX:10 minY:20 maxX:34 maxY:32 valid:true} target={a:1 b:0 c:0 d:1 e:14 f:-20} local={a:1 b:0 c:0 d:1 e:0 f:0} base={a:1 b:0 c:0 d:1 e:14 f:-20} inverse={a:1 b:-0 c:-0 d:1 e:-14 f:20} viewport=(24,12 origin=100,200) dynamic=true raw=("25%","0") percentageCoordinates=(true,false) inversePoint=(16.5,25.5) localPoint=(16.5,25.5) phase=(6,0) tilePoint=(10.5,1.5) sampleScale=(4,4) pixel=(42,6) tileBounds=(0,0)-(48,48) pixelColor={0 0 0 0} opacity=1
-[pattern-trace] resolve id=p point=(32.5,5.5) viewport=(24,12 origin=100,200) contextPaintViewport=false raw=("25%","0","50%","100%") parsed=(6,0,12,12) valid=(true,true,true,true)
-[pattern-trace] sample id=p point=(32.5,5.5) bounds={minX:10 minY:20 maxX:34 maxY:32 valid:true} target={a:1 b:0 c:0 d:1 e:14 f:-20} local={a:1 b:0 c:0 d:1 e:0 f:0} base={a:1 b:0 c:0 d:1 e:14 f:-20} inverse={a:1 b:-0 c:-0 d:1 e:-14 f:20} viewport=(24,12 origin=100,200) dynamic=true raw=("25%","0") percentageCoordinates=(true,false) inversePoint=(18.5,25.5) localPoint=(18.5,25.5) phase=(6,0) tilePoint=(0.5,1.5) sampleScale=(4,4) pixel=(2,6) tileBounds=(0,0)-(48,48) pixelColor={255 0 0 255} opacity=1
-[pattern-trace] resolve id=p point=(33.5,5.5) viewport=(24,12 origin=100,200) contextPaintViewport=false raw=("25%","0","50%","100%") parsed=(6,0,12,12) valid=(true,true,true,true)
-[pattern-trace] sample id=p point=(33.5,5.5) bounds={minX:10 minY:20 maxX:34 maxY:32 valid:true} target={a:1 b:0 c:0 d:1 e:14 f:-20} local={a:1 b:0 c:0 d:1 e:0 f:0} base={a:1 b:0 c:0 d:1 e:14 f:-20} inverse={a:1 b:-0 c:-0 d:1 e:-14 f:20} viewport=(24,12 origin=100,200) dynamic=true raw=("25%","0") percentageCoordinates=(true,false) inversePoint=(19.5,25.5) localPoint=(19.5,25.5) phase=(6,0) tilePoint=(1.5,1.5) sampleScale=(4,4) pixel=(6,6) tileBounds=(0,0)-(48,48) pixelColor={255 0 0 255} opacity=1
-[pattern-trace] resolve id=p point=(42.5,5.5) viewport=(24,12 origin=100,200) contextPaintViewport=false raw=("25%","0","50%","100%") parsed=(6,0,12,12) valid=(true,true,true,true)
-[pattern-trace] sample id=p point=(42.5,5.5) bounds={minX:10 minY:20 maxX:34 maxY:32 valid:true} target={a:1 b:0 c:0 d:1 e:14 f:-20} local={a:1 b:0 c:0 d:1 e:0 f:0} base={a:1 b:0 c:0 d:1 e:14 f:-20} inverse={a:1 b:-0 c:-0 d:1 e:-14 f:20} viewport=(24,12 origin=100,200) dynamic=true raw=("25%","0") percentageCoordinates=(true,false) inversePoint=(28.5,25.5) localPoint=(28.5,25.5) phase=(6,0) tilePoint=(10.5,1.5) sampleScale=(4,4) pixel=(42,6) tileBounds=(0,0)-(48,48) pixelColor={0 0 0 0} opacity=1
-[pattern-trace] resolve id=p point=(44.5,5.5) viewport=(24,12 origin=100,200) contextPaintViewport=false raw=("25%","0","50%","100%") parsed=(6,0,12,12) valid=(true,true,true,true)
-[pattern-trace] sample id=p point=(44.5,5.5) bounds={minX:10 minY:20 maxX:34 maxY:32 valid:true} target={a:1 b:0 c:0 d:1 e:14 f:-20} local={a:1 b:0 c:0 d:1 e:0 f:0} base={a:1 b:0 c:0 d:1 e:14 f:-20} inverse={a:1 b:-0 c:-0 d:1 e:-14 f:20} viewport=(24,12 origin=100,200) dynamic=true raw=("25%","0") percentageCoordinates=(true,false) inversePoint=(30.5,25.5) localPoint=(30.5,25.5) phase=(6,0) tilePoint=(0.5,1.5) sampleScale=(4,4) pixel=(2,6) tileBounds=(0,0)-(48,48) pixelColor={255 0 0 255} opacity=1
-[pattern-trace] resolve id=p point=(45.5,5.5) viewport=(24,12 origin=100,200) contextPaintViewport=false raw=("25%","0","50%","100%") parsed=(6,0,12,12) valid=(true,true,true,true)
-[pattern-trace] sample id=p point=(45.5,5.5) bounds={minX:10 minY:20 maxX:34 maxY:32 valid:true} target={a:1 b:0 c:0 d:1 e:14 f:-20} local={a:1 b:0 c:0 d:1 e:0 f:0} base={a:1 b:0 c:0 d:1 e:14 f:-20} inverse={a:1 b:-0 c:-0 d:1 e:-14 f:20} viewport=(24,12 origin=100,200) dynamic=true raw=("25%","0") percentageCoordinates=(true,false) inversePoint=(31.5,25.5) localPoint=(31.5,25.5) phase=(6,0) tilePoint=(1.5,1.5) sampleScale=(4,4) pixel=(6,6) tileBounds=(0,0)-(48,48) pixelColor={255 0 0 255} opacity=1
-[pattern-trace] background-stack event=scope-restored current=0x161729ad2b40 frame=0x161729ad2c80 frameGeneration=0 previous=0x161729ad2b40 previousGeneration=0 reservedPixels=4608
-[pattern-trace] background-stack event=scope-restored current=0x161729ad2780 frame=0x161729ad2b40 frameGeneration=0 previous=0x161729ad2780 previousGeneration=0 reservedPixels=4608
-[pattern-trace] background-surface event=capture-enter node=rect nodeID= patternContext=false frame=0x0 mode=0 available=false generation=0 surface=(0,0)-(0,0) requested=(0,0)-(64,12)
-[pattern-trace] build id=p units=userSpaceOnUse contentUnits=userSpaceOnUse raw=("25%","0","50%","100%") resolved=(16,0,32,12) viewport=(0,0,64,12) bounds={minX:0 minY:0 maxX:64 maxY:12 valid:true} target={a:1 b:0 c:0 d:1 e:0 f:0} rasterScale=(4,4) tileBounds=(0,0)-(128,48) contentTransform={a:4 b:0 c:0 d:4 e:-64 f:0} patternTransform={a:1 b:0 c:0 d:1 e:0 f:0}
-[pattern-trace] content-map id=p target={a:1 b:0 c:0 d:1 e:0 f:0} bounds={minX:0 minY:0 maxX:64 maxY:12 valid:true} raster=(0,0)-(128,48) contentTransform={a:4 b:0 c:0 d:4 e:-64 f:0} paintUserTransform={a:1 b:0 c:0 d:1 e:0 f:0} inverseRaster={a:0.25 b:-0 c:-0 d:0.25 e:16 f:-0} paintUserSampleTransform={a:0.25 b:0 c:0 d:0.25 e:16 f:0}
-[pattern-trace] content-viewport id=p viewBox="" clip="auto" activeViewport=(64,12 origin=0,0)
-[pattern-trace] content-complete id=p clip="auto" tile=(0,0)-(128,48) paintedPixels=384 alphaBounds=(0,0)-(8,48)
-[pattern-trace] resolve id=p point=(2.5,5.5) viewport=(64,12 origin=0,0) contextPaintViewport=false raw=("25%","0","50%","100%") parsed=(16,0,32,12) valid=(true,true,true,true)
-[pattern-trace] sample id=p point=(2.5,5.5) bounds={minX:0 minY:0 maxX:64 maxY:12 valid:true} target={a:1 b:0 c:0 d:1 e:0 f:0} local={a:1 b:0 c:0 d:1 e:0 f:0} base={a:1 b:0 c:0 d:1 e:0 f:0} inverse={a:1 b:-0 c:-0 d:1 e:-0 f:-0} viewport=(64,12 origin=0,0) dynamic=true raw=("25%","0") percentageCoordinates=(true,false) inversePoint=(2.5,5.5) localPoint=(2.5,5.5) phase=(16,0) tilePoint=(18.5,5.5) sampleScale=(4,4) pixel=(74,22) tileBounds=(0,0)-(128,48) pixelColor={0 0 0 0} opacity=1
-[pattern-trace] resolve id=p point=(3.5,5.5) viewport=(64,12 origin=0,0) contextPaintViewport=false raw=("25%","0","50%","100%") parsed=(16,0,32,12) valid=(true,true,true,true)
-[pattern-trace] sample id=p point=(3.5,5.5) bounds={minX:0 minY:0 maxX:64 maxY:12 valid:true} target={a:1 b:0 c:0 d:1 e:0 f:0} local={a:1 b:0 c:0 d:1 e:0 f:0} base={a:1 b:0 c:0 d:1 e:0 f:0} inverse={a:1 b:-0 c:-0 d:1 e:-0 f:-0} viewport=(64,12 origin=0,0) dynamic=true raw=("25%","0") percentageCoordinates=(true,false) inversePoint=(3.5,5.5) localPoint=(3.5,5.5) phase=(16,0) tilePoint=(19.5,5.5) sampleScale=(4,4) pixel=(78,22) tileBounds=(0,0)-(128,48) pixelColor={0 0 0 0} opacity=1
-[pattern-trace] resolve id=p point=(4.5,5.5) viewport=(64,12 origin=0,0) contextPaintViewport=false raw=("25%","0","50%","100%") parsed=(16,0,32,12) valid=(true,true,true,true)
-[pattern-trace] sample id=p point=(4.5,5.5) bounds={minX:0 minY:0 maxX:64 maxY:12 valid:true} target={a:1 b:0 c:0 d:1 e:0 f:0} local={a:1 b:0 c:0 d:1 e:0 f:0} base={a:1 b:0 c:0 d:1 e:0 f:0} inverse={a:1 b:-0 c:-0 d:1 e:-0 f:-0} viewport=(64,12 origin=0,0) dynamic=true raw=("25%","0") percentageCoordinates=(true,false) inversePoint=(4.5,5.5) localPoint=(4.5,5.5) phase=(16,0) tilePoint=(20.5,5.5) sampleScale=(4,4) pixel=(82,22) tileBounds=(0,0)-(128,48) pixelColor={0 0 0 0} opacity=1
-[pattern-trace] resolve id=p point=(30.5,5.5) viewport=(64,12 origin=0,0) contextPaintViewport=false raw=("25%","0","50%","100%") parsed=(16,0,32,12) valid=(true,true,true,true)
-[pattern-trace] sample id=p point=(30.5,5.5) bounds={minX:0 minY:0 maxX:64 maxY:12 valid:true} target={a:1 b:0 c:0 d:1 e:0 f:0} local={a:1 b:0 c:0 d:1 e:0 f:0} base={a:1 b:0 c:0 d:1 e:0 f:0} inverse={a:1 b:-0 c:-0 d:1 e:-0 f:-0} viewport=(64,12 origin=0,0) dynamic=true raw=("25%","0") percentageCoordinates=(true,false) inversePoint=(30.5,5.5) localPoint=(30.5,5.5) phase=(16,0) tilePoint=(14.5,5.5) sampleScale=(4,4) pixel=(58,22) tileBounds=(0,0)-(128,48) pixelColor={0 0 0 0} opacity=1
-[pattern-trace] resolve id=p point=(32.5,5.5) viewport=(64,12 origin=0,0) contextPaintViewport=false raw=("25%","0","50%","100%") parsed=(16,0,32,12) valid=(true,true,true,true)
-[pattern-trace] sample id=p point=(32.5,5.5) bounds={minX:0 minY:0 maxX:64 maxY:12 valid:true} target={a:1 b:0 c:0 d:1 e:0 f:0} local={a:1 b:0 c:0 d:1 e:0 f:0} base={a:1 b:0 c:0 d:1 e:0 f:0} inverse={a:1 b:-0 c:-0 d:1 e:-0 f:-0} viewport=(64,12 origin=0,0) dynamic=true raw=("25%","0") percentageCoordinates=(true,false) inversePoint=(32.5,5.5) localPoint=(32.5,5.5) phase=(16,0) tilePoint=(16.5,5.5) sampleScale=(4,4) pixel=(66,22) tileBounds=(0,0)-(128,48) pixelColor={0 0 0 0} opacity=1
-[pattern-trace] resolve id=p point=(33.5,5.5) viewport=(64,12 origin=0,0) contextPaintViewport=false raw=("25%","0","50%","100%") parsed=(16,0,32,12) valid=(true,true,true,true)
-[pattern-trace] sample id=p point=(33.5,5.5) bounds={minX:0 minY:0 maxX:64 maxY:12 valid:true} target={a:1 b:0 c:0 d:1 e:0 f:0} local={a:1 b:0 c:0 d:1 e:0 f:0} base={a:1 b:0 c:0 d:1 e:0 f:0} inverse={a:1 b:-0 c:-0 d:1 e:-0 f:-0} viewport=(64,12 origin=0,0) dynamic=true raw=("25%","0") percentageCoordinates=(true,false) inversePoint=(33.5,5.5) localPoint=(33.5,5.5) phase=(16,0) tilePoint=(17.5,5.5) sampleScale=(4,4) pixel=(70,22) tileBounds=(0,0)-(128,48) pixelColor={0 0 0 0} opacity=1
-[pattern-trace] resolve id=p point=(42.5,5.5) viewport=(64,12 origin=0,0) contextPaintViewport=false raw=("25%","0","50%","100%") parsed=(16,0,32,12) valid=(true,true,true,true)
-[pattern-trace] sample id=p point=(42.5,5.5) bounds={minX:0 minY:0 maxX:64 maxY:12 valid:true} target={a:1 b:0 c:0 d:1 e:0 f:0} local={a:1 b:0 c:0 d:1 e:0 f:0} base={a:1 b:0 c:0 d:1 e:0 f:0} inverse={a:1 b:-0 c:-0 d:1 e:-0 f:-0} viewport=(64,12 origin=0,0) dynamic=true raw=("25%","0") percentageCoordinates=(true,false) inversePoint=(42.5,5.5) localPoint=(42.5,5.5) phase=(16,0) tilePoint=(26.5,5.5) sampleScale=(4,4) pixel=(106,22) tileBounds=(0,0)-(128,48) pixelColor={0 0 0 0} opacity=1
-[pattern-trace] resolve id=p point=(44.5,5.5) viewport=(64,12 origin=0,0) contextPaintViewport=false raw=("25%","0","50%","100%") parsed=(16,0,32,12) valid=(true,true,true,true)
-[pattern-trace] sample id=p point=(44.5,5.5) bounds={minX:0 minY:0 maxX:64 maxY:12 valid:true} target={a:1 b:0 c:0 d:1 e:0 f:0} local={a:1 b:0 c:0 d:1 e:0 f:0} base={a:1 b:0 c:0 d:1 e:0 f:0} inverse={a:1 b:-0 c:-0 d:1 e:-0 f:-0} viewport=(64,12 origin=0,0) dynamic=true raw=("25%","0") percentageCoordinates=(true,false) inversePoint=(44.5,5.5) localPoint=(44.5,5.5) phase=(16,0) tilePoint=(28.5,5.5) sampleScale=(4,4) pixel=(114,22) tileBounds=(0,0)-(128,48) pixelColor={0 0 0 0} opacity=1
-[pattern-trace] resolve id=p point=(45.5,5.5) viewport=(64,12 origin=0,0) contextPaintViewport=false raw=("25%","0","50%","100%") parsed=(16,0,32,12) valid=(true,true,true,true)
-[pattern-trace] sample id=p point=(45.5,5.5) bounds={minX:0 minY:0 maxX:64 maxY:12 valid:true} target={a:1 b:0 c:0 d:1 e:0 f:0} local={a:1 b:0 c:0 d:1 e:0 f:0} base={a:1 b:0 c:0 d:1 e:0 f:0} inverse={a:1 b:-0 c:-0 d:1 e:-0 f:-0} viewport=(64,12 origin=0,0) dynamic=true raw=("25%","0") percentageCoordinates=(true,false) inversePoint=(45.5,5.5) localPoint=(45.5,5.5) phase=(16,0) tilePoint=(29.5,5.5) sampleScale=(4,4) pixel=(118,22) tileBounds=(0,0)-(128,48) pixelColor={0 0 0 0} opacity=1
-[pattern-trace] background-stack event=scope-restored current=0x0 frame=0x161729ad2780 frameGeneration=0 previous=0x0 previousGeneration=0 reservedPixels=9984
---- PASS: TestUserSpacePatternPercentagesIsolateMultipleUseNestedViewports (0.02s)
-=== RUN   TestPatternViewportCacheSeparatesMultipleNestedViewBoxes
-[pattern-trace] background-stack event=scope-push current=0x161729ad2140 frame=0x161729ad2140 frameGeneration=0 previous=0x0 previousGeneration=0 reservedPixels=0
-[pattern-trace] background-surface event=seed-enter frame=0x161729ad2140 mode=0 available=false generation=0 surface=(0,0)-(0,0) requested=(0,0)-(60,20)
-[pattern-trace] background-surface event=capture-enter node=defs nodeID= patternContext=false frame=0x0 mode=0 available=false generation=0 surface=(0,0)-(0,0) requested=(0,0)-(60,20)
-[pattern-trace] background-surface event=capture-enter node=svg nodeID= patternContext=false frame=0x0 mode=0 available=false generation=0 surface=(0,0)-(0,0) requested=(0,0)-(60,20)
-[pattern-trace] background-stack event=scope-push current=0x161729ad2280 frame=0x161729ad2280 frameGeneration=0 previous=0x161729ad2140 previousGeneration=0 reservedPixels=1200
-[pattern-trace] background-surface event=seed-enter frame=0x161729ad2280 mode=0 available=false generation=0 surface=(0,0)-(0,0) requested=(0,0)-(60,20)
-[pattern-trace] background-surface event=capture-enter node=rect nodeID= patternContext=false frame=0x0 mode=0 available=false generation=0 surface=(0,0)-(0,0) requested=(0,0)-(60,20)
-[pattern-trace] build id=p units=userSpaceOnUse contentUnits=userSpaceOnUse raw=("25%","0","50%","100%") resolved=(3,0,6,12) viewport=(10,20,12,12) bounds={minX:10 minY:20 maxX:22 maxY:32 valid:true} target={a:1 b:0 c:0 d:1 e:0 f:-20} rasterScale=(4,4) tileBounds=(0,0)-(24,48) contentTransform={a:4 b:0 c:0 d:4 e:-12 f:0} patternTransform={a:1 b:0 c:0 d:1 e:0 f:0}
-[pattern-trace] content-map id=p target={a:1 b:0 c:0 d:1 e:0 f:-20} bounds={minX:10 minY:20 maxX:22 maxY:32 valid:true} raster=(0,0)-(24,48) contentTransform={a:4 b:0 c:0 d:4 e:-12 f:0} paintUserTransform={a:1 b:0 c:0 d:1 e:0 f:-20} inverseRaster={a:0.25 b:-0 c:-0 d:0.25 e:3 f:-0} paintUserSampleTransform={a:0.25 b:0 c:0 d:0.25 e:3 f:-20}
-[pattern-trace] content-viewport id=p viewBox="" clip="auto" activeViewport=(12,12 origin=10,20)
-[pattern-trace] content-complete id=p clip="auto" tile=(0,0)-(24,48) paintedPixels=384 alphaBounds=(0,0)-(8,48)
-[pattern-trace] resolve id=p point=(10.5,1.5) viewport=(12,12 origin=10,20) contextPaintViewport=false raw=("25%","0","50%","100%") parsed=(3,0,6,12) valid=(true,true,true,true)
-[pattern-trace] sample id=p point=(10.5,1.5) bounds={minX:10 minY:20 maxX:22 maxY:32 valid:true} target={a:1 b:0 c:0 d:1 e:0 f:-20} local={a:1 b:0 c:0 d:1 e:0 f:0} base={a:1 b:0 c:0 d:1 e:0 f:-20} inverse={a:1 b:-0 c:-0 d:1 e:-0 f:20} viewport=(12,12 origin=10,20) dynamic=true raw=("25%","0") percentageCoordinates=(true,false) inversePoint=(10.5,21.5) localPoint=(10.5,21.5) phase=(3,0) tilePoint=(1.5,9.5) sampleScale=(4,4) pixel=(6,38) tileBounds=(0,0)-(24,48) pixelColor={255 0 0 255} opacity=1
-[pattern-trace] background-stack event=scope-restored current=0x161729ad2140 frame=0x161729ad2280 frameGeneration=0 previous=0x161729ad2140 previousGeneration=0 reservedPixels=2352
-[pattern-trace] background-surface event=capture-enter node=svg nodeID= patternContext=false frame=0x0 mode=0 available=false generation=0 surface=(0,0)-(0,0) requested=(0,0)-(60,20)
-[pattern-trace] background-stack event=scope-push current=0x161729ad23c0 frame=0x161729ad23c0 frameGeneration=0 previous=0x161729ad2140 previousGeneration=0 reservedPixels=2352
-[pattern-trace] background-surface event=seed-enter frame=0x161729ad23c0 mode=0 available=false generation=0 surface=(0,0)-(0,0) requested=(0,0)-(60,20)
-[pattern-trace] background-surface event=capture-enter node=rect nodeID= patternContext=false frame=0x0 mode=0 available=false generation=0 surface=(0,0)-(0,0) requested=(0,0)-(60,20)
-[pattern-trace] build id=p units=userSpaceOnUse contentUnits=userSpaceOnUse raw=("25%","0","50%","100%") resolved=(5,0,10,12) viewport=(5,10,20,12) bounds={minX:5 minY:10 maxX:25 maxY:22 valid:true} target={a:1 b:0 c:0 d:1 e:25 f:-10} rasterScale=(4,4) tileBounds=(0,0)-(40,48) contentTransform={a:4 b:0 c:0 d:4 e:-20 f:0} patternTransform={a:1 b:0 c:0 d:1 e:0 f:0}
-[pattern-trace] content-map id=p target={a:1 b:0 c:0 d:1 e:25 f:-10} bounds={minX:5 minY:10 maxX:25 maxY:22 valid:true} raster=(0,0)-(40,48) contentTransform={a:4 b:0 c:0 d:4 e:-20 f:0} paintUserTransform={a:1 b:0 c:0 d:1 e:25 f:-10} inverseRaster={a:0.25 b:-0 c:-0 d:0.25 e:5 f:-0} paintUserSampleTransform={a:0.25 b:0 c:0 d:0.25 e:30 f:-10}
-[pattern-trace] content-viewport id=p viewBox="" clip="auto" activeViewport=(20,12 origin=5,10)
-[pattern-trace] content-complete id=p clip="auto" tile=(0,0)-(40,48) paintedPixels=384 alphaBounds=(0,0)-(8,48)
-[pattern-trace] background-stack event=scope-restored current=0x161729ad2140 frame=0x161729ad23c0 frameGeneration=0 previous=0x161729ad2140 previousGeneration=0 reservedPixels=4272
-[pattern-trace] background-surface event=capture-enter node=rect nodeID= patternContext=false frame=0x0 mode=0 available=false generation=0 surface=(0,0)-(0,0) requested=(0,0)-(60,20)
-[pattern-trace] build id=p units=userSpaceOnUse contentUnits=userSpaceOnUse raw=("25%","0","50%","100%") resolved=(15,0,30,20) viewport=(0,0,60,20) bounds={minX:0 minY:12 maxX:60 maxY:20 valid:true} target={a:1 b:0 c:0 d:1 e:0 f:0} rasterScale=(4,4) tileBounds=(0,0)-(120,80) contentTransform={a:4 b:0 c:0 d:4 e:-60 f:0} patternTransform={a:1 b:0 c:0 d:1 e:0 f:0}
-[pattern-trace] content-map id=p target={a:1 b:0 c:0 d:1 e:0 f:0} bounds={minX:0 minY:12 maxX:60 maxY:20 valid:true} raster=(0,0)-(120,80) contentTransform={a:4 b:0 c:0 d:4 e:-60 f:0} paintUserTransform={a:1 b:0 c:0 d:1 e:0 f:0} inverseRaster={a:0.25 b:-0 c:-0 d:0.25 e:15 f:-0} paintUserSampleTransform={a:0.25 b:0 c:0 d:0.25 e:15 f:0}
-[pattern-trace] content-viewport id=p viewBox="" clip="auto" activeViewport=(60,20 origin=0,0)
-[pattern-trace] content-complete id=p clip="auto" tile=(0,0)-(120,80) paintedPixels=640 alphaBounds=(0,0)-(8,80)
-[pattern-trace] background-stack event=scope-restored current=0x0 frame=0x161729ad2140 frameGeneration=0 previous=0x0 previousGeneration=0 reservedPixels=12672
---- PASS: TestPatternViewportCacheSeparatesMultipleNestedViewBoxes (0.01s)
-=== RUN   TestPatternViewportCacheSeparatesSiblingViewportsWithSameSizeAndDifferentOrigins
---- PASS: TestPatternViewportCacheSeparatesSiblingViewportsWithSameSizeAndDifferentOrigins (0.01s)
-PASS
-ok  	github.com/jilieryuyi/go-svg	2.869s
+===== C:\Program Files\Git\bin\bash.exe -c go test -run '^(TestUserSpacePatternPercentagesResolveAgainstActiveNestedViewport|TestUserSpacePatternPercentagesResolveInsideUseInNestedViewport|TestUserSpacePatternPercentagesUseNestedViewBoxBeforeParentTransform|TestUserSpacePatternXYAndSizePercentagesUseNestedViewBox|TestPatternPercentagesResolveBeforeAncestorViewportTransform|TestPatternHrefInheritedPercentagesResolvePerNestedViewport|TestPatternHrefUserSpacePercentGeometryInheritsAndResolvesInViewport|TestPatternViewportPercentageUsesViewBoxExtentWithoutAddingOrigin)$' -count=1 -parallel=1 -v -timeout=180s . =====
+=== RUN   TestUserSpacePatternPercentagesResolveAgainstActiveNestedViewport
+    pattern_test.go:810: root viewport pattern origin was not resolved: color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0}
+--- FAIL: TestUserSpacePatternPercentagesResolveAgainstActiveNestedViewport (0.00s)
+=== RUN   TestUserSpacePatternPercentagesResolveInsideUseInNestedViewport
+    pattern_test.go:886: use-instantiated nested Pattern mark missing at x=23: color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0}
+--- FAIL: TestUserSpacePatternPercentagesResolveInsideUseInNestedViewport (0.00s)
+=== RUN   TestUserSpacePatternPercentagesUseNestedViewBoxBeforeParentTransform
+    pattern_test.go:1702: nested transformed viewport Pattern mark missing at x=37: color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0}
+--- FAIL: TestUserSpacePatternPercentagesUseNestedViewBoxBeforeParentTransform (0.01s)
+=== RUN   TestUserSpacePatternXYAndSizePercentagesUseNestedViewBox
+--- PASS: TestUserSpacePatternXYAndSizePercentagesUseNestedViewBox (0.01s)
+=== RUN   TestPatternPercentagesResolveBeforeAncestorViewportTransform
+--- PASS: TestPatternPercentagesResolveBeforeAncestorViewportTransform (0.00s)
+=== RUN   TestPatternViewportPercentageUsesViewBoxExtentWithoutAddingOrigin
+=== RUN   TestPatternViewportPercentageUsesViewBoxExtentWithoutAddingOrigin/x_position_percentage
+=== RUN   TestPatternViewportPercentageUsesViewBoxExtentWithoutAddingOrigin/width_percentage
+=== RUN   TestPatternViewportPercentageUsesViewBoxExtentWithoutAddingOrigin/negative_position_percentage
+=== RUN   TestPatternViewportPercentageUsesViewBoxExtentWithoutAddingOrigin/y_percentage_uses_its_own_viewport_extent
+=== RUN   TestPatternViewportPercentageUsesViewBoxExtentWithoutAddingOrigin/fractional_percentage
+--- PASS: TestPatternViewportPercentageUsesViewBoxExtentWithoutAddingOrigin (0.00s)
+    --- PASS: TestPatternViewportPercentageUsesViewBoxExtentWithoutAddingOrigin/x_position_percentage (0.00s)
+    --- PASS: TestPatternViewportPercentageUsesViewBoxExtentWithoutAddingOrigin/width_percentage (0.00s)
+    --- PASS: TestPatternViewportPercentageUsesViewBoxExtentWithoutAddingOrigin/negative_position_percentage (0.00s)
+    --- PASS: TestPatternViewportPercentageUsesViewBoxExtentWithoutAddingOrigin/y_percentage_uses_its_own_viewport_extent (0.00s)
+    --- PASS: TestPatternViewportPercentageUsesViewBoxExtentWithoutAddingOrigin/fractional_percentage (0.00s)
+=== RUN   TestPatternHrefUserSpacePercentGeometryInheritsAndResolvesInViewport
+--- PASS: TestPatternHrefUserSpacePercentGeometryInheritsAndResolvesInViewport (0.00s)
+=== RUN   TestPatternHrefInheritedPercentagesResolvePerNestedViewport
+--- PASS: TestPatternHrefInheritedPercentagesResolvePerNestedViewport (0.00s)
+FAIL
+FAIL	github.com/jilieryuyi/go-svg	0.436s
+FAIL
 
-===== exit 0 =====
+===== exit 1 =====
