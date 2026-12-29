@@ -5,7 +5,12 @@ Updated 0 paths from the index
 ===== exit 0 =====
 
 ===== git pull =====
-Already up to date.
+From https://github.com/jilieryuyi/go-svg
+   a0707c001..1f8f2138a  main       -> origin/main
+Updating a0707c001..1f8f2138a
+Fast-forward
+ pattern_test.go | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
 
 ===== exit 0 =====
 
@@ -17,12 +22,15 @@ Already up to date.
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test -run '^TestPatternViewportCacheSeparatesSiblingViewportsWithSameSizeAndDifferentOrigins$' -count=1 -parallel=1 -timeout=180s . =====
---- FAIL: TestPatternViewportCacheSeparatesSiblingViewportsWithSameSizeAndDifferentOrigins (0.01s)
-    pattern_test.go:14540: root viewport Pattern mark missing after sibling scopes at (10,12): color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0}
-    pattern_test.go:14540: root viewport Pattern mark missing after sibling scopes at (30,12): color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0}
+===== C:\Program Files\Git\bin\bash.exe -c go test -run '^(TestPatternViewportCacheSeparatesSiblingViewportsWithSameSizeAndDifferentOrigins|TestPatternViewportCacheSeparatesMultipleNestedViewBoxes)$' -count=1 -parallel=1 -timeout=180s . =====
+--- FAIL: TestPatternViewportCacheSeparatesMultipleNestedViewBoxes (0.01s)
+    pattern_test.go:14468: first nested Pattern mark missing at (10,1): color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0}
+    pattern_test.go:14468: first nested Pattern mark missing at (15,1): color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0}
+    pattern_test.go:14478: second nested Pattern mark missing at (30,1): color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0}
+    pattern_test.go:14478: second nested Pattern mark missing at (40,1): color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0}
+    pattern_test.go:14488: root Pattern mark missing after nested viewport scopes: color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0}
 FAIL
-FAIL	github.com/jilieryuyi/go-svg	0.268s
+FAIL	github.com/jilieryuyi/go-svg	5.428s
 FAIL
 
 ===== exit 1 =====
