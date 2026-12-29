@@ -1703,3 +1703,17 @@ go test -run '^TestMixedNewAccumulateScopesRestoreAfterNestedFeImageOuterFailure
 ```bash
 go test -run '^(TestMixedNewAccumulateScopesRestoreAfterNestedFeImageOuterFailure|TestNestedFeImageFailurePreservesMixedScopePatternCacheEntries|TestMultiLevelFeImageBackgroundAlphaFailureRestoresAllScopesForRetry|TestMultilevelNestedFeImageBackdropScopesRemainIsolated|TestMultilevelNestedFeImageDualBackdropReadsRemainIsolated)$' -count=1 -parallel=1 -v -timeout=300s .
 ```
+
+
+## 2026-12-29 — DEV-1041 五项核心回归同进程联合通过
+
+- 用户仓库根目录 `debug.log` 的联合命令最终 exit 0；五项测试各自输出 `--- PASS`，测试进程输出 `PASS` / `ok github.com/jilieryuyi/go-svg 0.460s`。
+- 通过项：mixed New/Accumulate nested feImage rollback/retry；nested feImage failure 后 mixed-scope Pattern cache entry 保留；BackgroundAlpha allocation failure cleanup/retry；多层单 BackgroundAlpha scope isolation；多层 BackgroundAlpha + BackgroundImage 双输入隔离。
+- 该结果证明五项在同一 Go 测试进程、串行执行时均通过，强于分别运行的孤立观测，但范围仍仅限这五项。
+- trace 显示 mixed-scope 的预期拒绝发生于 outer feBlend 的 4-pixel allocation（remaining=3），失败回滚后恢复 baseline，retry 成功；dual-backdrop 用例最终 temporary pixel reservation 归零，scope/snapshot LIFO 恢复。
+- 同轮日志里的 `go build /` 实际在 Git 安装目录解析，报 `no Go files in C:\\Program Files\\Git`，exit 1；这是命令工作目录错误，不是项目编译失败。日志里的 `go vet /` 虽 exit 0，但命令参数/工作目录同样异常，不能作为有效 vet 证据。需在仓库根目录重新运行标准命令。
+- 本轮没有源码修改、预算变更或断言放宽；没有 coverage 数据。测试 PASS 由用户本地日志提供，远程 GitHub 环境未运行 Go。
+
+```bash
+go test -run '^(TestMixedNewAccumulateScopesRestoreAfterNestedFeImageOuterFailure|TestNestedFeImageFailurePreservesMixedScopePatternCacheEntries|TestMultiLevelFeImageBackgroundAlphaFailureRestoresAllScopesForRetry|TestMultilevelNestedFeImageBackdropScopesRemainIsolated|TestMultilevelNestedFeImageDualBackdropReadsRemainIsolated)$' -count=1 -parallel=1 -v -timeout=300s .
+```
