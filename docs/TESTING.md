@@ -518,3 +518,17 @@ go test -run '^TestUseReferenceDepthLimitReturnsDocumentTooComplex$' -count=1 -p
 ```bash
 go test -run '^(TestComposedAffineNestedSVGRegionScopesBackgroundAlpha|TestComposedAffineNestedSVGRegionScopesBackgroundImage)$' -count=1 -parallel=1 -v -timeout=180s .
 ```
+
+
+## 2026-12-29 — DEV-1068 focused nested-viewport Pattern recheck
+
+- **User-reported command:** `go test -run '^TestPatternViewportCacheSeparatesMultipleNestedViewBoxes$' -count=1 -parallel=1 -v -timeout=180s .` — PASS; `ok github.com/jilieryuyi/go-svg 0.501s`.
+- The same root `debug.log` records `go build` and `go vet` exit 0, plus successful `git checkout .` / `git pull` (`Already up to date.`).
+- The test verifies Pattern percentage resolution in two nested SVG viewBoxes with distinct non-zero origins and dimensions, checks painted marks and transparent gaps in each nested scope, and verifies restoration of the root viewport Pattern period after both nested scopes exit.
+- This PASS supersedes the earlier retained failure for this exact test on the current reported run. It does not resolve the remaining full-suite failures or establish overall Pattern conformance. No coverage percentage is changed; the remote environment did not execute Go commands.
+
+**Next focused group:**
+
+```bash
+go test -run '^(TestPatternViewportCacheSeparatesSiblingViewportsWithSameSizeAndDifferentOrigins|TestPatternContextCacheSeparatesViewportDimensionsAndOrigins)$' -count=1 -parallel=1 -v -timeout=180s .
+```
