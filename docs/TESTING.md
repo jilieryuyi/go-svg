@@ -679,3 +679,20 @@ No production code or assertions changed in this pass. Do not remove the origin 
 ```bash
 go test -run '^(TestUserSpacePatternPercentagesIsolateMultipleUseNestedViewports|TestPatternViewportCacheSeparatesMultipleNestedViewBoxes|TestPatternViewportCacheSeparatesSiblingViewportsWithSameSizeAndDifferentOrigins)$' -count=1 -parallel=1 -v -timeout=180s .
 ```
+
+
+## 2026-12-29 — DEV-1068 nested viewport Pattern coordinate-frame rerun (HEAD db5bd90)
+
+- Evidence source: root `debug.log` committed at `db5bd90befdde213e35d761d6d6d1d2ddf9a22b6`; this is a user-executed Windows Git Bash / Go run, not execution in the remote GitHub editing environment.
+- `git checkout .` and `git pull` reported success; pull was already up to date. `go build` and `go vet` both exited 0.
+- Focused command: `go test -run '^(TestUserSpacePatternPercentagesIsolateMultipleUseNestedViewports|TestPatternViewportCacheSeparatesMultipleNestedViewBoxes|TestPatternViewportCacheSeparatesSiblingViewportsWithSameSizeAndDifferentOrigins)$' -count=1 -parallel=1 -timeout=180s .` — FAIL, package exit 1.
+- Failures: `TestUserSpacePatternPercentagesIsolateMultipleUseNestedViewports` (missing nested viewport Pattern mark at x=30) and `TestPatternViewportCacheSeparatesMultipleNestedViewBoxes` (missing marks and unexpected red pixels in expected gaps in both nested ViewBoxes). The sibling same-size/different-origins control produced no failure in this run; because the command omitted `-v`, no individual PASS line was recorded.
+- Trace evidence: nested-use sample point (30.5,5.5) is inverse-mapped to (-83.5,25.5) after subtracting viewport origin (100,200), although the referenced viewport is instantiated through `<use x="90" y="180"/>`. Direct nested ViewBox sample (10.5,1.5) is shifted to (0.5,21.5) by subtracting origin (10,20), moving it outside the painted tile content. The current scalar origin subtraction therefore mixes element, instance, and active-viewport coordinate frames.
+- No production code, test assertion, coverage percentage, or conformance status was changed in this run. DEV-1068 remains OPEN. The next fix must carry an explicit element/source-to-active-viewport sample transform (including `<use>` placement) and preserve sibling/cache behavior; do not apply another global origin correction.
+- Full-suite, race, fuzz, coverage, benchmark, and reference-renderer validation were not run in this batch.
+
+**Next focused command:**
+
+```bash
+go test -run '^(TestUserSpacePatternPercentagesIsolateMultipleUseNestedViewports|TestPatternViewportCacheSeparatesMultipleNestedViewBoxes|TestPatternViewportCacheSeparatesSiblingViewportsWithSameSizeAndDifferentOrigins)$' -count=1 -parallel=1 -v -timeout=180s .
+```
