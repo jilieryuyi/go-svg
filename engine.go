@@ -16196,6 +16196,13 @@ func renderNodeContent(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradi
 				for gradientID, gradient := range gradients { instanceGradients[gradientID] = gradient }
 				for gradientID, gradient := range shadowGradients { instanceGradients[gradientID] = gradient }
 			}
+			if os.Getenv("GO_SVG_PATTERN_TRACE_ID") != "" {
+				fmt.Fprintf(os.Stderr, "[pattern-trace] use-frame href=%q target=%s attrs=(x:%q,y:%q,width:%q,height:%q) parentViewport=(%.9g,%.9g origin=%.9g,%.9g) usePlacement=%+v useMatrix=%+v contextTransform=%+v instanceViewportTransform=%+v contextFrameTransform=%+v contextUserTransform=%+v inheritedPaintUserTransform=%+v inheritedPaintUserTransformSet=%t\\n",
+					href, target.name, n.attrs["x"], n.attrs["y"], n.attrs["width"], n.attrs["height"],
+					parentViewportWidth, parentViewportHeight, parentViewportOriginX, parentViewportOriginY,
+					usePlacement, useMatrix, contextTransform, instanceViewportTransform, contextFrameTransform,
+					contextUserTransform, s.paintUserTransform, s.paintUserTransformSet)
+			}
 			err := renderWithSVGReferenceStack(useStack, id, func() error {
 				restoreInstanceViewport := budget.pushViewport(parentViewportWidth, parentViewportHeight,
 					parentViewportOriginX, parentViewportOriginY)
