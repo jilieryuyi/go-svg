@@ -2317,3 +2317,11 @@ go test -run '^(TestMixedNewAccumulateScopesRestoreAfterNestedFeImageOuterFailur
 - Direct SourceGraphic rendering now falls back to device-space when a source subtree contains a nested filter declaration or a `use` / `image` reference that may introduce hidden nested SVG effects.
 - Regression coverage added to `TestSVGFilterSourceDirectRasterEligibility`.
 - Next gate: run the focused eligibility and composed Background tests; do not treat the existing debug.log as verification of this commit.
+
+
+## DEV-1079 — unavailable Background feImage isolation（2026-12-30）
+
+- 用户最新 `debug.log` 确认更新到提交 `837fdd01ce52273297329c7fbcd2195e31430eab` 后，`go build ./...`、`go vet ./...` 均 exit 0。
+- 9 项定向回归全部通过：`ok github.com/jilieryuyi/go-svg 2.739s`。覆盖 unavailable Background 下 feImage success/error/panic、fractional viewport snapshot、caller publication isolation、nested failure/retry、snapshot rollback 和 afterRestore 回调顺序。
+- 该日志不包含全量测试结果，因此不能将全量套件标记为 PASS。
+- 下一优先项为 DEV-1075：`TestComposedAffineNestedSVGRegionScopesBackgroundAlpha` 与 `TestComposedAffineNestedSVGRegionScopesBackgroundImage` 的 filterRes raster 子测试。需要在同一轮重新收集 trace，分别比较 device-raster、8x8 filterRes、13x11 anisotropic filterRes 的采样坐标与区域权重。

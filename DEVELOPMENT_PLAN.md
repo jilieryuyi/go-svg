@@ -31097,3 +31097,12 @@ Remove-Item Env:GO_SVG_PATTERN_TRACE_ID
 - **回归测试：** 新增 `TestBackgroundCaptureRollbackWaitsForNestedSnapshotUnwind` 与 `TestBackgroundCaptureRollbackRunsAfterDirectChildScopeUnwinds`，分别覆盖 snapshot 被子 scope 阻塞、直接 child scope 延迟恢复两种路径；断言 owner surface 在子 frame 活动时保持有效，并在 owner 的直接子 frame 真正弹栈后恰好回滚一次、预算归零。
 - **验证状态：** 用户已确认本机 `go version go1.26.5 windows/amd64` 成功；这只证明工具链版本可用，不代表本轮源码已通过 gofmt、定向测试、build 或 vet。尚未收到 DEV-1054 定向测试输出，不标记 PASS。CI ignored。
 - **下一步：** 运行新增回归测试，并重跑 `TestBackgroundCaptureFailureRollsBackNewOwnerSurface`、`TestFeImageSkippedSnapshotRestoreDoesNotRollbackOwnerSurface`、`TestBackgroundScopeRestoreDefersUntilChildScopeUnwinds` 与 DEV-1053 目标测试。
+
+
+### DEV-1079 — unavailable Background 下 feImage 隔离（复测通过，2026-12-30）
+
+- **最新用户日志：** 根目录 `debug.log`，用户测试提交 `5eea25545dd36ca9bd273ab7c0060a77232e2a8b`，日志中的工作树更新到 `837fdd01ce52273297329c7fbcd2195e31430eab`。
+- **验证结果：** `go build ./...` exit 0；`go vet ./...` exit 0；9 项定向测试整体 `ok github.com/jilieryuyi/go-svg 2.739s`、exit 0。通过组包括 unavailable Background 的 success/error/panic、fractional viewport snapshot、caller publication isolation、feImage error/retry、snapshot rollback 和 afterRestore 顺序。
+- **结论：** DEV-1079 修改的隔离和两阶段恢复行为已由用户 Go 1.26 环境定向验证。该结果不是全量 `go test ./...` 通过，也不代表 SVG 全规范覆盖完成。
+- **下一步：** 回到仍未关闭的 affine nested SVG + filterRes BackgroundAlpha/BackgroundImage 两项回归。device-raster 基线与 filterRes raster 必须分别验证；优先采集这两项测试的内置 trace，不能在未重新取得当前失败数据前改动采样算法。
+- **验证状态：** DEV-1079 定向组/build/vet 100%（基于本轮用户日志）；DEV-1075 affine filterRes 根因与修复仍 OPEN；全量套件状态本轮未执行。
