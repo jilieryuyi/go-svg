@@ -7370,3 +7370,13 @@ This is evidence of a sampling-phase/resolution interaction with actual antialia
 - **提交：** `94e52c0cedad2f58ac5d21923e0d0d0348edf803`。本次为生产代码变更，但 GitHub 远程编辑环境无法运行 Go；修复后的六项定向测试、build、vet 均为 **NOT RUN / 待本地验证**，不得记为 PASS。
 - **风险与验证边界：** 该改动针对恢复闭包的自动级联，不改变 surface 所有权或像素预算。必须优先确认普通 New/Accumulate、Snapshot 嵌套、Pattern cache 延迟失效、borrowed surface 清理及 afterRestore 回调顺序。
 - **下一步：** 先运行六项定向回归。若全部通过，再运行 `TestBackgroundAfterRestoreCallbacksPreserveRegistrationOrder`、`TestRenderFeImageFragmentPreservesSnapshotCleanupCallbacks` 和混合 New/Accumulate feImage retry 组；不要立即跑全量测试来替代这些生命周期断言。
+
+
+### DEV-1076 — 六项恢复定向测试通过；发现 feImage 内部清理需要显式重试（2026-12-30）
+
+- 最新用户日志 `debug.log`（测试提交 `ab8452b1dbb571e05d4ca034a9a83034ada44dcc`）确认六项 DEV-1076 定向测试全部 PASS；`go build ./...` 与 `go vet ./...` 均 exit 0。
+- 同一日志中的 `go test ./... -timeout=300s` 仍 exit 1，记录了大量失败。除 DEV-1075 affine filterRes 两项外，出现 `TestFeImageSkippedSnapshotRestoreDoesNotRollbackOwnerSurface`、`TestFeImageRenderErrorReportsUnbalancedBackgroundSnapshot`、`TestRenderFeImageFragmentIsolatesCallerBackgroundPublication` 等 feImage 清理失败；另有旧生命周期测试仍假设 restore closure 会隐式级联。该日志在本轮源码提交之前生成，不能证明新修复结果。
+- 根因收敛：通用 restore closure 应保持非级联并可显式重试；但 `renderFeImageFragment` 自身负责其快照清理，不能仅调用一次 restore 后遗留 pending frame。应由该 owner 在发现 pending 时，把显式重试注册到当前 frame 的直接子 frame 的 `afterRestore` 链上。
+- 本轮新增 `deferBackgroundRestoreUntilDescendants`（`engine.go`）并在 `renderFeImageFragment` defer 清理中使用（`filter.go`）。提交分别为 `01f372e0d05b68cac72e18566547aff998be875c`、`a53d16a640e9ccc6adaa55465a8f8b8e4fcfea39`。已检查两项 commit diff，均为预期最小改动。
+- **验证边界：**新代码尚未本地运行 Go 测试、build 或 vet。旧的通用级联测试与 DEV-1076 新语义存在契约冲突，需要在后续聚焦测试中明确区分“调用方显式重试”与“拥有者安排延迟清理”；不可恢复全局隐式级联。
+- 下一步优先运行 feImage 快照清理、错误/异常路径与 afterRestore 顺序测试；随后处理旧测试契约和 DEV-1075 affine filterRes 根因。全量测试保持失败状态，不能升级覆盖率或标准符合性。
