@@ -5409,3 +5409,23 @@ go test -run '^TestUserSpacePatternPercentagesIsolateMultipleUseNestedViewports$
 ```bash
 go test -run '^(TestUserSpacePatternPercentagesIsolateMultipleUseNestedViewports|TestPatternViewportCacheSeparatesMultipleNestedViewBoxes|TestPatternViewportCacheSeparatesSiblingViewportsWithSameSizeAndDifferentOrigins)$' -count=1 -parallel=1 -v -timeout=180s .
 ```
+
+
+## 2026-12-29 — DEV-1068 refreshed debug.log coordinate evidence
+
+Latest root `debug.log` (commit `f547cf4fc633d11df050cc4d2cb3385f35cf557b`) confirms the same focused outcome: `go build` and `go vet` pass; `TestUserSpacePatternPercentagesIsolateMultipleUseNestedViewports` and `TestPatternViewportCacheSeparatesMultipleNestedViewBoxes` fail; `TestPatternViewportCacheSeparatesSiblingViewportsWithSameSizeAndDifferentOrigins` passes.
+
+New exact sample evidence:
+
+- First nested ViewBox cache test: inverse-mapped sample is `(10.5,21.5)`; current percentage-origin adjustment changes it to `(0.5,21.5)`. This moves tile sampling from the painted band to transparent pixels.
+- Second nested ViewBox cache test: inverse-mapped sample is `(10.5,21.5)`; current adjustment changes it to `(0.5,1.5)`. The Y result demonstrates that the current x/y conditional adjustment can create a mixed coordinate frame.
+- Nested `<use>` case: inverse-mapped sample is `(16.5,25.5)`; current subtraction of viewport origin `(100,200)` yields `(-83.5,25.5)`. The nested viewport is instantiated through `<use x="90" y="180"/>`, so the sample must account for that instance placement as well as the referenced viewport frame. The same scalar viewport-origin subtraction cannot correctly handle both direct nested SVG and referenced-instance coordinate frames.
+- Source confirms `paintUserSampleTransform` is created when the Pattern tile is rasterized and consumed by nested paint sampling, but the `<use>` context path currently advances `paintUserTransform` via `usePlacement` without an equivalent explicit sample-frame update. This is a candidate propagation gap, not yet a proven standalone patch: the correct mapping must be established at the sampling boundary and must preserve the passing sibling-viewport case.
+
+No production code or assertions changed in this pass. Do not remove the origin adjustment globally or apply an unconditional `usePlacement` to sample coordinates: direct nested SVG and `<use>` instance frames demonstrably differ. DEV-1068 remains OPEN pending a narrowly scoped transform-frame fix and runtime verification.
+
+**Next focused verification:**
+
+```bash
+go test -run '^(TestUserSpacePatternPercentagesIsolateMultipleUseNestedViewports|TestPatternViewportCacheSeparatesMultipleNestedViewBoxes|TestPatternViewportCacheSeparatesSiblingViewportsWithSameSizeAndDifferentOrigins)$' -count=1 -parallel=1 -v -timeout=180s .
+```
