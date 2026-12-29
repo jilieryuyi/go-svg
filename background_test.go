@@ -7000,7 +7000,8 @@ func TestMultilevelNestedFeImageBackdropScopesRemainIsolated(t *testing.T) {
 				<rect x="0" y="0" width="2" height="2" fill="url(#nested-scope-pattern)"
 					filter="url(#leaf-read-alpha)"/>
 			</g>
-			<g id="middle-target" enable-background="new">
+			<!-- The white rectangle seeds this group's Background buffer. Suppress its visible contribution when this group is referenced by feImage, while retaining its child pixels for nested BackgroundAlpha reads. -->
+			<g id="middle-target" enable-background="new" opacity="0">
 				<rect x="0" y="0" width="2" height="2" fill="white" opacity="0.25"/>
 				<rect x="0" y="0" width="2" height="2" fill="green"
 					filter="url(#middle-compare-leaves)"/>
