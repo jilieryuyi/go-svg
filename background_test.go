@@ -7786,10 +7786,11 @@ func TestNestedFeImageCombinedBackgroundInputsFailureRestoresScopesForRetry(t *t
 		"outer": outerFilter, "inner": innerFilter, "nested-target": nestedTarget,
 	}
 
-	// Outer feImage output, nested SourceGraphic, BackgroundAlpha snapshot,
-	// and the two successful primitive outputs consume 20 pixels. BackgroundImage
-	// reuses the active snapshot; the dependent final primitive must fail.
-	baseline := int64(maxTemporarySurfacePixels) - 20
+	// Outer feImage output, nested target capture layer, nested SourceGraphic,
+	// BackgroundAlpha snapshot, and the two successful primitive outputs
+	// consume 24 pixels. BackgroundImage reuses the active snapshot; the
+	// dependent final primitive must fail.
+	baseline := int64(maxTemporarySurfacePixels) - 24
 	budget := &temporarySurfaceBudget{
 		background:  background,
 		usedPixels:  baseline,
@@ -8181,10 +8182,11 @@ func TestNestedFeImageBackgroundImageThenAlphaAllocationFailureReleasesScopesFor
 		"outer": outerFilter, "inner": innerFilter, "nested-target": nestedTarget,
 	}
 
-	// Outer feImage output, nested SourceGraphic, and the first primitive
-	// output (which has already consumed BackgroundImage) fit exactly. The
-	// subsequent BackgroundAlpha snapshot allocation must fail.
-	baseline := int64(maxTemporarySurfacePixels) - 12
+	// Outer feImage output, nested target capture layer, nested SourceGraphic,
+	// and the first primitive output (which has already consumed BackgroundImage)
+	// consume 16 pixels. The subsequent BackgroundAlpha snapshot allocation
+	// must fail.
+	baseline := int64(maxTemporarySurfacePixels) - 16
 	budget := &temporarySurfaceBudget{
 		background: background, usedPixels: baseline, filterStack: make(map[string]bool),
 	}
