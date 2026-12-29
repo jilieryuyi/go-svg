@@ -6,15 +6,13 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-svg
-   2cc03eb0c..22a7be6ad  main       -> origin/main
-Updating 2cc03eb0c..22a7be6ad
+   757415bf6..7398a0607  main       -> origin/main
+Updating 757415bf6..7398a0607
 Fast-forward
- docs/DEVELOPMENT_PLAN.md   |  9 ++++++++-
- docs/DEVELOPMENT_STATUS.md | 12 ++++++++++++
- docs/TESTING.md            | 13 +++++++++++++
- pattern.go                 |  8 +++++++-
- pattern_test.go            |  2 --
- 5 files changed, 40 insertions(+), 4 deletions(-)
+ docs/DEVELOPMENT_PLAN.md   |  8 +++++++-
+ docs/DEVELOPMENT_STATUS.md |  8 +++++++-
+ docs/TESTING.md            | 12 ++++++++++++
+ 3 files changed, 26 insertions(+), 2 deletions(-)
 
 ===== exit 0 =====
 
@@ -27,11 +25,11 @@ Fast-forward
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test -run '^(TestPatternViewportCacheSeparatesSiblingViewBoxesWithDifferentOrigins|TestPatternViewportCacheSeparatesSiblingViewportsWithSameSizeAndDifferentOrigins|TestPatternContextCacheSeparatesViewportDimensionsAndOrigins|TestPatternViewBoxPreserveAspectRatioAlignmentMatrix|TestPatternViewBoxSliceHonorsAlignment|TestPatternContentIsClippedToTileBounds)$' -count=1 -parallel=1 -timeout=180s . =====
---- FAIL: TestPatternViewportCacheSeparatesSiblingViewBoxesWithDifferentOrigins (0.00s)
+--- FAIL: TestPatternViewportCacheSeparatesSiblingViewBoxesWithDifferentOrigins (0.01s)
     pattern_test.go:16630: first viewBox Pattern mark missing at (7,3): color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0}
     pattern_test.go:16630: first viewBox Pattern mark missing at (13,3): color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0}
 FAIL
-FAIL	github.com/jilieryuyi/go-svg	2.695s
+FAIL	github.com/jilieryuyi/go-svg	0.248s
 FAIL
 
 ===== exit 1 =====
