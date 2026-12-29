@@ -17,12 +17,11 @@ Already up to date.
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test -run '^TestUserSpacePatternPercentagesIsolateMultipleUseNestedViewports$' -count=1 -parallel=1 -v -timeout=180s . =====
-=== RUN   TestUserSpacePatternPercentagesIsolateMultipleUseNestedViewports
-    pattern_test.go:14414: nested viewport Pattern mark missing at x=4: color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0}
+===== C:\Program Files\Git\bin\bash.exe -c go test -run '^(TestUserSpacePatternPercentagesIsolateMultipleUseNestedViewports|TestPatternViewportCacheSeparatesMultipleNestedViewBoxes|TestPatternViewportCacheSeparatesSiblingViewportsWithSameSizeAndDifferentOrigins)$' -count=1 -parallel=1 -timeout=180s . =====
 --- FAIL: TestUserSpacePatternPercentagesIsolateMultipleUseNestedViewports (0.02s)
+    pattern_test.go:14414: nested viewport Pattern mark missing at x=4: color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0}
 FAIL
-FAIL	github.com/jilieryuyi/go-svg	0.679s
+FAIL	github.com/jilieryuyi/go-svg	0.243s
 FAIL
 
 ===== exit 1 =====
