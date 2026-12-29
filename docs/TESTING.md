@@ -912,3 +912,17 @@ No rendering algorithm, region predicate, expected pixel, or assertion was chang
 ```bash
 go test -run '^TestNestedFeImageBackgroundAlphaSnapshotAllocationFailureReleasesOuterAndNestedSurfacesForRetry$' -count=1 -parallel=1 -v -timeout=60s .
 ```
+
+
+## DEV-1072 — nested feImage BackgroundImage retry budget boundary (2026-12-30)
+
+- **Source:** latest root `debug.log` after `d90b38b`. The focused test `TestNestedFeImageBackgroundAlphaSnapshotAllocationFailureReleasesOuterAndNestedSurfacesForRetry` PASSed (exit 0). `go build` and `go vet` also PASSed. The malformed `go build /` invocation failed because it was run with an invalid path/working-directory argument; it is not evidence of a project build failure.
+- **Fixture audit:** `TestNestedFeImageBackgroundImageFailureReleasesSurfacesAndStacksForRetry` counted the outer feImage output, nested SourceGraphic, and first nested primitive output (12 pixels), but omitted the nested target capture layer (4 pixels) allocated while rendering the referenced target. Its intended failure boundary therefore needs 16 pixels reserved before the next primitive allocation.
+- **Change:** commit `b1dbced4798c174ff4c0ebaa25ec41418e5678fa` changes this fixture's baseline from `maxTemporarySurfacePixels - 12` to `- 16` and updates the comment. Original cleanup, destination, stack, background-scope, and retry assertions are unchanged.
+- **Evidence boundary:** the BackgroundImage fixture correction is **pending local verification**. No production rendering code changed. No full-suite, race, or coverage result is claimed.
+
+**Next focused verification:**
+
+```bash
+go test -run '^TestNestedFeImageBackgroundImageFailureReleasesSurfacesAndStacksForRetry$' -count=1 -parallel=1 -v -timeout=60s .
+```
