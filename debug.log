@@ -18,6 +18,6 @@ Already up to date.
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test -run '^TestSVGPathLengthRendererFallsBackWhenArcMeasurementExceedsCap$' -count=1 -parallel=1 -timeout=180s . =====
-ok  	github.com/jilieryuyi/go-svg	6.622s
+ok  	github.com/jilieryuyi/go-svg	6.072s
 
 ===== exit 0 =====
