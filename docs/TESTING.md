@@ -941,3 +941,15 @@ go test -run '^TestNestedFeImageBackgroundImageFailureReleasesSurfacesAndStacksF
 ```bash
 go test -run '^(TestNestedFeImageCombinedBackgroundInputsFailureRestoresScopesForRetry|TestNestedFeImageBackgroundImageThenAlphaAllocationFailureReleasesScopesForRetry)$' -count=1 -parallel=1 -v -timeout=90s .
 ```
+
+
+## DEV-1074 — 双输入 Background retry 预算修正（2026-12-30）
+
+- 最新用户日志显示 `TestNestedFeImageCombinedBackgroundInputsFailureRestoresScopesForRetry` 在首次失败后的 cleanup 断言通过，但两 primitive retry 仍因预算不足失败；配对的 BackgroundImage→BackgroundAlpha retry 用例通过。
+- 根因核算：filterRes 下 BackgroundImage 独立 raster 输入与由其派生的 BackgroundAlpha surface 均占用 4 pixels；旧测试漏计 BackgroundImage raster，预算从 24 修正为 28 pixels。生产代码和断言未改变。
+- GitHub 写入提交：`f0d44b76b18a1ef748a84ac046ae37c948b9f596`（测试）及 `ecf46e1996b280df9fa8a853cb30845764fb7167`（开发计划）。远程编辑环境未执行 Go，修正后验证状态为 NOT RUN。
+- 下一步单命令验证：
+
+```bash
+go test -run '^(TestNestedFeImageCombinedBackgroundInputsFailureRestoresScopesForRetry|TestNestedFeImageBackgroundImageThenAlphaAllocationFailureReleasesScopesForRetry)$' -count=1 -parallel=1 -timeout=90s .
+```
