@@ -29,7 +29,7 @@ Already up to date.
     filter_test.go:51659: outer BackgroundImage pixel (3,5) = color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0}, want original caller snapshot color.RGBA{R:0x5a, G:0x1e, B:0xa, A:0x80}
 --- FAIL: TestSVGFilterPositiveFilterResFeImagePreservesCallerBackdropSnapshot (0.00s)
 FAIL
-FAIL	github.com/jilieryuyi/go-svg	0.463s
+FAIL	github.com/jilieryuyi/go-svg	0.322s
 FAIL
 
 ===== exit 1 =====
