@@ -5323,3 +5323,11 @@ go test -run '^(TestPatternViewportCacheSeparatesSiblingViewBoxesWithDifferentOr
 ```bash
 go test -run '^TestUserSpacePatternPercentagesIsolateMultipleUseNestedViewports$' -count=1 -parallel=1 -v -timeout=180s .
 ```
+
+
+### DEV-1068 — nested viewport Pattern percentage sampling phase
+
+- Latest user log (commit `fecad436b46a5d878d7aae19ef574e12ec317629`): `go build` and `go vet` pass; the focused nested-viewport percentage test fails at the first nested viewport sample (device x=4).
+- Bounded trace confirms the Pattern tile resolves to x=4/width=8 for the 16-unit nested viewport, and its child content is rasterized into tile-local pixels x=0..7. However, inverse target mapping returns viewBox-space x=14.5 for device sample x=4.5; sampling subtracts phase 4 without first removing the nested viewBox origin 10, producing tile-local x=2.5 and a transparent pixel.
+- Production fix: when the Pattern's x/y tile coordinate is percentage-based, subtract the active viewport origin from the inverse-mapped sample coordinate before reducing by the tile period. Absolute x/y lengths remain untouched. This aligns sampling with viewport-relative percentage resolution while preserving the viewBox transform on geometry.
+- Existing regression `TestUserSpacePatternPercentagesIsolateMultipleUseNestedViewports` covers two nested viewBox origins plus root viewport restoration. Runtime verification is pending; no test pass or coverage increase is claimed until the user reruns it.
