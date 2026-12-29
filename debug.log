@@ -6,20 +6,15 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-svg
-   e7c07e009..efd725f7a  main       -> origin/main
-Updating e7c07e009..efd725f7a
+   c66bacf95..bed90d68d  main       -> origin/main
+Updating c66bacf95..bed90d68d
 Fast-forward
- background_test.go | 4 ++--
- 1 file changed, 2 insertions(+), 2 deletions(-)
+ docs/DEVELOPMENT_STATUS.md | 8 ++++++++
+ 1 file changed, 8 insertions(+)
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test -run '^(TestBackgroundRegionPreservesHalfOpenPixelCentersAfterAffineTransform|TestShearedNestedSVGBackgroundRegionUsesHalfOpenPixelCenters)$' -count=1 -parallel=1 -v -timeout=60s . =====
-=== RUN   TestBackgroundRegionPreservesHalfOpenPixelCentersAfterAffineTransform
---- PASS: TestBackgroundRegionPreservesHalfOpenPixelCentersAfterAffineTransform (0.00s)
-=== RUN   TestShearedNestedSVGBackgroundRegionUsesHalfOpenPixelCenters
---- PASS: TestShearedNestedSVGBackgroundRegionUsesHalfOpenPixelCenters (0.00s)
-PASS
-ok  	github.com/jilieryuyi/go-svg	3.912s
+===== C:\Program Files\Git\bin\bash.exe -c go test -run '^(TestNestedFeImageFailurePreservesMixedScopePatternCacheEntries|TestMultiLevelFeImageBackgroundAlphaFailureRestoresAllScopesForRetry|TestMultilevelNestedFeImageBackdropScopesRemainIsolated|TestMultilevelNestedFeImageDualBackdropReadsRemainIsolated)$' -count=1 -parallel=1 -timeout=300s . =====
+ok  	github.com/jilieryuyi/go-svg	0.601s
 
 ===== exit 0 =====
