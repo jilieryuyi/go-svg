@@ -7227,3 +7227,10 @@ Production change: `pattern.go` now samples using the inverse-mapped user-space 
 User-run validation after commit 4d67d42: build and vet pass; three of four focused tests pass. The direct nested-ViewBox test now passes, including an opaque red tile sample at pixel (6,38). The remaining nested-use test still fails: the Pattern tile is non-empty (384 painted pixels, alpha bounds x=[0,8)), but its sample maps to tile pixel (42,6), which is transparent. Trace values are resolved tile origin/size (6,0)/(12,12), inverse sample point (16.5,25.5), phase (6,0), and tile point (10.5,1.5). Do not restore viewport-origin subtraction: that would regress the now-passing direct ViewBox case.
 
 Added a diagnostic-only trace at the use render boundary in engine.go to print placement, referenced-root transform, instance viewport transform, context frame/user transforms, inherited paint-user transform, and active viewport. Next step is to compare these matrices against Pattern content raster transform and sample inverse; only then adjust coordinate mapping. Status remains OPEN pending user-run verification.
+
+
+### DEV-1068 — trace the first failing nested-use sample (2026-12-29)
+
+The latest user-run log from commit c54b187 confirms the diagnostic build and vet pass. The four focused tests remain 3 PASS / 1 FAIL; importantly, the failing assertion is the first nested viewport mark at device x=4, not the second-use mark at x=30. The current test trace filter was still set to (30,5), so the captured Pattern sample matrix describes the second viewport and cannot explain the first failing assertion.
+
+The new use-frame records show the first <use> has identity usePlacement and useMatrix/contextUserTransform translation (-10,-20), while the second has placement (90,180) and composed translation (14,-20). The second-use sample trace alone is insufficient to establish the first-use paint coordinate contract. Next diagnostic run narrows GO_SVG_PATTERN_TRACE_POINT to (4,5), the first failing pixel, while retaining both use-frame records and the passing cache/sibling controls. No production rendering code or assertions are changed. DEV-1068 remains OPEN.
