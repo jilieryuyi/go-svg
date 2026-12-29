@@ -2284,3 +2284,13 @@ go test -run '^(TestMixedNewAccumulateScopesRestoreAfterNestedFeImageOuterFailur
 - 输出恢复阶段还会按 region 过滤 raster taps；8×8 的目标像素仅剩一部分 tap，Alpha 用例恢复为 101，最终像素 `{R:101,G:77,A:178}`；13×11 恢复结果接近但仍未达到基准。
 - 结论：当前问题已缩小到 device-resolution SourceGraphic/Background surface 经 affine filterRes 网格双线性重采样后的覆盖率变化，以及最终 raster-to-device 重建；当前证据不支持修改 feBlend multiply 公式。尚未确定应该直接在 filterRes 空间栅格化源图，还是调整重建策略。不得用 nearest-neighbor 或修改像素期望掩盖差异。
 - 本轮无生产算法改动；新 trace 仅提供同点四 tap 与 blend 诊断。下一步应审计 SourceGraphic/Background 的原始栅格化覆盖率、filterRes 网格 sample center 的坐标约定，并构造独立的采样不变量测试，再选择最小修复。
+
+
+
+### DEV-1075 — affine Background/filterRes 输入与输出采样证据（2026-12-30）
+
+- 最新 debug.log（blob c487b3db37cf3c24fc50d60bfc416a32b3171f4d）记录有效 go build ./...、go vet ./... 均通过；两条目标测试的 device-raster 子测试通过，8×8 与 13×11 filterRes 子测试均失败。
+- 8×8 输入采样：filterRes cell center device=(4,2)，region-local=(1,1) 在区域内；四个 Background tap 中一个像素中心位于半开区域右边界外，被排除。剩余 tap 权重和 0.75，归一化 BackgroundAlpha alpha=112；同点 SourceGraphic alpha 约223。
+- 输出恢复：目标 device pixel (4,1) 的中心在区域内，但恢复采样仅有一个 raster tap 仍在区域内，weightSum=0.583333，取回 alpha=101。BackgroundImage 的 multiply 输入/输出也表明错误颜色在输入/输出重建链路中，不是简单的 blend 公式错误。
+- 当前定位为 affine filterRes 网格与 device pixel grid 的两次重建跨越 viewport/Background 边界。根因尚未定案；保持区域半开语义、现有像素断言和 premultiplied blend 公式不变。无生产代码改动，未宣称修复。
+- 下一步：审计 svgFilterRasterSpace 的构造及 filter region 局部坐标映射，建立坐标组合不变量后再改采样。
