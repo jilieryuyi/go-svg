@@ -7124,3 +7124,12 @@ Test commit: c51610d8a0721b5e500fe14ef11b9edfa5f41876. Not executed here; no pas
 - **Scope boundary:** this is one focused PASS, not evidence that the prior full-suite failure set (1,049 summarized failures) is resolved. No production or test source changed in this checkpoint; no SVG protocol coverage percentage is increased. The remote GitHub inspection environment did not execute Go commands.
 - **Next:** run the sibling-viewport same-size/different-origin regression together with the lower-level viewport cache dimensions/origins test. If both pass, expand to Pattern content mapping under nested viewBox meet/slice and transformed viewport clipping before closing DEV-1068.
 - **Status:** focused regression PASS; adjacent viewport/cache matrix pending; DEV-1068 remains OPEN.
+
+
+### DEV-1068 — sibling viewport Pattern cache isolation recheck (2026-12-29)
+
+- **User-reported result:** both `TestPatternViewportCacheSeparatesSiblingViewportsWithSameSizeAndDifferentOrigins` and `TestPatternContextCacheSeparatesViewportDimensionsAndOrigins` PASS in the same focused run; package result `ok github.com/jilieryuyi/go-svg 0.257s`.
+- The sibling render regression checks two equal-size nested viewports, distinct device origins, percentage Pattern geometry, no tile leakage between sibling scopes, and restoration of the root viewport Pattern period. The lower-level cache regression checks distinct keys/tiles for differing viewport dimensions and non-zero origins, then confirms all temporary pixel reservations are released by `cache.close()`.
+- The same `debug.log` records `go build` and `go vet` exit 0, and both focused tests exit 0. This supersedes the pending status for these two exact cases only.
+- **Status:** nested ViewBox case and sibling/cache-key cases PASS on the reported run. DEV-1068 remains OPEN: transformed nested content, meet/slice mapping, viewport clipping, and the previously reported full-suite failure set remain unverified. No protocol coverage percentage is increased. Remote source-inspection environment did not execute Go commands.
+- **Next:** exercise the existing Pattern ViewBox meet/slice alignment tests and transformed nested SVG viewport clipping cases as a focused group; inspect their exact assertions before interpreting pixels.
