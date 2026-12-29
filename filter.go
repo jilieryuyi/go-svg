@@ -8722,25 +8722,32 @@ func resampleFilterSurfaceToRaster(dst, src *image.RGBA, space svgFilterRasterSp
 			// pixels beyond the allocated device surface.
 			sampleX := math.Max(float64(src.Bounds().Min.X), math.Min(float64(src.Bounds().Max.X-1), ux-0.5))
 			sampleY := math.Max(float64(src.Bounds().Min.Y), math.Min(float64(src.Bounds().Max.Y-1), uy-0.5))
-			if os.Getenv("GO_SVG_BACKGROUND_TRACE") != "" && x == 1 && y == 1 {
-				fmt.Fprintf(os.Stderr, "[sourcegraphic-resample] raster=(%d,%d) device=(%.6f,%.6f) sourceBounds=%v sample=(%.6f,%.6f)\n",
+			traceSourceGraphicSample := os.Getenv("GO_SVG_BACKGROUND_TRACE") != "" &&
+				math.Abs(ux-4.5) <= 0.6 && math.Abs(uy-1.5) <= 0.6
+			if traceSourceGraphicSample {
+				fmt.Fprintf(os.Stderr, "[sourcegraphic-resample] raster=(%d,%d) device=(%.6f,%.6f) sourceBounds=%v sample=(%.6f,%.6f)\\n",
 					x, y, ux, uy, src.Bounds(), sampleX, sampleY)
 				x0, y0 := int(math.Floor(sampleX)), int(math.Floor(sampleY))
 				fx, fy := sampleX-float64(x0), sampleY-float64(y0)
 				for oy := 0; oy <= 1; oy++ {
 					for ox := 0; ox <= 1; ox++ {
 						px, py := x0+ox, y0+oy
-						weight := (1-fx)*(1-fy)
-						if ox == 1 { weight = fx*(1-fy) }
-						if oy == 1 {
-							if ox == 0 { weight = (1-fx)*fy } else { weight = fx*fy }
+						weightX, weightY := fx, fy
+						if ox == 0 {
+							weightX = 1 - fx
 						}
-					var rgba color.RGBA
-					if image.Pt(px, py).In(src.Bounds()) { rgba = src.RGBAAt(px, py) }
-					fmt.Fprintf(os.Stderr, "[sourcegraphic-resample] tap=(%d,%d) weight=%.6f inBounds=%t rgba=%#v\n",
-						px, py, weight, image.Pt(px, py).In(src.Bounds()), rgba)
+						if oy == 0 {
+							weightY = 1 - fy
+						}
+						inBounds := image.Pt(px, py).In(src.Bounds())
+						var rgba color.RGBA
+						if inBounds {
+							rgba = src.RGBAAt(px, py)
+						}
+						fmt.Fprintf(os.Stderr, "[sourcegraphic-resample] tap=(%d,%d) weight=%.6f inBounds=%t rgba=%#v\\n",
+							px, py, weightX*weightY, inBounds, rgba)
+					}
 				}
-			}
 			}
 			sampleFilterBilinear(dst, x, y, src, sampleX, sampleY)
 		}
