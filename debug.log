@@ -26,6 +26,6 @@ no Go files in C:\Program Files\Git
 === RUN   TestNestedFeImageBackgroundImageFailureReleasesSurfacesAndStacksForRetry
 --- PASS: TestNestedFeImageBackgroundImageFailureReleasesSurfacesAndStacksForRetry (0.00s)
 PASS
-ok  	github.com/jilieryuyi/go-svg	4.343s
+ok  	github.com/jilieryuyi/go-svg	0.140s
 
 ===== exit 0 =====
