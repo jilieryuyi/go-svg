@@ -926,3 +926,18 @@ go test -run '^TestNestedFeImageBackgroundAlphaSnapshotAllocationFailureReleases
 ```bash
 go test -run '^TestNestedFeImageBackgroundImageFailureReleasesSurfacesAndStacksForRetry$' -count=1 -parallel=1 -v -timeout=60s .
 ```
+
+
+## DEV-1073 — nested feImage BackgroundImage cleanup and dual-input budget audit (2026-12-30)
+
+- **Source:** latest root `debug.log` after `9f400e437`. `TestNestedFeImageBackgroundImageFailureReleasesSurfacesAndStacksForRetry` PASSed (exit 0); `go build` and `go vet` PASSed. The logged `go build /` failure is the same malformed invocation (“no Go files”), not a project build failure.
+- **Verified fixture:** the prior DEV-1072 adjustment correctly counted the nested target capture layer in the BackgroundImage failure/retry budget. The test's original failure, surface-budget rollback, recursion-stack cleanup, background-scope restoration, and successful retry assertions all passed.
+- **Additional audit:** two neighboring dual-input tests had the same missing 4-pixel nested target capture layer. `TestNestedFeImageCombinedBackgroundInputsFailureRestoresScopesForRetry` now reserves 24 rather than 20 pixels (outer feImage output + nested target capture + nested SourceGraphic + BackgroundAlpha snapshot + two successful primitive outputs). `TestNestedFeImageBackgroundImageThenAlphaAllocationFailureReleasesScopesForRetry` now reserves 16 rather than 12 pixels (outer output + nested capture + nested SourceGraphic + first primitive output), keeping the subsequent BackgroundAlpha snapshot as the intended failing allocation.
+- **Change:** both test-only budget/comment corrections are in commit `23bcfde7e86cc48618faceb48829856039492aec`. No production code or expected output assertions changed.
+- **Evidence boundary:** both dual-input tests are pending local verification. No full-suite, race, or coverage result is claimed.
+
+**Next focused verification:**
+
+```bash
+go test -run '^(TestNestedFeImageCombinedBackgroundInputsFailureRestoresScopesForRetry|TestNestedFeImageBackgroundImageThenAlphaAllocationFailureReleasesScopesForRetry)$' -count=1 -parallel=1 -v -timeout=90s .
+```
