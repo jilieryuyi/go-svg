@@ -7255,3 +7255,12 @@ The user-run adjacent-pixel trace confirms output pixel (3,5) samples opaque red
 - **伴随失败：** 日志还记录大量 Pattern/Marker contextual paint、tile periodicity、href 继承、overflow 和混合坐标模式失败。728 条 FAIL 记录不是 728 个独立根因；暂不把这些失败合并为单一问题，也不修改断言。
 - **下一步：** 先单独复现 `TestComposedAffineNestedSVGRegionScopesBackgroundAlpha`，比较 device-raster、等比 filterRes 与 anisotropic fractional filterRes 三条路径的 BackgroundAlpha 源采样、region mask、重采样权重及最终合成。确认根因后修复生产代码并保留当前像素断言，再运行同组 Background/Filter 回归。
 - **验证边界：** 上述全量测试和 vet 结果来自用户仓库根目录日志；远程 GitHub 编辑环境未执行 Go 命令。不得据此宣称本轮本地测试通过。下一条命令见 `docs/TESTING.md`。
+
+
+### DEV-1070 — shared BackgroundImage/BackgroundAlpha filterRes trace (2026-12-30)
+
+The refreshed root `debug.log` blob `8df0889fb16ee82f5724d38118abb9560ab5ead3` confirms the focused BackgroundAlpha failure is unchanged, and exposes a sibling failure in `TestComposedAffineNestedSVGRegionScopesBackgroundImage` for both filterRes variants. The latter produces opaque green/blue mixtures (`RGBA{0,94,82,255}` and `RGBA{0,19,21,255}`) where opaque black is expected. This means the investigation must cover the shared Background sampling/restoration path, not only alpha-channel extraction.
+
+The bounded diagnostic points show two independent region-filtered resampling stages: the device-to-filterRes Background input stage accepts three of four taps in the first traced sample (weight sum 0.75), while filterRes-to-device restoration accepts a different subset (weight sum 0.583333). The anisotropic case reports corresponding surviving weight sums 0.945257 and 0.989583. This is evidence of independent tap masks and renormalization, but it does not yet identify which transform or membership test is incorrect. Compare the BackgroundImage and BackgroundAlpha cases using the same device pixel and verify the raster-to-device inverse against the region transform before changing production logic. Preserve all expected pixel assertions.
+
+The refreshed full suite ran 184.268s and failed; `go vet ./...` passed. The focused test was rerun separately and still failed. The log has 729 failed-test entries, not 729 proven independent root causes. DEV-1070 remains OPEN; no production code changed and no Go execution occurred in the remote GitHub editing environment.
