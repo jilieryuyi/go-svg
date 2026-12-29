@@ -7311,3 +7311,12 @@ The ordinary 8×8 filterRes input sample at raster center (1.5,1.5) maps to devi
 This is evidence of a sampling-phase/resolution interaction with actual antialiased source coverage at the transformed rectangle edge, not evidence that the source tap lies outside the Background region. Treat a half-pixel phase mismatch as a hypothesis only. Do not apply a blanket translation or loosen the region predicate. Next compare the exact filter-region cell-center mapping against device pixel centers for direct, 8×8, and 13×11 paths, and add a narrowly scoped regression/control before changing the transform.
 
 **State:** OPEN / P0. No production code or expected pixel changed. User's focused tests failed as recorded; remote GitHub editing did not execute Go.
+
+
+### DEV-1074 — 修正双输入 Background 重试预算夹具（2026-12-30）
+
+- **失败证据：** 根目录 `debug.log` 记录 `TestNestedFeImageCombinedBackgroundInputsFailureRestoresScopesForRetry` 首次预期的 `ErrTemporaryPixelLimit` 和失败后的资源/栈/backdrop 回滚断言均通过，但缩减为两个 primitive 后的同预算 retry 仍因临时 surface 像素预算不足而失败（`background_test.go:7834`）。配对的 `TestNestedFeImageBackgroundImageThenAlphaAllocationFailureReleasesScopesForRetry` PASS。
+- **根因（测试预算核算）：** 旧注释将 BackgroundImage 描述为直接复用 snapshot，漏计了 filterRes 路径独立物化的 BackgroundImage raster surface。BackgroundAlpha 随后从该 raster surface 派生，仍需独立的 alpha surface。该 fixture 的峰值基线应计入 outer feImage output、nested target capture、nested SourceGraphic、BackgroundImage raster、derived BackgroundAlpha 及两个成功 primitive output，共 28 pixels，而不是 24。
+- **修改：** 将该测试的预算基线从 `maxTemporarySurfacePixels - 24` 调整为 `- 28`，并修正注释。保留原始失败注入、资源回滚、调用者 backdrop 不变、引用栈清空及同预算 retry 断言；未修改生产代码、预算上限或像素预期。
+- **验证状态：** 变更已写入 `main`，提交 `f0d44b76b18a1ef748a84ac046ae37c948b9f596`。GitHub 远程编辑环境不能执行 Go；修正后的定向测试、build、vet 均待用户本地 Go 1.26 环境验证，不标记 PASS。
+- **下一步：** 先联合重跑两个双输入 Background retry 回归，确认 28-pixel 预算既允许两 primitive retry 成功，又使原始第三 primitive 在预期边界失败。若仍失败，必须依据新的首个分配失败点继续核算，不得继续盲目增加预算。
