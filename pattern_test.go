@@ -14469,7 +14469,7 @@ func TestPatternViewportCacheSeparatesMultipleNestedViewBoxes(t *testing.T) {
 		}
 	}
 	if !transparent(13, 1) {
-		t.Errorf("first nested Pattern gap unexpectedly painted: %#v", img.RGBAAt(16, 1))
+		t.Errorf("first nested Pattern gap unexpectedly painted: %#v", img.RGBAAt(13, 1))
 	}
 
 	// Second nested viewBox: percentage x resolves to 5 (without adding the viewBox origin 5), and tile width is 10.
@@ -14479,7 +14479,7 @@ func TestPatternViewportCacheSeparatesMultipleNestedViewBoxes(t *testing.T) {
 		}
 	}
 	if !transparent(35, 1) {
-		t.Errorf("second nested Pattern gap unexpectedly painted: %#v", img.RGBAAt(40, 1))
+		t.Errorf("second nested Pattern gap unexpectedly painted: %#v", img.RGBAAt(35, 1))
 	}
 
 	// After both nested scopes exit, the root viewport must be restored:
