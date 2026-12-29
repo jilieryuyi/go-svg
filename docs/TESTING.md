@@ -999,3 +999,15 @@ go test -run '^(TestComposedAffineNestedSVGRegionScopesBackgroundAlpha|TestCompo
 ```bash
 go test -run '^(TestComposedAffineNestedSVGRegionScopesBackgroundAlpha|TestComposedAffineNestedSVGRegionScopesBackgroundImage)$' -count=1 -parallel=1 -v -timeout=180s .
 ```
+
+
+## DEV-1076 — Background Snapshot 恢复级联修复（2026-12-30）
+
+- 最新用户日志中的六项 Background Snapshot/Scope 定向测试全部失败。源码审查确认 `pushBackgroundScope` 与 `pushBackgroundSnapshot` 在子 frame 恢复时都会自动调用 pending 的父恢复闭包，导致中间 frame 被提前弹出。
+- 提交 `94e52c0cedad2f58ac5d21923e0d0d0348edf803` 移除了这两处自动级联。父级 restore closure 保持 pending，可在子作用域退出后由调用方显式重试；资源释放与 cache invalidation 仍在各自 frame 真正恢复时执行。
+- **验证状态：NOT RUN。** GitHub 远程编辑环境没有 Go 执行能力。本次提交尚无修复后测试、build 或 vet 结果；不得将源码写入视为测试通过。
+- **下一条命令：**
+
+```bash
+go test -run '^(TestBackgroundSnapshotRestoreWaitsForNestedAccumulateScope|TestBackgroundSnapshotRestoreWaitsForMixedAccumulateAndNewScopes|TestBackgroundSnapshotRestoreWaitsForNestedNewScope|TestDeferredSnapshotRestorePreservesPatternCacheUntilSnapshotExit|TestAccumulateBackgroundRestoreWaitsForNestedNewScopeAndClearsBorrow|TestPushBackgroundScopeRestoreWaitsForChildScope)$' -count=1 -parallel=1 -timeout=180s .
+```
