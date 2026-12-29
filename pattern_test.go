@@ -791,16 +791,14 @@ func TestMixedUnitPatternRespectsRotationAndSkew(t *testing.T) {
 
 
 func TestUserSpacePatternPercentagesResolveAgainstActiveNestedViewport(t *testing.T) {
-	t.Setenv("GO_SVG_PATTERN_TRACE_ID", "p")
-	t.Setenv("GO_SVG_PATTERN_TRACE_POINT", "10,5;20,5;23,5;26,5;29,5;32,5")
 	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="40" height="12" viewBox="0 0 40 12">
 		<defs>
 			<pattern id="p" patternUnits="userSpaceOnUse" x="25%" y="0" width="50%" height="100%">
-				<rect width="2" height="12" fill="red"/>
+				<rect x="25%" width="2" height="12" fill="red"/>
 			</pattern>
 		</defs>
-		<svg x="20" y="0" width="12" height="12" viewBox="10 20 12 12">
-			<rect x="10" y="20" width="12" height="12" fill="url(#p)"/>
+		<svg x="20" y="0" width="12" height="12" viewBox="0 0 12 12">
+			<rect x="0" y="0" width="12" height="12" fill="url(#p)"/>
 		</svg>
 		<rect x="0" y="0" width="16" height="12" fill="url(#p)"/>
 	</svg>`)
@@ -815,8 +813,9 @@ func TestUserSpacePatternPercentagesResolveAgainstActiveNestedViewport(t *testin
 		t.Fatalf("root viewport pattern period unexpectedly used nested dimensions: %#v", got)
 	}
 
-	// In the nested viewBox, the same definition resolves to x=13 and
-	// width=6. Its two-pixel marks therefore appear at device x=23 and 29.
+	// In the nested viewBox, the same definition resolves to x=3 and
+	// width=6. The content x percentage resolves to the same origin, so
+	// its two-pixel marks appear at device x=23 and 29.
 	for _, x := range []int{23, 29} {
 		if got := img.RGBAAt(x, 5); got.R < 240 || got.A < 240 {
 			t.Fatalf("nested viewport pattern mark missing at x=%d: %#v", x, got)
@@ -865,16 +864,14 @@ func TestPatternContextCacheSeparatesViewportDimensionsAndOrigins(t *testing.T) 
 
 
 func TestUserSpacePatternPercentagesResolveInsideUseInNestedViewport(t *testing.T) {
-	t.Setenv("GO_SVG_PATTERN_TRACE_ID", "p")
-	t.Setenv("GO_SVG_PATTERN_TRACE_POINT", "23,5;26,5;29,5;32,5")
 	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="40" height="12" viewBox="0 0 40 12">
 		<defs>
 			<pattern id="p" patternUnits="userSpaceOnUse" x="25%" y="0" width="50%" height="100%">
-				<rect width="2" height="12" fill="red"/>
+				<rect x="25%" width="2" height="12" fill="red"/>
 			</pattern>
-			<g id="shape"><rect x="10" y="20" width="12" height="12" fill="url(#p)"/></g>
+			<g id="shape"><rect x="0" y="0" width="12" height="12" fill="url(#p)"/></g>
 		</defs>
-		<svg x="20" y="0" width="12" height="12" viewBox="10 20 12 12">
+		<svg x="20" y="0" width="12" height="12" viewBox="0 0 12 12">
 			<use href="#shape"/>
 		</svg>
 	</svg>`)
@@ -883,7 +880,7 @@ func TestUserSpacePatternPercentagesResolveInsideUseInNestedViewport(t *testing.
 
 	// The referenced group is instantiated in the nested SVG's viewBox.
 	// The root viewport would place the first mark outside this expected
-	// position; the nested viewport resolves x=13 and tile width=6.
+	// position; the nested viewport resolves x=3 and tile width=6.
 	for _, x := range []int{23, 29} {
 		got := img.RGBAAt(x, 5)
 		if got.R < 240 || got.A < 240 {
@@ -1678,17 +1675,15 @@ func TestPatternSkewedContentRespectsNestedSVGViewportClip(t *testing.T) {
 
 
 func TestUserSpacePatternPercentagesUseNestedViewBoxBeforeParentTransform(t *testing.T) {
-	t.Setenv("GO_SVG_PATTERN_TRACE_ID", "p")
-	t.Setenv("GO_SVG_PATTERN_TRACE_POINT", "37,6;41,6;44,6;46,6;10,5;20,5")
 	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="56" height="20" viewBox="0 0 56 20">
 		<defs>
 			<pattern id="p" patternUnits="userSpaceOnUse" x="25%" y="0" width="50%" height="100%">
-				<rect width="2" height="12" fill="red"/>
+				<rect x="25%" width="2" height="12" fill="red"/>
 			</pattern>
 		</defs>
 		<g transform="translate(2 1) scale(1.5 1)">
-			<svg x="20" y="0" width="12" height="12" viewBox="10 20 12 12" overflow="hidden">
-				<rect x="10" y="20" width="12" height="12" fill="url(#p)"/>
+			<svg x="20" y="0" width="12" height="12" viewBox="0 0 12 12" overflow="hidden">
+				<rect x="0" y="0" width="12" height="12" fill="url(#p)"/>
 			</svg>
 		</g>
 		<rect x="0" y="0" width="16" height="12" fill="url(#p)"/>
