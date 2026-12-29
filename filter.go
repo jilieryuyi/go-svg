@@ -8672,6 +8672,10 @@ func resampleBackgroundFilterSurfaceToRaster(dst, src *image.RGBA, space svgFilt
 			if weightSum == 0 { continue }
 			di := dst.PixOffset(x, y)
 			for channel := range sums { dst.Pix[di+channel] = filterByte(sums[channel] / weightSum) }
+			if traceBackgroundSample {
+				fmt.Fprintf(os.Stderr, "[background-resample] raster-result=(%d,%d) rgba=%v weightSum=%.6f sample=(%.6f,%.6f)\n",
+					x, y, dst.Pix[di:di+4], weightSum, sx, sy)
+			}
 			if trace { fmt.Fprintf(os.Stderr, "[pattern-trace] background-resample pixel=(%d,%d) result=%v weightSum=%.6f\n", x, y, dst.Pix[di:di+4], weightSum) }
 		}
 	}
@@ -8787,7 +8791,23 @@ func resampleFilterSurfaceToDeviceWithinFloatRegion(dst, src *image.RGBA, space 
 			sampleX := math.Max(minSampleX, math.Min(maxSampleX, rx-0.5))
 			sampleY := math.Max(minSampleY, math.Min(maxSampleY, ry-0.5))
 			if backgroundFrame == nil {
+				if os.Getenv("GO_SVG_BACKGROUND_TRACE") != "" && x == 4 && y == 1 {
+					fmt.Fprintf(os.Stderr, "[background-output] device=(%d,%d) raster=(%.6f,%.6f) primitiveRegion=%+v sample=(%.6f,%.6f)\n",
+						x, y, rx, ry, primitiveRegion, sampleX, sampleY)
+					x0, y0 := int(math.Floor(sampleX)), int(math.Floor(sampleY))
+					for oy := 0; oy <= 1; oy++ {
+						for ox := 0; ox <= 1; ox++ {
+							px, py := x0+ox, y0+oy
+							var rgba color.RGBA
+							if image.Pt(px, py).In(src.Bounds()) { rgba = src.RGBAAt(px, py) }
+							fmt.Fprintf(os.Stderr, "[background-output] tap=(%d,%d) rgba=%#v\n", px, py, rgba)
+						}
+					}
+				}
 				sampleFilterBilinear(dst, x, y, src, sampleX, sampleY)
+				if os.Getenv("GO_SVG_BACKGROUND_TRACE") != "" && x == 4 && y == 1 {
+					fmt.Fprintf(os.Stderr, "[background-output] restored=(%d,%d) rgba=%#v\n", x, y, dst.RGBAAt(x, y))
+				}
 				continue
 			}
 			// BackgroundAlpha is a hard-scoped input. Restoring a filterRes
