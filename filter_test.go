@@ -65777,4 +65777,20 @@ func TestSVGFilterSourceDirectRasterEligibility(t *testing.T) {
 	if svgFilterSourceCanRenderDirectly(root, budget) {
 		t.Fatal("active Background owner must retain device-space capture")
 	}
+	budget.background = nil
+
+	root.children[0].attrs["filter"] = "url(#nested)"
+	if svgFilterSourceCanRenderDirectly(root, budget) {
+		t.Fatal("nested filter must retain device-space coordinate handling")
+	}
+	delete(root.children[0].attrs, "filter")
+
+	root.children[0].name = "use"
+	if svgFilterSourceCanRenderDirectly(root, budget) {
+		t.Fatal("use references may introduce nested effects outside the source subtree")
+	}
+	root.children[0].name = "image"
+	if svgFilterSourceCanRenderDirectly(root, budget) {
+		t.Fatal("embedded images may introduce nested SVG effects")
+	}
 }
