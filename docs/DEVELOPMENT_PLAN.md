@@ -7185,3 +7185,12 @@ DEV-1068 remains OPEN. No production code change, conformance percentage, or cov
 - `TestUserSpacePatternPercentagesIsolateMultipleUseNestedViewports` and `TestPatternViewportCacheSeparatesMultipleNestedViewBoxes` still fail. The sibling same-size/different-origins control has no reported failure in this run (command omitted `-v`, so no individual PASS line is present).
 - Latest trace reconfirms that subtracting active viewport origin is invalid for both direct nested ViewBox sampling and nested `<use>`: direct ViewBox sample (10.5,1.5) becomes (0.5,21.5), while nested-use sample (30.5,5.5) becomes (-83.5,25.5) despite `<use x="90" y="180"/>` placement.
 - **Status remains OPEN.** Required production fix is explicit coordinate-frame propagation from the referencing element/source frame into active viewport user space, with `<use>` instance placement included. Do not weaken fixture assertions or substitute another origin-only heuristic. Remote GitHub editing has no Go runtime; no code change or runtime verification is claimed in this update.
+
+
+### DEV-1068 — latest nested viewport Pattern rerun (2026-12-29, HEAD 078ef01)
+
+- Latest user `debug.log` confirms build/vet PASS and the four-test focused command FAIL.
+- The cache-dimensions/origins unit test and sibling same-size/different-origin rendering control both PASS. The nested-`<use>` percentage Pattern case and multiple nested-ViewBox Pattern case still FAIL with missing painted marks; the latter also paints expected transparent gaps.
+- This narrows the current failure away from the tested cache-key controls. The trace continues to show an invalid scalar viewport-origin subtraction in the `<use>` instance path and a distinct direct nested-ViewBox sample-frame mismatch. Keep the two failing rendering paths under one coordinate-frame investigation, but do not infer that one arithmetic adjustment fixes both.
+- Next source-level task: trace the affine map used for the paint callback sample separately from the map used to rasterize Pattern child geometry. Record the source element frame, nested viewport/viewBox frame, `<use>` instance transform, and tile-local frame at each boundary; compose the inverse/sample mapping from those explicit transforms rather than adding/removing scalar origins. Preserve both passing controls as mandatory regressions.
+- **Status: OPEN.** No production patch, assertion change, coverage increase, or conformance upgrade is made from this evidence. User-run outcomes are recorded from `debug.log`; remote GitHub editing did not execute Go tests.
