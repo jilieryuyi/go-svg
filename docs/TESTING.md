@@ -532,3 +532,16 @@ go test -run '^(TestComposedAffineNestedSVGRegionScopesBackgroundAlpha|TestCompo
 ```bash
 go test -run '^(TestPatternViewportCacheSeparatesSiblingViewportsWithSameSizeAndDifferentOrigins|TestPatternContextCacheSeparatesViewportDimensionsAndOrigins)$' -count=1 -parallel=1 -v -timeout=180s .
 ```
+
+
+## 2026-12-29 — DEV-1068 sibling viewport/cache isolation
+
+- **User-reported command:** `go test -run '^(TestPatternViewportCacheSeparatesSiblingViewportsWithSameSizeAndDifferentOrigins|TestPatternContextCacheSeparatesViewportDimensionsAndOrigins)$' -count=1 -parallel=1 -v -timeout=180s .` — PASS; package result `ok github.com/jilieryuyi/go-svg 0.257s`.
+- Both named tests ran and passed. The render-level test verifies same-size sibling SVG viewports with different origins do not reuse percentage Pattern phase/tiles and that the root viewport mapping is restored. The cache-level test verifies viewport dimensions/origins differentiate cache keys and allocated tiles, and `close()` releases the reserved pixels.
+- The same root `debug.log` records `go build` and `go vet` exit 0. This is not a full-suite run and does not close DEV-1068 or change SVG coverage percentages.
+
+**Next focused group:**
+
+```bash
+go test -run '^(TestPatternViewBoxPreserveAspectRatioAlignmentMatrix|TestPatternViewBoxSliceHonorsAlignment|TestPatternViewportCacheSeparatesSiblingViewBoxesWithDifferentOrigins|TestPatternContentIsClippedToTileBounds)$' -count=1 -parallel=1 -v -timeout=180s .
+```
