@@ -492,3 +492,14 @@ go test -run '^TestMultilevelNestedFeImageDualBackdropReadsRemainIsolated$' -cou
 ```bash
 go test -run '^TestPatternViewportCacheSeparatesMultipleNestedViewBoxes$' -count=1 -parallel=1 -v -timeout=180s .
 ```
+
+
+## Package-timeout isolation follow-up
+
+The 60-second full-suite timeout occurred while `TestUseReferenceDepthLimitReturnsDocumentTooComplex` was active. The captured stack contains deep nested SVG reference-rendering frames and repeated `collectCSSRules` calls reached through `nodeProperty`. This suggests expensive recursive work but does not by itself prove a missing depth guard or an infinite loop. Isolate the test before modifying reference-depth behavior or CSS traversal.
+
+**Next test:**
+
+```bash
+go test -run '^TestUseReferenceDepthLimitReturnsDocumentTooComplex$' -count=1 -parallel=1 -v -timeout=180s .
+```
