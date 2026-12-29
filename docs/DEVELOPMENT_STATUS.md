@@ -5234,3 +5234,16 @@ go test -run '^TestMultilevelNestedFeImageDualBackdropReadsRemainIsolated$' -cou
 ```bash
 go test -run '^(TestPatternViewportCacheSeparatesSiblingViewportsWithSameSizeAndDifferentOrigins|TestPatternContextCacheSeparatesViewportDimensionsAndOrigins)$' -count=1 -parallel=1 -v -timeout=180s .
 ```
+
+
+## 2026-12-29 — DEV-1068 sibling viewport/cache isolation recheck
+
+- User-reported focused run passed both `TestPatternViewportCacheSeparatesSiblingViewportsWithSameSizeAndDifferentOrigins` and `TestPatternContextCacheSeparatesViewportDimensionsAndOrigins` (`ok github.com/jilieryuyi/go-svg 0.257s`).
+- The render-level case covers two same-size sibling nested viewports with different origins, percentage Pattern phase isolation, no cross-scope leakage, and root viewport restoration. The cache-level case verifies viewport dimensions/origins are part of the key, distinct tiles are allocated, and cache close releases pixel reservations.
+- `debug.log` also records `go build` and `go vet` PASS. The remote GitHub environment did not execute Go commands. DEV-1068 remains OPEN; transformed nested content, meet/slice alignment, viewport clipping, and full-suite status are still pending. No coverage percentage change.
+
+**Next test:**
+
+```bash
+go test -run '^(TestPatternViewBoxPreserveAspectRatioAlignmentMatrix|TestPatternViewBoxSliceHonorsAlignment|TestPatternViewportCacheSeparatesSiblingViewBoxesWithDifferentOrigins|TestPatternContentIsClippedToTileBounds)$' -count=1 -parallel=1 -v -timeout=180s .
+```
