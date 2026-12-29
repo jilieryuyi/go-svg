@@ -2274,3 +2274,13 @@ go test -run '^(TestMixedNewAccumulateScopesRestoreAfterNestedFeImageOuterFailur
 - 已将 SourceGraphic tap trace 的筛选条件改为与 Background trace 相同的 device-space 采样邻域（约 device=(4.5,1.5)），不再固定 raster=(1,1)。这对 13×11 网格尤其重要：此前固定索引追踪到 device=(4.490909,0.816783)，并非 Background 实际追踪的 device=(4.490909,1.555245)。
 - 本次仅调整诊断输出位置与 tap 权重打印，不改变采样/合成行为；提交 `adb8b9f1`、`ecb06bfc`。尚待本地 Go 1.26 定向测试确认诊断可编译并输出同点 taps。根因仍未确认；不得放宽 Background 半开边界、取消归一化或加入全局半像素偏移。
 - 下一步：对齐两条路径在相同 device sample 的 taps、权重和源像素；再检查 filterRes raster cell center 的几何映射与输出恢复采样，不以异点诊断推断各向异性网格。
+
+
+### DEV-1075 — 同点 SourceGraphic/Background trace 结果（2026-12-30）
+
+- 最新根目录 `debug.log`（blob `759be6f1fe7a23d870813bd4b6ecf25ebb11e076`）确认新 trace 已成功编译并命中相同 device sample。有效项目 build/vet 均 exit 0；两项目标测试的 device-raster PASS，8×8 与 13×11 filterRes 子测试仍 FAIL。
+- 8×8 同点 device=(4,2)：SourceGraphic 四 tap alpha 为 159/255/255/255，Background 四 tap alpha 为 159/255/255/0，其中第四个 tap 被 Background region 排除；归一化 BackgroundAlpha 为 223/255。SourceGraphic 双线性重采样约为 223/255。Alpha composite 的结果因此低于 device-raster 基准。
+- BackgroundImage 案例同点：SourceGraphic green alpha 231、BackgroundImage blue alpha 223。标准 premultiplied multiply blend 会保留两输入未重叠透明部分的颜色分量，日志中 blend 输出为 `{G:29,B:21,A:252}`，并非黑色。该结果与输入 alpha 被重采样降低一致；不是简单的 multiply 通道公式错误。13×11 的输入 alpha 更接近 255，但仍出现少量边缘色残留。
+- 输出恢复阶段还会按 region 过滤 raster taps；8×8 的目标像素仅剩一部分 tap，Alpha 用例恢复为 101，最终像素 `{R:101,G:77,A:178}`；13×11 恢复结果接近但仍未达到基准。
+- 结论：当前问题已缩小到 device-resolution SourceGraphic/Background surface 经 affine filterRes 网格双线性重采样后的覆盖率变化，以及最终 raster-to-device 重建；当前证据不支持修改 feBlend multiply 公式。尚未确定应该直接在 filterRes 空间栅格化源图，还是调整重建策略。不得用 nearest-neighbor 或修改像素期望掩盖差异。
+- 本轮无生产算法改动；新 trace 仅提供同点四 tap 与 blend 诊断。下一步应审计 SourceGraphic/Background 的原始栅格化覆盖率、filterRes 网格 sample center 的坐标约定，并构造独立的采样不变量测试，再选择最小修复。
