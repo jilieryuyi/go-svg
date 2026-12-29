@@ -623,15 +623,12 @@ func (p *svgPattern) contentTransformForTile(bounds floatBounds, target matrix) 
 	// in the referencing element's user coordinate system. The raster surface
 	// represents the tile-local interval [p.x,p.x+width) x [p.y,p.y+height),
 	// so translate those absolute content coordinates into the tile raster
-	// before applying the pixel scale. contentUserTransformForTile restores
-	// the tile origin when mapping the completed tile back to user space.
-	// A non-zero viewBox minimum is part of the active user coordinate
-	// system. In that case, normalize the absolute Pattern content origin
-	// into the tile-local raster before pixel scaling. A zero-origin viewport
-	// already uses the canonical tile-local content frame; shifting it by
-	// p.x/p.y would move valid content outside the tile.
-	if p.units == "userSpaceOnUse" && p.contentUnits == "userSpaceOnUse" &&
-		p.budget != nil && (p.budget.viewportOriginX != 0 || p.budget.viewportOriginY != 0) {
+	// before applying the pixel scale. This normalization depends on the
+	// Pattern tile origin, never on the viewport's viewBox origin: the latter
+	// changes the user-to-device transform but not the tile's local interval.
+	// contentUserTransformForTile restores the tile origin when mapping the
+	// completed tile back to user space.
+	if p.units == "userSpaceOnUse" && p.contentUnits == "userSpaceOnUse" {
 		tileOrigin := matrix{a: 1, d: 1, e: -p.x, f: -p.y}
 		contentInTile, transformErr = multiplyFiniteMatrices(tileOrigin, contentInTile)
 		if transformErr != nil {
