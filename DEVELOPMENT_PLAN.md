@@ -31117,3 +31117,12 @@ Remove-Item Env:GO_SVG_PATTERN_TRACE_ID
 - **当前结论：** 问题不在 filterRes 正逆矩阵，而在活动 Background scope 下 SourceGraphic 与 Background 输入先以 device grid 栅格化、再转换到 filterRes grid 的重建链路，以及最终 filterRes-to-device 恢复。要消除两次栅格化覆盖率偏差，需要设计可在 filterRes 空间保持 Background scope/capture 语义的执行上下文；本轮不以放宽 region mask、nearest-neighbor 或改像素期望规避。
 - **状态：** DEV-1075/1076 仍 OPEN / P0；本轮仅新增诊断证据与静态审计，无生产算法改动，无 coverage 数据。Go build/vet 来自用户日志；本环境未执行 Go。
 - **下一步：** 先建立可独立验证的 affine raster sample-center / device pixel coverage 不变量，再设计 Background-aware direct filterRes capture 原型；保持 device-raster 基线和现有像素断言。
+
+
+### DEV-1079 — unavailable Background / feImage lifecycle 回归验证（2026-12-30）
+
+- 用户本轮根目录 `debug.log`（blob `5e3897cba7a57649ea4558cd6f05a4c37f8f071b`）记录：`go build ./...`、`go vet ./...` 均 exit 0；六项定向测试整体 `ok github.com/jilieryuyi/go-svg 0.291s`、exit 0。
+- 六项通过：`TestBackgroundCaptureRollbackWaitsForNestedSnapshotUnwind`、`TestBackgroundAfterRestoreCallbacksPreserveRegistrationOrder`、`TestRenderFeImageFragmentPreservesSnapshotCleanupCallbacks`、`TestRenderFeImageFragmentPanicRestoresBackgroundAndReleasesSurface`、`TestRenderFeImageFragmentRoundsFractionalViewportSnapshotBoundsOutward`、`TestRenderFeImageFragmentIsolatesUnavailableBackgroundCanvas`（最后一项包含 success/error/panic 子测试）。
+- 结论：DEV-1079 的两阶段 snapshot unwind、回调顺序、feImage unavailable Background 隔离与资源清理获得本轮 Go 1.26 定向运行证据。该日志不含全量测试、Race、覆盖率或 fuzz 结果；不据此提升 SVG 规范符合度或覆盖率。
+- 本轮没有代码改动；用户工作树 `git checkout .` 显示 `Updated 0 paths from the index`，`git pull` 为 Already up to date。日志记录 build/vet/test 均成功。
+- 下一优先项仍为 DEV-1075/1076：affine nested SVG 的 BackgroundAlpha/BackgroundImage 在 8×8 与 13×11 filterRes raster 下失败。先复测并采集当前 trace，再决定 Background-aware direct filterRes capture 的实现；不得先改像素期望、半开区域语义或 blend 公式。
