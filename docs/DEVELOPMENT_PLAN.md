@@ -7220,3 +7220,10 @@ The refined user trace resolves the earlier source/log ambiguity. The direct nes
 Production change: `pattern.go` now samples using the inverse-mapped user-space point without subtracting `budget.viewportOriginX/Y`. Per-axis percentage flags remain in the trace as `percentageCoordinates`; they identify percentage-valued Pattern attributes and do not rebase the sample. Cache behavior, rasterization, and assertions are unchanged. Commit: the immediately preceding `fix: keep Pattern samples in inverse-mapped user space` commit.
 
 **Verification pending:** user must run the focused four-test group. The two previously failing nested viewport cases must pass while the cache-dimension/origin and sibling viewport controls remain passing. DEV-1068 stays OPEN until that evidence is received. No Go command was executed by the remote GitHub editing environment.
+
+
+### DEV-1068 — nested-use follow-up after viewport-origin fix (2026-12-29)
+
+User-run validation after commit 4d67d42: build and vet pass; three of four focused tests pass. The direct nested-ViewBox test now passes, including an opaque red tile sample at pixel (6,38). The remaining nested-use test still fails: the Pattern tile is non-empty (384 painted pixels, alpha bounds x=[0,8)), but its sample maps to tile pixel (42,6), which is transparent. Trace values are resolved tile origin/size (6,0)/(12,12), inverse sample point (16.5,25.5), phase (6,0), and tile point (10.5,1.5). Do not restore viewport-origin subtraction: that would regress the now-passing direct ViewBox case.
+
+Added a diagnostic-only trace at the use render boundary in engine.go to print placement, referenced-root transform, instance viewport transform, context frame/user transforms, inherited paint-user transform, and active viewport. Next step is to compare these matrices against Pattern content raster transform and sample inverse; only then adjust coordinate mapping. Status remains OPEN pending user-run verification.
