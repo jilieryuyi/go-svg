@@ -5465,3 +5465,5 @@ go test -run '^(TestUserSpacePatternPercentagesIsolateMultipleUseNestedViewports
 - 诊断确认输入阶段已有偏差：Alpha 输入 8×8 样本 alpha=112（tap 80/128/128，第四 tap 被 region 排除），输出权重和 0.583333，最终 alpha=178 而期望192。Image 路径 SourceGraphic alpha=231、BackgroundImage alpha=223，multiply 结果仍有残留颜色；13×11 也有较小残差。
 - 暂无生产修复。本轮不更改采样中心、权重归一化或半开区域规则，避免凭单条像素日志引入全局渲染回归。
 - 下一步：隔离并打印 SourceGraphic `resampleFilterSurfaceToRaster` 四个源 tap 与 Background 输入同点的对应关系，确认 filterRes 像素中心语义后再修复。DEV-1075 状态：诊断中。
+
+- 已增加 SourceGraphic `resampleFilterSurfaceToRaster` tap 诊断（提交 `28a8fd66`，换行修正 `557df395`），仅输出采样映射和四个 tap，不改变算法。尚未执行验证；下一轮需运行 Alpha/Image 两组定向测试，检查诊断输出并确认编译。
