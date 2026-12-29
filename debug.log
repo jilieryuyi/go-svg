@@ -5,16 +5,7 @@ Updated 0 paths from the index
 ===== exit 0 =====
 
 ===== git pull =====
-From https://github.com/jilieryuyi/go-svg
-   48e6955d6..fafd972d8  main       -> origin/main
-Updating 48e6955d6..fafd972d8
-Fast-forward
- docs/DEVELOPMENT_PLAN.md   | 10 ++++++++++
- docs/DEVELOPMENT_STATUS.md |  8 ++++++++
- docs/TESTING.md            | 15 +++++++++++++++
- pattern.go                 | 15 ++++++---------
- pattern_test.go            |  2 +-
- 5 files changed, 40 insertions(+), 10 deletions(-)
+Already up to date.
 
 ===== exit 0 =====
 
@@ -25,3 +16,37 @@ Fast-forward
 ===== C:\Program Files\Git\bin\bash.exe -c go vet =====
 
 ===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test -run '^(TestPatternViewportCacheSeparatesSiblingViewBoxesWithDifferentOrigins|TestPatternViewportCacheSeparatesSiblingViewportsWithSameSizeAndDifferentOrigins|TestPatternContextCacheSeparatesViewportDimensionsAndOrigins|TestPatternViewBoxPreserveAspectRatioAlignmentMatrix|TestPatternViewBoxSliceHonorsAlignment|TestPatternContentIsClippedToTileBounds)$' -count=1 -parallel=1 -timeout=180s . =====
+--- FAIL: TestPatternViewportCacheSeparatesSiblingViewportsWithSameSizeAndDifferentOrigins (0.01s)
+    pattern_test.go:14540: root viewport Pattern mark missing after sibling scopes at (10,12): color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0}
+    pattern_test.go:14540: root viewport Pattern mark missing after sibling scopes at (30,12): color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0}
+[pattern-trace] background-stack event=scope-push current=0x376f18d00140 frame=0x376f18d00140 frameGeneration=0 previous=0x0 previousGeneration=0 reservedPixels=0
+[pattern-trace] background-surface event=seed-enter frame=0x376f18d00140 mode=0 available=false generation=0 surface=(0,0)-(0,0) requested=(0,0)-(40,12)
+[pattern-trace] background-surface event=capture-enter node=defs nodeID= patternContext=false frame=0x0 mode=0 available=false generation=0 surface=(0,0)-(0,0) requested=(0,0)-(40,12)
+[pattern-trace] background-surface event=capture-enter node=svg nodeID= patternContext=false frame=0x0 mode=0 available=false generation=0 surface=(0,0)-(0,0) requested=(0,0)-(40,12)
+[pattern-trace] background-stack event=scope-push current=0x376f18d00280 frame=0x376f18d00280 frameGeneration=0 previous=0x376f18d00140 previousGeneration=0 reservedPixels=480
+[pattern-trace] background-surface event=seed-enter frame=0x376f18d00280 mode=0 available=false generation=0 surface=(0,0)-(0,0) requested=(0,0)-(40,12)
+[pattern-trace] background-surface event=capture-enter node=rect nodeID= patternContext=false frame=0x0 mode=0 available=false generation=0 surface=(0,0)-(0,0) requested=(0,0)-(40,12)
+[pattern-trace] build id=origin-sensitive units=userSpaceOnUse contentUnits=userSpaceOnUse raw=("25%","0","50%","100%") resolved=(3,0,6,8) viewport=(0,0,12,8) bounds={minX:0 minY:0 maxX:12 maxY:8 valid:true} target={a:1 b:0 c:0 d:1 e:4 f:0} rasterScale=(4,4) tileBounds=(0,0)-(24,32) contentTransform={a:4 b:0 c:0 d:4 e:-12 f:0} patternTransform={a:1 b:0 c:0 d:1 e:0 f:0}
+[pattern-trace] content-map id=origin-sensitive target={a:1 b:0 c:0 d:1 e:4 f:0} bounds={minX:0 minY:0 maxX:12 maxY:8 valid:true} raster=(0,0)-(24,32) contentTransform={a:4 b:0 c:0 d:4 e:-12 f:0} paintUserTransform={a:1 b:0 c:0 d:1 e:4 f:0} inverseRaster={a:0.25 b:-0 c:-0 d:0.25 e:3 f:-0} paintUserSampleTransform={a:0.25 b:0 c:0 d:0.25 e:7 f:0}
+[pattern-trace] content-viewport id=origin-sensitive viewBox="" clip="auto" activeViewport=(12,8 origin=0,0)
+[pattern-trace] content-complete id=origin-sensitive clip="auto" tile=(0,0)-(24,32) paintedPixels=256 alphaBounds=(0,0)-(8,32)
+[pattern-trace] resolve id=origin-sensitive point=(7.5,3.5) viewport=(12,8 origin=0,0) contextPaintViewport=false raw=("25%","0","50%","100%") parsed=(3,0,6,8) valid=(true,true,true,true)
+[pattern-trace] sample id=origin-sensitive point=(7.5,3.5) bounds={minX:0 minY:0 maxX:12 maxY:8 valid:true} target={a:1 b:0 c:0 d:1 e:4 f:0} local={a:1 b:0 c:0 d:1 e:0 f:0} base={a:1 b:0 c:0 d:1 e:4 f:0} inverse={a:1 b:-0 c:-0 d:1 e:-4 f:-0} viewport=(12,8 origin=0,0) dynamic=true localPoint=(3.5,3.5) phase=(3,0) tilePoint=(0.5,3.5) sampleScale=(4,4) pixel=(2,14) tileBounds=(0,0)-(24,32) pixelColor={255 0 0 255} opacity=1
+[pattern-trace] background-stack event=scope-restored current=0x376f18d00140 frame=0x376f18d00280 frameGeneration=0 previous=0x376f18d00140 previousGeneration=0 reservedPixels=1248
+[pattern-trace] background-surface event=capture-enter node=svg nodeID= patternContext=false frame=0x0 mode=0 available=false generation=0 surface=(0,0)-(0,0) requested=(0,0)-(40,12)
+[pattern-trace] background-stack event=scope-push current=0x376f18d003c0 frame=0x376f18d003c0 frameGeneration=0 previous=0x376f18d00140 previousGeneration=0 reservedPixels=1248
+[pattern-trace] background-surface event=seed-enter frame=0x376f18d003c0 mode=0 available=false generation=0 surface=(0,0)-(0,0) requested=(0,0)-(40,12)
+[pattern-trace] background-surface event=capture-enter node=rect nodeID= patternContext=false frame=0x0 mode=0 available=false generation=0 surface=(0,0)-(0,0) requested=(0,0)-(40,12)
+[pattern-trace] build id=origin-sensitive units=userSpaceOnUse contentUnits=userSpaceOnUse raw=("25%","0","50%","100%") resolved=(3,0,6,8) viewport=(10,20,12,8) bounds={minX:10 minY:20 maxX:22 maxY:28 valid:true} target={a:1 b:0 c:0 d:1 e:14 f:-20} rasterScale=(4,4) tileBounds=(0,0)-(24,32) contentTransform={a:4 b:0 c:0 d:4 e:-12 f:0} patternTransform={a:1 b:0 c:0 d:1 e:0 f:0}
+[pattern-trace] content-map id=origin-sensitive target={a:1 b:0 c:0 d:1 e:14 f:-20} bounds={minX:10 minY:20 maxX:22 maxY:28 valid:true} raster=(0,0)-(24,32) contentTransform={a:4 b:0 c:0 d:4 e:-12 f:0} paintUserTransform={a:1 b:0 c:0 d:1 e:14 f:-20} inverseRaster={a:0.25 b:-0 c:-0 d:0.25 e:3 f:-0} paintUserSampleTransform={a:0.25 b:0 c:0 d:0.25 e:17 f:-20}
+[pattern-trace] content-viewport id=origin-sensitive viewBox="" clip="auto" activeViewport=(12,8 origin=10,20)
+[pattern-trace] content-complete id=origin-sensitive clip="auto" tile=(0,0)-(24,32) paintedPixels=256 alphaBounds=(0,0)-(8,32)
+[pattern-trace] background-stack event=scope-restored current=0x376f18d00140 frame=0x376f18d003c0 frameGeneration=0 previous=0x376f18d00140 previousGeneration=0 reservedPixels=2016
+[pattern-trace] background-stack event=scope-restored current=0x0 frame=0x376f18d00140 frameGeneration=0 previous=0x0 previousGeneration=0 reservedPixels=1536
+FAIL
+FAIL	github.com/jilieryuyi/go-svg	1.231s
+FAIL
+
+===== exit 1 =====
