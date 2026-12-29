@@ -610,5 +610,5 @@ Latest log: the zero-origin sibling viewport companion passes; the mixed-origin 
 **Next focused verification:**
 
 ```bash
- go test -run '^(TestPatternViewportCacheSeparatesSiblingViewBoxesWithDifferentOrigins|TestPatternViewportCacheSeparatesSiblingViewportsWithSameSizeAndDifferentOrigins|TestPatternContextCacheSeparatesViewportDimensionsAndOrigins|TestPatternViewBoxPreserveAspectRatioAlignmentMatrix|TestPatternViewBoxSliceHonorsAlignment|TestPatternContentIsClippedToTileBounds)$' -count=1 -parallel=1 -timeout=180s .
+go test -run '^(TestPatternViewportCacheSeparatesSiblingViewBoxesWithDifferentOrigins|TestPatternViewportCacheSeparatesSiblingViewportsWithSameSizeAndDifferentOrigins|TestPatternContextCacheSeparatesViewportDimensionsAndOrigins|TestPatternViewBoxPreserveAspectRatioAlignmentMatrix|TestPatternViewBoxSliceHonorsAlignment|TestPatternContentIsClippedToTileBounds)$' -count=1 -parallel=1 -timeout=180s .
 ```
