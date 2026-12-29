@@ -545,3 +545,17 @@ go test -run '^(TestPatternViewportCacheSeparatesSiblingViewportsWithSameSizeAnd
 ```bash
 go test -run '^(TestPatternViewBoxPreserveAspectRatioAlignmentMatrix|TestPatternViewBoxSliceHonorsAlignment|TestPatternViewportCacheSeparatesSiblingViewBoxesWithDifferentOrigins|TestPatternContentIsClippedToTileBounds)$' -count=1 -parallel=1 -v -timeout=180s .
 ```
+
+## 2026-12-29 — Pattern tile-origin regression and pending fix (DEV-1068)
+
+- User-run focused group: TestPatternViewBoxPreserveAspectRatioAlignmentMatrix PASS (all 18 meet/slice alignments); TestPatternViewBoxSliceHonorsAlignment PASS; TestPatternContentIsClippedToTileBounds PASS; TestPatternViewportCacheSeparatesSiblingViewBoxesWithDifferentOrigins FAIL. The failure reports missing Pattern marks in both siblings and red leakage across the non-zero-origin sibling's expected transparent cells.
+- go build and go vet passed in the same user log. The focused test command exited 1.
+- Source diagnosis: contextual tile rasterization omitted the translation from absolute user-space Pattern content coordinates into the tile-local raster for the userSpaceOnUse/userSpaceOnUse path. pattern.go was changed to subtract the tile origin before pixel scaling; the inverse mapping on tile sampling remains responsible for restoring user-space placement.
+- Code commit: 789009602ed2179949bf53ab56e6995bbab9b955. The correction is runtime-pending; do not record the failing regression as passing until a fresh Go 1.26.5 run confirms it.
+- No SVG coverage percentage or conformance-ledger row is changed. This is implementation-level regression work only.
+
+**Next focused verification:**
+
+```bash
+go test -run '^(TestPatternViewportCacheSeparatesSiblingViewBoxesWithDifferentOrigins|TestPatternViewportCacheSeparatesSiblingViewportsWithSameSizeAndDifferentOrigins|TestPatternContextCacheSeparatesViewportDimensionsAndOrigins|TestPatternViewBoxPreserveAspectRatioAlignmentMatrix|TestPatternViewBoxSliceHonorsAlignment|TestPatternContentIsClippedToTileBounds)$' -count=1 -parallel=1 -timeout=180s .
+```
