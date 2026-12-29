@@ -7064,7 +7064,8 @@ func TestMultilevelNestedFeImageDualBackdropReadsRemainIsolated(t *testing.T) {
 				<rect x="0" y="0" width="2" height="2" fill="url(#dual-read-static-pattern)"
 					filter="url(#leaf-read-both-backdrops)"/>
 			</g>
-			<g id="dual-read-middle" enable-background="new">
+			<!-- The white rectangle seeds this group Background buffer. Since the group is referenced as an feImage, suppress its visible contribution while retaining child pixels for nested Background reads. -->
+			<g id="dual-read-middle" enable-background="new" opacity="0">
 				<rect x="0" y="0" width="2" height="2" fill="white" opacity="0.25"/>
 				<rect x="0" y="0" width="2" height="2" fill="green"
 					filter="url(#middle-compare-leaves)"/>
