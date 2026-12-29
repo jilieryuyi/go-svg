@@ -5205,3 +5205,18 @@ The test-oracle updates are `14317ca209a1053ac773855c7ab64fe39da00c2e` (mixed-ca
 - 用户测试在 vet 阶段报 `filter.go:8586:35: expected ';', found '{'。根因是诊断语句中使用了非法 Go 声明 `var tap color.RGBA{}`。
 - 已改为 `var tap color.RGBA`，并展开 trace 条件块，提交 `be565bba9c1851976e98030c44b0b122fa20febb`。
 - 尚待用户执行空测试编译检查与五项回归。远程未运行 Go 编译/测试；不宣称渲染问题修复。CI ignored。
+
+
+# Development Status — 2026-12-29 DEV-1041 dual-backdrop fixture diagnosis
+
+- **User-reported command:** `go test -run '^TestMultilevelNestedFeImageDualBackdropReadsRemainIsolated$' -count=1 -parallel=1 -v -timeout=180s .` — FAIL. User also reported `go build` and `go vet` PASS, with a clean `main` worktree synchronized to `origin/main` before the run.
+- **Trace finding:** the two leaf Filter outputs are canceled by the middle Filter's arithmetic subtraction. The middle referenced group nevertheless contains a visible white rectangle with `opacity="0.25"`. Because the outer `feImage` renders the referenced group, that rectangle is part of the feImage image output; it is not only a Background snapshot seed.
+- **Pixel proof:** the outer Filter trace reports `RGBA{R:0x40,G:0x40,B:0x40,A:0x40}`, exactly the premultiplied 25%-white contribution. Compositing it over the original half-alpha red caller backdrop produces the reported `RGBA{R:0xa0,G:0x40,B:0x40,A:0xa0}`. The trace therefore does not establish a BackgroundImage/BackgroundAlpha frame split or caller-snapshot mutation.
+- **Test-only correction:** `dual-read-middle` now has group `opacity="0"`. SVG group opacity is applied to the group's final visible contribution, after child rendering; the child white rectangle can still seed the group's internal Background buffer while the referenced feImage output is suppressed. The original caller-backdrop assertion remains unchanged. No production renderer code or pixel budget was changed.
+- **Validation boundary:** this fixture correction is source-committed but runtime-pending. The remote GitHub editing environment cannot run Go; do not claim the focused regression passes until the user executes it locally. DEV-1041 remains open pending that run and any further independently reproduced defect.
+
+**Next test:**
+
+```bash
+go test -run '^TestMultilevelNestedFeImageDualBackdropReadsRemainIsolated$' -count=1 -parallel=1 -timeout=180s .
+```
