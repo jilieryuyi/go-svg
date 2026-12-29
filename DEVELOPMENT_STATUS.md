@@ -2248,3 +2248,12 @@ go test -run '^(TestMixedNewAccumulateScopesRestoreAfterNestedFeImageOuterFailur
 ```bash
 go test -run '^(TestMixedNewAccumulateScopesRestoreAfterNestedFeImageOuterFailure|TestNestedFeImageFailurePreservesMixedScopePatternCacheEntries|TestMultiLevelFeImageBackgroundAlphaFailureRestoresAllScopesForRetry|TestMultilevelNestedFeImageBackdropScopesRemainIsolated|TestMultilevelNestedFeImageDualBackdropReadsRemainIsolated)$' -count=1 -parallel=1 -v -timeout=300s .
 ```
+
+
+## DEV-1068 — 多实例 viewport/cache 与 Pattern 模板隔离联合回归 PASS（2026-12-29）
+
+- 用户本地根目录 `debug.log` 记录上一轮 12 项定向测试全部 PASS，测试进程 exit 0，包耗时约 0.408s。
+- 通过项覆盖多个 `<use>` nested viewport 百分比隔离、多个 nested viewBox 的 viewport cache 隔离、同尺寸不同原点的 sibling viewport、nested viewBox 的 meet/slice、nested SVG Pattern tile 复用、href 继承内容按 viewport 解析、派生 Pattern children/style 不污染模板，以及 contextual Pattern cache 与 Background frame/generation 恢复。
+- 测试命令对应的 12 个用例均有独立 PASS 记录；本轮没有源码改动，没有调整预算、降低断言或跳过测试。
+- 验证来源为用户本地日志；远程 GitHub 编辑环境未执行 Go 测试。该结果不代表复杂 skew/clip、嵌套 use CSS 自定义属性依赖或完整 SVG 覆盖率已通过。
+- **下一阶段：** 扩展 skewed nested viewport 与 viewBox slice 裁剪，并联合验证 Pattern 派生依赖发现、嵌套 use/symbol 的 custom-property scope。
