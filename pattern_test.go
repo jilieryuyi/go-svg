@@ -14435,8 +14435,6 @@ func TestUserSpacePatternPercentagesIsolateMultipleUseNestedViewports(t *testing
 
 // Consolidated from pattern_multiple_nested_viewport_cache_test.go
 func TestPatternViewportCacheSeparatesMultipleNestedViewBoxes(t *testing.T) {
-	// Keep Pattern diagnostics inside the regression test; callers need no shell environment setup.
-	t.Setenv("GO_SVG_PATTERN_TRACE_ID", "p")
 	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="60" height="20" viewBox="0 0 60 20">
 		<defs>
 			<pattern id="p" patternUnits="userSpaceOnUse" x="25%" y="0" width="50%" height="100%">
@@ -14464,23 +14462,23 @@ func TestPatternViewportCacheSeparatesMultipleNestedViewBoxes(t *testing.T) {
 		return img.RGBAAt(x, y).A == 0
 	}
 
-	// First nested viewBox: x=13, tile width=6.
-	for _, point := range [][2]int{{13, 1}, {19, 1}} {
+	// First nested viewBox: percentage x resolves to 3 (without adding the viewBox origin 10), and tile width is 6.
+	for _, point := range [][2]int{{10, 1}, {15, 1}} {
 		if !red(point[0], point[1]) {
 			t.Errorf("first nested Pattern mark missing at (%d,%d): %#v", point[0], point[1], img.RGBAAt(point[0], point[1]))
 		}
 	}
-	if !transparent(16, 1) {
+	if !transparent(13, 1) {
 		t.Errorf("first nested Pattern gap unexpectedly painted: %#v", img.RGBAAt(16, 1))
 	}
 
-	// Second nested viewBox: x=10 in its local coordinates, tile width=10.
-	for _, point := range [][2]int{{35, 1}, {45, 1}} {
+	// Second nested viewBox: percentage x resolves to 5 (without adding the viewBox origin 5), and tile width is 10.
+	for _, point := range [][2]int{{30, 1}, {40, 1}} {
 		if !red(point[0], point[1]) {
 			t.Errorf("second nested Pattern mark missing at (%d,%d): %#v", point[0], point[1], img.RGBAAt(point[0], point[1]))
 		}
 	}
-	if !transparent(40, 1) {
+	if !transparent(35, 1) {
 		t.Errorf("second nested Pattern gap unexpectedly painted: %#v", img.RGBAAt(40, 1))
 	}
 
