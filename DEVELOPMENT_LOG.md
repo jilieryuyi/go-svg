@@ -1747,3 +1747,17 @@ go test -run '^(TestMixedNewAccumulateScopesRestoreAfterNestedFeImageOuterFailur
 - Trace 显示同一 Pattern 在不同 viewport 尺寸/原点下重新解析百分比并生成对应 tile；例如 16×12 viewport 得到 x=4、width=8，24×12 viewport 得到 x=6、width=12。该证据与多实例隔离断言一致，不把单个 trace 外推为所有变换场景已覆盖。
 - 本轮未修改生产代码或测试夹具；没有预算调整、断言弱化或测试跳过。测试由用户本地执行，远程 GitHub 编辑环境未执行 Go。
 - 下一批覆盖 skewed nested viewport、viewBox slice clipping，以及 nested Pattern dependency/custom-property scope。
+
+
+## 2026-12-30 — DEV-Background FilterRes bounded sample trace
+
+- Latest user-run root `debug.log` (from commit `20aebc6`) reports `TestComposedAffineNestedSVGRegionScopesBackgroundImage`: `device-raster` passes; `filterRes-raster` fails with RGBA (0,94,82,255); `anisotropic-fractional-filterRes` fails with RGBA (0,19,21,255), both expecting opaque black. The log does not contain the new diagnostic trace.
+- Source review confirms FilterRes BackgroundImage is materialized through `materializeBackgroundDeviceInput` and `resampleBackgroundFilterSurfaceToRaster`. The raster-to-device mapping is used before applying the Background region's inverse transform, and interpolation taps are individually region-filtered. The precise mismatch remains unproven.
+- Added bounded diagnostics, enabled only by the focused regression test's `t.Setenv`, for FilterRes samples mapping near device pixel center (4.5,1.5). The trace reports raster/device coordinates, region-local coordinates, source bounds, region bounds, and each candidate source tap's weight, inclusion, local coordinate, and RGBA value. It does not alter sampling or assertions.
+- Changes are diagnostic-only. No Go build, vet, or test was executed in the GitHub editing environment. Do not mark this issue fixed until the user reruns the focused test and the device-raster control plus both FilterRes cases pass after a subsequent production fix.
+
+**Next focused verification:**
+
+```bash
+go test -run '^TestComposedAffineNestedSVGRegionScopesBackgroundImage$' -count=1 -parallel=1 -v -timeout=60s .
+```
