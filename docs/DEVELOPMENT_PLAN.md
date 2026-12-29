@@ -7361,3 +7361,12 @@ This is evidence of a sampling-phase/resolution interaction with actual antialia
 ### DEV-1075 — filterRes 坐标构造审计完成（2026-12-30）
 
 矩阵链 `rasterToDevice = filterToDevice × rasterToFilter` 与逆矩阵构造未显示固定相位偏移错误。8×8 用例中 filterRes sample center 对应 nested local=(1,1)，而输出 device pixel center 对应 local=(1,0.5)；输入转换时 device-resolution 双线性邻域包含 nested viewport 边界的部分覆盖像素，因此内部 filterRes sample 已被污染。后续应先为 SourceGraphic/Background 建立 direct filterRes sample 的对照回归，再决定如何让两种输入在目标栅格空间评估。保持 OPEN / P0，不在当前阶段改矩阵或期望值。
+
+
+### DEV-1076 — Background Snapshot 延迟恢复不应自动级联（2026-12-30）
+
+- **最新证据：** 根目录 `debug.log`（HEAD `af42937cfddd08f4f5c568074e1f6e11002db3d2`）显示六项 Background Snapshot/Scope 生命周期定向测试全部 FAIL。失败共同指向：子 frame 退出时自动执行父 frame 的 pending restore，跳过了调用方仍需观察/使用的中间 frame。
+- **源码修复：** `engine.go` 的 `pushBackgroundScope` 与 `pushBackgroundSnapshot` 恢复闭包均移除了对子 frame 恢复后自动调用 `previous.restore()` 的级联逻辑。父恢复闭包仍保留 `restorePending`，等待调用方显式重试；当前 frame 的 surface/cache/afterRestore 清理逻辑未改。
+- **提交：** `94e52c0cedad2f58ac5d21923e0d0d0348edf803`。本次为生产代码变更，但 GitHub 远程编辑环境无法运行 Go；修复后的六项定向测试、build、vet 均为 **NOT RUN / 待本地验证**，不得记为 PASS。
+- **风险与验证边界：** 该改动针对恢复闭包的自动级联，不改变 surface 所有权或像素预算。必须优先确认普通 New/Accumulate、Snapshot 嵌套、Pattern cache 延迟失效、borrowed surface 清理及 afterRestore 回调顺序。
+- **下一步：** 先运行六项定向回归。若全部通过，再运行 `TestBackgroundAfterRestoreCallbacksPreserveRegistrationOrder`、`TestRenderFeImageFragmentPreservesSnapshotCleanupCallbacks` 和混合 New/Accumulate feImage retry 组；不要立即跑全量测试来替代这些生命周期断言。
