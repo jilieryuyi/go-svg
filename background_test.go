@@ -19513,8 +19513,16 @@ func TestBackgroundScopeRestoreDefersUntilChildScopeUnwinds(t *testing.T) {
 	}
 
 	restoreInner()
+	if budget.background != outer || !outer.restorePending {
+		t.Fatal("child restore should reinstate the pending outer frame without cascading its restore")
+	}
+	if released != 0 {
+		t.Fatal("outer scope resources were released before its explicit restore retry")
+	}
+
+	restoreOuter()
 	if budget.background != nil {
-		t.Fatalf("child restore left Background frame %p active, want nil", budget.background)
+		t.Fatalf("explicit outer retry left Background frame %p active, want nil", budget.background)
 	}
 	if released != 1 {
 		t.Fatalf("outer scope release count = %d, want exactly one", released)
