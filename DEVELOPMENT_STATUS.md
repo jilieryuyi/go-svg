@@ -2211,3 +2211,19 @@ go test -run '^TestMultilevelNestedFeImageDualBackdropReadsRemainIsolated$' -cou
 ```bash
 go test -run '^(TestMixedNewAccumulateScopesRestoreAfterNestedFeImageOuterFailure|TestNestedFeImageFailurePreservesMixedScopePatternCacheEntries|TestMultiLevelFeImageBackgroundAlphaFailureRestoresAllScopesForRetry|TestMultilevelNestedFeImageBackdropScopesRemainIsolated|TestMultilevelNestedFeImageDualBackdropReadsRemainIsolated)$' -count=1 -parallel=1 -v -timeout=300s .
 ```
+
+
+### DEV-1041 — 五项核心回归联合执行 PASS（2026-12-29）
+
+- **用户本地测试结果：** 根目录 `debug.log` 记录五项核心回归全部 PASS，测试进程最终 `PASS`，`ok github.com/jilieryuyi/go-svg 0.460s`，exit 0。
+- **通过用例：** `TestMixedNewAccumulateScopesRestoreAfterNestedFeImageOuterFailure`、`TestNestedFeImageFailurePreservesMixedScopePatternCacheEntries`、`TestMultiLevelFeImageBackgroundAlphaFailureRestoresAllScopesForRetry`、`TestMultilevelNestedFeImageBackdropScopesRemainIsolated`、`TestMultilevelNestedFeImageDualBackdropReadsRemainIsolated`。
+- **联合验证意义：** 本轮在同一测试进程、`-parallel=1` 条件下覆盖 mixed New/Accumulate 外层失败回滚与重试、Pattern cache entry 保留、BackgroundAlpha 失败回滚与重试、单输入和双输入多层 backdrop 隔离。五项均有独立 `--- PASS` 行。
+- **Trace 观察：** mixed-scope 用例的预期预算拒绝仍位于 outer feBlend，remaining=3 时申请 4 pixels；失败展开后 reservation 恢复至 baseline，随后 retry 成功。dual-backdrop 用例结束时 temporary reservation 回到 0，Background scope/snapshot 按 LIFO 恢复。
+- **工具命令注意：** 同一日志中的 `go build /` 因从 `C:\\Program Files\\Git` 目录解析而报告 `no Go files in C:\\Program Files\\Git`、exit 1；这不是项目源码编译失败，亦不构成有效 build 验证。日志中的 `go vet /` exit 0 也因命令工作目录/参数异常，不能作为本轮有效 vet 证据。应在仓库根目录执行 `go build ./...` 与 `go vet ./...`。
+- **代码与覆盖率：** 本轮无源码修改；没有调整预算、放宽断言或跳过测试。没有 coverage 数据，不推断覆盖率变化。Go 测试结果来自用户本地日志，远程 GitHub 编辑环境未执行 Go 命令。
+- **状态：** DEV-1041 这五项核心回归的本轮联合验证通过；不代表全量测试、race、fuzz 或 SVG 标准覆盖率已通过。
+- **下一步：** 在仓库根目录分别正确执行 build/vet，并继续处理尚未关闭的其他 SVG 行为失败簇。
+
+```bash
+go test -run '^(TestMixedNewAccumulateScopesRestoreAfterNestedFeImageOuterFailure|TestNestedFeImageFailurePreservesMixedScopePatternCacheEntries|TestMultiLevelFeImageBackgroundAlphaFailureRestoresAllScopesForRetry|TestMultilevelNestedFeImageBackdropScopesRemainIsolated|TestMultilevelNestedFeImageDualBackdropReadsRemainIsolated)$' -count=1 -parallel=1 -v -timeout=300s .
+```
