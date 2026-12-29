@@ -1,3 +1,13 @@
+## 2026-12-29 — DEV-1041：单背景多层隔离失败分析与测试夹具修正
+
+- 读取仓库根目录 `debug.log`（90,700 bytes）。其中双背景读取测试 PASS；单 BackgroundAlpha 多层隔离测试 FAIL，四个像素一致为 `RGBA(131,70,134,195))，预期 `RGBA(128,0,0,128)`。
+- Trace 显示 snapshot/scope 以 LIFO 顺序恢复，temporary surface 计数最终归零；middle arithmetic subtraction 的采样输出仍为非透明 `RGBA(30,30,94,94)`。
+- 对比已通过的双背景夹具，单背景 `middle-target` 的白色 Background seed rectangle 没有抑制其被引用 feImage group 的可见贡献。
+- commit `16f173759af0869d81021efcf523131c61af9d3d` 将单背景测试的 `middle-target` 增加 `opacity="0"` 并补充说明。没有生产代码改动、预算调整或断言放宽。
+- 修正后测试仍待用户环境执行；在获得 PASS 前，不将单背景 scope 隔离标记为通过，DEV-1041 保持 OPEN。
+
+---
+
 ## 2026-12-29 — DEV-1041：多层 feImage 双背景读取隔离定向测试通过
 
 - 读取仓库根目录唯一匹配 `debug*.log` 的文件 `debug.log`（47,537 bytes）；递归 Git tree 确认没有其它匹配日志。
