@@ -1800,3 +1800,13 @@ go test -run '^TestComposedAffineNestedSVGRegionScopesBackgroundImage$' -count=1
 - 本用例采用默认 objectBoundingBox filterUnits。filter region 的默认扩展范围经过目标 bbox 和 nested SVG CTM 映射后，8×8 filterRes 的 raster cell center (1.5,1.5) 对应 nested SVG local=(1,1)，再映射到 device=(4,2)。目标输出像素 (4,1) 的 device center=(4.5,1.5) 对应 nested local=(1,0.5)，所以输出时必须在不同 filterRes 样本之间重建。
 - 关键边界污染已可解释：输入 raster sample (4,2) 的设备空间双线性邻域包含 local=(0,1.5) 的 viewport 左边缘像素（alpha 80/159）和区域内像素；它们混合后即使目标 sample center 位于 local=(1,1) 内部，仍会把 viewport 边缘覆盖率带入 filterRes 样本。此处是先在 device grid 栅格化，再映射到 filterRes grid 的信息损失，不是 rasterToDevice/deviceToRaster 互逆失败。
 - 下一步应围绕“在 filterRes sample center 处直接评估/栅格化 SourceGraphic 与 Background 输入”设计最小路径；BackgroundImage 需要评估是否能在保留现有 backdrop snapshot 语义的同时，以更高分辨率或目标栅格变换读取。先建立 direct-vs-device raster 的窄范围回归，再改生产执行链。暂不修改算法或测试期望。
+
+
+
+
+### DEV-1075 — filterRes 输入执行路径审计（2026-12-30，本轮日志）
+
+- 最新 debug.log（blob a3b6355e3be2971b6ac1a753a5939a5f10a3bb11）显示 build/vet 通过；两个目标测试的 device-raster 对照通过，filterRes 8×8 与 13×11 两组仍失败。
+- 源码审计确认：`hasFilterRes=true` 时，SourceGraphic 仍由 `renderNode` 在 device-space scratch 上绘制，随后 `setSourceDeviceInput` 调用 `materializeSVGFilterRasterInput` 做二次重采样；只有未指定 filterRes 时才调用 `allocateSource` 并直接在 invocation raster 上绘制。由此确认前述“device grid 先栅格化，再转 filterRes”的损失并非推测，而是当前明确的执行路径。
+- BackgroundImage/Alpha 同样先从捕获的 device surface 通过 `resampleBackgroundFilterSurfaceToRaster` 转换。该函数按采样 tap 的像素中心筛除 enable-background 区域外像素，再把剩余权重归一化；输出恢复函数也有对应的 region-aware tap 过滤/归一化逻辑。这些是有意保持硬作用域的行为，不能仅凭当前失败就删掉归一化，否则可能令透明边界污染有效区域。
+- 本轮不改采样权重、不改区域判定，也不改生产代码。下一步的实现方向进一步明确：让 filterRes SourceGraphic 在 filter raster 的 CTM/表面上直接绘制，且验证嵌套 viewport clip、Background capture 和 filter region clip 是否仍按 device-space 语义执行；Background 输入再独立决定是否需要 backdrop 的高分辨率重建或可复用的直接采样器。优先做最小的 SourceGraphic direct-render 原型与对照测试，避免同时改动两种输入。
