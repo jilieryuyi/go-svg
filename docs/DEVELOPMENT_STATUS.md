@@ -5346,3 +5346,13 @@ go test -run '^TestUserSpacePatternPercentagesIsolateMultipleUseNestedViewports$
 - Re-inspected the complete recursive `main` tree. The only repository file matching `debug*.log` is root `debug.log` (9,037 bytes). Its recorded `git pull` ends at `8ef5703`; the failing Pattern trace was generated before the viewport-relative sampling change in `5d4da62`. This log cannot verify the current implementation.
 - Current remote `main` remains `af14c6c3f85652344e52ce85df2af14ff2095af4`. The sampling adjustment is present in `pattern.go`, but no fresh runtime result is available. The remote GitHub editing environment cannot execute Go commands.
 - No production code or assertions changed in this verification-only turn. DEV-1068 remains OPEN; build, vet, focused tests, and coverage for the current HEAD are unverified.
+
+
+## 2026-12-29 — DEV-1068 nested Pattern sampling regression trace
+
+- Latest root `debug.log` (9,783 bytes) was produced after pulling `6e5d2a6`. The focused three-test batch exits 1. The first nested viewport sample in `TestUserSpacePatternPercentagesIsolateMultipleUseNestedViewports` now samples opaque red at (4.5,5.5), but the second nested viewport still misses the expected mark at x=30.
+- `TestPatternViewportCacheSeparatesMultipleNestedViewBoxes` also fails: expected red marks at (10,1), (15,1), (30,1), and (40,1) are transparent, while expected gaps at (13,1) and (35,1) are painted red. This is a regression signal against the unconditional viewport-origin subtraction in the sampler; do not treat the prior fix as validated or broaden it without coordinate-frame evidence.
+- The sibling-same-size/different-origins test emitted no failure lines in this batch. The test process exits 1 overall.
+- The logged build command is `go build /` and fails with “no Go files in C:\\Program Files\\Git”; this is an invocation/working-directory error, not evidence of a source build failure. The `go vet` line has no output, but its execution context is not sufficiently established to claim validation.
+- The log begins with `git checkout .` reporting “Updated 1 path from the index”. This may have discarded a local tracked modification; inspect local `git status`/diff before any further cleanup and do not repeat that command blindly.
+- Added bounded test-local trace filters to capture the second nested-use sample at (30,5) and the first sample in the multiple-nested-viewBox fixture at (10,1). No production code or assertions changed in this diagnostic step. DEV-1068 remains OPEN; no coverage increase is claimed.
