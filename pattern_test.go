@@ -1715,8 +1715,9 @@ func TestUserSpacePatternPercentagesUseNestedViewBoxBeforeParentTransform(t *tes
 	}
 
 	// Sampling the same root-defined Pattern after leaving the transformed
-	// nested SVG must restore the root viewport's 40x12 percentage basis.
-	if got := img.RGBAAt(10, 5); got.R < 240 || got.A < 240 {
+	// nested SVG must restore the root viewport's 56x20 percentage basis.
+	// Its x=25% content begins at x=14, so sample the painted interval.
+	if got := img.RGBAAt(15, 5); got.R < 240 || got.A < 240 {
 		t.Fatalf("root viewport Pattern context was not restored: %#v", got)
 	}
 	if got := img.RGBAAt(20, 5); got.A != 0 {
