@@ -10682,9 +10682,12 @@ func affineStrokeSolid(dst *image.RGBA,pts []pathPoint,closed bool,sample func(x
 }
 
 
-func fillFloatPolygonUnionPaint(dst *image.RGBA, polys [][]pathPoint, sample func(x,y float64) color.Color) {
-	if dst == nil || sample == nil || len(polys) == 0 { return }
-	minX,minY:=math.Inf(1),math.Inf(1);maxX,maxY:=math.Inf(-1),math.Inf(-1)
+func fillFloatPolygonUnionPaint(dst *image.RGBA, polys [][]pathPoint, sample func(x, y float64) color.Color) {
+	if dst == nil || sample == nil || len(polys) == 0 {
+		return
+	}
+	minX, minY := math.Inf(1), math.Inf(1)
+	maxX, maxY := math.Inf(-1), math.Inf(-1)
 	for _, poly := range polys {
 		for _, p := range poly {
 			// A polygon with a non-finite vertex has undefined edges. Reject
@@ -10699,33 +10702,89 @@ func fillFloatPolygonUnionPaint(dst *image.RGBA, polys [][]pathPoint, sample fun
 			maxY = math.Max(maxY, p.y)
 		}
 	}
-	b:=dst.Bounds()
-	if math.IsInf(minX,0)||maxX<float64(b.Min.X)||minX>float64(b.Max.X)||maxY<float64(b.Min.Y)||minY>float64(b.Max.Y) { return }
-	x0:=int(math.Max(float64(b.Min.X),math.Floor(math.Max(minX,float64(b.Min.X)-1))))
-	y0:=int(math.Max(float64(b.Min.Y),math.Floor(math.Max(minY,float64(b.Min.Y)-1))))
-	x1:=int(math.Min(float64(b.Max.X-1),math.Ceil(math.Min(maxX,float64(b.Max.X)))))
-	y1:=int(math.Min(float64(b.Max.Y-1),math.Ceil(math.Min(maxY,float64(b.Max.Y)))))
-	inside := func(poly []pathPoint, x, y float64) bool {
-		if len(poly) < 3 { return false }
-		hit := false
-		for i, a := range poly {
-			z := poly[(i+1)%len(poly)]
-			if (a.y > y) != (z.y > y) && scanlineCrossesRight(a, z, x, y) { hit = !hit }
-		}
-		return hit
+	b := dst.Bounds()
+	if math.IsInf(minX, 0) || maxX < float64(b.Min.X) || minX > float64(b.Max.X) || maxY < float64(b.Min.Y) || minY > float64(b.Max.Y) {
+		return
 	}
-	const samples=4
-	for y:=y0;y<=y1;y++ { for x:=x0;x<=x1;x++ { hits:=0
-		for sy:=0;sy<samples;sy++ { py:=float64(y)+(float64(sy)+0.5)/samples
-			for sx:=0;sx<samples;sx++ { px:=float64(x)+(float64(sx)+0.5)/samples;covered:=false
-				for _,poly:=range polys { if inside(poly,px,py){covered=true;break} }
-				if covered {hits++}
+	x0 := int(math.Max(float64(b.Min.X), math.Floor(math.Max(minX, float64(b.Min.X)-1))))
+	y0 := int(math.Max(float64(b.Min.Y), math.Floor(math.Max(minY, float64(b.Min.Y)-1))))
+	x1 := int(math.Min(float64(b.Max.X-1), math.Ceil(math.Min(maxX, float64(b.Max.X)))))
+	y1 := int(math.Min(float64(b.Max.Y-1), math.Ceil(math.Min(maxY, float64(b.Max.Y)))))
+	if x1 < x0 || y1 < y0 {
+		return
+	}
+
+	// Build sorted edge intersections once per subpixel scanline. The old
+	// implementation walked every edge again for every sample point, making
+	// large flattened paths prohibitively expensive. Keeping duplicate
+	// intersections is essential for even-odd handling of shared vertices
+	// and self-intersections.
+	const samples = 4
+	polygonCrossings := make([][]float64, len(polys))
+	for y := y0; y <= y1; y++ {
+		hitsByPixel := make([]int, x1-x0+1)
+		for sy := 0; sy < samples; sy++ {
+			py := float64(y) + (float64(sy)+0.5)/samples
+			for pi, poly := range polys {
+				crossings := polygonCrossings[pi][:0]
+				if len(poly) >= 3 {
+					for i, a := range poly {
+						z := poly[(i+1)%len(poly)]
+						if (a.y > py) == (z.y > py) {
+							continue
+						}
+						yScale := math.Max(1, math.Max(math.Abs(a.y), math.Abs(z.y)))
+						ay, zy, sampleY := a.y/yScale, z.y/yScale, py/yScale
+						t := (sampleY - ay) / (zy - ay)
+						if math.IsNaN(t) || math.IsInf(t, 0) {
+							continue
+						}
+						// Interpolate in normalized coordinates to avoid
+						// overflowing the difference between large x values.
+						xScale := math.Max(1, math.Max(math.Abs(a.x), math.Abs(z.x)))
+						crossing := ((1-t)*(a.x/xScale) + t*(z.x/xScale)) * xScale
+						if !math.IsNaN(crossing) && !math.IsInf(crossing, 0) {
+							crossings = append(crossings, crossing)
+						}
+					}
+				}
+				sort.Float64s(crossings)
+				polygonCrossings[pi] = crossings
+			}
+
+			for x := x0; x <= x1; x++ {
+				base := float64(x)
+				for sx := 0; sx < samples; sx++ {
+					px := base + (float64(sx)+0.5)/samples
+					covered := false
+					for _, crossings := range polygonCrossings {
+						// The original ray test toggles for intersections
+						// strictly to the right of px.
+						right := len(crossings) - sort.Search(len(crossings), func(i int) bool {
+							return crossings[i] > px
+						})
+						if right&1 != 0 {
+							covered = true
+							break
+						}
+					}
+					if covered {
+						hitsByPixel[x-x0]++
+					}
+				}
 			}
 		}
-		if hits>0 { if col:=sample(float64(x)+0.5,float64(y)+0.5);col!=nil {blendCoverage(dst,x,y,col,float64(hits)/(samples*samples))} }
-	} }
+		for x, hits := range hitsByPixel {
+			if hits == 0 {
+				continue
+			}
+			px := x + x0
+			if col := sample(float64(px)+0.5, float64(y)+0.5); col != nil {
+				blendCoverage(dst, px, y, col, float64(hits)/(samples*samples))
+			}
+		}
+	}
 }
-
 func fillFloatPolygonUnion(dst *image.RGBA,polys [][]pathPoint,col color.Color) {
  if col==nil||len(polys)==0{return}
  minX,minY:=math.Inf(1),math.Inf(1);maxX,maxY:=math.Inf(-1),math.Inf(-1)
