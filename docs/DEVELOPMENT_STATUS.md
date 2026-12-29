@@ -5278,3 +5278,17 @@ go test -run '^(TestPatternViewportCacheSeparatesSiblingViewBoxesWithDifferentOr
 - The viewport-origin conditional offset did not fix the mixed-origin sibling test. It avoids the previously observed failure in the all-zero-origin sibling test, but fails the first sibling when a sibling with a non-zero viewBox origin is also present. Comparing fixtures shows different Pattern child x coordinates (`x=3` versus default `x=0`), so a viewport-origin-only condition is not a valid general rule.
 - Further code heuristics are deferred until the actual content raster transform and sample coordinates for the failing first sibling are captured. Need bounded diagnostics around the resolved Pattern x/y/period, active viewport, target matrix, content transform, sample phase, and sampled pixel.
 - DEV-1068 remains OPEN. No SVG coverage/conformance status changed.
+
+## 2026-12-29 — DEV-1068 bounded Pattern sample instrumentation
+
+- Latest root `debug.log` still reports `go build` and `go vet` PASS and the six-test Pattern group FAIL only `TestPatternViewportCacheSeparatesSiblingViewBoxesWithDifferentOrigins`; first-sibling samples (7,3) and (13,3) are transparent.
+- Source review confirms the sibling-viewport companion uses a child rect at x=0, while the mixed-origin ViewBox test uses x=3. The sample path reduces the user-space point by the canonical tile phase before selecting a tile pixel. This makes it unsafe to choose a content translation from viewport origin alone; no production transform change is made in this checkpoint.
+- Added test-local `t.Setenv` filters to the failing regression: Pattern ID `origin-sensitive`, sample point `7,3`. Existing trace code reports the resolved tile/viewport, target and content transforms, inverse mapping, sample phase, pixel index, and sampled tile color. The point filter bounds sample-level output; no shell environment setup is required.
+- Next run is intended to capture the first failing sample and compare it with the zero-origin sibling viewport companion. DEV-1068 remains OPEN; this is diagnostic instrumentation only, not a renderer fix or coverage increase.
+- Remote editing environment did not run Go tests/build/vet.
+
+**Next test:**
+
+```bash
+go test -run '^(TestPatternViewportCacheSeparatesSiblingViewBoxesWithDifferentOrigins|TestPatternViewportCacheSeparatesSiblingViewportsWithSameSizeAndDifferentOrigins)$' -count=1 -parallel=1 -v -timeout=180s .
+```
