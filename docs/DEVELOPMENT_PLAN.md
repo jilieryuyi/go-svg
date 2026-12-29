@@ -7115,3 +7115,12 @@ Test commit: c51610d8a0721b5e500fe14ef11b9edfa5f41876. Not executed here; no pas
 - `TestNestedBackgroundAlphaPublicationUsesComposedRotationShearRegion` also fails an edge alpha assertion (210 vs approximately 220). Multiple nested feImage retry tests report temporary surface allocation still unavailable after cleanup. Keep these as separate symptoms until targeted evidence establishes a shared cause.
 - **Immediate investigation:** rerun the two composed-affine BackgroundAlpha/BackgroundImage integration tests together, with bounded output, and instrument only the sample corresponding to device pixel (4,1). Compare raster sample center, inverse-mapped device center, region membership, each accepted/rejected bilinear tap, and the resulting BackgroundImage/BackgroundAlpha sample. Do not relax pixel assertions, raise the temporary-pixel budget, or alter filterRes dimensions.
 - **Verification boundary:** all test/build/vet results above are user-provided evidence from `debug.log`. The remote GitHub editing environment did not execute Go commands. No production change or conformance gain is claimed.
+
+
+### DEV-1068 — focused nested-viewport Pattern regression recheck (2026-12-29)
+
+- **User-reported result:** `TestPatternViewportCacheSeparatesMultipleNestedViewBoxes` PASS (`ok github.com/jilieryuyi/go-svg 0.501s`). The same root `debug.log` records `go build` and `go vet` exit 0, and `git pull` reports `Already up to date.`
+- **Interpretation:** the previously retained multi-level nested-ViewBox case no longer reproduces on the source represented by the current `main` checkout. The test checks two nested SVG viewBoxes with different origins/extents, percentage Pattern geometry, transparent gaps, and restoration of the root viewport after both nested scopes exit.
+- **Scope boundary:** this is one focused PASS, not evidence that the prior full-suite failure set (1,049 summarized failures) is resolved. No production or test source changed in this checkpoint; no SVG protocol coverage percentage is increased. The remote GitHub inspection environment did not execute Go commands.
+- **Next:** run the sibling-viewport same-size/different-origin regression together with the lower-level viewport cache dimensions/origins test. If both pass, expand to Pattern content mapping under nested viewBox meet/slice and transformed viewport clipping before closing DEV-1068.
+- **Status:** focused regression PASS; adjacent viewport/cache matrix pending; DEV-1068 remains OPEN.
