@@ -1,3 +1,14 @@
+## DEV-1068 最新进展 — 2026-12-29（根 viewport 回归采样坐标修正）
+
+- **用户测试结果：** 上一批 8 项定向回归中 7 项 PASS，唯一失败为 `TestUserSpacePatternPercentagesUseNestedViewBoxBeforeParentTransform` 的根 viewport 恢复采样。
+- **根因：** 测试 SVG 根 viewBox 为 `56x20`，Pattern 的 `x="25%"` 与内容 `x="25%"` 应解析为 x=14；但断言仍采样 x=10，并且注释误称根百分比基准为 `40x12`。因此该像素位于 Pattern 内容绘制区间 x=[14,16) 之外，不能证明上下文未恢复。
+- **修正：** 将断言采样点改为 x=15，并把注释更正为根 viewport `56x20`；保留 x=20 的透明断言，以继续检查嵌套 viewport 的坐标/缓存状态没有泄漏到根 viewport。
+- **提交：** `c2fa49963d7918e5e51df56b95c4672fd9d62846`（仅修改 `pattern_test.go`；未改生产 Pattern 代码）。
+- **验证状态：** 本地 Go 测试尚未执行；修正待用户定向复测。不能将该项标记为 PASS。
+- **下一步：** 重跑本 DEV-1068 八项回归；若通过，再扩展到多 viewport、Pattern href 继承及缓存隔离用例。
+
+---
+
 ## 2026-12-29 — DEV-1041：单背景多层隔离失败分析与测试夹具修正
 
 - 读取仓库根目录 `debug.log`（90,700 bytes）。其中双背景读取测试 PASS；单 BackgroundAlpha 多层隔离测试 FAIL，四个像素一致为 `RGBA(131,70,134,195))，预期 `RGBA(128,0,0,128)`。
