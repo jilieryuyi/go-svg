@@ -7291,3 +7291,12 @@ The latest paired run (`debug.log`, blob `0dd49151668a306a29e3038dfe47780e69448f
 The observed divergence is geometric: input resampling accepts three source taps (ordinary case weight sum 0.75), while output restoration accepts one intermediate tap (weight sum 0.583333). The anisotropic case reports 0.945257 and 0.989583. The first-stage accepted tap centers map to region-local (0,1.5), (1,0.5), and (1,1.5); the rejected tap maps to (2,0.5), the half-open right boundary. A follow-up diagnostic now prints inverse-mapped region-local coordinates for every output tap, allowing direct comparison of the two stage masks.
 
 **State:** OPEN / P0. This is still an investigation, not a confirmed production root cause. No rendering behavior or test expectation changed. Next action: run the paired focused tests and compare output tap-local coordinates against the first-stage region-local coordinates before selecting a sampling/coverage correction.
+
+
+### DEV-1070 — output tap-local coordinates and next root-cause boundary (2026-12-30)
+
+The latest user-run root `debug.log` (blob `0dd49151668a306a29e3038dfe47780e69448f1a`, 19,038 bytes) adds inverse-mapped local coordinates for each output-restoration tap. For the ordinary filterRes fixture at device pixel (4,1), tap-local coordinates are (1,-0.2), (2.2,-0.2), (1,1), and (2.2,1); only the third tap is in the half-open Background region. For anisotropic fractional filterRes they are (0.307692,-0.363636), (1.046154,-0.363636), (0.307692,0.509091), and (1.046154,0.509091); the two lower taps are in-region. This confirms the output-stage exclusions follow the same half-open membership predicate and that inverse mapping succeeds.
+
+Do not remove output filtering or change its weights yet. The BackgroundImage trace shows the in-region intermediate raster samples already contain unexpected green/blue components before final restoration. The input stage also averages captured device pixels with differing alpha/coverage (ordinary case: 3 accepted source taps, weight sum 0.75, resulting backdrop alpha 112). Thus output-tap filtering alone is not a sufficient root-cause explanation. Next inspect the captured backdrop neighborhood (device pixels (3,1), (4,1), (3,2), (4,2)) and compare affine edge coverage with the direct device-raster path. Preserve expected pixels and all scope assertions.
+
+**State:** OPEN / P0. No production behavior changed. The user-provided paired tests fail as recorded; remote GitHub inspection did not execute Go.
