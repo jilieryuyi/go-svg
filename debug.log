@@ -22,7 +22,7 @@ Already up to date.
     pattern_test.go:14540: root viewport Pattern mark missing after sibling scopes at (10,12): color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0}
     pattern_test.go:14540: root viewport Pattern mark missing after sibling scopes at (30,12): color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0}
 FAIL
-FAIL	github.com/jilieryuyi/go-svg	0.218s
+FAIL	github.com/jilieryuyi/go-svg	0.268s
 FAIL
 
 ===== exit 1 =====
