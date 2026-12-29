@@ -7211,3 +7211,12 @@ The latest user-run `debug.log` still shows two nested-viewport Pattern failures
 ### DEV-1068 — diagnostic trace reconciliation (2026-12-29)
 
 The newest user log repeats the same two rendering failures and two passing cache/sibling controls. A source/log discrepancy was identified: the direct nested-ViewBox trace reports post-normalization `localPoint.x=0.5` with viewport origin x=10 and `rawX="25%"`, while the current source conditionally subtracts that origin for percentage x. The trace did not expose the raw coordinate or whether the per-axis offset branch ran. Added diagnostic-only fields in `pattern.go` (commit `8161117`) to print raw x/y, per-axis offset booleans, pre-normalization inverse point, and post-normalization point. No rendering semantics or assertions were changed. Re-run the four focused tests before selecting a production fix; DEV-1068 remains OPEN and the GitHub-only environment has not run Go.
+
+
+### DEV-1068 — remove duplicate viewport-origin subtraction (2026-12-29)
+
+The refined user trace resolves the earlier source/log ambiguity. The direct nested ViewBox sample has `rawX="25%"`, `rawY="0"`, inverse point `(10.5,21.5)`, and the old normalized point `(0.5,21.5)`; nested `<use>` similarly turns inverse point `(16.5,25.5)` into a negative X coordinate by subtracting the active viewport origin. The paint callback's inverse transform already returns the point in the referencing SVG user coordinate system. Viewport dimensions resolve percentage lengths, while the non-zero viewBox minimum is represented by the viewport transform; subtracting that minimum from the inverse-mapped point applies the translation twice.
+
+Production change: `pattern.go` now samples using the inverse-mapped user-space point without subtracting `budget.viewportOriginX/Y`. Per-axis percentage flags remain in the trace as `percentageCoordinates`; they identify percentage-valued Pattern attributes and do not rebase the sample. Cache behavior, rasterization, and assertions are unchanged. Commit: the immediately preceding `fix: keep Pattern samples in inverse-mapped user space` commit.
+
+**Verification pending:** user must run the focused four-test group. The two previously failing nested viewport cases must pass while the cache-dimension/origin and sibling viewport controls remain passing. DEV-1068 stays OPEN until that evidence is received. No Go command was executed by the remote GitHub editing environment.
