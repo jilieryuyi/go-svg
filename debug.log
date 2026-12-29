@@ -17,25 +17,7 @@ Already up to date.
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test -run '^(TestSVGFilterSourceDirectRasterEligibility|TestSVGFilterPositiveFilterResRunsRasterPipeline|TestSVGFilterPositiveFilterResGaussianBlur|TestSVGFilterPositiveFilterResPaintInputsPreserveGradientAndPattern|TestSVGFilterPositiveFilterResFractionalPrimitiveSubregionClipping)$' -count=1 -parallel=1 -timeout=180s . =====
---- FAIL: TestSVGFilterPositiveFilterResFractionalPrimitiveSubregionClipping (0.00s)
-    --- FAIL: TestSVGFilterPositiveFilterResFractionalPrimitiveSubregionClipping/fractional_region_clipped_at_filter_edge (0.00s)
-        filter_chain_region_test.go:287: pixel inside clipped fractional subregion at (2,1) = color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0}, want non-transparent blue (fractional edge coverage is allowed)
-        filter_chain_region_test.go:287: pixel inside clipped fractional subregion at (2,2) = color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0}, want non-transparent blue (fractional edge coverage is allowed)
-        filter_chain_region_test.go:287: pixel inside clipped fractional subregion at (2,3) = color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0}, want non-transparent blue (fractional edge coverage is allowed)
---- FAIL: TestSVGFilterPositiveFilterResRunsRasterPipeline (0.00s)
-    filter_test.go:50426: restored filterRes output pixel = color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0}, want opaque red
---- FAIL: TestSVGFilterPositiveFilterResGaussianBlur (0.00s)
-    filter_test.go:50451: filterRes blur edge alpha = 0, center alpha = 247; want a soft partial edge
---- FAIL: TestSVGFilterPositiveFilterResPaintInputsPreserveGradientAndPattern (0.01s)
-    --- FAIL: TestSVGFilterPositiveFilterResPaintInputsPreserveGradientAndPattern/StrokePaint_linear_Gradient (0.00s)
-        filter_test.go:51284: Gradient StrokePaint samples = left color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0}, right color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0}; want red-to-blue progression
-    --- FAIL: TestSVGFilterPositiveFilterResPaintInputsPreserveGradientAndPattern/FillPaint_Pattern (0.00s)
-        filter_test.go:51284: Pattern FillPaint mark=color.RGBA{R:0x0, G:0xdf, B:0x0, A:0xdf} gap=color.RGBA{R:0x0, G:0x20, B:0x0, A:0x20}; want opaque lime mark and transparent tile gap
-    --- FAIL: TestSVGFilterPositiveFilterResPaintInputsPreserveGradientAndPattern/StrokePaint_Pattern (0.00s)
-        filter_test.go:51284: Pattern StrokePaint mark=color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0} gap=color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0}; want opaque cyan mark and transparent tile gap
-FAIL
-FAIL	github.com/jilieryuyi/go-svg	0.395s
-FAIL
+===== C:\Program Files\Git\bin\bash.exe -c go test -run '^(TestSVGFilterPositiveFilterResRasterSensitivePrimitives|TestSVGFilterSourceDirectRasterEligibility)$' -count=1 -parallel=1 -timeout=180s . =====
+ok  	github.com/jilieryuyi/go-svg	0.382s
 
-===== exit 1 =====
+===== exit 0 =====
