@@ -23,12 +23,12 @@ no Go files in C:\Program Files\Git
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test -run '^TestPatternViewportCacheSeparatesMultipleNestedViewBoxes$' -count=1 -parallel=1 -timeout=180s . =====
-[pattern-trace] background-stack event=scope-push current=0x2b7a55678640 frame=0x2b7a55678640 frameGeneration=0 previous=0x0 previousGeneration=0 reservedPixels=0
-[pattern-trace] background-surface event=seed-enter frame=0x2b7a55678640 mode=0 available=false generation=0 surface=(0,0)-(0,0) requested=(0,0)-(60,20)
+[pattern-trace] background-stack event=scope-push current=0x14cdd8f12640 frame=0x14cdd8f12640 frameGeneration=0 previous=0x0 previousGeneration=0 reservedPixels=0
+[pattern-trace] background-surface event=seed-enter frame=0x14cdd8f12640 mode=0 available=false generation=0 surface=(0,0)-(0,0) requested=(0,0)-(60,20)
 [pattern-trace] background-surface event=capture-enter node=defs nodeID= patternContext=false frame=0x0 mode=0 available=false generation=0 surface=(0,0)-(0,0) requested=(0,0)-(60,20)
 [pattern-trace] background-surface event=capture-enter node=svg nodeID= patternContext=false frame=0x0 mode=0 available=false generation=0 surface=(0,0)-(0,0) requested=(0,0)-(60,20)
-[pattern-trace] background-stack event=scope-push current=0x2b7a55678780 frame=0x2b7a55678780 frameGeneration=0 previous=0x2b7a55678640 previousGeneration=0 reservedPixels=1200
-[pattern-trace] background-surface event=seed-enter frame=0x2b7a55678780 mode=0 available=false generation=0 surface=(0,0)-(0,0) requested=(0,0)-(60,20)
+[pattern-trace] background-stack event=scope-push current=0x14cdd8f12780 frame=0x14cdd8f12780 frameGeneration=0 previous=0x14cdd8f12640 previousGeneration=0 reservedPixels=1200
+[pattern-trace] background-surface event=seed-enter frame=0x14cdd8f12780 mode=0 available=false generation=0 surface=(0,0)-(0,0) requested=(0,0)-(60,20)
 [pattern-trace] background-surface event=capture-enter node=rect nodeID= patternContext=false frame=0x0 mode=0 available=false generation=0 surface=(0,0)-(0,0) requested=(0,0)-(60,20)
 [pattern-trace] resolve id=p point=(10.5,0.5) viewport=(12,12 origin=10,20) contextPaintViewport=false raw=("25%","0","50%","100%") parsed=(3,0,6,12) valid=(true,true,true,true)
 [pattern-trace] build id=p units=userSpaceOnUse contentUnits=userSpaceOnUse raw=("25%","0","50%","100%") resolved=(3,0,6,12) viewport=(10,20,12,12) bounds={minX:10 minY:20 maxX:22 maxY:32 valid:true} target={a:1 b:0 c:0 d:1 e:0 f:-20} rasterScale=(4,4) tileBounds=(0,0)-(24,48) contentTransform={a:4 b:0 c:0 d:4 e:0 f:0} patternTransform={a:1 b:0 c:0 d:1 e:0 f:0}
@@ -322,10 +322,10 @@ no Go files in C:\Program Files\Git
 [pattern-trace] sample id=p point=(20.5,11.5) bounds={minX:10 minY:20 maxX:22 maxY:32 valid:true} target={a:1 b:0 c:0 d:1 e:0 f:-20} local={a:1 b:0 c:0 d:1 e:0 f:0} base={a:1 b:0 c:0 d:1 e:0 f:-20} inverse={a:1 b:-0 c:-0 d:1 e:-0 f:20} viewport=(12,12 origin=10,20) dynamic=true localPoint=(20.5,31.5) phase=(3,0) tilePoint=(5.5,7.5) sampleScale=(4,4) pixel=(22,30) tileBounds=(0,0)-(24,48) pixelColor={0 0 0 0} opacity=1
 [pattern-trace] resolve id=p point=(21.5,11.5) viewport=(12,12 origin=10,20) contextPaintViewport=false raw=("25%","0","50%","100%") parsed=(3,0,6,12) valid=(true,true,true,true)
 [pattern-trace] sample id=p point=(21.5,11.5) bounds={minX:10 minY:20 maxX:22 maxY:32 valid:true} target={a:1 b:0 c:0 d:1 e:0 f:-20} local={a:1 b:0 c:0 d:1 e:0 f:0} base={a:1 b:0 c:0 d:1 e:0 f:-20} inverse={a:1 b:-0 c:-0 d:1 e:-0 f:20} viewport=(12,12 origin=10,20) dynamic=true localPoint=(21.5,31.5) phase=(3,0) tilePoint=(0.5,7.5) sampleScale=(4,4) pixel=(2,30) tileBounds=(0,0)-(24,48) pixelColor={255 0 0 255} opacity=1
-[pattern-trace] background-stack event=scope-restored current=0x2b7a55678640 frame=0x2b7a55678780 frameGeneration=0 previous=0x2b7a55678640 previousGeneration=0 reservedPixels=2352
+[pattern-trace] background-stack event=scope-restored current=0x14cdd8f12640 frame=0x14cdd8f12780 frameGeneration=0 previous=0x14cdd8f12640 previousGeneration=0 reservedPixels=2352
 [pattern-trace] background-surface event=capture-enter node=svg nodeID= patternContext=false frame=0x0 mode=0 available=false generation=0 surface=(0,0)-(0,0) requested=(0,0)-(60,20)
-[pattern-trace] background-stack event=scope-push current=0x2b7a556788c0 frame=0x2b7a556788c0 frameGeneration=0 previous=0x2b7a55678640 previousGeneration=0 reservedPixels=2352
-[pattern-trace] background-surface event=seed-enter frame=0x2b7a556788c0 mode=0 available=false generation=0 surface=(0,0)-(0,0) requested=(0,0)-(60,20)
+[pattern-trace] background-stack event=scope-push current=0x14cdd8f128c0 frame=0x14cdd8f128c0 frameGeneration=0 previous=0x14cdd8f12640 previousGeneration=0 reservedPixels=2352
+[pattern-trace] background-surface event=seed-enter frame=0x14cdd8f128c0 mode=0 available=false generation=0 surface=(0,0)-(0,0) requested=(0,0)-(60,20)
 [pattern-trace] background-surface event=capture-enter node=rect nodeID= patternContext=false frame=0x0 mode=0 available=false generation=0 surface=(0,0)-(0,0) requested=(0,0)-(60,20)
 [pattern-trace] resolve id=p point=(30.5,0.5) viewport=(20,12 origin=5,10) contextPaintViewport=false raw=("25%","0","50%","100%") parsed=(5,0,10,12) valid=(true,true,true,true)
 [pattern-trace] build id=p units=userSpaceOnUse contentUnits=userSpaceOnUse raw=("25%","0","50%","100%") resolved=(5,0,10,12) viewport=(5,10,20,12) bounds={minX:5 minY:10 maxX:25 maxY:22 valid:true} target={a:1 b:0 c:0 d:1 e:25 f:-10} rasterScale=(4,4) tileBounds=(0,0)-(40,48) contentTransform={a:4 b:0 c:0 d:4 e:0 f:0} patternTransform={a:1 b:0 c:0 d:1 e:0 f:0}
@@ -811,7 +811,7 @@ no Go files in C:\Program Files\Git
 [pattern-trace] sample id=p point=(48.5,11.5) bounds={minX:5 minY:10 maxX:25 maxY:22 valid:true} target={a:1 b:0 c:0 d:1 e:25 f:-10} local={a:1 b:0 c:0 d:1 e:0 f:0} base={a:1 b:0 c:0 d:1 e:25 f:-10} inverse={a:1 b:-0 c:-0 d:1 e:-25 f:10} viewport=(20,12 origin=5,10) dynamic=true localPoint=(23.5,21.5) phase=(5,0) tilePoint=(8.5,9.5) sampleScale=(4,4) pixel=(34,38) tileBounds=(0,0)-(40,48) pixelColor={0 0 0 0} opacity=1
 [pattern-trace] resolve id=p point=(49.5,11.5) viewport=(20,12 origin=5,10) contextPaintViewport=false raw=("25%","0","50%","100%") parsed=(5,0,10,12) valid=(true,true,true,true)
 [pattern-trace] sample id=p point=(49.5,11.5) bounds={minX:5 minY:10 maxX:25 maxY:22 valid:true} target={a:1 b:0 c:0 d:1 e:25 f:-10} local={a:1 b:0 c:0 d:1 e:0 f:0} base={a:1 b:0 c:0 d:1 e:25 f:-10} inverse={a:1 b:-0 c:-0 d:1 e:-25 f:10} viewport=(20,12 origin=5,10) dynamic=true localPoint=(24.5,21.5) phase=(5,0) tilePoint=(9.5,9.5) sampleScale=(4,4) pixel=(38,38) tileBounds=(0,0)-(40,48) pixelColor={0 0 0 0} opacity=1
-[pattern-trace] background-stack event=scope-restored current=0x2b7a55678640 frame=0x2b7a556788c0 frameGeneration=0 previous=0x2b7a55678640 previousGeneration=0 reservedPixels=4272
+[pattern-trace] background-stack event=scope-restored current=0x14cdd8f12640 frame=0x14cdd8f128c0 frameGeneration=0 previous=0x14cdd8f12640 previousGeneration=0 reservedPixels=4272
 [pattern-trace] background-surface event=capture-enter node=rect nodeID= patternContext=false frame=0x0 mode=0 available=false generation=0 surface=(0,0)-(0,0) requested=(0,0)-(60,20)
 [pattern-trace] resolve id=p point=(0.5,12.5) viewport=(60,20 origin=0,0) contextPaintViewport=false raw=("25%","0","50%","100%") parsed=(15,0,30,20) valid=(true,true,true,true)
 [pattern-trace] build id=p units=userSpaceOnUse contentUnits=userSpaceOnUse raw=("25%","0","50%","100%") resolved=(15,0,30,20) viewport=(0,0,60,20) bounds={minX:0 minY:12 maxX:60 maxY:20 valid:true} target={a:1 b:0 c:0 d:1 e:0 f:0} rasterScale=(4,4) tileBounds=(0,0)-(120,80) contentTransform={a:4 b:0 c:0 d:4 e:0 f:0} patternTransform={a:1 b:0 c:0 d:1 e:0 f:0}
@@ -1777,7 +1777,7 @@ no Go files in C:\Program Files\Git
 [pattern-trace] sample id=p point=(58.5,19.5) bounds={minX:0 minY:12 maxX:60 maxY:20 valid:true} target={a:1 b:0 c:0 d:1 e:0 f:0} local={a:1 b:0 c:0 d:1 e:0 f:0} base={a:1 b:0 c:0 d:1 e:0 f:0} inverse={a:1 b:-0 c:-0 d:1 e:-0 f:-0} viewport=(60,20 origin=0,0) dynamic=true localPoint=(58.5,19.5) phase=(15,0) tilePoint=(13.5,19.5) sampleScale=(4,4) pixel=(54,78) tileBounds=(0,0)-(120,80) pixelColor={0 0 0 0} opacity=1
 [pattern-trace] resolve id=p point=(59.5,19.5) viewport=(60,20 origin=0,0) contextPaintViewport=false raw=("25%","0","50%","100%") parsed=(15,0,30,20) valid=(true,true,true,true)
 [pattern-trace] sample id=p point=(59.5,19.5) bounds={minX:0 minY:12 maxX:60 maxY:20 valid:true} target={a:1 b:0 c:0 d:1 e:0 f:0} local={a:1 b:0 c:0 d:1 e:0 f:0} base={a:1 b:0 c:0 d:1 e:0 f:0} inverse={a:1 b:-0 c:-0 d:1 e:-0 f:-0} viewport=(60,20 origin=0,0) dynamic=true localPoint=(59.5,19.5) phase=(15,0) tilePoint=(14.5,19.5) sampleScale=(4,4) pixel=(58,78) tileBounds=(0,0)-(120,80) pixelColor={0 0 0 0} opacity=1
-[pattern-trace] background-stack event=scope-restored current=0x0 frame=0x2b7a55678640 frameGeneration=0 previous=0x0 previousGeneration=0 reservedPixels=12672
+[pattern-trace] background-stack event=scope-restored current=0x0 frame=0x14cdd8f12640 frameGeneration=0 previous=0x0 previousGeneration=0 reservedPixels=12672
 --- FAIL: TestPatternViewportCacheSeparatesMultipleNestedViewBoxes (0.03s)
     pattern_test.go:14470: first nested Pattern mark missing at (13,1): color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0}
     pattern_test.go:14470: first nested Pattern mark missing at (19,1): color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0}
@@ -1786,7 +1786,7 @@ no Go files in C:\Program Files\Git
     pattern_test.go:14480: second nested Pattern mark missing at (45,1): color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0}
     pattern_test.go:14484: second nested Pattern gap unexpectedly painted: color.RGBA{R:0xff, G:0x0, B:0x0, A:0xff}
 FAIL
-FAIL	github.com/jilieryuyi/go-svg	0.311s
+FAIL	github.com/jilieryuyi/go-svg	0.131s
 FAIL
 
 ===== exit 1 =====
