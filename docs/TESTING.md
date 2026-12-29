@@ -1020,3 +1020,12 @@ go test -run '^(TestBackgroundSnapshotRestoreWaitsForNestedAccumulateScope|TestB
 - DEV-1077 新增显式延迟恢复注册 helper，并让 `renderFeImageFragment` 在自身快照 restore 进入 pending 状态时，把 restore 重试挂到直接子 frame 的 `afterRestore` 回调。它不恢复通用 restore closure 的隐式级联。
 - 提交：`01f372e0d05b68cac72e18566547aff998be875c`（`engine.go`）、`a53d16a640e9ccc6adaa55465a8f8b8e4fcfea39`（`filter.go`）。**修复后测试/build/vet 均 NOT RUN**。
 - 后续需验证 feImage success/error/panic cleanup、回调顺序、嵌套 snapshot 手动恢复，以及全量测试中的旧级联契约；不可将日志中修复前的 build/vet 结果当作修复后验证。
+
+
+## DEV-1078 — feImage nil snapshot 与测试契约修正（2026-12-30）
+
+- 最新日志：feImage isolation success 子测试临时像素为 4、原断言预期 8；完整测试 `TestNestedFeImageFailureAndRetryRetainStaticPatternDefinition` 在 `filter.go:4742` 因 `snapshotFrame` nil 解引用 panic。
+- 修复 `renderFeImageFragment` defer：只有 `snapshotPushed && snapshotFrame != nil && snapshotFrame.restorePending` 才安排延迟重试。提交 `1d88898d11ee8669bac6f2ac5fe71a1aba606777`。
+- 更新通用 Background scope 测试，明确子 frame 退出后父 frame 仍 pending，调用方需显式 retry。提交 `5631d3266b10f31365cb416dc51ea55e8c88e02d`。
+- 调整 feImage isolation 测试中 `releaseOut()` 的时机：先检查成功输出仍由调用方持有的像素预算，再释放输出，避免释放后仍断言预算包含该输出。提交 `b33edf62f84a7a5cbfb6d82bac205356db8a8747`。
+- **验证状态：NOT RUN。** 三项提交之后没有 Go build/test/vet 结果。下一轮聚焦验证 nil owner、success/error/panic、嵌套 snapshot restore 和 Pattern failure/retry。
