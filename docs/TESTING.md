@@ -637,3 +637,11 @@ go test -run '^(TestPatternViewportCacheSeparatesSiblingViewBoxesWithDifferentOr
 ```bash
 go test -run '^(TestUserSpacePatternPercentagesIsolateMultipleUseNestedViewports|TestPatternViewportCacheSeparatesMultipleNestedViewBoxes|TestPatternViewportCacheSeparatesSiblingViewportsWithSameSizeAndDifferentOrigins)$' -count=1 -parallel=1 -v -timeout=180s .
 ```
+
+## 2026-12-29 — DEV-1068 latest Pattern sample trace (HEAD eef81ad)
+
+- Root debug.log records go build PASS and go vet PASS.
+- Focused three-test command exits 1: the multiple nested-use viewport test and multiple nested-ViewBox test fail; the sibling same-size/different-origin viewport control passes.
+- Direct nested ViewBox sample (10.5,1.5) is inverse-mapped to (10.5,21.5). Subtracting viewport origin (10,20) yields (0.5,1.5), then tile point (3.5,1.5), pixel (14,6), outside the tile's painted alpha bounds. The element-space x phase without that extra subtraction is (10.5-3) modulo 6 = 1.5.
+- Nested-use sample (30.5,5.5) inverse-maps to source coordinate (16.5,25.5). The active viewport coordinate must include the `<use x=90>` placement, giving x=106.5. Current origin subtraction instead gives -83.5. This confirms the sampler needs an explicit source-element-to-active-viewport transform, not a scalar origin correction.
+- No production changes or assertion changes in this pass. DEV-1068 remains OPEN; full-suite, race, coverage, and SVG conformance are unverified.
