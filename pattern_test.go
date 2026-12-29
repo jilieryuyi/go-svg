@@ -14494,8 +14494,6 @@ func TestPatternViewportCacheSeparatesMultipleNestedViewBoxes(t *testing.T) {
 
 
 func TestPatternViewportCacheSeparatesSiblingViewportsWithSameSizeAndDifferentOrigins(t *testing.T) {
-	// Keep Pattern diagnostics inside the regression test; callers need no shell environment setup.
-	t.Setenv("GO_SVG_PATTERN_TRACE_ID", "p")
 	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="40" height="16" viewBox="0 0 40 16">
 		<defs>
 			<pattern id="p" patternUnits="userSpaceOnUse" patternContentUnits="userSpaceOnUse"
