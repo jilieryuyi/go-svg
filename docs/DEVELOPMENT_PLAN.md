@@ -7097,3 +7097,11 @@ Test commit: c51610d8a0721b5e500fe14ef11b9edfa5f41876. Not executed here; no pas
 - **DEV-1065:** focused feMerge assertion regression remains closed; this does not close any other Background/filter failures.
 - **Next investigation:** continue DEV-1068 with the focused nested-viewport Pattern test. Separately, the broad suite must later be rerun with a timeout appropriate for the complete test package, after targeted failures have been triaged. Do not change pixel budgets, weaken assertions, or claim coverage/conformance gains from this log.
 - **Evidence boundary:** all command results are user-provided log evidence. The remote GitHub editing environment did not execute Go commands. No new production fix or test PASS is claimed beyond the focused feMerge result printed in the log.
+
+
+## 2026-12-29 — package-timeout follow-up
+
+- The 60-second full-suite timeout occurred while `TestUseReferenceDepthLimitReturnsDocumentTooComplex` was the active test. Its goroutine stack repeatedly traverses nested `renderNode` / `renderNodeWithBackgroundCapture` / `renderWithSVGReferenceStack` frames and also shows repeated CSS rule collection through `collectCSSRules` and `nodeProperty`.
+- This stack is evidence of expensive/deep recursive work, not yet proof that the depth guard is absent or that the test would never terminate. Isolate this test with a longer package timeout before changing reference-depth semantics or CSS caching.
+- **Immediate next action:** run the depth-boundary test alone. If it passes, return to DEV-1068's nested-viewport Pattern transform test; if it times out, profile the repeated CSS traversal and reference-stack unwind before changing behavior.
+- No production code changed in this checkpoint.
