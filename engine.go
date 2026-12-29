@@ -335,9 +335,6 @@ func (b *temporarySurfaceBudget) pushBackgroundScope(value enableBackground) fun
 			frame.afterRestore = nil
 			after()
 		}
-		if previous != nil && previous.restorePending && previous.restore != nil {
-			previous.restore()
-		}
 	}
 	frame.restore = restore
 	return restore
@@ -448,9 +445,6 @@ func (b *temporarySurfaceBudget) pushBackgroundSnapshot(bounds image.Rectangle, 
 			after := snapshot.afterRestore
 			snapshot.afterRestore = nil
 			after()
-		}
-		if previous != nil && previous.restorePending && previous.restore != nil {
-			previous.restore()
 		}
 	}
 	snapshot.restore = restore
