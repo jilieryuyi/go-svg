@@ -4739,7 +4739,7 @@ func renderFeImageFragment(out *image.RGBA, region image.Rectangle, useStack map
 			}
 			defer func() {
 				restore()
-				if snapshotFrame.restorePending {
+				if snapshotPushed && snapshotFrame != nil && snapshotFrame.restorePending {
 					// This feImage owns the snapshot cleanup. If nested rendering
 					// left a descendant active, retry the restore after the direct
 					// child unwinds rather than relying on implicit stack cascading.
