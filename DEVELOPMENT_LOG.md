@@ -1690,3 +1690,16 @@ go test -run '^TestMixedNewAccumulateScopesRestoreAfterNestedFeImageOuterFailure
 - **生产代码：** 本轮没有生产代码修改；没有调整预算、弱化断言或跳过测试。
 - **验证来源：** Go 测试由用户本地执行；远程 GitHub 编辑环境未运行 Go build/vet/test。无新的 coverage 数据。
 - **下一步：** 单独运行 `TestMultilevelNestedFeImageBackdropScopesRemainIsolated`，检查多层 feImage Background scope 隔离；之后再验证 dual backdrop reads。
+
+
+## 2026-12-29 — DEV-1041：多层 BackgroundAlpha scope isolation 夹具修正复测通过
+
+- 用户仓库根目录 `debug.log` 中的定向命令为 `go test -run '^TestMultilevelNestedFeImageBackdropScopesRemainIsolated$' -count=1 -parallel=1 -v -timeout=180s .`，测试最终 `PASS`，进程 exit 0（约 1.454s）。
+- 日志显示执行前 `git pull` 已 fast-forward 到包含单背景测试夹具修正的提交；目标 `middle-target` 的 Background seed rectangle 可见输出被 `opacity="0"` 隔离。此次结果验证了该夹具修正对应的最终像素断言。
+- snapshot/scope trace 按 LIFO 恢复，temporary pixel reservations 最终回到 0。中间 arithmetic subtraction trace 仍有非透明像素记录，但最终 caller backdrop 断言通过；不将中间值误判为最终可见污染，也不据此推断所有 backdrop 场景已解决。
+- 本轮没有新的源码修改；无生产 renderer 改动、无预算调整、无断言放宽。Go 测试由用户本地执行，远程 GitHub 编辑环境未执行 Go 命令。没有新的 build、vet、全量测试或 coverage 数据。
+- 下一步将 DEV-1041 的 mixed-scope retry、Pattern cache 保留、BackgroundAlpha retry、单背景隔离和双背景读取五项合并定向回归。
+
+```bash
+go test -run '^(TestMixedNewAccumulateScopesRestoreAfterNestedFeImageOuterFailure|TestNestedFeImageFailurePreservesMixedScopePatternCacheEntries|TestMultiLevelFeImageBackgroundAlphaFailureRestoresAllScopesForRetry|TestMultilevelNestedFeImageBackdropScopesRemainIsolated|TestMultilevelNestedFeImageDualBackdropReadsRemainIsolated)$' -count=1 -parallel=1 -v -timeout=300s .
+```
