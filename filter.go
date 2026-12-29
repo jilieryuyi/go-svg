@@ -8633,6 +8633,7 @@ func resampleBackgroundFilterSurfaceToRaster(dst, src *image.RGBA, space svgFilt
 			traceBackgroundSample := os.Getenv("GO_SVG_BACKGROUND_TRACE") != "" &&
 				math.Abs(ux-4.5) <= 0.6 && math.Abs(uy-1.5) <= 0.6
 			if traceBackgroundSample {
+				fmt.Fprintf(os.Stderr, "[background-resample] mapping rasterToUser=%+v userToRaster=%+v rasterBounds=%v userBounds=%v\n", space.rasterToUser, space.userToRaster, space.rasterBounds, space.userBounds)
 				localX, localY, localOK := frame.regionInverse.point(frame.regionTransform, ux, uy)
 				fmt.Fprintf(os.Stderr, "[background-resample] raster=(%d,%d) device=(%.6f,%.6f) regionLocal=(%.6f,%.6f) localOK=%t sourceBounds=%v region=%+v regionBounds=%v\n",
 					x, y, ux, uy, localX, localY, localOK, src.Bounds(),
@@ -8836,6 +8837,7 @@ func resampleFilterSurfaceToDeviceWithinFloatRegion(dst, src *image.RGBA, space 
 			// scope, then normalize the surviving weights.
 			traceBackgroundOutput := os.Getenv("GO_SVG_BACKGROUND_TRACE") != "" && x == 4 && y == 1
 			if traceBackgroundOutput {
+				fmt.Fprintf(os.Stderr, "[background-output] mapping rasterToUser=%+v userToRaster=%+v rasterBounds=%v userBounds=%v\n", space.rasterToUser, space.userToRaster, space.rasterBounds, space.userBounds)
 				fmt.Fprintf(os.Stderr, "[background-output] device=(%d,%d) raster=(%.6f,%.6f) primitiveRegion=%+v sample=(%.6f,%.6f) centerInside=%t\n",
 					x, y, rx, ry, primitiveRegion, sampleX, sampleY,
 					backgroundPointInRegion(backgroundFrame, float64(x)+0.5, float64(y)+0.5))
