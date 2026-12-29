@@ -6,12 +6,12 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-svg
-   558f3ad20..d90b38b1d  main       -> origin/main
-Updating 558f3ad20..d90b38b1d
+   717091087..9f400e437  main       -> origin/main
+Updating 717091087..9f400e437
 Fast-forward
- background_test.go |  9 +++++----
+ background_test.go |  7 ++++---
  docs/TESTING.md    | 14 ++++++++++++++
- 2 files changed, 19 insertions(+), 4 deletions(-)
+ 2 files changed, 18 insertions(+), 3 deletions(-)
 
 ===== exit 0 =====
 
@@ -28,10 +28,10 @@ no Go files in C:\Program Files\Git
 
 ===== exit 1 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test -run '^TestNestedFeImageBackgroundAlphaSnapshotAllocationFailureReleasesOuterAndNestedSurfacesForRetry$' -count=1 -parallel=1 -v -timeout=60s . =====
-=== RUN   TestNestedFeImageBackgroundAlphaSnapshotAllocationFailureReleasesOuterAndNestedSurfacesForRetry
---- PASS: TestNestedFeImageBackgroundAlphaSnapshotAllocationFailureReleasesOuterAndNestedSurfacesForRetry (0.00s)
+===== C:\Program Files\Git\bin\bash.exe -c go test -run '^TestNestedFeImageBackgroundImageFailureReleasesSurfacesAndStacksForRetry$' -count=1 -parallel=1 -v -timeout=60s . =====
+=== RUN   TestNestedFeImageBackgroundImageFailureReleasesSurfacesAndStacksForRetry
+--- PASS: TestNestedFeImageBackgroundImageFailureReleasesSurfacesAndStacksForRetry (0.00s)
 PASS
-ok  	github.com/jilieryuyi/go-svg	0.916s
+ok  	github.com/jilieryuyi/go-svg	1.079s
 
 ===== exit 0 =====
