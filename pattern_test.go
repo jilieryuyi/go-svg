@@ -14383,9 +14383,10 @@ func TestPatternContextualContentIsolatedAcrossDifferentTargetBounds(t *testing.
 
 // Consolidated from pattern_multi_use_viewport_test.go
 func TestUserSpacePatternPercentagesIsolateMultipleUseNestedViewports(t *testing.T) {
-	// Keep Pattern diagnostics bounded to the adjacent boundary and later use marks.
+	// Trace both sides of the first mark and each independently phased mark
+	// in the second nested viewport. Points are device-space pixel centers.
 	t.Setenv("GO_SVG_PATTERN_TRACE_ID", "p")
-	t.Setenv("GO_SVG_PATTERN_TRACE_POINT", "3,5;4,5;30,5;42,5")
+	t.Setenv("GO_SVG_PATTERN_TRACE_POINT", "2,5;3,5;4,5;30,5;32,5;33,5;42,5;44,5;45,5")
 	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="64" height="12" viewBox="0 0 64 12">
 		<defs>
 			<pattern id="p" patternUnits="userSpaceOnUse" x="25%" y="0" width="50%" height="100%">
@@ -14406,12 +14407,14 @@ func TestUserSpacePatternPercentagesIsolateMultipleUseNestedViewports(t *testing
 		t.Fatal(err)
 	}
 
-	// The first nested viewBox resolves the shared Pattern to user-space x=14
-	// and width=8. Its viewBox origin is 10, so the first painted sample is
-	// device pixel x=4 (not x=14). The second resolves independently to
-	// user-space x=106 and width=12; its first painted sample is device x=30.
-	// These samples distinguish both viewport-specific cache entries.
-	for _, x := range []int{4, 30, 42} {
+	// The first nested viewBox resolves the shared Pattern to user-space
+	// x=4 and width=8. The referenced geometry is translated by the viewBox
+	// origin (10), so the repeated content interval [4,6) lands at device
+	// x=[2,4): pixels 2 and 3. The second viewport resolves x=6 and width=12;
+	// its <use> translation maps the repeated [6,8) content interval to
+	// device intervals [32,34) and [44,46): pixels 32, 33, 44, and 45.
+	// Checking both pixels in each interval also guards the half-open edges.
+	for _, x := range []int{2, 3, 32, 33, 44, 45} {
 		got := img.RGBAAt(x, 5)
 		if got.R < 240 || got.A < 240 {
 			t.Fatalf("nested viewport Pattern mark missing at x=%d: %#v", x, got)
