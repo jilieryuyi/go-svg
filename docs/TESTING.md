@@ -1038,3 +1038,16 @@ go test -run '^(TestBackgroundSnapshotRestoreWaitsForNestedAccumulateScope|TestB
 - 嵌套 restore 测试现在明确检查 child scope 退出后先回到 pending snapshot，再显式 retry snapshot restore 回到 owner；rollback callback 在 snapshot 真正退出后执行。
 - 提交：`36794212c9dccfbff8357e4dbbc628c03367a930`。
 - **修复后验证：NOT RUN。** 请运行本轮命令；若失败，保留完整失败行与 panic 栈。不要把修复前 build/vet 结果记为本轮通过。
+
+
+## Latest focused verification — DEV-1079 (2026-12-30)
+
+The latest user-provided root `debug.log` records all six Background/feImage lifecycle tests passing (package result `ok github.com/jilieryuyi/go-svg 0.291s`, exit 0), plus successful `go build ./...` and `go vet ./...`. The passing group covers nested snapshot unwind, afterRestore callback ordering, feImage cleanup/panic recovery, fractional snapshot bounds, and unavailable Background isolation (success/error/panic subtests).
+
+This is focused evidence only. No full-suite, race, fuzz, coverage, or independent renderer comparison result is present in this log.
+
+**Next P0 verification — affine Background/filterRes:**
+
+```bash
+go test -run '^(TestComposedAffineNestedSVGRegionScopesBackgroundAlpha|TestComposedAffineNestedSVGRegionScopesBackgroundImage)$' -count=1 -parallel=1 -timeout=180s .
+```
