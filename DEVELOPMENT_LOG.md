@@ -1738,3 +1738,12 @@ go test -run '^(TestMixedNewAccumulateScopesRestoreAfterNestedFeImageOuterFailur
 ```bash
 go test -run '^(TestMixedNewAccumulateScopesRestoreAfterNestedFeImageOuterFailure|TestNestedFeImageFailurePreservesMixedScopePatternCacheEntries|TestMultiLevelFeImageBackgroundAlphaFailureRestoresAllScopesForRetry|TestMultilevelNestedFeImageBackdropScopesRemainIsolated|TestMultilevelNestedFeImageDualBackdropReadsRemainIsolated)$' -count=1 -parallel=1 -v -timeout=300s .
 ```
+
+
+## 2026-12-29 — DEV-1068：多实例 viewport/cache 与 Pattern 模板隔离联合回归 PASS
+
+- 用户仓库根目录 `debug.log` 中，上一轮 12 项定向回归全部输出 `--- PASS`，测试进程最终 `PASS`，`ok github.com/jilieryuyi/go-svg 0.408s`，exit 0。
+- 用例包括：`TestUserSpacePatternPercentagesIsolateMultipleUseNestedViewports`、`TestPatternViewportCacheSeparatesMultipleNestedViewBoxes`、`TestPatternViewportCacheSeparatesSiblingViewportsWithSameSizeAndDifferentOrigins`、`TestPatternPercentagesWithNestedViewBoxMeetAndSlice`、`TestPatternViewportCacheSeparatesSiblingViewBoxesWithDifferentOrigins`、`TestNestedSVGDefinedPatternReusesViewportSpecificTiles`、`TestNestedDefinedPatternInheritsOuterHrefContentPerViewport`、`TestNestedDerivedPatternLocalChildrenAndStyleDoNotMutateTemplate`、`TestPatternContextCacheSeparatesViewportDimensionsAndOrigins`、`TestContextualPatternFastCacheSeparatesViewportContexts`、`TestContextualPatternFastCacheRestoresOuterBackgroundAfterNestedScope`、`TestPatternContextKeyTracksNestedBackgroundFrameRestorationAndGeneration`。
+- Trace 显示同一 Pattern 在不同 viewport 尺寸/原点下重新解析百分比并生成对应 tile；例如 16×12 viewport 得到 x=4、width=8，24×12 viewport 得到 x=6、width=12。该证据与多实例隔离断言一致，不把单个 trace 外推为所有变换场景已覆盖。
+- 本轮未修改生产代码或测试夹具；没有预算调整、断言弱化或测试跳过。测试由用户本地执行，远程 GitHub 编辑环境未执行 Go。
+- 下一批覆盖 skewed nested viewport、viewBox slice clipping，以及 nested Pattern dependency/custom-property scope。
