@@ -849,3 +849,20 @@ go test -run '^(TestUserSpacePatternPercentagesIsolateMultipleUseNestedViewports
 - **Source inspection:** the Alpha test does contain `t.Setenv("GO_SVG_BACKGROUND_TRACE", "1")` in each subtest, alongside the existing BackgroundImage trace setup. No expected pixels or production behavior were changed for this diagnostic.
 - **Next step:** rerun only the paired test command and retain the complete Go command output, especially the first compiler/test error. Keep output bounded to these two test names; do not run the full suite until this diagnostic is understood.
 - **Validation boundary:** no Go test, build, or vet result can be inferred from this 453-byte log. The remote GitHub inspection environment did not execute Go.
+
+
+## DEV-1070 paired Background filterRes trace update (2026-12-30)
+
+The root `debug.log` blob `5adb86ff153f2f5ae501e7c1e46f926168ba6f80` contains the complete paired focused run. Both `TestComposedAffineNestedSVGRegionScopesBackgroundAlpha` and `TestComposedAffineNestedSVGRegionScopesBackgroundImage` fail their `filterRes-raster` and `anisotropic-fractional-filterRes` subtests; the `device-raster` subtests are not listed as failures.
+
+Unlike the earlier trace run, this log includes the Alpha fixture's own `[background-resample]` and `[background-output]` records because Alpha now enables `GO_SVG_BACKGROUND_TRACE` inside its subtests. Do not attribute the initial Alpha capture/resample records to the Image fixture. The first Alpha raster sample accepts three of four source taps (weight sum 0.75) and produces backdrop alpha 112; the final restoration then accepts one tap (weight sum 0.583333) and produces alpha 101. In the anisotropic case the corresponding input/output weight sums are 0.945257 and 0.989583. The BackgroundImage fixture has the same distinct tap masks and produces colored output where opaque black is expected.
+
+These traces establish that the two region-filtered interpolation stages use different surviving tap masks. They do not yet prove whether the raster-to-device mapping, the half-pixel sampling convention, or the region-membership contract is incorrect. A diagnostic-only change now prints `rasterToUser`, `userToRaster`, `rasterBounds`, and `userBounds` alongside the existing bounded sample traces in both stages. No pixel expectation or production rendering behavior was changed. Compare those matrices and sample centers before changing the resampling algorithm.
+
+**Test command:**
+
+```bash
+go test -run '^(TestComposedAffineNestedSVGRegionScopesBackgroundAlpha|TestComposedAffineNestedSVGRegionScopesBackgroundImage)$' -count=1 -parallel=1 -timeout=180s .
+```
+
+**Evidence boundary:** the paired tests were executed locally by the user and failed as recorded above. The remote GitHub editing environment did not execute Go tests, build, or vet.
