@@ -645,3 +645,17 @@ go test -run '^(TestUserSpacePatternPercentagesIsolateMultipleUseNestedViewports
 - Direct nested ViewBox sample (10.5,1.5) is inverse-mapped to (10.5,21.5). Subtracting viewport origin (10,20) yields (0.5,1.5), then tile point (3.5,1.5), pixel (14,6), outside the tile's painted alpha bounds. The element-space x phase without that extra subtraction is (10.5-3) modulo 6 = 1.5.
 - Nested-use sample (30.5,5.5) inverse-maps to source coordinate (16.5,25.5). The active viewport coordinate must include the `<use x=90>` placement, giving x=106.5. Current origin subtraction instead gives -83.5. This confirms the sampler needs an explicit source-element-to-active-viewport transform, not a scalar origin correction.
 - No production changes or assertion changes in this pass. DEV-1068 remains OPEN; full-suite, race, coverage, and SVG conformance are unverified.
+
+## 2026-12-29 — DEV-1068 source-level transform propagation diagnosis
+
+- Latest root `debug.log` still records `go build` PASS and `go vet` PASS, with two focused failures: `TestUserSpacePatternPercentagesIsolateMultipleUseNestedViewports` and `TestPatternViewportCacheSeparatesMultipleNestedViewBoxes`. `TestPatternViewportCacheSeparatesSiblingViewportsWithSameSizeAndDifferentOrigins` passes.
+- Source inspection confirms `sampleWithContext` subtracts `viewportOriginX/Y` from inverse-mapped sample coordinates whenever Pattern x/y are percentages. For a nested ViewBox, the inverse target mapping already returns coordinates in that ViewBox's user space; subtracting its minimum again shifts the phase incorrectly.
+- The nested `<use>` path advances `paintUserTransform` with `usePlacement`, but does not correspondingly advance `paintUserSampleTransform`. The sample transform is consumed by `fillShape`/stroke sampling to map off-screen tile pixels into device-space paint coordinates. This leaves the instance placement out of the nested Pattern sampling chain.
+- Required correction: preserve the direct nested-ViewBox user coordinate frame and propagate the relevant `<use>` placement through the sample-coordinate transform without changing the passing sibling viewport behavior. Do not apply a global viewport-origin subtraction/removal or modify assertions.
+- No production code or test assertions were changed in this diagnosis pass. The remote GitHub connection cannot execute Go commands; runtime verification remains pending. DEV-1068 remains OPEN.
+
+**Next focused verification:**
+
+```bash
+go test -run '^(TestUserSpacePatternPercentagesIsolateMultipleUseNestedViewports|TestPatternViewportCacheSeparatesMultipleNestedViewBoxes|TestPatternViewportCacheSeparatesSiblingViewportsWithSameSizeAndDifferentOrigins)$' -count=1 -parallel=1 -v -timeout=180s .
+```
