@@ -1781,3 +1781,14 @@ go test -run '^TestComposedAffineNestedSVGRegionScopesBackgroundImage$' -count=1
 - Added opt-in `[background-capture]` diagnostics immediately after each captured node is rendered into its private layer. The trace records layer, destination, and backdrop-before-publication pixels at `(3,1)` and `(4,1)`, plus the pixel-center mapping into the active region.
 - No rendering behavior or assertions were changed. Go build/tests have not been run in this environment.
 - Next: identify which rendered node first introduces the partial alpha at the boundary, then fix the responsible viewport/region clipping or backdrop publication stage rather than changing resampling math.
+
+
+
+## 2026-12-30 — DEV-1075 拆分输入采样与输出恢复误差
+
+- 最新用户根目录 debug.log（blob c487b3db37cf3c24fc50d60bfc416a32b3171f4d）仅有一个匹配日志。有效的 go build ./...、go vet ./... 均 exit 0；两条目标测试的 device-raster 对照通过，8×8 与 13×11 filterRes 子测试仍失败。
+- 新日志确认两个转换阶段都参与误差：输入阶段，8×8 raster cell center 映射到 device=(4,2)，Background region-local=(1,1)，中心点在区域内；双线性候选 tap 中 (4,2) 的像素中心映射到 region-local x=2，恰好位于半开区域右边界之外，因此被排除。剩余 tap 的权重和为 0.75，归一化后 BackgroundAlpha alpha=112。SourceGraphic 同点四 tap alpha=159/255/255/255，普通双线性结果约为223。
+- 输出阶段，目标 device pixel (4,1) 的中心在 Background region 内，但逆变换得到的 filter raster 采样点为 (1.5,1.083333)。候选 tap 中只有 (1,1) 对应的设备空间像素中心仍在 Background region，weightSum=0.583333；恢复值因此沿用该 tap 的 RGBA(101,0,0,101)。这解释了 Alpha 最终 {R:101,G:77,A:178} 与期望 {R:128,G:64,A:192} 的差距并非单一 blend 阶段导致。
+- BackgroundImage 用例中，输入 blend 前 source green alpha=231、backdrop blue alpha=223；标准 premultiplied multiply 输出 {0,29,21,252}。最终恢复仍采入非目标颜色，说明不能把问题归因于 multiply 公式。
+- 目前证据显示 affine filterRes 的 raster cell center 并不与 device pixel center 重合；输入和输出两次双线性重建都跨越了嵌套 viewport/Background 区域边界。尚未证实应该修正栅格空间构造、改为在 filterRes 空间直接栅格化输入，还是调整区域边界的采样模型；不据此加入全局半像素偏移、不取消区域 tap 过滤、不改像素期望。
+- 本轮无生产算法修改。日志中的 build/vet 是用户本地有效结果；GitHub 编辑环境未执行 Go 测试。下一步审计 svgFilterRasterSpace 的构造与 filter region 的局部坐标定义，推导 rasterToUser/userToRaster 与 primitiveToDevice 的完整组合，再决定最小修复。
