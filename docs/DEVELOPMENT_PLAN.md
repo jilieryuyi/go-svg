@@ -7344,3 +7344,9 @@ This is evidence of a sampling-phase/resolution interaction with actual antialia
 ### DEV-1075 — SourceGraphic 同点诊断精化（2026-12-30）
 
 最新用户日志确认 8×8 与 13×11 filterRes 的 BackgroundAlpha/Image 仍失败，device-raster 控制通过；build/vet 通过。此前 SourceGraphic trace 固定记录 raster (1,1)，导致 13×11 时记录的 device y=0.816783，与 Background trace 的 y=1.555245 不同。已把 trace 选择条件改为与 Background trace 相同的 device-space 邻域，并规范化四 tap 权重打印。该提交仅为诊断，不改变采样算法。下一轮需本地重跑两项测试，比较同一 device sample 的 SourceGraphic 与 Background tap 数据，再决定是否修改采样行为。
+
+### DEV-1075 — 同点采样 trace 已验证，根因进一步收敛（2026-12-30）
+
+最新用户日志确认 SourceGraphic trace 与 Background trace 已命中同一 device sample。8×8 案例 SourceGraphic taps alpha=159/255/255/255，Background taps alpha=159/255/255/0（末 tap 在 Background 区域外）；输入双线性重采样后 alpha 约为 223 与 223。BackgroundAlpha 仍因区域裁切/权重归一化而得到 223/255。BackgroundImage 的蓝色 alpha 223 与 SourceGraphic 的绿色 alpha 231 经 premultiplied multiply blend 后产生非零绿/蓝分量，这是透明输入未重叠部分按 blend 公式保留的结果，不应误判为 multiply 通道公式 bug。
+
+13×11 网格的输入 alpha 已接近 255，但输出仍有小幅偏差，表明问题与 affine filterRes 的输入重建及输出恢复有关。当前证据不支持直接更改 blend 公式、nearest-neighbor 或放宽测试期望。本轮不改渲染行为；下一步审计原始 device surface 覆盖率和 filterRes raster cell center 坐标约定，先建立采样不变量再修复。
