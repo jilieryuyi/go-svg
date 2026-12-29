@@ -7337,3 +7337,5 @@ This is evidence of a sampling-phase/resolution interaction with actual antialia
 - 这将排查范围扩展到两个输入转换：`resampleBackgroundFilterSurfaceToRaster` 与 `resampleFilterSurfaceToRaster`。仅修 Background 输出恢复阶段不充分。
 - 暂不更改生产代码：日志表明 raster cell center 映射到 device pixel grid 交点，并从嵌套 viewport 抗锯齿边缘取样；目前没有足够证据判定是采样坐标约定、边界 tap 参与规则还是测试期望需要修正。保持 SVG Background 半开区域谓词和现有断言不变。
 - 下一步：增加/运行聚焦的 SourceGraphic tap 诊断，逐项列出 `resampleFilterSurfaceToRaster` 的源坐标、四个 tap、权重、alpha 和边界归属，并与 BackgroundAlpha/Image 的相同目标 raster cell 对齐比较。DEV-1075 状态：诊断中，未修复，未宣称标准符合性。
+
+- 新增 SourceGraphic 输入重采样诊断（`filter.go`，提交 `28a8fd66`，换行修正 `557df395`）：在 `GO_SVG_BACKGROUND_TRACE` 开启时记录 filterRes raster `(1,1)` 的 device sample、source bounds、双线性坐标和四个源 tap；不改生产采样决策。下一轮先验证该诊断可编译并读取同点 SourceGraphic taps，再决定修复方向。
