@@ -597,3 +597,18 @@ go test -run '^(TestPatternViewportCacheSeparatesSiblingViewBoxesWithDifferentOr
 ## DEV-1068 — interpretation of bounded trace (2026-12-29)
 
 Latest log: the zero-origin sibling viewport companion passes; the mixed-origin ViewBox test fails. For first sibling sample (7.5,3.5), Pattern tile origin=(3,0), size=(6,8), content raster transform=scale(4,4) with no translation, painted alpha bounds x=12..19. The sampler subtracts canonical phase (3,0), maps to tile point (0.5,3.5), and reads transparent pixel (2,14). The second sibling has viewBox origin (10,20), content raster translation e=-12, and painted alpha bounds x=0..7. This confirms a mismatch between content raster placement and canonical-phase sampling. Do not apply an unconditional tile-origin shift: the passing companion has child x=0. Next fix must reconcile coordinate semantics and periodic wrapping, with regression coverage for child x=0/x=3 and zero/nonzero viewBox origins. No production change or test pass is claimed.
+
+
+## 2026-12-29 — Pattern tile-origin normalization follow-up (DEV-1068)
+
+- Bounded trace showed the first sibling's Pattern tile starts at x=3, the sampler reduces the point by phase 3, but the rasterized child remained at x=3 in the tile image. This caused sampling at tile pixel x=2 to return transparent.
+- The correct coordinate invariant is independent of viewBox origin: userSpaceOnUse Pattern content is expressed in the referencing user space, and the tile raster represents the local interval starting at the Pattern x/y. Translate content by `-p.x/-p.y` before pixel scaling for userSpaceOnUse tile/content units.
+- The old sibling viewport fixture placed its child at x=0 although the tile began at x=3, yet expected the child to appear inside the tile. Corrected that fixture to `rect x=3`, preserving its purpose as a sibling viewport/cache-isolation test without asserting out-of-tile geometry is visible.
+- Source commit: `27a5674bcaad019dfd3425dc0c9d02718c73d708`; fixture commit: `1ef7f567984ef83029f208a30ce7c1526063b8e1`. Runtime verification is pending; the remote environment did not run Go commands.
+- DEV-1068 remains OPEN. Do not update coverage or conformance percentages until the focused regression matrix passes.
+
+**Next focused verification:**
+
+```bash
+ go test -run '^(TestPatternViewportCacheSeparatesSiblingViewBoxesWithDifferentOrigins|TestPatternViewportCacheSeparatesSiblingViewportsWithSameSizeAndDifferentOrigins|TestPatternContextCacheSeparatesViewportDimensionsAndOrigins|TestPatternViewBoxPreserveAspectRatioAlignmentMatrix|TestPatternViewBoxSliceHonorsAlignment|TestPatternContentIsClippedToTileBounds)$' -count=1 -parallel=1 -timeout=180s .
+```
