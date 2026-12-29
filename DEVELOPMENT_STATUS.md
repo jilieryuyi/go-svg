@@ -2335,3 +2335,12 @@ go test -run '^(TestMixedNewAccumulateScopesRestoreAfterNestedFeImageOuterFailur
 - 静态审计发现 direct SourceGraphic 路径因活动 Background owner / `enable-background:new` 而禁用。此 guard 与当前 Background device-space capture 约束一致，不应直接删除。
 - 本轮未修改生产代码或测试期望；DEV-1075/1076 仍 OPEN / P0。覆盖率无新数据；不代表全量测试通过。
 - 下一步：设计 Background-aware filterRes direct capture，并先用独立采样不变量测试证明坐标和覆盖率，再接入执行路径。
+
+
+## DEV-1079 最新复测 — unavailable Background / feImage lifecycle（2026-12-30）
+
+- 根目录 `debug.log`（blob `5e3897cba7a57649ea4558cd6f05a4c37f8f071b`）记录本轮六项定向测试整体 PASS：`ok github.com/jilieryuyi/go-svg 0.291s`，Go 测试进程 exit 0。
+- 六项为：`TestBackgroundCaptureRollbackWaitsForNestedSnapshotUnwind`、`TestBackgroundAfterRestoreCallbacksPreserveRegistrationOrder`、`TestRenderFeImageFragmentPreservesSnapshotCleanupCallbacks`、`TestRenderFeImageFragmentPanicRestoresBackgroundAndReleasesSurface`、`TestRenderFeImageFragmentRoundsFractionalViewportSnapshotBoundsOutward`、`TestRenderFeImageFragmentIsolatesUnavailableBackgroundCanvas`（包含 success/error/panic 子测试）。
+- 同一日志中 `go build ./...` 与 `go vet ./...` 均 exit 0。执行前 `git checkout .` 未改动文件，`git pull` 为 Already up to date。
+- 验证边界：这是 DEV-1079 六项定向回归及 build/vet 的 PASS；本轮没有全量测试、Race、fuzz、coverage 或独立渲染器对照证据，不代表 SVG 规范全覆盖。
+- 下一优先项：DEV-1075/1076 affine Background/filterRes；重新运行 BackgroundAlpha/Image 两个 composed-affine 测试，收集 device-raster、8×8 与 13×11 trace，先确定采样根因再修改生产代码。
