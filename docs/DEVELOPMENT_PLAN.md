@@ -7085,3 +7085,15 @@ Test commit: c51610d8a0721b5e500fe14ef11b9edfa5f41876. Not executed here; no pas
 - 这项 PASS 只验证多层 Background scope/caller-backdrop 隔离，不覆盖同时读取 BackgroundImage 与 BackgroundAlpha 的双输入路径，也不关闭 DEV-1041。
 - 本轮未报告 go build、go vet 或全量测试结果；远程 GitHub 环境未执行 Go 命令。未声称生产代码行为改变或覆盖率提升。
 - 下一步聚焦 `TestMultilevelNestedFeImageDualBackdropReadsRemainIsolated`，检查 leaf filter 在同一 primitive 链中先消费 BackgroundAlpha、再消费 BackgroundImage 时，重复嵌套引用是否仍隔离 caller backdrop。
+
+
+## 2026-12-29 — latest full-suite log review and feMerge order confirmation
+
+- **Log source:** repository-root `debug.log` on `main` (blob SHA `6c41e9f2e4cdd596d6bf928aa6ea15754b154e13`). The log records `git checkout .` and `git pull` as successful, then runs `go test -timeout=60s`, `go build`, `go vet`, and the focused feMerge order test.
+- **Full-suite result:** `go test -timeout=60s` exits 1. The log contains 598 top-level `--- FAIL:` test entries, 472 indented subtest failure entries, and then the package-wide 60-second timeout while `TestUseReferenceDepthLimitReturnsDocumentTooComplex` is still running. This is not a clean full-suite result. The timeout stack shows deeply recursive SVG reference rendering; the 60-second package timeout prevents determining whether that test would terminate under the documented longer timeout.
+- **Failure breadth:** the first reported failures include the two composed-affine nested-SVG BackgroundAlpha/BackgroundImage filterRes cases, followed by nested feImage retry/snapshot assertions. The failure list spans filter, viewport, background, marker, image, clip, gradient, and mask tests. Do not attribute the 598 failures to one root cause or infer a pass for tests absent from the failure list.
+- **Build/static analysis:** `go build` and `go vet` both exit 0 in the same log.
+- **Focused feMerge result:** `TestFeMergePreservesBackgroundImageAndAlphaInputOrder` passes. Observed final premultiplied RGBA is `{191,0,0,224}` for BackgroundAlpha then BackgroundImage and `{148,0,0,224}` for the reverse order. This confirms the corrected linearRGB/premultiplied test expectations; no production rendering code changed.
+- **DEV-1065:** focused feMerge assertion regression remains closed; this does not close any other Background/filter failures.
+- **Next investigation:** continue DEV-1068 with the focused nested-viewport Pattern test. Separately, the broad suite must later be rerun with a timeout appropriate for the complete test package, after targeted failures have been triaged. Do not change pixel budgets, weaken assertions, or claim coverage/conformance gains from this log.
+- **Evidence boundary:** all command results are user-provided log evidence. The remote GitHub editing environment did not execute Go commands. No new production fix or test PASS is claimed beyond the focused feMerge result printed in the log.
