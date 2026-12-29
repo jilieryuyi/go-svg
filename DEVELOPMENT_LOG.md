@@ -1830,3 +1830,12 @@ go test -run '^TestComposedAffineNestedSVGRegionScopesBackgroundImage$' -count=1
 - 对活动 Background owner 或子树中可能新建 Background scope 的情况，保留原 device-space scratch → filterRes resample 路径，避免把 device-space snapshot 误当成 raster-space surface。此原型没有改变 BackgroundImage/Alpha 输入转换、输出恢复、区域半开判定或混合公式。
 - 新增 `TestSVGFilterSourceDirectRasterEligibility`，覆盖普通子树允许 direct path、descendant `enable-background:new` 禁止 direct path、活动 Background owner 禁止 direct path。
 - **验证限制：** GitHub 编辑环境未运行 Go；本轮新增生产路径与测试均未编译/执行。尤其需要验证普通 filterRes 的形状/嵌套 viewport/paint server、filter region clipping、临时 surface 预算及无 Background 子树行为。DEV-1075 仍 OPEN / P0；不能据此声称两条 Background 回归已修复。
+
+
+## DEV-1076 — Guard direct filterRes rendering against nested coordinate contexts
+
+- Audit of DEV-1075 identified an unsafe eligibility gap: an ordinary source subtree can still contain a nested `filter`, or reference graphics through `use` / embedded SVG `image`. Those paths may create their own filter coordinate systems while the destination is already in the outer filterRes raster.
+- Tightened `svgFilterSourceCanRenderDirectly`: any active nested filter declaration, `use`, or `image` now forces the existing device-space fallback. Existing Background and `enable-background:new` guards remain unchanged.
+- Extended the grouped eligibility test for nested filter, use, and image fallback cases.
+- Verification status: code and tests committed to main; not compiled or executed in this environment. Awaiting the user's focused Go test result. The previously supplied debug.log predates the DEV-1075 commits and does not cover the direct-render test.
+- Status: OPEN / P0 until focused and broader filterRes regressions pass.
