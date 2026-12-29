@@ -7300,3 +7300,14 @@ The latest user-run root `debug.log` (blob `0dd49151668a306a29e3038dfe47780e6944
 Do not remove output filtering or change its weights yet. The BackgroundImage trace shows the in-region intermediate raster samples already contain unexpected green/blue components before final restoration. The input stage also averages captured device pixels with differing alpha/coverage (ordinary case: 3 accepted source taps, weight sum 0.75, resulting backdrop alpha 112). Thus output-tap filtering alone is not a sufficient root-cause explanation. Next inspect the captured backdrop neighborhood (device pixels (3,1), (4,1), (3,2), (4,2)) and compare affine edge coverage with the direct device-raster path. Preserve expected pixels and all scope assertions.
 
 **State:** OPEN / P0. No production behavior changed. The user-provided paired tests fail as recorded; remote GitHub inspection did not execute Go.
+
+
+### DEV-1070 — source edge coverage and filterRes sampling phase (2026-12-30)
+
+The latest paired user-run log is root `debug.log`, blob `1e8fe5976e5a10e031e36b40bd5a3ec842a9e074` (18,984 bytes). Both BackgroundAlpha and BackgroundImage still fail the ordinary and anisotropic filterRes variants; the direct device-raster controls are not listed as failures. The log contains no full-suite or vet run.
+
+The ordinary 8×8 filterRes input sample at raster center (1.5,1.5) maps to device (4,2). Its bilinear source footprint uses device pixel centers around (3.5,1.5) and (4.5,1.5). The captured green backdrop at source pixel (3,1) has premultiplied G/A 80, while (4,1) has G/A 128; three accepted taps normalize to G/A 112. In the 13×11 case, the traced raster center maps to device (4.490909,1.555245), much closer to a device pixel center, and the accepted source taps yield G/A 128. The output restoration still filters taps by the same half-open Background region, so that stage remains a separate contributor to the final mismatch.
+
+This is evidence of a sampling-phase/resolution interaction with actual antialiased source coverage at the transformed rectangle edge, not evidence that the source tap lies outside the Background region. Treat a half-pixel phase mismatch as a hypothesis only. Do not apply a blanket translation or loosen the region predicate. Next compare the exact filter-region cell-center mapping against device pixel centers for direct, 8×8, and 13×11 paths, and add a narrowly scoped regression/control before changing the transform.
+
+**State:** OPEN / P0. No production code or expected pixel changed. User's focused tests failed as recorded; remote GitHub editing did not execute Go.
