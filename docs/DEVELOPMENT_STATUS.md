@@ -5247,3 +5247,16 @@ go test -run '^(TestPatternViewportCacheSeparatesSiblingViewportsWithSameSizeAnd
 ```bash
 go test -run '^(TestPatternViewBoxPreserveAspectRatioAlignmentMatrix|TestPatternViewBoxSliceHonorsAlignment|TestPatternViewportCacheSeparatesSiblingViewBoxesWithDifferentOrigins|TestPatternContentIsClippedToTileBounds)$' -count=1 -parallel=1 -v -timeout=180s .
 ```
+
+## 2026-12-29 — DEV-1068 Pattern tile-origin correction (runtime pending)
+
+- Latest user debug.log confirms go build and go vet PASS; the four-test Pattern group has three PASS and one FAIL. The failing test is TestPatternViewportCacheSeparatesSiblingViewBoxesWithDifferentOrigins, which reports missing marks in both nested siblings and Pattern leakage at expected-clear pixels.
+- The source path showed that absolute userSpaceOnUse Pattern content coordinates were rasterized without translating by the non-zero Pattern tile origin into the canonical tile-local raster. The sampling path already computes coordinates relative to the tile phase; this mismatch explains the missing/repeated marks.
+- Committed a narrow pattern.go correction that applies the negative tile-origin translation only when both Pattern tile and content units are userSpaceOnUse and no Pattern viewBox path is used. Commit: 789009602ed2179949bf53ab56e6995bbab9b955.
+- **Status:** implementation committed, not yet runtime-verified. Do not close DEV-1068 or claim the regression is fixed until the focused verification group passes on the user's Go 1.26.5 environment. No SVG protocol coverage percentage changed; remote environment did not run Go.
+
+**Next test:**
+
+```bash
+go test -run '^(TestPatternViewportCacheSeparatesSiblingViewBoxesWithDifferentOrigins|TestPatternViewportCacheSeparatesSiblingViewportsWithSameSizeAndDifferentOrigins|TestPatternContextCacheSeparatesViewportDimensionsAndOrigins|TestPatternViewBoxPreserveAspectRatioAlignmentMatrix|TestPatternViewBoxSliceHonorsAlignment|TestPatternContentIsClippedToTileBounds)$' -count=1 -parallel=1 -timeout=180s .
+```
