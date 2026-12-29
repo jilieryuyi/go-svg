@@ -977,13 +977,20 @@ func patternTraceMatchesPoint(x, y float64) bool {
 	if raw == "" {
 		return true
 	}
-	parts := strings.Split(raw, ",")
-	if len(parts) != 2 {
-		return false
+	// Accept a semicolon-separated set of output-pixel coordinates so one
+	// render can compare adjacent boundaries and multiple <use> instances.
+	for _, point := range strings.Split(raw, ";") {
+		parts := strings.Split(strings.TrimSpace(point), ",")
+		if len(parts) != 2 {
+			continue
+		}
+		traceX, errX := strconv.Atoi(strings.TrimSpace(parts[0]))
+		traceY, errY := strconv.Atoi(strings.TrimSpace(parts[1]))
+		if errX == nil && errY == nil && int(math.Floor(x)) == traceX && int(math.Floor(y)) == traceY {
+			return true
+		}
 	}
-	traceX, errX := strconv.Atoi(strings.TrimSpace(parts[0]))
-	traceY, errY := strconv.Atoi(strings.TrimSpace(parts[1]))
-	return errX == nil && errY == nil && int(math.Floor(x)) == traceX && int(math.Floor(y)) == traceY
+	return false
 }
 
 func patternContextStyleKey(style *svgStyle) string {
