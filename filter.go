@@ -1301,6 +1301,38 @@ func svgPatternSubtreeHasActiveLocalUse(pattern *svgNode, ids map[string]*svgNod
 }
 
 
+// svgFilterSourceCanRenderDirectly reports whether rendering SourceGraphic in
+// the invocation raster can preserve the active Background coordinate plane.
+// A live enable-background:new owner stores device-space surfaces, and a
+// descendant may create another such owner while rendering the source tree;
+// either case must retain the device-raster fallback until Background capture
+// has an explicit raster-space implementation.
+func svgFilterSourceCanRenderDirectly(n *svgNode, budget *temporarySurfaceBudget) bool {
+	if budget != nil && budget.background != nil {
+		return false
+	}
+	var visit func(*svgNode) bool
+	visit = func(node *svgNode) bool {
+		if node == nil {
+			return true
+		}
+		if raw, declared := styleProperty(node, "enable-background"); declared {
+			value, err := parseEnableBackground(raw)
+			if err != nil || value.mode == enableBackgroundNew {
+				return false
+			}
+		}
+		for _, child := range node.children {
+			if !visit(child) {
+				return false
+			}
+		}
+		return true
+	}
+	return visit(n)
+}
+
+
 func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, gradients map[string]*svgGradient, patterns map[string]*svgPattern, ids map[string]*svgNode, useStack, clipStack map[string]bool, budget *temporarySurfaceBudget, ref string, sourceParentTransforms ...matrix) error {
 	// Temporary Pattern Background diagnostic: when a Pattern ID is selected,
 	// report the inherited rendering context at every Filter invocation. This
@@ -2118,10 +2150,26 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 			// samples it. Otherwise displacement maps can read pixels outside
 			// the filter input clip only when filterRes is omitted.
 			clipFilterSurface(source, region)
+		} else if svgFilterSourceCanRenderDirectly(&clone, budget) {
+			// The raster transform maps device coordinates into the explicit
+			// filterRes grid. Compose it with the target's parent transform:
+			// renderNode applies the target node's own transform itself.
+			source, allocErr := invocation.allocateSource()
+			if allocErr != nil { return allocErr }
+			sourceTransform, transformErr := multiplyFiniteMatrices(
+				surfaceContext.rasterSpace.userToRaster, sourceParentTransform)
+			if transformErr != nil {
+				return fmt.Errorf("%w: %v", ErrUnsupportedTransform, transformErr)
+			}
+			if renderErr := renderNode(source, &clone, parent, sourceTransform, gradients, patterns, ids, useStack, clipStack, budget); renderErr != nil {
+				return renderErr
+			}
+			clipFilterSurface(source, surfaceContext.deviceRectToRaster(region))
 		} else {
-			// With filterRes, renderNode still operates in device coordinates.
-			// Render into a bounded device-space scratch surface, then
-			// materialize it once into the invocation raster.
+			// Background owners and descendants that create new Background
+			// scopes still require a device-space destination. Keep the proven
+			// capture path for those trees until their snapshot surfaces can be
+			// evaluated directly in filterRes coordinates.
 			sourceDevice, releaseSourceDevice, allocErr := budget.allocate(surfaceContext.deviceBounds)
 			if allocErr != nil { return allocErr }
 			if renderErr := renderNode(sourceDevice, &clone, parent, sourceParentTransform, gradients, patterns, ids, useStack, clipStack, budget); renderErr != nil {
