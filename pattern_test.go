@@ -14383,7 +14383,7 @@ func TestPatternContextualContentIsolatedAcrossDifferentTargetBounds(t *testing.
 
 // Consolidated from pattern_multi_use_viewport_test.go
 func TestUserSpacePatternPercentagesIsolateMultipleUseNestedViewports(t *testing.T) {
-	// Keep Pattern diagnostics bounded to the first failing output sample.
+	// Keep Pattern diagnostics bounded to the adjacent boundary and later use marks.
 	t.Setenv("GO_SVG_PATTERN_TRACE_ID", "p")
 	t.Setenv("GO_SVG_PATTERN_TRACE_POINT", "3,5;4,5;30,5;42,5")
 	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="64" height="12" viewBox="0 0 64 12">
