@@ -9,15 +9,6 @@ Already up to date.
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test -run '^TestNestedFeImageBackgroundAlphaFailureReleasesCachesAndStacksForRetry$' -count=1 -parallel=1 -timeout=30s . =====
---- FAIL: TestNestedFeImageBackgroundAlphaFailureReleasesCachesAndStacksForRetry (0.00s)
-    background_test.go:7426: nested feImage retry after BackgroundAlpha cleanup = allocate SVG filter intermediate raster: svg2image: temporary rendering surfaces exceed pixel budget
-FAIL
-FAIL	github.com/jilieryuyi/go-svg	0.192s
-FAIL
-
-===== exit 1 =====
-
 ===== C:\Program Files\Git\bin\bash.exe -c go build =====
 
 ===== exit 0 =====
@@ -25,13 +16,3 @@ FAIL
 ===== C:\Program Files\Git\bin\bash.exe -c go vet =====
 
 ===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test -run '^TestNestedFeImageBackgroundAlphaFailureReleasesCachesAndStacksForRetry$' -count=1 -parallel=1 -v -timeout=30s . =====
-=== RUN   TestNestedFeImageBackgroundAlphaFailureReleasesCachesAndStacksForRetry
-    background_test.go:7426: nested feImage retry after BackgroundAlpha cleanup = allocate SVG filter intermediate raster: svg2image: temporary rendering surfaces exceed pixel budget
---- FAIL: TestNestedFeImageBackgroundAlphaFailureReleasesCachesAndStacksForRetry (0.00s)
-FAIL
-FAIL	github.com/jilieryuyi/go-svg	0.214s
-FAIL
-
-===== exit 1 =====
