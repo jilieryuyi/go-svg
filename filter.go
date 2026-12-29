@@ -8612,6 +8612,14 @@ func resampleBackgroundFilterSurfaceToRaster(dst, src *image.RGBA, space svgFilt
 			if !finiteMatrixValue(ux) || !finiteMatrixValue(uy) {
 				return fmt.Errorf("non-finite SVG background filter raster sample")
 			}
+			traceBackgroundSample := os.Getenv("GO_SVG_BACKGROUND_TRACE") != "" &&
+				math.Abs(ux-4.5) <= 0.6 && math.Abs(uy-1.5) <= 0.6
+			if traceBackgroundSample {
+				localX, localY, localOK := frame.regionInverse.point(frame.regionTransform, ux, uy)
+				fmt.Fprintf(os.Stderr, "[background-resample] raster=(%d,%d) device=(%.6f,%.6f) regionLocal=(%.6f,%.6f) localOK=%t sourceBounds=%v region=%+v regionBounds=%v\\n",
+					x, y, ux, uy, localX, localY, localOK, src.Bounds(),
+					frame.region, frame.regionDeviceBounds)
+			}
 			// Do not let valid edge taps bleed the captured backdrop into
 			// filterRes sample centers that are themselves outside the scope.
 			centerInside := backgroundPointInRegion(frame, ux, uy)
@@ -8634,6 +8642,13 @@ func resampleBackgroundFilterSurfaceToRaster(dst, src *image.RGBA, space svgFilt
 					if weight == 0 { continue }
 					inBounds := image.Pt(px, py).In(src.Bounds())
 					inRegion := inBounds && backgroundPixelInRegion(frame, px, py)
+					if traceBackgroundSample {
+						localX, localY, localOK := frame.regionInverse.point(frame.regionTransform, float64(px)+0.5, float64(py)+0.5)
+						fmt.Fprintf(os.Stderr, "[background-resample] tap=(%d,%d) weight=%.6f inBounds=%t inRegion=%t local=(%.6f,%.6f) localOK=%t rgba=%#v\\n",
+							px, py, weight, image.Pt(px, py).In(src.Bounds()),
+							backgroundPixelInRegion(frame, px, py), localX, localY, localOK,
+							func() color.RGBA { if image.Pt(px, py).In(src.Bounds()) { return src.RGBAAt(px, py) }; return color.RGBA{} }())
+					}
 					if trace {
 						var tap color.RGBA
 						if inBounds {
