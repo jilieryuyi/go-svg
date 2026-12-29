@@ -13,7 +13,7 @@ Already up to date.
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test -run '^(TestComposedAffineNestedSVGRegionScopesBackgroundAlpha|TestComposedAffineNestedSVGRegionScopesBackgroundImage)$' -count=1 -parallel=1 -timeout=180s . =====
+===== C:\Program Files\Git\bin\bash.exe -c go test -run 'Background' -count=1 -parallel=1 -timeout=300s . =====
 [background-capture] node=rect id="" fill="lime" point=(3,1) local=(0.000000,1.500000) localOK=true layer=color.RGBA{R:0x0, G:0x50, B:0x0, A:0x50} destination=color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0} backdropBefore=color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0}
 [background-capture] node=rect id="" fill="lime" point=(4,1) local=(1.000000,0.500000) localOK=true layer=color.RGBA{R:0x0, G:0x80, B:0x0, A:0x80} destination=color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0} backdropBefore=color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0}
 [background-capture] node=rect id="" fill="red" point=(3,1) local=(0.000000,1.500000) localOK=true layer=color.RGBA{R:0x32, G:0x0, B:0x0, A:0x32} destination=color.RGBA{R:0x0, G:0x50, B:0x0, A:0x50} backdropBefore=color.RGBA{R:0x0, G:0x50, B:0x0, A:0x50}
@@ -54,7 +54,7 @@ Already up to date.
 [background-output] result=color.RGBA{R:0x7b, G:0x0, B:0x0, A:0x7b} weightSum=0.989583
 [background-capture] node=rect id="" fill="red" point=(3,1) local=(0.000000,1.500000) localOK=true layer=color.RGBA{R:0x44, G:0x0, B:0x0, A:0x44} destination=color.RGBA{R:0x0, G:0x50, B:0x0, A:0x50} backdropBefore=color.RGBA{R:0x0, G:0x50, B:0x0, A:0x50}
 [background-capture] node=rect id="" fill="red" point=(4,1) local=(1.000000,0.500000) localOK=true layer=color.RGBA{R:0x7b, G:0x0, B:0x0, A:0x7b} destination=color.RGBA{R:0x0, G:0x80, B:0x0, A:0x80} backdropBefore=color.RGBA{R:0x0, G:0x80, B:0x0, A:0x80}
---- FAIL: TestComposedAffineNestedSVGRegionScopesBackgroundAlpha (0.01s)
+--- FAIL: TestComposedAffineNestedSVGRegionScopesBackgroundAlpha (0.00s)
     --- FAIL: TestComposedAffineNestedSVGRegionScopesBackgroundAlpha/filterRes-raster (0.00s)
         background_test.go:260: pixel inside composed transformed region = color.RGBA{R:0x65, G:0x4d, B:0x0, A:0xb2}, want premultiplied red-over-green color.RGBA{R:0x80, G:0x40, B:0x0, A:0xc0}
     --- FAIL: TestComposedAffineNestedSVGRegionScopesBackgroundAlpha/anisotropic-fractional-filterRes (0.00s)
@@ -116,8 +116,382 @@ Already up to date.
         background_test.go:2970: pixel inside composed transformed region = color.RGBA{R:0x0, G:0x5e, B:0x52, A:0xff}, want opaque black
     --- FAIL: TestComposedAffineNestedSVGRegionScopesBackgroundImage/anisotropic-fractional-filterRes (0.00s)
         background_test.go:2970: pixel inside composed transformed region = color.RGBA{R:0x0, G:0x13, B:0x15, A:0xff}, want opaque black
+[pattern-trace] filter-entry trace=feimage node=rect nodeID= filter=outer patternContext=false sampleTransformSet=false sampleTransform={a:0 b:0 c:0 d:0 e:0 f:0} frame=0x1a4506f4fcc0 available=true generation=0 dst=(0,0)-(2,2)
+[temporary-pixel-trace] primitive-enter filter=outer index=0 name=feImage in="" in2="" result="" used=16777196
+[temporary-pixel-trace] allocate bounds=(0,0)-(2,2) pixels=4 usedBefore=16777196 usedAfter=16777200
+[pattern-trace] background-stack event=feimage-enter current=0x1a4506f4fcc0 frame=0x1a4506f4fcc0 frameGeneration=0 previous=0x1a4506f4fcc0 previousGeneration=0 reservedPixels=16777200
+[pattern-trace] background-surface event=snapshot-enter frame=0x1a4506f4fcc0 mode=1 available=true generation=0 surface=(0,0)-(2,2) requested=(0,0)-(2,2)
+[pattern-trace] background-surface event=ensure-enter frame=0x1a4506f4fcc0 mode=1 available=true generation=0 surface=(0,0)-(2,2) requested=(0,0)-(2,2)
+[temporary-pixel-trace] allocate bounds=(0,0)-(2,2) pixels=4 usedBefore=16777200 usedAfter=16777204
+[pattern-trace] background-stack event=snapshot-push current=0x1a4506fc4140 frame=0x1a4506fc4140 frameGeneration=0 previous=0x1a4506f4fcc0 previousGeneration=0 reservedPixels=16777204
+[pattern-trace] filter-entry trace=feimage node=rect nodeID= filter=middle patternContext=false sampleTransformSet=false sampleTransform={a:0 b:0 c:0 d:0 e:0 f:0} frame=0x1a4506fc4140 available=true generation=0 dst=(0,0)-(2,2)
+[temporary-pixel-trace] primitive-enter filter=middle index=0 name=feImage in="" in2="" result="" used=16777204
+[temporary-pixel-trace] allocate bounds=(0,0)-(2,2) pixels=4 usedBefore=16777204 usedAfter=16777208
+[pattern-trace] background-stack event=feimage-enter current=0x1a4506fc4140 frame=0x1a4506fc4140 frameGeneration=0 previous=0x1a4506fc4140 previousGeneration=0 reservedPixels=16777208
+[pattern-trace] background-surface event=snapshot-enter frame=0x1a4506fc4140 mode=1 available=true generation=0 surface=(0,0)-(2,2) requested=(0,0)-(2,2)
+[pattern-trace] background-surface event=ensure-enter frame=0x1a4506fc4140 mode=1 available=true generation=0 surface=(0,0)-(2,2) requested=(0,0)-(2,2)
+[temporary-pixel-trace] allocate bounds=(0,0)-(2,2) pixels=4 usedBefore=16777208 usedAfter=16777212
+[pattern-trace] background-stack event=snapshot-push current=0x1a4506fc4280 frame=0x1a4506fc4280 frameGeneration=0 previous=0x1a4506fc4140 previousGeneration=0 reservedPixels=16777212
+[pattern-trace] filter-entry trace=feimage node=rect nodeID= filter=inner patternContext=false sampleTransformSet=false sampleTransform={a:0 b:0 c:0 d:0 e:0 f:0} frame=0x1a4506fc4280 available=true generation=0 dst=(0,0)-(2,2)
+[pattern-trace] filter-background node= frame=0x1a4506fc4280 available=true generation=0 surface=(0,0)-(2,2) pixel00=color.RGBA{R:0xff, G:0xb, B:0x13, A:0x80}
+[temporary-pixel-trace] allocate bounds=(0,0)-(2,2) pixels=4 usedBefore=16777212 usedAfter=16777216
+[temporary-pixel-trace] primitive-enter filter=inner index=0 name=feFlood in="" in2="" result="alpha-read" used=16777216
+[temporary-pixel-trace] reject requested=4 used=16777216 limit=16777216 remaining=0
+goroutine 248 [running]:
+runtime/debug.Stack()
+	C:/Program Files/Go/src/runtime/debug/stack.go:26 +0x5e
+runtime/debug.PrintStack()
+	C:/Program Files/Go/src/runtime/debug/stack.go:18 +0x13
+github.com/jilieryuyi/go-svg.(*temporarySurfaceBudget).reservePixels(0x1a4506fc4000, 0x4)
+	D:/github/go-svg/engine.go:13281 +0x20a
+github.com/jilieryuyi/go-svg.(*temporarySurfaceBudget).allocate(0x0?, {{0x0, 0x0}, {0x2, 0x2}})
+	D:/github/go-svg/engine.go:13313 +0xde
+github.com/jilieryuyi/go-svg.allocateSVGFilterRasterSurface({{{0x0, 0x0}, {0x2, 0x2}}, {{{0x0, 0x0}, {0x2, 0x2}}, {{0x0, 0x0}, ...}, ...}}, ...)
+	D:/github/go-svg/filter.go:8580 +0xee
+github.com/jilieryuyi/go-svg.(*svgFilterRasterInvocation).allocateSurface(0x1a4506fbc4b0?)
+	D:/github/go-svg/filter.go:9337 +0x12b
+github.com/jilieryuyi/go-svg.applySVGFilter.func6.4(...)
+	D:/github/go-svg/filter.go:2367
+github.com/jilieryuyi/go-svg.applySVGFilter.func6(0x1a45071c6340, 0x1a4506fbc4b0, 0x1a4506e63880, 0x1a4506e64368, {{0x0?, 0x0?}, {0x0?, 0x0?}}, 0x1a450719ca50, 0x1a4506e63870, ...)
+	D:/github/go-svg/filter.go:3040 +0x2735
+github.com/jilieryuyi/go-svg.applySVGFilter(_, _, {{0x7ff683d67de0, 0x7ff683dc7880}, {0x0, 0x0}, {0x0, 0x0}, {0x0, 0x0}, ...}, ...)
+	D:/github/go-svg/filter.go:3193 +0x761a
+github.com/jilieryuyi/go-svg.renderNode(_, _, {{0x7ff683d67de0, 0x7ff683dc7880}, {0x0, 0x0}, {0x0, 0x0}, {0x0, 0x0}, ...}, ...)
+	D:/github/go-svg/engine.go:13896 +0x3065
+github.com/jilieryuyi/go-svg.applySVGFilter.func6.6()
+	D:/github/go-svg/filter.go:2613 +0x5d0
+github.com/jilieryuyi/go-svg.renderFeImageFragment.func2()
+	D:/github/go-svg/filter.go:4680 +0xcb
+github.com/jilieryuyi/go-svg.renderWithSVGReferenceStack(0x1a4506f4bb60, {0x1a4506bf8198, 0x14}, 0x1a4506e692a8, {0x1a4506e6a488?, 0x0?, 0x0?})
+	D:/github/go-svg/filter.go:4604 +0x230
+github.com/jilieryuyi/go-svg.renderFeImageFragment(0x1a4506cfc180, {{0x0?, 0x0?}, {0x0?, 0x2?}}, 0x2?, {0x1a4506bf8198?, 0x0?}, 0x2?, 0x1a4506e6a490, ...)
+	D:/github/go-svg/filter.go:4614 +0xfb
+github.com/jilieryuyi/go-svg.applySVGFilter.func6(0x1a45071c61a0, 0x1a4506fbc780, 0x1a4506e6be60, 0x1a4506e6c948, {{0x0?, 0x0?}, {0x0?, 0x0?}}, 0x1a450719c4b0, 0x1a4506e6be50, ...)
+	D:/github/go-svg/filter.go:2574 +0xbb29
+github.com/jilieryuyi/go-svg.applySVGFilter(_, _, {{0x7ff683d67de0, 0x7ff683dc7880}, {0x0, 0x0}, {0x0, 0x0}, {0x0, 0x0}, ...}, ...)
+	D:/github/go-svg/filter.go:3193 +0x761a
+github.com/jilieryuyi/go-svg.renderNode(_, _, {{0x7ff683d67de0, 0x7ff683dc7880}, {0x0, 0x0}, {0x0, 0x0}, {0x0, 0x0}, ...}, ...)
+	D:/github/go-svg/engine.go:13896 +0x3065
+github.com/jilieryuyi/go-svg.applySVGFilter.func6.6()
+	D:/github/go-svg/filter.go:2613 +0x5d0
+github.com/jilieryuyi/go-svg.renderFeImageFragment.func2()
+	D:/github/go-svg/filter.go:4680 +0xcb
+github.com/jilieryuyi/go-svg.renderWithSVGReferenceStack(0x1a4506f4bb60, {0x1a4506bf8180, 0x15}, 0x1a45071b1888, {0x1a45071b2a68?, 0x0?, 0x0?})
+	D:/github/go-svg/filter.go:4604 +0x230
+github.com/jilieryuyi/go-svg.renderFeImageFragment(0x1a4506cfc080, {{0x0?, 0x0?}, {0x0?, 0x2?}}, 0x2?, {0x1a4506bf8180?, 0x0?}, 0x2?, 0x1a45071b2a70, ...)
+	D:/github/go-svg/filter.go:4614 +0xfb
+github.com/jilieryuyi/go-svg.applySVGFilter.func6(0x1a45071c6000, 0x1a4506fbc960, 0x1a45071b4440, 0x1a45071b4f28, {{0x0?, 0x0?}, {0x0?, 0x0?}}, 0x1a4506fbcc30, 0x1a45071b4430, ...)
+	D:/github/go-svg/filter.go:2574 +0xbb29
+github.com/jilieryuyi/go-svg.applySVGFilter(_, _, {{0x0, 0x0}, {0x0, 0x0}, {0x0, 0x0}, {0x0, 0x0}, ...}, ...)
+	D:/github/go-svg/filter.go:3193 +0x761a
+github.com/jilieryuyi/go-svg.TestMultiLevelFeImageBackgroundAlphaFailureRestoresAllScopesForRetry(0x1a4506be1200)
+	D:/github/go-svg/background_test.go:6803 +0x1626
+testing.tRunner(0x1a4506be1200, 0x7ff683d4d3b8)
+	C:/Program Files/Go/src/testing/testing.go:2036 +0xc3
+created by testing.(*T).Run in goroutine 1
+	C:/Program Files/Go/src/testing/testing.go:2101 +0x4a9
+[temporary-pixel-trace] allocate-failed bounds=(0,0)-(2,2) pixels=4 used=16777216 err=svg2image: temporary rendering surfaces exceed pixel budget
+[temporary-pixel-trace] primitive-exit filter=inner index=0 name=feFlood err=allocate SVG filter intermediate raster: svg2image: temporary rendering surfaces exceed pixel budget used=16777216
+[temporary-pixel-trace] release bounds=(0,0)-(2,2) pixels=4 usedBefore=16777216 usedAfter=16777212
+[temporary-pixel-trace] release bounds=(0,0)-(2,2) pixels=4 usedBefore=16777212 usedAfter=16777208
+[pattern-trace] background-stack event=snapshot-restored current=0x1a4506fc4140 frame=0x1a4506fc4280 frameGeneration=0 previous=0x1a4506fc4140 previousGeneration=0 reservedPixels=16777208
+[pattern-trace] background-stack event=feimage-snapshot-exit current=0x1a4506fc4140 frame=0x1a4506fc4140 frameGeneration=0 previous=0x1a4506fc4140 previousGeneration=0 reservedPixels=16777208
+[temporary-pixel-trace] release bounds=(0,0)-(2,2) pixels=4 usedBefore=16777208 usedAfter=16777204
+[temporary-pixel-trace] release bounds=(0,0)-(2,2) pixels=4 usedBefore=16777204 usedAfter=16777204
+[temporary-pixel-trace] primitive-exit filter=middle index=0 name=feImage err=allocate SVG filter intermediate raster: svg2image: temporary rendering surfaces exceed pixel budget used=16777204
+[temporary-pixel-trace] release bounds=(0,0)-(2,2) pixels=4 usedBefore=16777204 usedAfter=16777200
+[pattern-trace] background-stack event=snapshot-restored current=0x1a4506f4fcc0 frame=0x1a4506fc4140 frameGeneration=0 previous=0x1a4506f4fcc0 previousGeneration=0 reservedPixels=16777200
+[pattern-trace] background-stack event=feimage-snapshot-exit current=0x1a4506f4fcc0 frame=0x1a4506f4fcc0 frameGeneration=0 previous=0x1a4506f4fcc0 previousGeneration=0 reservedPixels=16777200
+[temporary-pixel-trace] release bounds=(0,0)-(2,2) pixels=4 usedBefore=16777200 usedAfter=16777196
+[temporary-pixel-trace] release bounds=(0,0)-(2,2) pixels=4 usedBefore=16777196 usedAfter=16777196
+[temporary-pixel-trace] primitive-exit filter=outer index=0 name=feImage err=allocate SVG filter intermediate raster: svg2image: temporary rendering surfaces exceed pixel budget used=16777196
+[pattern-trace] filter-entry trace=feimage node=rect nodeID= filter=outer patternContext=false sampleTransformSet=false sampleTransform={a:0 b:0 c:0 d:0 e:0 f:0} frame=0x1a4506f4fcc0 available=true generation=0 dst=(0,0)-(2,2)
+[temporary-pixel-trace] primitive-enter filter=outer index=0 name=feImage in="" in2="" result="" used=16777196
+[temporary-pixel-trace] allocate bounds=(0,0)-(2,2) pixels=4 usedBefore=16777196 usedAfter=16777200
+[pattern-trace] background-stack event=feimage-enter current=0x1a4506f4fcc0 frame=0x1a4506f4fcc0 frameGeneration=0 previous=0x1a4506f4fcc0 previousGeneration=0 reservedPixels=16777200
+[pattern-trace] background-surface event=snapshot-enter frame=0x1a4506f4fcc0 mode=1 available=true generation=0 surface=(0,0)-(2,2) requested=(0,0)-(2,2)
+[pattern-trace] background-surface event=ensure-enter frame=0x1a4506f4fcc0 mode=1 available=true generation=0 surface=(0,0)-(2,2) requested=(0,0)-(2,2)
+[temporary-pixel-trace] allocate bounds=(0,0)-(2,2) pixels=4 usedBefore=16777200 usedAfter=16777204
+[pattern-trace] background-stack event=snapshot-push current=0x1a4506fc43c0 frame=0x1a4506fc43c0 frameGeneration=0 previous=0x1a4506f4fcc0 previousGeneration=0 reservedPixels=16777204
+[pattern-trace] filter-entry trace=feimage node=rect nodeID= filter=middle patternContext=false sampleTransformSet=false sampleTransform={a:0 b:0 c:0 d:0 e:0 f:0} frame=0x1a4506fc43c0 available=true generation=0 dst=(0,0)-(2,2)
+[temporary-pixel-trace] primitive-enter filter=middle index=0 name=feImage in="" in2="" result="" used=16777204
+[temporary-pixel-trace] allocate bounds=(0,0)-(2,2) pixels=4 usedBefore=16777204 usedAfter=16777208
+[pattern-trace] background-stack event=feimage-enter current=0x1a4506fc43c0 frame=0x1a4506fc43c0 frameGeneration=0 previous=0x1a4506fc43c0 previousGeneration=0 reservedPixels=16777208
+[pattern-trace] background-surface event=snapshot-enter frame=0x1a4506fc43c0 mode=1 available=true generation=0 surface=(0,0)-(2,2) requested=(0,0)-(2,2)
+[pattern-trace] background-surface event=ensure-enter frame=0x1a4506fc43c0 mode=1 available=true generation=0 surface=(0,0)-(2,2) requested=(0,0)-(2,2)
+[temporary-pixel-trace] allocate bounds=(0,0)-(2,2) pixels=4 usedBefore=16777208 usedAfter=16777212
+[pattern-trace] background-stack event=snapshot-push current=0x1a4506fc4500 frame=0x1a4506fc4500 frameGeneration=0 previous=0x1a4506fc43c0 previousGeneration=0 reservedPixels=16777212
+[pattern-trace] filter-entry trace=feimage node=rect nodeID= filter=inner patternContext=false sampleTransformSet=false sampleTransform={a:0 b:0 c:0 d:0 e:0 f:0} frame=0x1a4506fc4500 available=true generation=0 dst=(0,0)-(2,2)
+[temporary-pixel-trace] primitive-enter filter=inner index=0 name=feFlood in="" in2="" result="alpha-read" used=16777212
+[temporary-pixel-trace] allocate bounds=(0,0)-(2,2) pixels=4 usedBefore=16777212 usedAfter=16777216
+[temporary-pixel-trace] primitive-exit filter=inner index=0 name=feFlood err=<nil> used=16777216
+[pattern-trace] composite-enter point=(0,0) dstBounds=(0,0)-(2,2) currentBounds=(0,0)-(2,2) dst=color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0} output=color.RGBA{R:0x0, G:0xff, B:0x0, A:0xff} region=(0,0)-(2,2) opacity=1 replaceBackdrop=false
+[pattern-trace] composite-enter point=(1,1) dstBounds=(0,0)-(2,2) currentBounds=(0,0)-(2,2) dst=color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0} output=color.RGBA{R:0x0, G:0xff, B:0x0, A:0xff} region=(0,0)-(2,2) opacity=1 replaceBackdrop=false
+[pattern-trace] composite-enter point=(2,2) dstBounds=(0,0)-(2,2) currentBounds=(0,0)-(2,2) dst=color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0} output=color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0} region=(0,0)-(2,2) opacity=1 replaceBackdrop=false
+[pattern-trace] composite-enter point=(6,2) dstBounds=(0,0)-(2,2) currentBounds=(0,0)-(2,2) dst=color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0} output=color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0} region=(0,0)-(2,2) opacity=1 replaceBackdrop=false
+[pattern-trace] composite-enter point=(2,6) dstBounds=(0,0)-(2,2) currentBounds=(0,0)-(2,2) dst=color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0} output=color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0} region=(0,0)-(2,2) opacity=1 replaceBackdrop=false
+[pattern-trace] composite-enter point=(6,6) dstBounds=(0,0)-(2,2) currentBounds=(0,0)-(2,2) dst=color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0} output=color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0} region=(0,0)-(2,2) opacity=1 replaceBackdrop=false
+[pattern-trace] composite-exit point=(0,0) dst=color.RGBA{R:0x0, G:0xff, B:0x0, A:0xff}
+[pattern-trace] composite-exit point=(1,1) dst=color.RGBA{R:0x0, G:0xff, B:0x0, A:0xff}
+[pattern-trace] composite-exit point=(2,2) dst=color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0}
+[pattern-trace] composite-exit point=(6,2) dst=color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0}
+[pattern-trace] composite-exit point=(2,6) dst=color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0}
+[pattern-trace] composite-exit point=(6,6) dst=color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0}
+[temporary-pixel-trace] release bounds=(0,0)-(2,2) pixels=4 usedBefore=16777216 usedAfter=16777212
+[temporary-pixel-trace] release bounds=(0,0)-(2,2) pixels=4 usedBefore=16777212 usedAfter=16777208
+[pattern-trace] background-stack event=snapshot-restored current=0x1a4506fc43c0 frame=0x1a4506fc4500 frameGeneration=0 previous=0x1a4506fc43c0 previousGeneration=0 reservedPixels=16777208
+[pattern-trace] background-stack event=feimage-snapshot-exit current=0x1a4506fc43c0 frame=0x1a4506fc43c0 frameGeneration=0 previous=0x1a4506fc43c0 previousGeneration=0 reservedPixels=16777208
+[temporary-pixel-trace] primitive-exit filter=middle index=0 name=feImage err=<nil> used=16777208
+[pattern-trace] composite-enter point=(0,0) dstBounds=(0,0)-(2,2) currentBounds=(0,0)-(2,2) dst=color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0} output=color.RGBA{R:0x0, G:0xff, B:0x0, A:0xff} region=(0,0)-(2,2) opacity=1 replaceBackdrop=false
+[pattern-trace] composite-enter point=(1,1) dstBounds=(0,0)-(2,2) currentBounds=(0,0)-(2,2) dst=color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0} output=color.RGBA{R:0x0, G:0xff, B:0x0, A:0xff} region=(0,0)-(2,2) opacity=1 replaceBackdrop=false
+[pattern-trace] composite-enter point=(2,2) dstBounds=(0,0)-(2,2) currentBounds=(0,0)-(2,2) dst=color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0} output=color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0} region=(0,0)-(2,2) opacity=1 replaceBackdrop=false
+[pattern-trace] composite-enter point=(6,2) dstBounds=(0,0)-(2,2) currentBounds=(0,0)-(2,2) dst=color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0} output=color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0} region=(0,0)-(2,2) opacity=1 replaceBackdrop=false
+[pattern-trace] composite-enter point=(2,6) dstBounds=(0,0)-(2,2) currentBounds=(0,0)-(2,2) dst=color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0} output=color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0} region=(0,0)-(2,2) opacity=1 replaceBackdrop=false
+[pattern-trace] composite-enter point=(6,6) dstBounds=(0,0)-(2,2) currentBounds=(0,0)-(2,2) dst=color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0} output=color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0} region=(0,0)-(2,2) opacity=1 replaceBackdrop=false
+[pattern-trace] composite-exit point=(0,0) dst=color.RGBA{R:0x0, G:0xff, B:0x0, A:0xff}
+[pattern-trace] composite-exit point=(1,1) dst=color.RGBA{R:0x0, G:0xff, B:0x0, A:0xff}
+[pattern-trace] composite-exit point=(2,2) dst=color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0}
+[pattern-trace] composite-exit point=(6,2) dst=color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0}
+[pattern-trace] composite-exit point=(2,6) dst=color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0}
+[pattern-trace] composite-exit point=(6,6) dst=color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0}
+[temporary-pixel-trace] release bounds=(0,0)-(2,2) pixels=4 usedBefore=16777208 usedAfter=16777204
+[temporary-pixel-trace] release bounds=(0,0)-(2,2) pixels=4 usedBefore=16777204 usedAfter=16777200
+[pattern-trace] background-stack event=snapshot-restored current=0x1a4506f4fcc0 frame=0x1a4506fc43c0 frameGeneration=0 previous=0x1a4506f4fcc0 previousGeneration=0 reservedPixels=16777200
+[pattern-trace] background-stack event=feimage-snapshot-exit current=0x1a4506f4fcc0 frame=0x1a4506f4fcc0 frameGeneration=0 previous=0x1a4506f4fcc0 previousGeneration=0 reservedPixels=16777200
+[temporary-pixel-trace] primitive-exit filter=outer index=0 name=feImage err=<nil> used=16777200
+[pattern-trace] composite-enter point=(0,0) dstBounds=(0,0)-(2,2) currentBounds=(0,0)-(2,2) dst=color.RGBA{R:0x11, G:0x1f, B:0x2f, A:0x3f} output=color.RGBA{R:0x0, G:0xff, B:0x0, A:0xff} region=(0,0)-(2,2) opacity=1 replaceBackdrop=false
+[pattern-trace] composite-enter point=(1,1) dstBounds=(0,0)-(2,2) currentBounds=(0,0)-(2,2) dst=color.RGBA{R:0xc1, G:0xd3, B:0xe5, A:0xfb} output=color.RGBA{R:0x0, G:0xff, B:0x0, A:0xff} region=(0,0)-(2,2) opacity=1 replaceBackdrop=false
+[pattern-trace] composite-enter point=(2,2) dstBounds=(0,0)-(2,2) currentBounds=(0,0)-(2,2) dst=color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0} output=color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0} region=(0,0)-(2,2) opacity=1 replaceBackdrop=false
+[pattern-trace] composite-enter point=(6,2) dstBounds=(0,0)-(2,2) currentBounds=(0,0)-(2,2) dst=color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0} output=color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0} region=(0,0)-(2,2) opacity=1 replaceBackdrop=false
+[pattern-trace] composite-enter point=(2,6) dstBounds=(0,0)-(2,2) currentBounds=(0,0)-(2,2) dst=color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0} output=color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0} region=(0,0)-(2,2) opacity=1 replaceBackdrop=false
+[pattern-trace] composite-enter point=(6,6) dstBounds=(0,0)-(2,2) currentBounds=(0,0)-(2,2) dst=color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0} output=color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0} region=(0,0)-(2,2) opacity=1 replaceBackdrop=false
+[pattern-trace] composite-exit point=(0,0) dst=color.RGBA{R:0x0, G:0xff, B:0x0, A:0xff}
+[pattern-trace] composite-exit point=(1,1) dst=color.RGBA{R:0x0, G:0xff, B:0x0, A:0xff}
+[pattern-trace] composite-exit point=(2,2) dst=color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0}
+[pattern-trace] composite-exit point=(6,2) dst=color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0}
+[pattern-trace] composite-exit point=(2,6) dst=color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0}
+[pattern-trace] composite-exit point=(6,6) dst=color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0}
+[temporary-pixel-trace] release bounds=(0,0)-(2,2) pixels=4 usedBefore=16777200 usedAfter=16777196
+--- FAIL: TestNestedBackgroundAlphaPublicationUsesComposedRotationShearRegion (0.00s)
+    background_test.go:7192: alpha at (3,0) = 210, want approximately 220
+--- FAIL: TestNestedFeImageBackgroundAlphaFailureReleasesCachesAndStacksForRetry (0.00s)
+    background_test.go:7426: nested feImage retry after BackgroundAlpha cleanup = allocate SVG filter intermediate raster: svg2image: temporary rendering surfaces exceed pixel budget
+--- FAIL: TestNestedFeImageBackgroundImageFailureReleasesSurfacesAndStacksForRetry (0.00s)
+    background_test.go:7630: nested feImage retry after BackgroundImage cleanup = allocate SVG filter intermediate raster: svg2image: temporary rendering surfaces exceed pixel budget
+--- FAIL: TestNestedFeImageCombinedBackgroundInputsFailureRestoresScopesForRetry (0.00s)
+    background_test.go:7830: nested combined-background retry after cleanup = allocate SVG filter intermediate raster: svg2image: temporary rendering surfaces exceed pixel budget
+--- FAIL: TestNestedFeImageCombinedBackgroundInputsKeepFullSnapshotAcrossNarrowPrimitive (0.00s)
+    background_test.go:7941: outside nested primitive region pixel (0,0) = color.RGBA{R:0x40, G:0x0, B:0x0, A:0x40}, want control color.RGBA{R:0x30, G:0x40, B:0x0, A:0x70}
+    background_test.go:7941: outside nested primitive region pixel (2,0) = color.RGBA{R:0xbf, G:0x0, B:0x0, A:0xbf}, want control color.RGBA{R:0x30, G:0xbe, B:0x0, A:0xef}
+    background_test.go:7941: outside nested primitive region pixel (3,0) = color.RGBA{R:0xbf, G:0x0, B:0x0, A:0xbf}, want control color.RGBA{R:0x30, G:0xbe, B:0x0, A:0xef}
+    background_test.go:7941: outside nested primitive region pixel (0,1) = color.RGBA{R:0x40, G:0x0, B:0x0, A:0x40}, want control color.RGBA{R:0x30, G:0x40, B:0x0, A:0x70}
+    background_test.go:7941: outside nested primitive region pixel (2,1) = color.RGBA{R:0xbf, G:0x0, B:0x0, A:0xbf}, want control color.RGBA{R:0x30, G:0xbe, B:0x0, A:0xef}
+    background_test.go:7941: outside nested primitive region pixel (3,1) = color.RGBA{R:0xbf, G:0x0, B:0x0, A:0xbf}, want control color.RGBA{R:0x30, G:0xbe, B:0x0, A:0xef}
+--- FAIL: TestNestedFeImageInsideMaskFilterKeepsCallerBackgroundPairPinned (0.01s)
+    background_test.go:8304: nested target Filter did not affect the feImage rendered inside Mask content
+--- FAIL: TestNestedFeImageMaskFilterPreservesCallerBackgroundPair (0.00s)
+    background_test.go:8367: nested Mask content Filter did not affect its feImage result
+--- FAIL: TestNestedFeImageNarrowBackgroundAlphaRegionDoesNotClipOuterSnapshot (0.00s)
+    background_test.go:8438: inside-region pixel (1,0) after nested narrow BackgroundAlpha = color.RGBA{R:0x30, G:0x40, B:0x0, A:0x70}, want a result distinct from unfiltered control color.RGBA{R:0x30, G:0x40, B:0x0, A:0x70}
+    background_test.go:8438: inside-region pixel (1,1) after nested narrow BackgroundAlpha = color.RGBA{R:0x30, G:0x40, B:0x0, A:0x70}, want a result distinct from unfiltered control color.RGBA{R:0x30, G:0x40, B:0x0, A:0x70}
+--- FAIL: TestNestedBackgroundPatternFilterFailurePreservesAncestorCacheAndRetries (0.00s)
+    background_test.go:9877: successful nested retry changed or evicted ancestor Pattern tile
+--- FAIL: TestNestedBackgroundGenerationRefreshReleasesChildPatternTilesAndRestoresParentCache (0.00s)
+    background_test.go:9991: leaving nested Background scope did not restore exact root frame
+--- FAIL: TestNestedPatternParentFailureRetainsCompletedChildWithinBackgroundScope (0.00s)
+    background_test.go:10082: completed nested child tile was not retained in the active Background frame
+--- FAIL: TestNestedBackgroundPatternFilterSourceErrorReleasesInnerOwnersAndPreservesAncestor (0.00s)
+    background_test.go:10231: nested source attempt 1 error = <nil>, want negative rectangle dimensions
+--- FAIL: TestNestedBackgroundGenerationAndPatternIdentityAcrossScopeTransitions (0.00s)
+    background_test.go:10375: inner imported pre-scope destination pixel = color.RGBA{R:0x0, G:0x0, B:0x78, A:0xff}, want transparent
+--- FAIL: TestBackgroundSnapshotOuterRestoreWaitsForNestedSnapshot (0.00s)
+    background_test.go:11400: inner restore selected 0x1a4506f7b180, want outer snapshot 0x1a4506f7b400
+--- FAIL: TestNestedSVGFilterRefreshesAncestorBackgroundAlphaAndImage (0.00s)
+    background_test.go:11668: pixel (2,0) outside nested viewport alpha = 224, want approximately 192
+    background_test.go:11668: pixel (3,0) outside nested viewport alpha = 224, want approximately 192
+    background_test.go:11668: pixel (2,1) outside nested viewport alpha = 224, want approximately 192
+    background_test.go:11668: pixel (3,1) outside nested viewport alpha = 224, want approximately 192
+--- FAIL: TestNestedSVGMaskBackgroundFilterContributionRespectsClipPath (0.00s)
+    background_test.go:11927: pixel outside nested viewport (2,0) alpha=255, want original ancestor backdrop alpha about 192
+    background_test.go:11927: pixel outside nested viewport (3,0) alpha=255, want original ancestor backdrop alpha about 192
+    background_test.go:11927: pixel outside nested viewport (2,1) alpha=255, want original ancestor backdrop alpha about 192
+    background_test.go:11927: pixel outside nested viewport (3,1) alpha=255, want original ancestor backdrop alpha about 192
+--- FAIL: TestNestedSVGMaskContentClipPathConstrainsCombinedBackgroundFilter (0.00s)
+    background_test.go:12080: pixel outside nested viewport (2,0) alpha=255, want original ancestor backdrop alpha about 192
+    background_test.go:12080: pixel outside nested viewport (3,0) alpha=255, want original ancestor backdrop alpha about 192
+    background_test.go:12080: pixel outside nested viewport (2,1) alpha=255, want original ancestor backdrop alpha about 192
+    background_test.go:12080: pixel outside nested viewport (3,1) alpha=255, want original ancestor backdrop alpha about 192
+--- FAIL: TestPatternAfterNestedViewportExitUsesRestoredOuterBackgroundSnapshot (0.00s)
+    background_test.go:12319: pixel (2,0) outside nested viewport changed with its backdrop color: red=color.RGBA{R:0xe9, G:0x5e, B:0x5e, A:0xfd} blue=color.RGBA{R:0x5e, G:0x5e, B:0xe9, A:0xfd}
+    background_test.go:12319: pixel (3,0) outside nested viewport changed with its backdrop color: red=color.RGBA{R:0xe9, G:0x5e, B:0x5e, A:0xfd} blue=color.RGBA{R:0x5e, G:0x5e, B:0xe9, A:0xfd}
+    background_test.go:12319: pixel (2,1) outside nested viewport changed with its backdrop color: red=color.RGBA{R:0xe9, G:0x5e, B:0x5e, A:0xfd} blue=color.RGBA{R:0x5e, G:0x5e, B:0xe9, A:0xfd}
+    background_test.go:12319: pixel (3,1) outside nested viewport changed with its backdrop color: red=color.RGBA{R:0xe9, G:0x5e, B:0x5e, A:0xfd} blue=color.RGBA{R:0x5e, G:0x5e, B:0xe9, A:0xfd}
+--- FAIL: TestNestedViewportDualBackgroundFilterBudgetFailurePreservesContextualPatternCache (0.00s)
+    background_test.go:12544: nested dual-background Filter failure 1 = <nil>, want ErrTemporaryPixelLimit
+--- FAIL: TestBackgroundCapturePublishesRotatedPatternInNestedViewBox (0.00s)
+    background_test.go:14291: pixel in rotated Pattern mark (2,2) = color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0}, want color.RGBA{R:0x80, G:0x0, B:0x40, A:0xc0}
+    background_test.go:14291: pixel in rotated Pattern mark (3,2) = color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0}, want color.RGBA{R:0x80, G:0x0, B:0x40, A:0xc0}
+    background_test.go:14291: pixel in rotated Pattern mark (4,3) = color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0}, want color.RGBA{R:0x80, G:0x0, B:0x40, A:0xc0}
+    background_test.go:14291: pixel in rotated Pattern mark (5,3) = color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0}, want color.RGBA{R:0x80, G:0x0, B:0x40, A:0xc0}
+--- FAIL: TestBackgroundImageReadsRotatedPatternInNestedViewBox (0.00s)
+    background_test.go:14333: pixel in rotated Pattern mark (2,2) = color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0}, want color.RGBA{R:0x80, G:0x0, B:0x40, A:0xc0}
+    background_test.go:14333: pixel in rotated Pattern mark (3,2) = color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0}, want color.RGBA{R:0x80, G:0x0, B:0x40, A:0xc0}
+    background_test.go:14333: pixel in rotated Pattern mark (4,3) = color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0}, want color.RGBA{R:0x80, G:0x0, B:0x40, A:0xc0}
+    background_test.go:14333: pixel in rotated Pattern mark (5,3) = color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0}, want color.RGBA{R:0x80, G:0x0, B:0x40, A:0xc0}
+--- FAIL: TestShearedBackgroundRegionFiltersOnlyMappedBackdrop (0.00s)
+    background_test.go:14380: pixel inside sheared region = color.RGBA{R:0x0, G:0x7b, B:0x91, A:0xf1}, want opaque black
+--- FAIL: TestPatternContextKeyChangesWhenNestedBackgroundScopeIsSeeded (0.00s)
+    background_test.go:14534: seed transition cache accounting: entries=1 cachePixels=6 reserved=12, want 2/12/18
+--- FAIL: TestSharedContextualPatternReadsEachSiblingBackgroundImage (0.00s)
+    background_test.go:14773: shared Pattern did not observe each sibling's distinct BackgroundImage: left=color.RGBA{R:0xff, G:0xff, B:0xff, A:0xff} right=color.RGBA{R:0x0, G:0xff, B:0x0, A:0xff}
+--- FAIL: TestSharedContextualPatternReadsEachSiblingBackgroundSnapshot (0.00s)
+    background_test.go:14816: first sibling alpha=112, want a value reflecting its 0.25 backdrop
+--- FAIL: TestBackgroundCapturePublishesShearedPatternInNestedViewBox (0.00s)
+    background_test.go:15093: pixel in sheared Pattern mark (1,0) = color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0}, want color.RGBA{R:0x80, G:0x0, B:0x40, A:0xc0}
+    background_test.go:15093: pixel in sheared Pattern mark (2,3) = color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0}, want color.RGBA{R:0x80, G:0x0, B:0x40, A:0xc0}
+    background_test.go:15093: pixel in sheared Pattern mark (6,3) = color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0}, want color.RGBA{R:0x80, G:0x0, B:0x40, A:0xc0}
+--- FAIL: TestBackgroundImageReadsShearedPatternInNestedViewBox (0.00s)
+    background_test.go:15135: pixel in sheared Pattern mark (1,0) = color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0}, want color.RGBA{R:0x80, G:0x0, B:0x40, A:0xc0}
+    background_test.go:15135: pixel in sheared Pattern mark (2,3) = color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0}, want color.RGBA{R:0x80, G:0x0, B:0x40, A:0xc0}
+    background_test.go:15135: pixel in sheared Pattern mark (6,3) = color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0}, want color.RGBA{R:0x80, G:0x0, B:0x40, A:0xc0}
+--- FAIL: TestCompletedBackgroundSiblingRemainsPublishedWhenLaterSiblingFails (0.00s)
+    background_test.go:15279: second sibling error = <nil>, want negative rectangle dimensions
+--- FAIL: TestSiblingBackgroundScopesKeepPatternCacheIdentityIsolated (0.00s)
+    background_test.go:15382: sibling initial generations differ: first=1 second=0
+--- FAIL: TestUnavailableBackgroundSnapshotSecondAllocationFailureRollsBackLazyCanvas (0.00s)
+    background_test.go:15646: unavailable-scope snapshot with one surface of budget = <nil>, want ErrTemporaryPixelLimit
+--- FAIL: TestSnapshotDualBackgroundInputsFailureRetryPreservesPatternOwnerCache (0.00s)
+    background_test.go:15849: successful dual-input retry produced no visible output
+--- FAIL: TestBackgroundSnapshotRestoreWaitsForNestedAccumulateScope (0.00s)
+    background_test.go:15992: accumulate restore did not reinstate the still-live snapshot
+--- FAIL: TestBackgroundSnapshotRestoreWaitsForMixedAccumulateAndNewScopes (0.00s)
+    background_test.go:16123: accumulate restore did not return to snapshot frame
+--- FAIL: TestBackgroundSnapshotRestoreWaitsForNestedNewScope (0.00s)
+    background_test.go:16193: child restore selected 0x1a4506f6a280, want snapshot 0x1a4506f6a3c0
+--- FAIL: TestThreeStageFiltersConsumeRefreshedBackgroundInputs (0.00s)
+    background_test.go:16856: pixel (0,0) alpha after three alternating background filters = 254, want 255
+    background_test.go:16856: pixel (1,0) alpha after three alternating background filters = 254, want 255
+    background_test.go:16856: pixel (0,1) alpha after three alternating background filters = 254, want 255
+    background_test.go:16856: pixel (1,1) alpha after three alternating background filters = 254, want 255
+--- FAIL: TestTransformedNestedSVGBackgroundRegionClipsBackgroundAlpha (0.00s)
+    background_test.go:16983: alpha outside transformed background region = 128, want 0
+--- FAIL: TestTransformedNestedSVGBackgroundAlphaAllocationFailureRollsBackAndRetries (0.00s)
+    background_test.go:17258: transformed nested Filter allocation attempt 1 error = <nil>, want ErrTemporaryPixelLimit
+--- FAIL: TestUnavailableBackgroundScopePatternFilterFailurePreservesAncestorAndRetries (0.00s)
+    background_test.go:18078: failed unavailable-scope build evicted the ancestor Pattern tile
+--- FAIL: TestAccumulateBackgroundRestoreWaitsForNestedNewScopeAndClearsBorrow (0.00s)
+    background_test.go:19363: child restore did not return to the accumulate frame
+--- FAIL: TestPushBackgroundScopeRestoreWaitsForChildScope (0.00s)
+    enable_background_test.go:620: child restore did not return to the outer frame
+--- FAIL: TestRenderFeImageFragmentIsolatesCallerBackgroundPublication (0.00s)
+    --- FAIL: TestRenderFeImageFragmentIsolatesCallerBackgroundPublication/success (0.00s)
+        filter_test.go:18565: temporary pixels after success = 4, want 8
+--- FAIL: TestRenderFeImageFragmentIsolatesUnavailableBackgroundCanvas (0.00s)
+    --- FAIL: TestRenderFeImageFragmentIsolatesUnavailableBackgroundCanvas/success (0.00s)
+        filter_test.go:18693: successful nested render returned error: unavailable child canvas was not isolated
+    --- FAIL: TestRenderFeImageFragmentIsolatesUnavailableBackgroundCanvas/error (0.00s)
+        filter_test.go:18690: render error = unavailable child canvas was not isolated, want injected unavailable-scope fragment failure
+    --- FAIL: TestRenderFeImageFragmentIsolatesUnavailableBackgroundCanvas/panic (0.00s)
+        filter_test.go:18682: panic = <nil>, want injected unavailable-scope fragment panic
+--- FAIL: TestSVGLightingBackgroundInputsHonorAffineTransformedEnableBackgroundRegion (0.05s)
+    --- FAIL: TestSVGLightingBackgroundInputsHonorAffineTransformedEnableBackgroundRegion/translate/feDiffuseLighting/BackgroundImage (0.00s)
+        filter_test.go:22822: Lighting from BackgroundImage differs from equivalent transformed local height map
+    --- FAIL: TestSVGLightingBackgroundInputsHonorAffineTransformedEnableBackgroundRegion/translate/feDiffuseLighting/BackgroundAlpha (0.00s)
+        filter_test.go:22822: Lighting from BackgroundAlpha differs from equivalent transformed local height map
+    --- FAIL: TestSVGLightingBackgroundInputsHonorAffineTransformedEnableBackgroundRegion/translate/feSpecularLighting/BackgroundImage (0.00s)
+        filter_test.go:22822: Lighting from BackgroundImage differs from equivalent transformed local height map
+    --- FAIL: TestSVGLightingBackgroundInputsHonorAffineTransformedEnableBackgroundRegion/translate/feSpecularLighting/BackgroundAlpha (0.00s)
+        filter_test.go:22822: Lighting from BackgroundAlpha differs from equivalent transformed local height map
+    --- FAIL: TestSVGLightingBackgroundInputsHonorAffineTransformedEnableBackgroundRegion/non-uniform-scale/feDiffuseLighting/BackgroundImage (0.00s)
+        filter_test.go:22822: Lighting from BackgroundImage differs from equivalent transformed local height map
+    --- FAIL: TestSVGLightingBackgroundInputsHonorAffineTransformedEnableBackgroundRegion/non-uniform-scale/feDiffuseLighting/BackgroundAlpha (0.00s)
+        filter_test.go:22822: Lighting from BackgroundAlpha differs from equivalent transformed local height map
+    --- FAIL: TestSVGLightingBackgroundInputsHonorAffineTransformedEnableBackgroundRegion/non-uniform-scale/feSpecularLighting/BackgroundImage (0.00s)
+        filter_test.go:22822: Lighting from BackgroundImage differs from equivalent transformed local height map
+    --- FAIL: TestSVGLightingBackgroundInputsHonorAffineTransformedEnableBackgroundRegion/non-uniform-scale/feSpecularLighting/BackgroundAlpha (0.00s)
+        filter_test.go:22822: Lighting from BackgroundAlpha differs from equivalent transformed local height map
+    --- FAIL: TestSVGLightingBackgroundInputsHonorAffineTransformedEnableBackgroundRegion/rotate/feDiffuseLighting/BackgroundImage (0.00s)
+        filter_test.go:22822: Lighting from BackgroundImage differs from equivalent transformed local height map
+    --- FAIL: TestSVGLightingBackgroundInputsHonorAffineTransformedEnableBackgroundRegion/rotate/feDiffuseLighting/BackgroundAlpha (0.00s)
+        filter_test.go:22822: Lighting from BackgroundAlpha differs from equivalent transformed local height map
+    --- FAIL: TestSVGLightingBackgroundInputsHonorAffineTransformedEnableBackgroundRegion/rotate/feSpecularLighting/BackgroundImage (0.00s)
+        filter_test.go:22822: Lighting from BackgroundImage differs from equivalent transformed local height map
+    --- FAIL: TestSVGLightingBackgroundInputsHonorAffineTransformedEnableBackgroundRegion/rotate/feSpecularLighting/BackgroundAlpha (0.00s)
+        filter_test.go:22822: Lighting from BackgroundAlpha differs from equivalent transformed local height map
+    --- FAIL: TestSVGLightingBackgroundInputsHonorAffineTransformedEnableBackgroundRegion/shear-and-translate/feDiffuseLighting/BackgroundImage (0.00s)
+        filter_test.go:22822: Lighting from BackgroundImage differs from equivalent transformed local height map
+    --- FAIL: TestSVGLightingBackgroundInputsHonorAffineTransformedEnableBackgroundRegion/shear-and-translate/feDiffuseLighting/BackgroundAlpha (0.00s)
+        filter_test.go:22822: Lighting from BackgroundAlpha differs from equivalent transformed local height map
+    --- FAIL: TestSVGLightingBackgroundInputsHonorAffineTransformedEnableBackgroundRegion/shear-and-translate/feSpecularLighting/BackgroundImage (0.00s)
+        filter_test.go:22822: Lighting from BackgroundImage differs from equivalent transformed local height map
+    --- FAIL: TestSVGLightingBackgroundInputsHonorAffineTransformedEnableBackgroundRegion/shear-and-translate/feSpecularLighting/BackgroundAlpha (0.00s)
+        filter_test.go:22822: Lighting from BackgroundAlpha differs from equivalent transformed local height map
+--- FAIL: TestSVGLightingBackgroundAlphaHonorsExplicitEnableBackgroundRegion (0.01s)
+    --- FAIL: TestSVGLightingBackgroundAlphaHonorsExplicitEnableBackgroundRegion/feSpecularLighting/BackgroundImage (0.00s)
+        filter_test.go:22880: Lighting from BackgroundImage differs from an equivalent half-alpha height map clipped to the explicit enable-background region
+    --- FAIL: TestSVGLightingBackgroundAlphaHonorsExplicitEnableBackgroundRegion/feSpecularLighting/BackgroundAlpha (0.00s)
+        filter_test.go:22880: Lighting from BackgroundAlpha differs from an equivalent half-alpha height map clipped to the explicit enable-background region
+--- FAIL: TestSVGLightingBackgroundInputsHonorFractionalNegativeEnableBackgroundRegion (0.01s)
+    --- FAIL: TestSVGLightingBackgroundInputsHonorFractionalNegativeEnableBackgroundRegion/feDiffuseLighting/BackgroundImage (0.00s)
+        filter_test.go:22927: Lighting from BackgroundImage differs from equivalent height map clipped to fractional negative enable-background region
+    --- FAIL: TestSVGLightingBackgroundInputsHonorFractionalNegativeEnableBackgroundRegion/feDiffuseLighting/BackgroundAlpha (0.00s)
+        filter_test.go:22927: Lighting from BackgroundAlpha differs from equivalent height map clipped to fractional negative enable-background region
+    --- FAIL: TestSVGLightingBackgroundInputsHonorFractionalNegativeEnableBackgroundRegion/feSpecularLighting/BackgroundImage (0.00s)
+        filter_test.go:22927: Lighting from BackgroundImage differs from equivalent height map clipped to fractional negative enable-background region
+    --- FAIL: TestSVGLightingBackgroundInputsHonorFractionalNegativeEnableBackgroundRegion/feSpecularLighting/BackgroundAlpha (0.00s)
+        filter_test.go:22927: Lighting from BackgroundAlpha differs from equivalent height map clipped to fractional negative enable-background region
+--- FAIL: TestFeMergePreservesNamedBackgroundAlphaResultOrder (0.00s)
+    filter_test.go:32249: named result over BackgroundImage alpha = 224, want approximately 192
+--- FAIL: TestFeMergePreservesNestedFeImageAndBackgroundImageOrder (0.00s)
+    filter_test.go:32575: nested feImage over BackgroundImage alpha = 224, want approximately 192
+--- FAIL: TestFeImageNestedPatternFeTileReadsBothBackgroundInputsInPrivateScope (0.00s)
+    filter_test.go:38176: nested feImage Pattern gap at (2,0) changed under tiled dual-background Filter: color.RGBA{R:0x0, G:0x0, B:0xff, A:0xff} -> color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0}
+    filter_test.go:38176: nested feImage Pattern gap at (3,0) changed under tiled dual-background Filter: color.RGBA{R:0x0, G:0x0, B:0xff, A:0xff} -> color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0}
+    filter_test.go:38176: nested feImage Pattern gap at (6,0) changed under tiled dual-background Filter: color.RGBA{R:0x0, G:0x0, B:0xff, A:0xff} -> color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0}
+    filter_test.go:38176: nested feImage Pattern gap at (7,0) changed under tiled dual-background Filter: color.RGBA{R:0x0, G:0x0, B:0xff, A:0xff} -> color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0}
+    filter_test.go:38176: nested feImage Pattern gap at (2,1) changed under tiled dual-background Filter: color.RGBA{R:0x0, G:0x0, B:0xff, A:0xff} -> color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0}
+    filter_test.go:38176: nested feImage Pattern gap at (3,1) changed under tiled dual-background Filter: color.RGBA{R:0x0, G:0x0, B:0xff, A:0xff} -> color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0}
+    filter_test.go:38176: nested feImage Pattern gap at (6,1) changed under tiled dual-background Filter: color.RGBA{R:0x0, G:0x0, B:0xff, A:0xff} -> color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0}
+    filter_test.go:38176: nested feImage Pattern gap at (7,1) changed under tiled dual-background Filter: color.RGBA{R:0x0, G:0x0, B:0xff, A:0xff} -> color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0}
+    filter_test.go:38176: nested feImage Pattern gap at (2,2) changed under tiled dual-background Filter: color.RGBA{R:0x0, G:0x0, B:0xff, A:0xff} -> color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0}
+    filter_test.go:38176: nested feImage Pattern gap at (3,2) changed under tiled dual-background Filter: color.RGBA{R:0x0, G:0x0, B:0xff, A:0xff} -> color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0}
+    filter_test.go:38176: nested feImage Pattern gap at (6,2) changed under tiled dual-background Filter: color.RGBA{R:0x0, G:0x0, B:0xff, A:0xff} -> color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0}
+    filter_test.go:38176: nested feImage Pattern gap at (7,2) changed under tiled dual-background Filter: color.RGBA{R:0x0, G:0x0, B:0xff, A:0xff} -> color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0}
+    filter_test.go:38176: nested feImage Pattern gap at (2,3) changed under tiled dual-background Filter: color.RGBA{R:0x0, G:0x0, B:0xff, A:0xff} -> color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0}
+    filter_test.go:38176: nested feImage Pattern gap at (3,3) changed under tiled dual-background Filter: color.RGBA{R:0x0, G:0x0, B:0xff, A:0xff} -> color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0}
+    filter_test.go:38176: nested feImage Pattern gap at (6,3) changed under tiled dual-background Filter: color.RGBA{R:0x0, G:0x0, B:0xff, A:0xff} -> color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0}
+    filter_test.go:38176: nested feImage Pattern gap at (7,3) changed under tiled dual-background Filter: color.RGBA{R:0x0, G:0x0, B:0xff, A:0xff} -> color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0}
+    filter_test.go:38176: nested feImage Pattern gap at (2,4) changed under tiled dual-background Filter: color.RGBA{R:0x0, G:0x0, B:0xff, A:0xff} -> color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0}
+    filter_test.go:38176: nested feImage Pattern gap at (3,4) changed under tiled dual-background Filter: color.RGBA{R:0x0, G:0x0, B:0xff, A:0xff} -> color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0}
+    filter_test.go:38176: nested feImage Pattern gap at (6,4) changed under tiled dual-background Filter: color.RGBA{R:0x0, G:0x0, B:0xff, A:0xff} -> color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0}
+    filter_test.go:38176: nested feImage Pattern gap at (7,4) changed under tiled dual-background Filter: color.RGBA{R:0x0, G:0x0, B:0xff, A:0xff} -> color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0}
+    filter_test.go:38176: nested feImage Pattern gap at (2,5) changed under tiled dual-background Filter: color.RGBA{R:0x0, G:0x0, B:0xff, A:0xff} -> color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0}
+    filter_test.go:38176: nested feImage Pattern gap at (3,5) changed under tiled dual-background Filter: color.RGBA{R:0x0, G:0x0, B:0xff, A:0xff} -> color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0}
+    filter_test.go:38176: nested feImage Pattern gap at (6,5) changed under tiled dual-background Filter: color.RGBA{R:0x0, G:0x0, B:0xff, A:0xff} -> color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0}
+    filter_test.go:38176: nested feImage Pattern gap at (7,5) changed under tiled dual-background Filter: color.RGBA{R:0x0, G:0x0, B:0xff, A:0xff} -> color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0}
+    filter_test.go:38176: nested feImage Pattern gap at (2,6) changed under tiled dual-background Filter: color.RGBA{R:0x0, G:0x0, B:0xff, A:0xff} -> color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0}
+    filter_test.go:38176: nested feImage Pattern gap at (3,6) changed under tiled dual-background Filter: color.RGBA{R:0x0, G:0x0, B:0xff, A:0xff} -> color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0}
+    filter_test.go:38176: nested feImage Pattern gap at (6,6) changed under tiled dual-background Filter: color.RGBA{R:0x0, G:0x0, B:0xff, A:0xff} -> color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0}
+    filter_test.go:38176: nested feImage Pattern gap at (7,6) changed under tiled dual-background Filter: color.RGBA{R:0x0, G:0x0, B:0xff, A:0xff} -> color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0}
+    filter_test.go:38176: nested feImage Pattern gap at (2,7) changed under tiled dual-background Filter: color.RGBA{R:0x0, G:0x0, B:0xff, A:0xff} -> color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0}
+    filter_test.go:38176: nested feImage Pattern gap at (3,7) changed under tiled dual-background Filter: color.RGBA{R:0x0, G:0x0, B:0xff, A:0xff} -> color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0}
+    filter_test.go:38176: nested feImage Pattern gap at (6,7) changed under tiled dual-background Filter: color.RGBA{R:0x0, G:0x0, B:0xff, A:0xff} -> color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0}
+    filter_test.go:38176: nested feImage Pattern gap at (7,7) changed under tiled dual-background Filter: color.RGBA{R:0x0, G:0x0, B:0xff, A:0xff} -> color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0}
+    filter_test.go:38186: fixture did not exercise transparent nested Pattern gaps
+--- FAIL: TestSVGFilterPositiveFilterResBackgroundAlphaNonZeroDeviceOrigin (0.00s)
+    filter_test.go:51453: filtered pixel (11,17) = color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0}; want white with backdrop alpha 128
+--- FAIL: TestPatternContextFailedBuildStillRetiresStaleBackgroundGeneration (0.00s)
+    pattern_test.go:3924: could not allocate old-generation tile
+--- FAIL: TestPatternCacheInvalidatesStaleBackgroundGenerationWhenReplacementAllocationFails (0.00s)
+    pattern_test.go:4128: allocate initial generation tile
+--- FAIL: TestPatternContextCacheInvalidatesAllEntriesForExitedBackgroundFrame (0.00s)
+    pattern_test.go:5541: could not allocate outer-scope Pattern tile
+--- FAIL: TestPatternDefinitionReleasePrecedesCacheAndBackgroundTeardown (0.00s)
+    pattern_test.go:5948: static Pattern ownership/accounting changed unexpectedly: tile=true reserved=64 want=128
+--- FAIL: TestPatternContextCacheRejectsSuccessfulBuildAcrossBackgroundGeneration (0.00s)
+    pattern_test.go:5999: build spanning two Background generations was published: tile=0x1a4506e510c0 ok=true
 FAIL
-FAIL	github.com/jilieryuyi/go-svg	0.191s
+FAIL	github.com/jilieryuyi/go-svg	0.634s
 FAIL
 
 ===== exit 1 =====
