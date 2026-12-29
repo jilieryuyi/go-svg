@@ -619,12 +619,19 @@ func (p *svgPattern) contentTransformForTile(bounds floatBounds, target matrix) 
 			return matrix{}, false
 		}
 	}
-	// For userSpaceOnUse tile and content units, the Pattern content
-	// coordinate system is anchored at the tile origin. The tile's x/y
-	// placement is applied when the sampled tile is mapped back to the
-	// referencing user space (contentUserTransformForTile), not while
-	// rasterizing its local content. Subtracting p.x/p.y here a second time
-	// moves ordinary content outside every non-zero-origin tile.
+	// For userSpaceOnUse tile and content units, child coordinates remain
+	// in the referencing element's user coordinate system. The raster surface
+	// represents the tile-local interval [p.x,p.x+width) x [p.y,p.y+height),
+	// so translate those absolute content coordinates into the tile raster
+	// before applying the pixel scale. contentUserTransformForTile restores
+	// the tile origin when mapping the completed tile back to user space.
+	if p.units == "userSpaceOnUse" && p.contentUnits == "userSpaceOnUse" {
+		tileOrigin := matrix{a: 1, d: 1, e: -p.x, f: -p.y}
+		contentInTile, transformErr = multiplyFiniteMatrices(tileOrigin, contentInTile)
+		if transformErr != nil {
+			return matrix{}, false
+		}
+	}
 	// The raster surface represents one canonical tile, not the tile's
 	// absolute coordinate in the referencing user space. Normalize the
 	// objectBoundingBox tile origin into its period before converting it to
