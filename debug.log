@@ -5,12 +5,7 @@ Updated 0 paths from the index
 ===== exit 0 =====
 
 ===== git pull =====
-From https://github.com/jilieryuyi/go-svg
-   10fd9486f..7012dd9d7  main       -> origin/main
-Updating 10fd9486f..7012dd9d7
-Fast-forward
- engine.go | 111 +++++++++++++++++++++++++++++++++++++++++++++++---------------
- 1 file changed, 85 insertions(+), 26 deletions(-)
+Already up to date.
 
 ===== exit 0 =====
 
@@ -23,6 +18,6 @@ Fast-forward
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test -run '^TestSVGPathLengthRendererFallsBackWhenArcMeasurementExceedsCap$' -count=1 -parallel=1 -timeout=180s . =====
-ok  	github.com/jilieryuyi/go-svg	7.356s
+ok  	github.com/jilieryuyi/go-svg	6.622s
 
 ===== exit 0 =====
