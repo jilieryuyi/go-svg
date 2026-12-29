@@ -2310,3 +2310,10 @@ go test -run '^(TestMixedNewAccumulateScopesRestoreAfterNestedFeImageOuterFailur
 - 新增 `TestSVGFilterSourceDirectRasterEligibility` 覆盖 direct/fallback 决策。
 - 提交：生产代码 `ba1aafe1`，资格测试 `ef059996`，开发日志 `17b4170b`。
 - **验证状态：** 本地 Go 尚未执行；新路径、测试和构建均待用户验证。DEV-1075 仍 OPEN / P0，不将原有两条 Background 回归标记为修复。
+
+### DEV-1076 — Direct filterRes source eligibility hardening
+
+- Status: OPEN / P0; implementation committed, local Go verification pending.
+- Direct SourceGraphic rendering now falls back to device-space when a source subtree contains a nested filter declaration or a `use` / `image` reference that may introduce hidden nested SVG effects.
+- Regression coverage added to `TestSVGFilterSourceDirectRasterEligibility`.
+- Next gate: run the focused eligibility and composed Background tests; do not treat the existing debug.log as verification of this commit.
