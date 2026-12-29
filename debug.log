@@ -6,13 +6,14 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-svg
-   74b04ae06..79e9ed4c0  main       -> origin/main
-Updating 74b04ae06..79e9ed4c0
+   7dafe66ba..53307c6ce  main       -> origin/main
+Updating 7dafe66ba..53307c6ce
 Fast-forward
- docs/DEVELOPMENT_PLAN.md   | 8 ++++++++
- docs/DEVELOPMENT_STATUS.md | 8 ++++++++
- docs/TESTING.md            | 8 ++++++++
- 3 files changed, 24 insertions(+)
+ docs/DEVELOPMENT_PLAN.md   | 11 +++++++++++
+ docs/DEVELOPMENT_STATUS.md | 11 +++++++++++
+ docs/TESTING.md            | 12 ++++++++++++
+ filter.go                  | 20 ++++++++++++++++++++
+ 4 files changed, 54 insertions(+)
 
 ===== exit 0 =====
 
@@ -46,6 +47,11 @@ no Go files in C:\Program Files\Git
 [background-resample] tap=(3,2) weight=0.250000 inBounds=true inRegion=true local=(1.000000,1.500000) localOK=true rgba=color.RGBA{R:0x0, G:0x80, B:0x0, A:0x80}
 [background-resample] tap=(4,2) weight=0.250000 inBounds=true inRegion=false local=(2.000000,0.500000) localOK=true rgba=color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0}
 [background-resample] raster-result=(1,1) rgba=[0 112 0 112] weightSum=0.750000 sample=(3.500000,1.500000)
+[sourcegraphic-resample] raster=(1,1) device=(4.000000,2.000000) sourceBounds=(0,0)-(8,8) sample=(3.500000,1.500000)
+[sourcegraphic-resample] tap=(3,1) weight=0.250000 inBounds=true rgba=color.RGBA{R:0x9f, G:0x0, B:0x0, A:0x9f}
+[sourcegraphic-resample] tap=(4,1) weight=0.250000 inBounds=true rgba=color.RGBA{R:0xff, G:0x0, B:0x0, A:0xff}
+[sourcegraphic-resample] tap=(3,2) weight=0.250000 inBounds=true rgba=color.RGBA{R:0xff, G:0x0, B:0x0, A:0xff}
+[sourcegraphic-resample] tap=(4,2) weight=0.250000 inBounds=true rgba=color.RGBA{R:0xff, G:0x0, B:0x0, A:0xff}
 [background-output] mapping rasterToUser={a:0 b:1.2 c:-1.2 d:1.2 e:5.8 f:-1.6} userToRaster={a:0.8333333333333334 b:-0.8333333333333334 c:0.8333333333333334 d:0 e:-3.4999999999999996 f:4.833333333333333} rasterBounds=(0,0)-(8,8) userBounds=(0,0)-(6,8)
 [background-output] device=(4,1) raster=(1.500000,1.083333) primitiveRegion={minX:0 minY:0 maxX:8 maxY:5 valid:true} sample=(1.000000,0.583333) centerInside=true
 [background-output] tap=(1,0) device=(5.200000,0.800000) regionLocal=(1.000000,-0.200000) localOK=true inRegion=false rgba=color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0}
@@ -66,6 +72,11 @@ no Go files in C:\Program Files\Git
 [background-resample] tap=(3,2) weight=0.000502 inBounds=true inRegion=true local=(1.000000,1.500000) localOK=true rgba=color.RGBA{R:0x0, G:0x80, B:0x0, A:0x80}
 [background-resample] tap=(4,2) weight=0.054743 inBounds=true inRegion=false local=(2.000000,0.500000) localOK=true rgba=color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0}
 [background-resample] raster-result=(2,1) rgba=[0 128 0 128] weightSum=0.945257 sample=(3.990909,1.055245)
+[sourcegraphic-resample] raster=(1,1) device=(4.490909,0.816783) sourceBounds=(0,0)-(8,8) sample=(3.990909,0.316783)
+[sourcegraphic-resample] tap=(3,0) weight=0.006211 inBounds=true rgba=color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0}
+[sourcegraphic-resample] tap=(4,0) weight=0.677006 inBounds=true rgba=color.RGBA{R:0x9f, G:0x0, B:0x0, A:0x9f}
+[sourcegraphic-resample] tap=(3,1) weight=0.002880 inBounds=true rgba=color.RGBA{R:0x9f, G:0x0, B:0x0, A:0x9f}
+[sourcegraphic-resample] tap=(4,1) weight=0.313903 inBounds=true rgba=color.RGBA{R:0xff, G:0x0, B:0x0, A:0xff}
 [background-output] mapping rasterToUser={a:0 b:0.7384615384615384 c:-0.8727272727272726 d:0.8727272727272726 e:5.8 f:-1.6} userToRaster={a:1.3541666666666667 b:-1.1458333333333335 c:1.3541666666666667 d:0 e:-5.6875 f:6.645833333333334} rasterBounds=(0,0)-(13,11) userBounds=(0,0)-(6,8)
 [background-output] device=(4,1) raster=(2.437500,1.489583) primitiveRegion={minX:0 minY:0 maxX:13 maxY:7 valid:true} sample=(1.937500,0.989583) centerInside=true
 [background-output] tap=(1,0) device=(5.363636,-0.055944) regionLocal=(0.307692,-0.363636) localOK=true inRegion=false rgba=color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0}
@@ -100,6 +111,11 @@ no Go files in C:\Program Files\Git
 [background-resample] tap=(3,2) weight=0.250000 inBounds=true inRegion=true local=(1.000000,1.500000) localOK=true rgba=color.RGBA{R:0x0, G:0x0, B:0xff, A:0xff}
 [background-resample] tap=(4,2) weight=0.250000 inBounds=true inRegion=false local=(2.000000,0.500000) localOK=true rgba=color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0}
 [background-resample] raster-result=(1,1) rgba=[0 0 223 223] weightSum=0.750000 sample=(3.500000,1.500000)
+[sourcegraphic-resample] raster=(1,1) device=(4.000000,2.000000) sourceBounds=(0,0)-(8,8) sample=(3.500000,1.500000)
+[sourcegraphic-resample] tap=(3,1) weight=0.250000 inBounds=true rgba=color.RGBA{R:0x0, G:0x9f, B:0x0, A:0x9f}
+[sourcegraphic-resample] tap=(4,1) weight=0.250000 inBounds=true rgba=color.RGBA{R:0x0, G:0xff, B:0x0, A:0xff}
+[sourcegraphic-resample] tap=(3,2) weight=0.250000 inBounds=true rgba=color.RGBA{R:0x0, G:0xff, B:0x0, A:0xff}
+[sourcegraphic-resample] tap=(4,2) weight=0.250000 inBounds=true rgba=color.RGBA{R:0x0, G:0xff, B:0x0, A:0xff}
 [background-blend] input mode=multiply raster=(1,1) source=color.RGBA{R:0x0, G:0xe7, B:0x0, A:0xe7} backdrop=color.RGBA{R:0x0, G:0x0, B:0xdf, A:0xdf}
 [background-blend] input mode=multiply raster=(2,1) source=color.RGBA{R:0x0, G:0xff, B:0x0, A:0xff} backdrop=color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0}
 [background-blend] output mode=multiply raster=(1,1) rgba=color.RGBA{R:0x0, G:0x1d, B:0x15, A:0xfc}
@@ -124,6 +140,11 @@ no Go files in C:\Program Files\Git
 [background-resample] tap=(3,2) weight=0.000502 inBounds=true inRegion=true local=(1.000000,1.500000) localOK=true rgba=color.RGBA{R:0x0, G:0x0, B:0xff, A:0xff}
 [background-resample] tap=(4,2) weight=0.054743 inBounds=true inRegion=false local=(2.000000,0.500000) localOK=true rgba=color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0}
 [background-resample] raster-result=(2,1) rgba=[0 0 254 254] weightSum=0.945257 sample=(3.990909,1.055245)
+[sourcegraphic-resample] raster=(1,1) device=(4.490909,0.816783) sourceBounds=(0,0)-(8,8) sample=(3.990909,0.316783)
+[sourcegraphic-resample] tap=(3,0) weight=0.006211 inBounds=true rgba=color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0}
+[sourcegraphic-resample] tap=(4,0) weight=0.677006 inBounds=true rgba=color.RGBA{R:0x0, G:0x9f, B:0x0, A:0x9f}
+[sourcegraphic-resample] tap=(3,1) weight=0.002880 inBounds=true rgba=color.RGBA{R:0x0, G:0x9f, B:0x0, A:0x9f}
+[sourcegraphic-resample] tap=(4,1) weight=0.313903 inBounds=true rgba=color.RGBA{R:0x0, G:0xff, B:0x0, A:0xff}
 [background-blend] input mode=multiply raster=(1,1) source=color.RGBA{R:0x0, G:0xbc, B:0x0, A:0xbc} backdrop=color.RGBA{R:0x0, G:0x0, B:0xbd, A:0xbd}
 [background-blend] input mode=multiply raster=(2,1) source=color.RGBA{R:0x0, G:0xfe, B:0x0, A:0xfe} backdrop=color.RGBA{R:0x0, G:0x0, B:0xfe, A:0xfe}
 [background-blend] output mode=multiply raster=(1,1) rgba=color.RGBA{R:0x0, G:0x31, B:0x32, A:0xee}
@@ -143,7 +164,7 @@ no Go files in C:\Program Files\Git
     --- FAIL: TestComposedAffineNestedSVGRegionScopesBackgroundImage/filterRes-raster (0.00s)
     --- FAIL: TestComposedAffineNestedSVGRegionScopesBackgroundImage/anisotropic-fractional-filterRes (0.00s)
 FAIL
-FAIL	github.com/jilieryuyi/go-svg	0.185s
+FAIL	github.com/jilieryuyi/go-svg	1.398s
 FAIL
 
 ===== exit 1 =====
