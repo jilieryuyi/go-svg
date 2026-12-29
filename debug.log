@@ -5,12 +5,7 @@ Updated 0 paths from the index
 ===== exit 0 =====
 
 ===== git pull =====
-From https://github.com/jilieryuyi/go-svg
-   4c12dcf72..9c3f6df22  main       -> origin/main
-Updating 4c12dcf72..9c3f6df22
-Fast-forward
- pattern_test.go | 18 ++++++++----------
- 1 file changed, 8 insertions(+), 10 deletions(-)
+Already up to date.
 
 ===== exit 0 =====
 
@@ -28,6 +23,6 @@ no Go files in C:\Program Files\Git
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test -run '^TestPatternViewportCacheSeparatesMultipleNestedViewBoxes$' -count=1 -parallel=1 -timeout=180s . =====
-ok  	github.com/jilieryuyi/go-svg	2.113s
+ok  	github.com/jilieryuyi/go-svg	0.236s
 
 ===== exit 0 =====
