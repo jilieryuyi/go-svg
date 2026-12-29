@@ -5395,3 +5395,17 @@ go test -run '^TestUserSpacePatternPercentagesIsolateMultipleUseNestedViewports$
 - Nested-use trace: sample point (30.5,5.5), inverse target result is (16.5,25.5); active viewport origin is (100,200), and the referencing instance adds x=90. The required active-viewport coordinate is therefore x=106.5, not either 16.5 or -83.5. Current origin subtraction produces -83.5 and samples transparent pixel (26,6).
 - The existing renderer already tracks paintUserTransform and paintUserSampleTransform for Pattern tile content, and <use> computes usePlacement/useMatrix plus contextUserTransform. Next implementation investigation should connect the referencing element's source-to-active-viewport mapping to the Pattern sampler without confusing the tile-raster CTM with the SVG user-space CTM. Do not patch by deleting the origin subtraction globally: preserve the `<use>` instance translation and the passing sibling viewport control.
 - No production code or test assertions changed in this pass. Logged build/vet passed; focused batch remains failing. No full-suite, race, coverage, or conformance result is claimed. DEV-1068 remains OPEN.
+
+## 2026-12-29 — DEV-1068 source-level transform propagation diagnosis
+
+- Latest root `debug.log` still records `go build` PASS and `go vet` PASS, with two focused failures: `TestUserSpacePatternPercentagesIsolateMultipleUseNestedViewports` and `TestPatternViewportCacheSeparatesMultipleNestedViewBoxes`. `TestPatternViewportCacheSeparatesSiblingViewportsWithSameSizeAndDifferentOrigins` passes.
+- Source inspection confirms `sampleWithContext` subtracts `viewportOriginX/Y` from inverse-mapped sample coordinates whenever Pattern x/y are percentages. For a nested ViewBox, the inverse target mapping already returns coordinates in that ViewBox's user space; subtracting its minimum again shifts the phase incorrectly.
+- The nested `<use>` path advances `paintUserTransform` with `usePlacement`, but does not correspondingly advance `paintUserSampleTransform`. The sample transform is consumed by `fillShape`/stroke sampling to map off-screen tile pixels into device-space paint coordinates. This leaves the instance placement out of the nested Pattern sampling chain.
+- Required correction: preserve the direct nested-ViewBox user coordinate frame and propagate the relevant `<use>` placement through the sample-coordinate transform without changing the passing sibling viewport behavior. Do not apply a global viewport-origin subtraction/removal or modify assertions.
+- No production code or test assertions were changed in this diagnosis pass. The remote GitHub connection cannot execute Go commands; runtime verification remains pending. DEV-1068 remains OPEN.
+
+**Next focused verification:**
+
+```bash
+go test -run '^(TestUserSpacePatternPercentagesIsolateMultipleUseNestedViewports|TestPatternViewportCacheSeparatesMultipleNestedViewBoxes|TestPatternViewportCacheSeparatesSiblingViewportsWithSameSizeAndDifferentOrigins)$' -count=1 -parallel=1 -v -timeout=180s .
+```
