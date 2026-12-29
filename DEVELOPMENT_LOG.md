@@ -1772,3 +1772,12 @@ go test -run '^TestComposedAffineNestedSVGRegionScopesBackgroundImage$' -count=1
 - Added narrowly scoped `GO_SVG_BACKGROUND_TRACE` diagnostics around `feBlend` to record SourceGraphic, BackgroundImage, and blend output at raster pixels `(1,1)` and `(2,1)` for the failing fixture.
 - Diagnostic-only change; no production rendering behavior or assertions were changed. Go build/tests have not been run in this environment.
 - Next: rerun `TestComposedAffineNestedSVGRegionScopesBackgroundImage` and inspect `[background-blend]` records to determine whether the backdrop input is misaligned/partially transparent or the blend stage is producing the wrong result.
+
+
+## 2026-12-30 — Trace the partially covered BackgroundImage source pixel
+
+- Latest `debug.log` confirms the FilterRes sampler already normalizes surviving tap weights by `weightSum`; the previous hypothesis that normalization was missing was incorrect.
+- The source backdrop tap at device pixel `(3,1)` is already partially transparent (`RGBA(0,0,159,159)`). Its center maps to the explicit enable-background region boundary. This source coverage, rather than a missing normalization step, explains the reduced alpha entering `feBlend`.
+- Added opt-in `[background-capture]` diagnostics immediately after each captured node is rendered into its private layer. The trace records layer, destination, and backdrop-before-publication pixels at `(3,1)` and `(4,1)`, plus the pixel-center mapping into the active region.
+- No rendering behavior or assertions were changed. Go build/tests have not been run in this environment.
+- Next: identify which rendered node first introduces the partial alpha at the boundary, then fix the responsible viewport/region clipping or backdrop publication stage rather than changing resampling math.
