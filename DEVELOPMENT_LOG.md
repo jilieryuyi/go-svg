@@ -1810,3 +1810,14 @@ go test -run '^TestComposedAffineNestedSVGRegionScopesBackgroundImage$' -count=1
 - 源码审计确认：`hasFilterRes=true` 时，SourceGraphic 仍由 `renderNode` 在 device-space scratch 上绘制，随后 `setSourceDeviceInput` 调用 `materializeSVGFilterRasterInput` 做二次重采样；只有未指定 filterRes 时才调用 `allocateSource` 并直接在 invocation raster 上绘制。由此确认前述“device grid 先栅格化，再转 filterRes”的损失并非推测，而是当前明确的执行路径。
 - BackgroundImage/Alpha 同样先从捕获的 device surface 通过 `resampleBackgroundFilterSurfaceToRaster` 转换。该函数按采样 tap 的像素中心筛除 enable-background 区域外像素，再把剩余权重归一化；输出恢复函数也有对应的 region-aware tap 过滤/归一化逻辑。这些是有意保持硬作用域的行为，不能仅凭当前失败就删掉归一化，否则可能令透明边界污染有效区域。
 - 本轮不改采样权重、不改区域判定，也不改生产代码。下一步的实现方向进一步明确：让 filterRes SourceGraphic 在 filter raster 的 CTM/表面上直接绘制，且验证嵌套 viewport clip、Background capture 和 filter region clip 是否仍按 device-space 语义执行；Background 输入再独立决定是否需要 backdrop 的高分辨率重建或可复用的直接采样器。优先做最小的 SourceGraphic direct-render 原型与对照测试，避免同时改动两种输入。
+
+
+
+## 2026-12-30 — DEV-1075：SourceGraphic 直接 filterRes 栅格化路径设计审计
+
+- 最新根目录唯一匹配日志为 `debug.log`（blob `cea76a2697fdfffa1ad43258989690eafa8da6a4`，22,165 bytes）。日志对应 main 更新至 `81cc93e` 后执行：有效 `go build ./...` 与 `go vet ./...` 均 exit 0；BackgroundAlpha/Image 两条测试的 device-raster 子测试 PASS，filterRes 8×8 与 anisotropic 13×11 子测试仍 FAIL。失败像素及输入/输出采样 trace 与前轮结论一致。
+- 重新审计 `applySVGFilter` 调用链：`renderNode` 在应用目标节点自身 transform 之前调用 filter，传入的 `sourceParentTransform` 是目标父坐标到 device 的变换；clone 后的 `renderNode` 会再次应用目标节点 transform。因此若在 filterRes raster 上直接绘制，候选 CTM 应为 `deviceToRaster × sourceParentTransform`，其中 `deviceToRaster` 是 `invocation.context.rasterSpace.userToRaster`。不能误用已经包含目标节点 transform 的 `m`，否则目标 transform 会被重复应用。
+- `invocation.allocateSource()` 已能分配 filterRes 尺寸的 SourceGraphic surface，并正确设置 source/current 与 tile region 状态；所以 direct-render 原型不需要新增输入 surface 或调用 `setSourceDeviceInput`。绘制完成后 raster surface 的 bounds 本身就是 filter region 的离散栅格边界；仍需核对原先 `clipFilterSurface(sourceDevice, region)` 所表达的 filter-region clipping 在非整数/仿射边界上的等价语义，不能把 device 矩形 clip 直接套到 raster 坐标。
+- **关键阻塞：Background capture 不能直接忽略。** `renderNodeWithBackgroundCapture`、`ensureBackgroundSurface(dst.Bounds())` 和 Background owner 的 surface 都依赖当前 destination 的坐标平面。直接把 `renderNode` 的 dst 换成 filterRes surface，会使嵌套 `enable-background:new`、Background snapshot 发布及其 device-space region transform 可能把 raster bounds 当成 device bounds。当前 DEV-1075 两个失败 fixture 正是 Background 输入场景，贸然切换会把 SourceGraphic 重采样误差与 backdrop 坐标语义破坏混在一起。
+- 因此本轮仍不提交生产算法变更，也不调整采样权重、半开区域谓词、blend 公式或期望像素。直接路径的 CTM 组合已推导清楚，但实现必须先建立 Background frame/capture 的安全边界：至少明确在有活动 Background owner 时保持 device-space 路径，且确认该 fallback 是否足以覆盖嵌套 Background frame 的创建；再用无 Background 的嵌套 viewport/filterRes 对照验证 direct path，最后单独设计 Background 在 filterRes 网格上的采样/快照方案。
+- Go 命令由用户本地执行；本轮未在 GitHub 编辑环境运行 Go。DEV-1075 保持 OPEN / P0，未宣称修复。
