@@ -7388,12 +7388,13 @@ func TestNestedFeImageBackgroundAlphaFailureReleasesCachesAndStacksForRetry(t *t
 	ids := map[string]*svgNode{
 		"outer": outerFilter, "inner": innerFilter, "nested-target": nestedTarget,
 	}
-	// Outer feImage output, nested SourceGraphic, BackgroundAlpha snapshot,
-	// and the first nested primitive output consume 16 pixels. The final
-	// Gaussian blur consumes another surface and must fail at this boundary.
-	// It depends on the composite result, keeping BackgroundAlpha reachable
-	// from the filter output rather than in a disconnected primitive branch.
-	baseline := int64(maxTemporarySurfacePixels) - 16
+	// The outer feImage output, nested target capture layer, nested
+	// SourceGraphic, BackgroundAlpha snapshot, and first nested primitive
+	// output are simultaneously live and consume 20 pixels. The final
+	// Gaussian blur needs one additional surface and must fail at this
+	// boundary. It depends on the composite result, keeping BackgroundAlpha
+	// reachable from the filter output rather than in a disconnected branch.
+	baseline := int64(maxTemporarySurfacePixels) - 20
 	budget := &temporarySurfaceBudget{
 		background:  background,
 		usedPixels:  baseline,
