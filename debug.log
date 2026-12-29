@@ -18,7 +18,7 @@ Already up to date.
     background_test.go:15053: sheared nested SVG pixel (1,1) alpha = 80, want 128
 --- FAIL: TestShearedNestedSVGBackgroundRegionUsesHalfOpenPixelCenters (0.00s)
 FAIL
-FAIL	github.com/jilieryuyi/go-svg	0.182s
+FAIL	github.com/jilieryuyi/go-svg	0.602s
 FAIL
 
 ===== exit 1 =====
