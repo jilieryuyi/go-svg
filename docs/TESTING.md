@@ -953,3 +953,11 @@ go test -run '^(TestNestedFeImageCombinedBackgroundInputsFailureRestoresScopesFo
 ```bash
 go test -run '^(TestNestedFeImageCombinedBackgroundInputsFailureRestoresScopesForRetry|TestNestedFeImageBackgroundImageThenAlphaAllocationFailureReleasesScopesForRetry)$' -count=1 -parallel=1 -timeout=90s .
 ```
+
+
+## DEV-1074 — 双输入 Background retry 联合验证 PASS（2026-12-30）
+
+- 最新根目录 `debug.log`（提交 `74b04ae066ccf4518f2189e220ae1fbcddfc9710`）记录本轮定向命令退出码 0：`TestNestedFeImageCombinedBackgroundInputsFailureRestoresScopesForRetry` 与 `TestNestedFeImageBackgroundImageThenAlphaAllocationFailureReleasesScopesForRetry` 均 PASS。
+- 同一日志记录 `go build ./...` 与 `go vet ./...` 均退出码 0。日志中的 `go build /` 是错误参数调用，exit 1，不能视为项目构建失败；也不能用它覆盖有效的 `go build ./...` 结果。
+- 这验证的是 DEV-1074 的 28-pixel 测试预算修正及两个 failure/cleanup/retry 场景；未改变生产代码。没有全量测试、race、fuzz、coverage 或 SVG 一致性结果。
+- **下一步 P0：** 回到 DEV-1070 affine Background filterRes 缺陷。现有 trace 已显示 device-raster 控制通过，而 8×8 与 13×11 filterRes 在 BackgroundAlpha/Image 两条路径失败；继续审计 filterToDevice 与 filterRes 单元中心到 device pixel center 的映射，不能先改采样偏移或放宽 region predicate。
