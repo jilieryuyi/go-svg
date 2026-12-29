@@ -1,3 +1,14 @@
+## DEV-1041 复测进展 — 2026-12-29（单 BackgroundAlpha 用例失败与夹具修正待验证）
+
+- **用户日志结果：** `debug.log` 中 `TestMultilevelNestedFeImageBackdropScopesRemainIsolated` FAIL，四个像素均为 `RGBA{0x83,0x46,0x86,0xc3})，预期保持 caller 半透明红色 `RGBA{0x80,0,0,0x80}`。同一日志中的 `TestMultilevelNestedFeImageDualBackdropReadsRemainIsolated` PASS。
+- **Trace 观察：** 嵌套 feImage 的 snapshot/scope 按 LIFO 恢复，临时 surface 计数最终释放到 0；未观察到明显的 scope 栈失衡或 temporary-pixel 残留。middle filter 的算术减法采样输出仍为非透明 `RGBA{0x1e,0x1e,0x5e,0x5e}`，随后进入外层合成。
+- **夹具差异：** 单 BackgroundAlpha 测试的 `middle-target` 仍让白色 Background seed rectangle 作为被引用 feImage group 的可见输出；已通过的双背景测试使用 `opacity="0"` 抑制该可见贡献。
+- **本次修正：** commit `16f173759af0869d81021efcf523131c61af9d3d` 将单背景测试的 `middle-target` group 也设为 `opacity="0"`，并添加注释说明保留内部 Background seed、隔离 feImage 可见输出。仅改测试夹具，没有改生产 renderer、预算或断言。
+- **验证状态：** 该修正尚未由用户 Go 1.26 环境重新运行；不得标记 PASS。该改动是基于已通过双背景夹具的同类隔离方式提出的待验证修正，不等同于已证明根因。
+- **下一步：** 单独重跑 `TestMultilevelNestedFeImageBackdropScopesRemainIsolated`；若通过，再运行 DEV-1041 核心回归组，确认两种 backdrop 测试同时通过。
+
+---
+
 ## DEV-1041 复测进展 — 2026-12-29（双背景读取隔离 PASS）
 
 - **用户环境定向测试：PASS。** 根目录 `debug.log` 记录 `TestMultilevelNestedFeImageDualBackdropReadsRemainIsolated` 执行成功，测试耗时 0.01s，Go 测试进程耗时 1.519s，exit 0；日志未出现 FAIL、panic 或断言错误。
