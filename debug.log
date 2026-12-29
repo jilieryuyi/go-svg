@@ -6,11 +6,20 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-svg
-   6d3020afc..50ed4a637  main       -> origin/main
-Updating 6d3020afc..50ed4a637
+   558f3ad20..d90b38b1d  main       -> origin/main
+Updating 558f3ad20..d90b38b1d
 Fast-forward
- background_test.go | 13 +++++++------
- 1 file changed, 7 insertions(+), 6 deletions(-)
+ background_test.go |  9 +++++----
+ docs/TESTING.md    | 14 ++++++++++++++
+ 2 files changed, 19 insertions(+), 4 deletions(-)
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go build =====
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go vet =====
 
 ===== exit 0 =====
 
@@ -19,18 +28,10 @@ no Go files in C:\Program Files\Git
 
 ===== exit 1 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go vet =====
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go build =====
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test -run '^TestNestedFeImageBackgroundAlphaFailureReleasesCachesAndStacksForRetry$' -count=1 -parallel=1 -v -timeout=60s . =====
-=== RUN   TestNestedFeImageBackgroundAlphaFailureReleasesCachesAndStacksForRetry
---- PASS: TestNestedFeImageBackgroundAlphaFailureReleasesCachesAndStacksForRetry (0.00s)
+===== C:\Program Files\Git\bin\bash.exe -c go test -run '^TestNestedFeImageBackgroundAlphaSnapshotAllocationFailureReleasesOuterAndNestedSurfacesForRetry$' -count=1 -parallel=1 -v -timeout=60s . =====
+=== RUN   TestNestedFeImageBackgroundAlphaSnapshotAllocationFailureReleasesOuterAndNestedSurfacesForRetry
+--- PASS: TestNestedFeImageBackgroundAlphaSnapshotAllocationFailureReleasesOuterAndNestedSurfacesForRetry (0.00s)
 PASS
-ok  	github.com/jilieryuyi/go-svg	1.180s
+ok  	github.com/jilieryuyi/go-svg	0.916s
 
 ===== exit 0 =====
