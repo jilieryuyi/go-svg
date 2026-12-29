@@ -476,3 +476,19 @@ go test -run '^TestPatternViewportCacheSeparatesMultipleNestedViewBoxes$' -count
 ```bash
 go test -run '^TestMultilevelNestedFeImageDualBackdropReadsRemainIsolated$' -count=1 -parallel=1 -v -timeout=180s .
 ```
+
+
+## 2026-12-29 full-suite log review — `debug.log`
+
+- `git checkout .` and `git pull`: exit 0; repository reported already up to date.
+- `go test -timeout=60s`: FAIL, exit 1. The log contains 598 top-level test failure entries and 472 nested subtest failure entries, followed by a package-wide timeout at 60 seconds while `TestUseReferenceDepthLimitReturnsDocumentTooComplex` was running. The stack is deeply recursive through SVG reference rendering. A 60-second timeout is insufficient to establish the final result of that long-running test; it does not explain away the other assertion failures.
+- The reported failures span Filter, viewport, Background/feImage, Marker, Image, ClipPath, Gradient, and Mask. First failures include the composed-affine nested SVG BackgroundAlpha and BackgroundImage cases with explicit filterRes; these need targeted diagnosis rather than a blanket root-cause assumption.
+- `go build`: exit 0. `go vet`: exit 0.
+- `go test -run '^TestFeMergePreservesBackgroundImageAndAlphaInputOrder$' -count=1 -parallel=1 -v -timeout=300s .`: PASS. Final premultiplied pixels: BackgroundAlpha then BackgroundImage = `RGBA{191,0,0,224}`; reverse order = `RGBA{148,0,0,224}`. The assertion correction accounts for linearRGB accumulation and premultiplied output; no production rendering code changed.
+- Do not infer that tests absent from the failure list passed: the full-suite command was not verbose and was terminated by the package timeout.
+
+**Next focused test:**
+
+```bash
+go test -run '^TestPatternViewportCacheSeparatesMultipleNestedViewBoxes$' -count=1 -parallel=1 -v -timeout=180s .
+```
