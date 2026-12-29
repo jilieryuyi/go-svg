@@ -16738,7 +16738,7 @@ func renderNodeWithBackgroundCapture(dst *image.RGBA, n *svgNode, parent svgStyl
 			if point.In(dst.Bounds()) { destinationPixel = dst.RGBAAt(point.X, point.Y) }
 			if owner.surface != nil && point.In(owner.surface.Bounds()) { backdropPixel = owner.surface.RGBAAt(point.X, point.Y) }
 			localX, localY, localOK := owner.regionInverse.point(owner.regionTransform, float64(point.X)+0.5, float64(point.Y)+0.5)
-			fmt.Fprintf(os.Stderr, "[background-capture] node=%s id=%q fill=%q point=%v local=(%.6f,%.6f) localOK=%t layer=%#v destination=%#v backdropBefore=%#v\\n",
+			fmt.Fprintf(os.Stderr, "[background-capture] node=%s id=%q fill=%q point=%v local=(%.6f,%.6f) localOK=%t layer=%#v destination=%#v backdropBefore=%#v\n",
 				n.name, n.attrs["id"], n.attrs["fill"], point, localX, localY, localOK, layerPixel, destinationPixel, backdropPixel)
 		}
 	}
