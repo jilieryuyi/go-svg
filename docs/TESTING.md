@@ -961,3 +961,13 @@ go test -run '^(TestNestedFeImageCombinedBackgroundInputsFailureRestoresScopesFo
 - 同一日志记录 `go build ./...` 与 `go vet ./...` 均退出码 0。日志中的 `go build /` 是错误参数调用，exit 1，不能视为项目构建失败；也不能用它覆盖有效的 `go build ./...` 结果。
 - 这验证的是 DEV-1074 的 28-pixel 测试预算修正及两个 failure/cleanup/retry 场景；未改变生产代码。没有全量测试、race、fuzz、coverage 或 SVG 一致性结果。
 - **下一步 P0：** 回到 DEV-1070 affine Background filterRes 缺陷。现有 trace 已显示 device-raster 控制通过，而 8×8 与 13×11 filterRes 在 BackgroundAlpha/Image 两条路径失败；继续审计 filterToDevice 与 filterRes 单元中心到 device pixel center 的映射，不能先改采样偏移或放宽 region predicate。
+
+
+## DEV-1075 — 仿射嵌套 SVG Background/filterRes 失败诊断（2026-12-30）
+
+- 最新根目录 `debug.log` 对 `TestComposedAffineNestedSVGRegionScopesBackgroundAlpha` 与 `...BackgroundImage` 的执行结果均为 FAIL；两组 `device-raster` 子测试 PASS，`filterRes-raster` 与 `anisotropic-fractional-filterRes` 子测试 FAIL。
+- 同一日志中的 `go build ./...`、`go vet ./...` 均 exit 0。`go build /` 因参数错误 exit 1，不是项目构建失败。
+- BackgroundAlpha 的 8×8 输入重采样样本 `(1,1)`：tap `(3,1)` alpha=80、`(4,1)` alpha=128、`(3,2)` alpha=128、`(4,2)` 被区域谓词排除；有效权重和 0.75，归一化后 alpha=112。输出恢复时有效权重和 0.583333，最终像素为 `{R:101,G:77,A:178}`，期望 `{R:128,G:64,A:192}`。
+- BackgroundImage 的同一网格输入 backdrop alpha=223；SourceGraphic 对应输入 alpha=231；multiply 输出 alpha=252 且仍含 G/B 分量，最终像素 `{G:94,B:82,A:255}`，期望 opaque black。13×11 情况下两路输入接近 254，但最终仍有少量 G/B 残留。
+- 关键判断：缺陷并非只在输出恢复。输入阶段 Background 专用重采样和 SourceGraphic 通用重采样都会把 raster cell center 映射到 device pixel grid 的交界位置，再对相邻像素双线性采样；其中一个 tap 落在仿射 Background 区域外，另一个 tap 位于嵌套 SVG viewport 的抗锯齿边界。当前日志还不足以证明应该改变采样中心、边界 tap 策略或权重归一化中的哪一项。**禁止**仅为通过这两条测试而改成 nearest-neighbor、取消归一化、放宽半开边界或加全局半像素偏移。
+- 下一步需隔离 `resampleFilterSurfaceToRaster` 的 SourceGraphic tap 值，并与 Background 专用重采样在同一映射点对照；先确认 filterRes raster sample 的规范坐标/像素中心约定，再决定生产修复。DEV-1075 暂不修改生产代码，当前状态为诊断中。
