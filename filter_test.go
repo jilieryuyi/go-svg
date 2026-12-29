@@ -65758,3 +65758,23 @@ func TestSVGPatternSubtreeHasActiveLocalUseHonorsRenderingTree(t *testing.T) {
 		})
 	}
 }
+
+
+func TestSVGFilterSourceDirectRasterEligibility(t *testing.T) {
+	budget := &temporarySurfaceBudget{}
+	root := &svgNode{name: "g", attrs: map[string]string{}, children: []*svgNode{
+		{name: "rect", attrs: map[string]string{}},
+	}}
+	if !svgFilterSourceCanRenderDirectly(root, budget) {
+		t.Fatal("ordinary source subtree should allow direct filterRes rendering")
+	}
+	root.children[0].attrs["enable-background"] = "new"
+	if svgFilterSourceCanRenderDirectly(root, budget) {
+		t.Fatal("descendant enable-background:new must retain device-space capture")
+	}
+	delete(root.children[0].attrs, "enable-background")
+	budget.background = &backgroundContext{}
+	if svgFilterSourceCanRenderDirectly(root, budget) {
+		t.Fatal("active Background owner must retain device-space capture")
+	}
+}
