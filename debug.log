@@ -17,53 +17,16 @@ Already up to date.
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test -run 'FilterRes|filterRes' -count=1 -parallel=1 -timeout=180s . =====
+===== C:\Program Files\Git\bin\bash.exe -c go test -run '^(TestSVGFilterSourceDirectRasterEligibility|TestSVGFilterPositiveFilterResRunsRasterPipeline|TestSVGFilterPositiveFilterResGaussianBlur|TestSVGFilterPositiveFilterResPaintInputsPreserveGradientAndPattern|TestSVGFilterPositiveFilterResFractionalPrimitiveSubregionClipping)$' -count=1 -parallel=1 -timeout=180s . =====
 --- FAIL: TestSVGFilterPositiveFilterResFractionalPrimitiveSubregionClipping (0.00s)
     --- FAIL: TestSVGFilterPositiveFilterResFractionalPrimitiveSubregionClipping/fractional_region_clipped_at_filter_edge (0.00s)
         filter_chain_region_test.go:287: pixel inside clipped fractional subregion at (2,1) = color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0}, want non-transparent blue (fractional edge coverage is allowed)
         filter_chain_region_test.go:287: pixel inside clipped fractional subregion at (2,2) = color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0}, want non-transparent blue (fractional edge coverage is allowed)
         filter_chain_region_test.go:287: pixel inside clipped fractional subregion at (2,3) = color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0}, want non-transparent blue (fractional edge coverage is allowed)
---- FAIL: TestSVGFilterResampleFilterResFractionalPrimitiveEdges (0.00s)
-    --- FAIL: TestSVGFilterResampleFilterResFractionalPrimitiveEdges/quarter_covered_bottom-right_corner (0.00s)
-        filter_chain_region_test.go:344: alpha at (2,3) = 128, want 64 ±1
---- FAIL: TestSVGFilterResultCannotShadowReservedSourceGraphic (0.00s)
-    filter_test.go:5153: center pixel = color.RGBA{R:0x0, G:0xff, B:0x0, A:0xff}, want opaque lime SourceGraphic; a result must not shadow the reserved keyword
---- FAIL: TestSVGFilterTurbulenceAnisotropicFilterResMatchesIndependentStitchedReference (0.00s)
-    filter_test.go:39105: anisotropic filterRes output differs from independent stitched reference at (0,0), channel 0: got=53 want=50
---- FAIL: TestSVGFilterResultNameIdentityRendering (0.00s)
-    --- FAIL: TestSVGFilterResultNameIdentityRendering/escaped_equivalent_result_name_resolves (0.00s)
-        filter_test.go:46072: rendered center pixel = color.RGBA{R:0x0, G:0x0, B:0xff, A:0xff}, want color.RGBA{R:0x0, G:0xff, B:0x0, A:0xff}
---- FAIL: TestNestedSVGFilterResolvesCSSClipAfterFilterEffects (0.00s)
-    --- FAIL: TestNestedSVGFilterResolvesCSSClipAfterFilterEffects/local_custom_property (0.00s)
-        filter_test.go:47506: CSS clip blocked post-filter blur contribution: color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0}
-    --- FAIL: TestNestedSVGFilterResolvesCSSClipAfterFilterEffects/inherited_computed_clip (0.00s)
-        filter_test.go:47506: CSS clip blocked post-filter blur contribution: color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0}
 --- FAIL: TestSVGFilterPositiveFilterResRunsRasterPipeline (0.00s)
     filter_test.go:50426: restored filterRes output pixel = color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0}, want opaque red
 --- FAIL: TestSVGFilterPositiveFilterResGaussianBlur (0.00s)
     filter_test.go:50451: filterRes blur edge alpha = 0, center alpha = 247; want a soft partial edge
---- FAIL: TestSVGFilterTurbulenceNoStitchFractionalFilterResMatchesIndependentReference (0.00s)
-    --- FAIL: TestSVGFilterTurbulenceNoStitchFractionalFilterResMatchesIndependentReference/negative_origin_with_fractional_anisotropic_scales (0.00s)
-        --- FAIL: TestSVGFilterTurbulenceNoStitchFractionalFilterResMatchesIndependentReference/negative_origin_with_fractional_anisotropic_scales/turbulence (0.00s)
-            filter_test.go:50925: fractional filterRes turbulence pixel (0,0) = [26 26 7 72], independent W3C reference = [0 0 0 0]
-        --- FAIL: TestSVGFilterTurbulenceNoStitchFractionalFilterResMatchesIndependentReference/negative_origin_with_fractional_anisotropic_scales/fractalNoise (0.00s)
-            filter_test.go:50925: fractional filterRes fractalNoise pixel (0,0) = [60 31 48 96], independent W3C reference = [64 64 64 128]
-    --- FAIL: TestSVGFilterTurbulenceNoStitchFractionalFilterResMatchesIndependentReference/shifted_origin_with_independent_fractional_scales (0.00s)
-        --- FAIL: TestSVGFilterTurbulenceNoStitchFractionalFilterResMatchesIndependentReference/shifted_origin_with_independent_fractional_scales/turbulence (0.00s)
-            filter_test.go:50925: fractional filterRes turbulence pixel (0,0) = [11 24 15 65], independent W3C reference = [0 0 0 0]
-        --- FAIL: TestSVGFilterTurbulenceNoStitchFractionalFilterResMatchesIndependentReference/shifted_origin_with_independent_fractional_scales/fractalNoise (0.00s)
-            filter_test.go:50925: fractional filterRes fractalNoise pixel (0,0) = [75 100 70 157], independent W3C reference = [64 64 64 128]
---- FAIL: TestSVGFilterTurbulenceStitchFractionalFilterResMatchesIndependentReference (0.00s)
-    --- FAIL: TestSVGFilterTurbulenceStitchFractionalFilterResMatchesIndependentReference/negative_origin_fractional_anisotropic_scale (0.00s)
-        --- FAIL: TestSVGFilterTurbulenceStitchFractionalFilterResMatchesIndependentReference/negative_origin_fractional_anisotropic_scale/turbulence (0.00s)
-            filter_test.go:51011: fractional filterRes stitched turbulence pixel (0,0) = color.RGBA{R:0x28, G:0x3d, B:0x33, A:0x8c}, independent W3C reference = color.RGBA{R:0xb, G:0x1f, B:0x8, A:0x35}
-        --- FAIL: TestSVGFilterTurbulenceStitchFractionalFilterResMatchesIndependentReference/negative_origin_fractional_anisotropic_scale/fractalNoise (0.00s)
-            filter_test.go:51011: fractional filterRes stitched fractalNoise pixel (0,0) = color.RGBA{R:0x17, G:0x12, B:0x19, A:0x43}, independent W3C reference = color.RGBA{R:0x36, G:0x51, B:0x3a, A:0x83}
-    --- FAIL: TestSVGFilterTurbulenceStitchFractionalFilterResMatchesIndependentReference/shifted_origin_second_fractional_scale (0.00s)
-        --- FAIL: TestSVGFilterTurbulenceStitchFractionalFilterResMatchesIndependentReference/shifted_origin_second_fractional_scale/turbulence (0.00s)
-            filter_test.go:51011: fractional filterRes stitched turbulence pixel (0,0) = color.RGBA{R:0x7, G:0xd, B:0x3, A:0x27}, independent W3C reference = color.RGBA{R:0xa, G:0x15, B:0xc, A:0x2f}
-        --- FAIL: TestSVGFilterTurbulenceStitchFractionalFilterResMatchesIndependentReference/shifted_origin_second_fractional_scale/fractalNoise (0.00s)
-            filter_test.go:51011: fractional filterRes stitched fractalNoise pixel (0,0) = color.RGBA{R:0x39, G:0x51, B:0x42, A:0x8d}, independent W3C reference = color.RGBA{R:0x40, G:0x24, B:0x36, A:0x6a}
 --- FAIL: TestSVGFilterPositiveFilterResPaintInputsPreserveGradientAndPattern (0.01s)
     --- FAIL: TestSVGFilterPositiveFilterResPaintInputsPreserveGradientAndPattern/StrokePaint_linear_Gradient (0.00s)
         filter_test.go:51284: Gradient StrokePaint samples = left color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0}, right color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0}; want red-to-blue progression
@@ -71,71 +34,8 @@ Already up to date.
         filter_test.go:51284: Pattern FillPaint mark=color.RGBA{R:0x0, G:0xdf, B:0x0, A:0xdf} gap=color.RGBA{R:0x0, G:0x20, B:0x0, A:0x20}; want opaque lime mark and transparent tile gap
     --- FAIL: TestSVGFilterPositiveFilterResPaintInputsPreserveGradientAndPattern/StrokePaint_Pattern (0.00s)
         filter_test.go:51284: Pattern StrokePaint mark=color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0} gap=color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0}; want opaque cyan mark and transparent tile gap
---- FAIL: TestSVGFilterPositiveFilterResPaintInputsPreserveTemplateAndTransforms (0.01s)
-    --- FAIL: TestSVGFilterPositiveFilterResPaintInputsPreserveTemplateAndTransforms/Pattern_href_content_and_transform (0.00s)
-        filter_test.go:51350: inherited transformed Pattern mark=color.RGBA{R:0x0, G:0xdf, B:0x0, A:0xdf} gap=color.RGBA{R:0x0, G:0x20, B:0x0, A:0x20}; want lime mark and transparent gap
---- FAIL: TestSVGFilterPositiveFilterResPaintInputsPreserveObjectBoundingBoxCoordinates (0.01s)
-    --- FAIL: TestSVGFilterPositiveFilterResPaintInputsPreserveObjectBoundingBoxCoordinates/objectBoundingBox_Pattern_content (0.00s)
-        filter_test.go:51402: transformed objectBoundingBox Pattern mark=color.RGBA{R:0x0, G:0xdf, B:0x0, A:0xdf} gap=color.RGBA{R:0x0, G:0x20, B:0x0, A:0x20}; want opaque mark and transparent gap
---- FAIL: TestSVGFilterPositiveFilterResBackgroundAlphaNonZeroDeviceOrigin (0.00s)
-    filter_test.go:51453: filtered pixel (11,17) = color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0}; want white with backdrop alpha 128
---- FAIL: TestSVGFilterPositiveFilterResLateFailureReleasesAndRetries (0.00s)
-    filter_test.go:51578: retry valid positive-filterRes filter with released budget: svg2image: invalid or unsupported SVG transform: transform-box reference bounds are unavailable
---- FAIL: TestSVGFilterPositiveFilterResFeImagePreservesCallerBackdropSnapshot (0.00s)
-    filter_test.go:51659: outer BackgroundImage pixel (3,5) = color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0}, want original caller snapshot color.RGBA{R:0x5a, G:0x1e, B:0xa, A:0x80}
---- FAIL: TestSVGFilterPositiveFilterResPatternContentContextIsolatedAcrossTargets (0.00s)
-    filter_test.go:51787: second target reused first target's Pattern content at (14,2): color.RGBA{R:0x0, G:0xff, B:0x0, A:0xff}; want transparent gap
---- FAIL: TestSVGFilterPositiveFilterResPaintServerHrefFailuresAndInvalidUnits (0.01s)
-    filter_test.go:51828: Gradient with missing optional href target lost its own stops at (1,1): color.RGBA{R:0x0, G:0xff, B:0x0, A:0xff}
---- FAIL: TestSVGFilterPositiveFilterResStrokePaintServerFallbackAndInvalidUnits (0.00s)
-    filter_test.go:51881: StrokePaint fallback/default-unit pixel at (2,2) is transparent: color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0}
---- FAIL: TestSVGFilterPositiveFilterResPaintServersFollowTargetTransformMatrices (0.01s)
-    filter_test.go:51924: transformed Gradient FillPaint missing at (10,10): color.RGBA{R:0x0, G:0x0, B:0x0, A:0xff}
---- FAIL: TestSVGFilterPositiveFilterResStrokePaintTransforms (0.01s)
-    filter_test.go:51965: transformed Gradient StrokePaint missing at (11,8): color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0}
---- FAIL: TestSVGFilterPositiveFilterResPatternContextIsolatedAcrossAffineTargets (0.01s)
-    filter_test.go:52049: contextual Pattern missing from one affine target: first green pixels=0, second=0
---- FAIL: TestSVGFilterPositiveFilterResPatternNestedViewportMeetLetterboxing (0.01s)
-    filter_test.go:52208: meet letterbox band pixel (10,6) = color.RGBA{R:0x0, G:0x0, B:0x0, A:0xff}, want transparent
---- FAIL: TestSVGFilterPositiveFilterResPatternNestedViewportXMaxYMaxMeet (0.01s)
-    filter_test.go:52265: xMaxYMax meet letterbox pixel (8,6) = color.RGBA{R:0x0, G:0x0, B:0x0, A:0xff}, want transparent
---- FAIL: TestSVGFilterPositiveFilterResPatternNestedViewportXMinYMinSlice (0.01s)
-    filter_test.go:52326: xMinYMin slice viewport-exterior pixel (7,10) = color.RGBA{R:0x0, G:0x0, B:0x0, A:0xff}, want transparent
---- FAIL: TestSVGFilterPositiveFilterResPatternNestedViewportXMaxYMaxSlice (0.01s)
-    filter_test.go:52387: xMaxYMax slice viewport-exterior pixel (7,10) = color.RGBA{R:0x0, G:0x0, B:0x0, A:0xff}, want transparent
---- FAIL: TestSVGFilterPositiveFilterResPatternNestedViewportNonzeroViewBoxOrigin (0.01s)
-    filter_test.go:52444: nonzero-origin meet letterbox pixel (10,6) = color.RGBA{R:0x0, G:0x0, B:0x0, A:0xff}, want transparent
---- FAIL: TestSVGFilterPositiveFilterResPatternNestedViewportNonzeroViewBoxChildOffset (0.01s)
-    filter_test.go:52499: nonzero-origin child-offset exterior pixel (9,10) = color.RGBA{R:0x0, G:0x0, B:0x0, A:0xff}, want transparent
---- FAIL: TestSVGFilterPositiveFilterResPatternNestedViewportNegativeViewBoxOriginChildOffset (0.01s)
-    filter_test.go:52553: negative-origin child-offset exterior pixel (9,10) = color.RGBA{R:0x0, G:0x0, B:0x0, A:0xff}, want transparent
---- FAIL: TestSVGFilterPositiveFilterResPatternNestedViewportNegativeViewBoxOriginNone (0.02s)
-    filter_test.go:52614: Pattern interior pixel (10,8) = color.NRGBA{R:0x0, G:0x0, B:0x0, A:0xff}, want lime-dominant paint
---- FAIL: TestSVGFilterPositiveFilterResPatternNestedViewportTransformListComposition (0.01s)
-    filter_test.go:52675: nested viewport transform-list differs from flattened target at (0,1): nested=color.RGBA{R:0x0, G:0x20, B:0x0, A:0x20} flattened=color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0}
---- FAIL: TestSVGFilterPositiveFilterResPatternTwoLevelNestedViewportComposition (0.07s)
-    filter_test.go:52749: two-level nested viewport differs from flattened target at (0,0): nested=color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0} flattened=color.RGBA{R:0x0, G:0xff, B:0x0, A:0xff}
---- FAIL: TestSVGFilterPositiveFilterResPatternThreeLevelNestedViewportComposition (0.01s)
-    filter_test.go:52828: three-level nested viewport differs from flattened target at (77,41): nested=color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0} flattened=color.RGBA{R:0x0, G:0xc3, B:0x0, A:0xc3}
---- FAIL: TestSVGFilterPositiveFilterResPatternFourLevelNestedViewportComposition (0.03s)
-    filter_test.go:52910: four-level nested viewport differs from flattened target at (158,83): nested=color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0} flattened=color.RGBA{R:0x0, G:0xc3, B:0x0, A:0xc3}
---- FAIL: TestSVGFilterPositiveFilterResPatternFiveLevelNestedViewportComposition (0.12s)
-    filter_test.go:53011: five-level nested viewport differs from flattened target at (314,165): nested=color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0} flattened=color.RGBA{R:0x0, G:0xc3, B:0x0, A:0xc3}
---- FAIL: TestSVGFilterPositiveFilterResPatternSixLevelNestedViewportComposition (0.37s)
-    filter_test.go:53106: six-level Pattern interior pixel (20,21) = color.NRGBA{R:0x0, G:0x0, B:0x0, A:0xff}, want lime-dominant paint
---- FAIL: TestSVGFilterPositiveFilterResFeImagePrimitiveRegionDoesNotLeakOnResample (0.00s)
-    filter_test.go:55871: inside filterRes feImage primitive region at [4 3] = color.NRGBA{R:0xff, G:0x0, B:0x0, A:0x90}, want color.NRGBA{R:0xff, G:0x0, B:0x0, A:0xff}
---- FAIL: TestSVGFilterPositiveFilterResFeImageFractionalViewBoxOriginDoesNotLeak (0.00s)
-    filter_test.go:55939: inside fractional filterRes feImage region at [8 5] = color.NRGBA{R:0xff, G:0x0, B:0x0, A:0xc4}, want color.NRGBA{R:0xff, G:0x0, B:0x0, A:0xff}
---- FAIL: TestSVGFilterPositiveFilterResFeImageAsymmetricFractionalEdgesPreserveBackdrop (0.00s)
-    filter_test.go:55974: inside asymmetric feImage region at [9 6] = color.NRGBA{R:0xe0, G:0x0, B:0x58, A:0xff}, want color.NRGBA{R:0xff, G:0x0, B:0x0, A:0xff}
---- FAIL: TestSVGFilterPositiveFilterResFeImageFractionalEdgesUnderTargetTranslation (0.01s)
-    filter_test.go:56015: translated target exterior backdrop at [18 13] = color.NRGBA{R:0x0, G:0x0, B:0x0, A:0x0}, want opaque blue
-    filter_test.go:56023: translated fractional boundary sample at [5 5] = color.NRGBA{R:0x0, G:0x0, B:0xff, A:0xff}, want opaque antialiased red/blue mixture
---- FAIL: TestSVGConvolveKernelUnitLengthWithAnisotropicFilterRes (0.01s)
-    filter_test.go:58804: anisotropic filterRes convolution pixel (0,0) = color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0}, want shifted source pixel (2,6) = color.RGBA{R:0x10, G:0x10, B:0x10, A:0xff}
 FAIL
-FAIL	github.com/jilieryuyi/go-svg	1.506s
+FAIL	github.com/jilieryuyi/go-svg	0.395s
 FAIL
 
 ===== exit 1 =====
