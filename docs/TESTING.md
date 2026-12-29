@@ -584,3 +584,11 @@ go test -run '^(TestPatternViewportCacheSeparatesSiblingViewBoxesWithDifferentOr
 ```bash
 go test -run '^(TestPatternViewportCacheSeparatesSiblingViewBoxesWithDifferentOrigins|TestPatternViewportCacheSeparatesSiblingViewportsWithSameSizeAndDifferentOrigins|TestPatternContextCacheSeparatesViewportDimensionsAndOrigins|TestPatternViewBoxPreserveAspectRatioAlignmentMatrix|TestPatternViewBoxSliceHonorsAlignment|TestPatternContentIsClippedToTileBounds)$' -count=1 -parallel=1 -timeout=180s .
 ```
+
+## DEV-1068 — bounded sibling Pattern sample trace (2026-12-29)
+
+The failing `TestPatternViewportCacheSeparatesSiblingViewBoxesWithDifferentOrigins` now enables its own diagnostic filters with `t.Setenv`: Pattern ID `origin-sensitive` and sample point `7,3`. This traces one sample while retaining the build/content-map/content-viewport records needed to interpret it. Do not set diagnostic environment variables in the shell. The companion zero-origin sibling viewport test runs in the same focused command for comparison. No production transform was changed; the issue remains open pending trace evidence.
+
+```bash
+go test -run '^(TestPatternViewportCacheSeparatesSiblingViewBoxesWithDifferentOrigins|TestPatternViewportCacheSeparatesSiblingViewportsWithSameSizeAndDifferentOrigins)$' -count=1 -parallel=1 -v -timeout=180s .
+```
