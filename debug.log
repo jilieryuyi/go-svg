@@ -127,13 +127,13 @@ Already up to date.
 [background-output] result=color.RGBA{R:0x0, G:0x13, B:0x14, A:0xfe} weightSum=0.989583
 [background-capture] node=rect id="" fill="lime" point=(3,1) local=(0.000000,1.500000) localOK=true layer=color.RGBA{R:0x0, G:0x76, B:0x75, A:0xec} destination=color.RGBA{R:0x0, G:0x0, B:0x9f, A:0x9f} backdropBefore=color.RGBA{R:0x0, G:0x0, B:0x9f, A:0x9f}
 [background-capture] node=rect id="" fill="lime" point=(4,1) local=(1.000000,0.500000) localOK=true layer=color.RGBA{R:0x0, G:0x13, B:0x14, A:0xfe} destination=color.RGBA{R:0x0, G:0x0, B:0xff, A:0xff} backdropBefore=color.RGBA{R:0x0, G:0x0, B:0xff, A:0xff}
---- FAIL: TestComposedAffineNestedSVGRegionScopesBackgroundImage (0.01s)
+--- FAIL: TestComposedAffineNestedSVGRegionScopesBackgroundImage (0.00s)
     --- FAIL: TestComposedAffineNestedSVGRegionScopesBackgroundImage/filterRes-raster (0.00s)
         background_test.go:2970: pixel inside composed transformed region = color.RGBA{R:0x0, G:0x5e, B:0x52, A:0xff}, want opaque black
     --- FAIL: TestComposedAffineNestedSVGRegionScopesBackgroundImage/anisotropic-fractional-filterRes (0.00s)
         background_test.go:2970: pixel inside composed transformed region = color.RGBA{R:0x0, G:0x13, B:0x15, A:0xff}, want opaque black
 FAIL
-FAIL	github.com/jilieryuyi/go-svg	0.964s
+FAIL	github.com/jilieryuyi/go-svg	0.175s
 FAIL
 
 ===== exit 1 =====
