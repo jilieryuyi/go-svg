@@ -7380,3 +7380,12 @@ This is evidence of a sampling-phase/resolution interaction with actual antialia
 - 本轮新增 `deferBackgroundRestoreUntilDescendants`（`engine.go`）并在 `renderFeImageFragment` defer 清理中使用（`filter.go`）。提交分别为 `01f372e0d05b68cac72e18566547aff998be875c`、`a53d16a640e9ccc6adaa55465a8f8b8e4fcfea39`。已检查两项 commit diff，均为预期最小改动。
 - **验证边界：**新代码尚未本地运行 Go 测试、build 或 vet。旧的通用级联测试与 DEV-1076 新语义存在契约冲突，需要在后续聚焦测试中明确区分“调用方显式重试”与“拥有者安排延迟清理”；不可恢复全局隐式级联。
 - 下一步优先运行 feImage 快照清理、错误/异常路径与 afterRestore 顺序测试；随后处理旧测试契约和 DEV-1075 affine filterRes 根因。全量测试保持失败状态，不能升级覆盖率或标准符合性。
+
+
+### DEV-1078 — feImage 无 snapshot 路径 panic 与生命周期测试断言修正（2026-12-30）
+
+- 最新用户 `debug.log`（HEAD `bec61a5113dae37b27d5f7fdbfa79d76ceddaf56`）显示上轮定向测试仅 `TestRenderFeImageFragmentIsolatesCallerBackgroundPublication/success` 失败：临时像素 4、测试预期 8；全量测试另出现 `TestNestedFeImageFailureAndRetryRetainStaticPatternDefinition` panic。栈定位到 `filter.go:4742`，feImage 没有可用 Background owner 时 `snapshotFrame` 为 nil，但 defer 仍解引用 `snapshotFrame.restorePending`。
+- `filter.go` 已增加 `snapshotPushed && snapshotFrame != nil` 守卫，避免无 snapshot 路径 panic。提交 `1d88898d11ee8669bac6f2ac5fe71a1aba606777`。
+- `TestBackgroundScopeRestoreDefersUntilChildScopeUnwinds` 原断言依赖已废弃的通用隐式级联；改为验证 child restore 重新选中仍 pending 的 outer frame，再显式调用 `restoreOuter()` 完成清理。提交 `5631d3266b10f31365cb416dc51ea55e8c88e02d`。
+- `TestRenderFeImageFragmentIsolatesCallerBackgroundPublication` 在 `releaseOut()` 之前断言成功输出仍由调用方持有；原测试先释放输出再要求其像素预算仍计入，导致预期 8、实际 4 的自相矛盾。现把释放移到预算断言之后。提交 `b33edf62f84a7a5cbfb6d82bac205356db8a8747`。
+- 以上改动均未由 Go 运行时验证。需优先重跑这三个场景及 feImage failure/retry；如果仍 panic，继续检查新的栈位置。DEV-1075 affine filterRes 问题保持 OPEN/P0，不在本轮改采样算法。
