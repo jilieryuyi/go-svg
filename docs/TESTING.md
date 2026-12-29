@@ -612,3 +612,13 @@ Latest log: the zero-origin sibling viewport companion passes; the mixed-origin 
 ```bash
 go test -run '^(TestPatternViewportCacheSeparatesSiblingViewBoxesWithDifferentOrigins|TestPatternViewportCacheSeparatesSiblingViewportsWithSameSizeAndDifferentOrigins|TestPatternContextCacheSeparatesViewportDimensionsAndOrigins|TestPatternViewBoxPreserveAspectRatioAlignmentMatrix|TestPatternViewBoxSliceHonorsAlignment|TestPatternContentIsClippedToTileBounds)$' -count=1 -parallel=1 -timeout=180s .
 ```
+
+
+## 2026-12-29 — latest DEV-1068 focused Pattern failure (HEAD f9e77b0)
+
+- Command: `go test -run '^(TestUserSpacePatternPercentagesIsolateMultipleUseNestedViewports|TestPatternViewportCacheSeparatesMultipleNestedViewBoxes)$' -count=1 -parallel=1 -v -timeout=180s .`
+- Result: FAIL (exit 1); both tests fail. First: second nested-`<use>` viewport mark missing at x=30. Second: expected marks in both nested viewBoxes are missing and expected gaps are painted.
+- The trace isolates a coordinate-frame bug in percentage Pattern sampling. Direct nested ViewBox samples are already in viewBox user coordinates after inverse target mapping, so subtracting the viewBox origin a second time is incorrect. For nested `<use>`, inverse target mapping instead returns source-element coordinates and must be mapped through the `<use>` instance transform into the active viewport user space. The current origin-only subtraction does neither correctly.
+- No production code was changed in this verification pass. Do not weaken assertions or apply a global origin adjustment. Next fix must use the actual element-to-active-viewport transform, including `<use>` instance transforms.
+- No build, vet, race, coverage, or full-suite result is claimed from this log. The remote GitHub connection cannot execute Go tests.
+
