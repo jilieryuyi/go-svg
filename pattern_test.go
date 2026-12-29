@@ -14498,7 +14498,7 @@ func TestPatternViewportCacheSeparatesSiblingViewportsWithSameSizeAndDifferentOr
 		<defs>
 			<pattern id="p" patternUnits="userSpaceOnUse" patternContentUnits="userSpaceOnUse"
 				x="25%" y="0" width="50%" height="100%">
-				<rect width="2" height="100%" fill="red"/>
+				<rect x="3" width="2" height="100%" fill="red"/>
 			</pattern>
 		</defs>
 		<svg x="4" y="0" width="12" height="8" viewBox="0 0 12 8">
