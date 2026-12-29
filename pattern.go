@@ -1491,20 +1491,15 @@ func (p *svgPattern) sampleWithContext(x, y float64, bounds floatBounds, m matri
 	inverseLX, inverseLY := lx, ly
 	percentageX := p.dynamicViewportCoordinates && strings.HasSuffix(trimPatternXMLWhitespace(p.rawX), "%")
 	percentageY := p.dynamicViewportCoordinates && strings.HasSuffix(trimPatternXMLWhitespace(p.rawY), "%")
-	// Percentage Pattern coordinates are measured from the active viewport
-	// origin. The inverse target transform returns coordinates in the
-	// viewBox user space, whose origin may be non-zero; convert back to the
-	// viewport-relative coordinate frame before applying the tile phase.
-	// Absolute x/y lengths already use the user coordinate system and must
-	// not receive this offset.
-	if p.dynamicViewportCoordinates && p.budget != nil {
-		if percentageX {
-			lx -= p.budget.viewportOriginX
-		}
-		if percentageY {
-			ly -= p.budget.viewportOriginY
-		}
-	}
+	// Percentage lengths determine the Pattern tile origin and size from the
+	// active viewport dimensions, but the resulting coordinates still belong
+	// to the SVG user coordinate system. The inverse paint transform already
+	// returns a point in that user coordinate system, including a non-zero
+	// viewBox minimum. Subtracting viewportOrigin here would apply the
+	// viewBox translation twice and move the sample into a different tile.
+	// Keep the per-axis percentage flags in the trace to show which resolved
+	// tile coordinates are viewport-relative lengths; they do not rebase the
+	// inverse-mapped sample point.
 	// Reduce the tile origin to its canonical phase before sampling. Besides
 	// avoiding large-coordinate precision loss, this makes origins separated
 	// by an integral number of periods follow the exact same pixel path.
@@ -1531,7 +1526,7 @@ func (p *svgPattern) sampleWithContext(x, y float64, bounds floatBounds, m matri
 		if image.Pt(px, py).In(tile.Bounds()) {
 			sampled = tile.At(px, py)
 		}
-		fmt.Fprintf(os.Stderr, "[pattern-trace] sample id=%s point=(%.9g,%.9g) bounds=%+v target=%+v local=%+v base=%+v inverse=%+v viewport=(%.9g,%.9g origin=%.9g,%.9g) dynamic=%t raw=(%q,%q) percentageOffset=(%t,%t) inversePoint=(%.9g,%.9g) localPoint=(%.9g,%.9g) phase=(%.9g,%.9g) tilePoint=(%.9g,%.9g) sampleScale=(%.9g,%.9g) pixel=(%d,%d) tileBounds=%v pixelColor=%v opacity=%.9g\n",
+		fmt.Fprintf(os.Stderr, "[pattern-trace] sample id=%s point=(%.9g,%.9g) bounds=%+v target=%+v local=%+v base=%+v inverse=%+v viewport=(%.9g,%.9g origin=%.9g,%.9g) dynamic=%t raw=(%q,%q) percentageCoordinates=(%t,%t) inversePoint=(%.9g,%.9g) localPoint=(%.9g,%.9g) phase=(%.9g,%.9g) tilePoint=(%.9g,%.9g) sampleScale=(%.9g,%.9g) pixel=(%d,%d) tileBounds=%v pixelColor=%v opacity=%.9g\n",
 			p.definitionID, x, y, bounds, m, local, base, inv,
 			p.budget.viewportWidth, p.budget.viewportHeight, p.budget.viewportOriginX, p.budget.viewportOriginY,
 			p.dynamicViewportCoordinates, p.rawX, p.rawY, percentageX, percentageY, inverseLX, inverseLY, lx, ly, phaseX, phaseY, tx, ty,
