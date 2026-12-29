@@ -8818,7 +8818,7 @@ func resampleFilterSurfaceToDeviceWithinFloatRegion(dst, src *image.RGBA, space 
 			// scope, then normalize the surviving weights.
 			traceBackgroundOutput := os.Getenv("GO_SVG_BACKGROUND_TRACE") != "" && x == 4 && y == 1
 			if traceBackgroundOutput {
-				fmt.Fprintf(os.Stderr, "[background-output] device=(%d,%d) raster=(%.6f,%.6f) primitiveRegion=%+v sample=(%.6f,%.6f) centerInside=%t\\n",
+				fmt.Fprintf(os.Stderr, "[background-output] device=(%d,%d) raster=(%.6f,%.6f) primitiveRegion=%+v sample=(%.6f,%.6f) centerInside=%t\n",
 					x, y, rx, ry, primitiveRegion, sampleX, sampleY,
 					backgroundPointInRegion(backgroundFrame, float64(x)+0.5, float64(y)+0.5))
 			}
@@ -8838,7 +8838,7 @@ func resampleFilterSurfaceToDeviceWithinFloatRegion(dst, src *image.RGBA, space 
 				dx, dy := space.rasterToUser.point(float64(px)+0.5, float64(py)+0.5)
 					inRegion := finiteMatrixValue(dx) && finiteMatrixValue(dy) && backgroundPointInRegion(backgroundFrame, dx, dy)
 					if traceBackgroundOutput {
-						fmt.Fprintf(os.Stderr, "[background-output] tap=(%d,%d) device=(%.6f,%.6f) inRegion=%t rgba=%#v\\n",
+						fmt.Fprintf(os.Stderr, "[background-output] tap=(%d,%d) device=(%.6f,%.6f) inRegion=%t rgba=%#v\n",
 							px, py, dx, dy, inRegion, src.RGBAAt(px, py))
 					}
 					if !inRegion {
@@ -8865,7 +8865,7 @@ func resampleFilterSurfaceToDeviceWithinFloatRegion(dst, src *image.RGBA, space 
 				dst.Pix[di+channel] = filterByte(sums[channel] / weightSum)
 			}
 			if traceBackgroundOutput {
-				fmt.Fprintf(os.Stderr, "[background-output] result=%#v weightSum=%.6f\\n", dst.RGBAAt(x, y), weightSum)
+				fmt.Fprintf(os.Stderr, "[background-output] result=%#v weightSum=%.6f\n", dst.RGBAAt(x, y), weightSum)
 			}
 			if trace { fmt.Fprintf(os.Stderr, "[pattern-trace] background-output device=(%d,%d) raster=(%.6f,%.6f) taps=(%d,%d)/(%d,%d) frac=(%.6f,%.6f) weightSum=%.6f result=%v\n", x, y, rx, ry, x0, y0, x0+1, y0+1, fx, fy, weightSum, dst.Pix[di:di+4]) }
 		}
