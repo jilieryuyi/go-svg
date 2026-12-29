@@ -7389,3 +7389,12 @@ This is evidence of a sampling-phase/resolution interaction with actual antialia
 - `TestBackgroundScopeRestoreDefersUntilChildScopeUnwinds` 原断言依赖已废弃的通用隐式级联；改为验证 child restore 重新选中仍 pending 的 outer frame，再显式调用 `restoreOuter()` 完成清理。提交 `5631d3266b10f31365cb416dc51ea55e8c88e02d`。
 - `TestRenderFeImageFragmentIsolatesCallerBackgroundPublication` 在 `releaseOut()` 之前断言成功输出仍由调用方持有；原测试先释放输出再要求其像素预算仍计入，导致预期 8、实际 4 的自相矛盾。现把释放移到预算断言之后。提交 `b33edf62f84a7a5cbfb6d82bac205356db8a8747`。
 - 以上改动均未由 Go 运行时验证。需优先重跑这三个场景及 feImage failure/retry；如果仍 panic，继续检查新的栈位置。DEV-1075 affine filterRes 问题保持 OPEN/P0，不在本轮改采样算法。
+
+
+### DEV-1079 — unavailable Background 画布的 feImage 隔离与显式快照恢复（2026-12-30）
+
+- 最新用户日志（提交 `67217bdbc4bc639726c4ad0078b2fc3bca8923e4`）显示定向测试中 `TestBackgroundCaptureRollbackWaitsForNestedSnapshotUnwind` 失败：child scope unwind 后当前 frame 是 pending snapshot，而测试错误地期待直接恢复到 owner；另有 `TestRenderFeImageFragmentIsolatesUnavailableBackgroundCanvas` 的 success/error/panic 均未进入注入逻辑。
+- 根因一：`pushBackgroundSnapshot` 对 `owner.available == false` 直接返回 no-op。该条件把“BackgroundImage/BackgroundAlpha 输入不可用”错误地等同于“禁止隔离 caller child-paint canvas”，使 feImage 子渲染直接看到 caller frame。移除该短路；仍通过 `nearestBackgroundNewFrame` 限定最近 owner，不会穿透不可用 scope 读取祖先输入。快照继续保留 `available=false`，只提供独立画布，不会把 Background 输入变为可用。
+- 根因二：通用 restore closure 不级联。child scope 退出后应先恢复到 pending snapshot，再由 snapshot owner 显式重试 restore；不能把“直接恢复 owner”当作自动级联契约。已调整 `TestBackgroundCaptureRollbackWaitsForNestedSnapshotUnwind` 验证两阶段 unwind 和 owner rollback。
+- 源码提交：`36794212c9dccfbff8357e4dbbc628c03367a930`（`engine.go`、`background_test.go`）。
+- **验证状态：NOT RUN。** 远程 GitHub 编辑环境无法运行 Go。需要优先运行 unavailable Background success/error/panic、fractional viewport snapshot 和嵌套 snapshot rollback 测试；同时确认此前 DEV-1078 feImage 测试不回归。DEV-1075 affine filterRes 失败仍保持 OPEN。

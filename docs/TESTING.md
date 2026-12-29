@@ -1029,3 +1029,12 @@ go test -run '^(TestBackgroundSnapshotRestoreWaitsForNestedAccumulateScope|TestB
 - 更新通用 Background scope 测试，明确子 frame 退出后父 frame 仍 pending，调用方需显式 retry。提交 `5631d3266b10f31365cb416dc51ea55e8c88e02d`。
 - 调整 feImage isolation 测试中 `releaseOut()` 的时机：先检查成功输出仍由调用方持有的像素预算，再释放输出，避免释放后仍断言预算包含该输出。提交 `b33edf62f84a7a5cbfb6d82bac205356db8a8747`。
 - **验证状态：NOT RUN。** 三项提交之后没有 Go build/test/vet 结果。下一轮聚焦验证 nil owner、success/error/panic、嵌套 snapshot restore 和 Pattern failure/retry。
+
+
+## DEV-1079 — unavailable Background feImage isolation（2026-12-30）
+
+- 用户最新 `debug.log` 的定向测试结果：`TestBackgroundCaptureRollbackWaitsForNestedSnapshotUnwind` 失败；`TestRenderFeImageFragmentIsolatesUnavailableBackgroundCanvas` 的 success/error/panic 三个子测试均失败。日志中此前 `go build ./...` 与 `go vet ./...` 为 exit 0，但发生在本轮修复前。
+- `pushBackgroundSnapshot` 不应因最近 new scope 的 `available=false` 而直接 no-op。输入可用性与 caller canvas 隔离是两个独立属性：继续创建独立 snapshot surface，并将 snapshot 的 `available` 保持为 false。这样 feImage 可以隔离嵌套绘制，但仍不能读取不可用的 BackgroundImage/BackgroundAlpha。
+- 嵌套 restore 测试现在明确检查 child scope 退出后先回到 pending snapshot，再显式 retry snapshot restore 回到 owner；rollback callback 在 snapshot 真正退出后执行。
+- 提交：`36794212c9dccfbff8357e4dbbc628c03367a930`。
+- **修复后验证：NOT RUN。** 请运行本轮命令；若失败，保留完整失败行与 panic 栈。不要把修复前 build/vet 结果记为本轮通过。
