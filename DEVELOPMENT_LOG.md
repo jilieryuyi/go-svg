@@ -1,3 +1,13 @@
+## DEV-1068 最新进展 — 2026-12-29（nested viewport 百分比基础回归组全部通过）
+
+- **用户测试结果：** 根目录 `debug.log` 记录上一轮 8 项定向测试全部 PASS，Go 测试进程 exit 0（包耗时 2.477s）。
+- **通过范围：** 活动 nested viewport 百分比解析；`<use>` 内 nested viewport；nested viewBox 百分比在父变换前解析；nested viewBox x/y/width/height；祖先 viewport transform；Pattern href 百分比继承；百分比解析不错误叠加 viewBox origin。
+- **修正确认：** `TestUserSpacePatternPercentagesUseNestedViewBoxBeforeParentTransform` 的根 viewport 采样点修正后通过；此前唯一 FAIL 已关闭。
+- **验证边界：** 这是 8 项基础回归组的 PASS，不代表多 nested viewport cache、兄弟 viewport 不同 origin、meet/slice 或 nested derived Pattern template 隔离均已验证。
+- **下一步：** 扩大测试到多个 `<use>` viewport、不同尺寸/原点的 viewport cache 隔离、meet/slice，以及 nested-defined / href-derived Pattern 的 viewport-specific tile 复用与模板隔离。
+
+---
+
 ## DEV-1068 最新进展 — 2026-12-29（根 viewport 回归采样坐标修正）
 
 - **用户测试结果：** 上一批 8 项定向回归中 7 项 PASS，唯一失败为 `TestUserSpacePatternPercentagesUseNestedViewBoxBeforeParentTransform` 的根 viewport 恢复采样。
