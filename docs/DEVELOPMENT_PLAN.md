@@ -7177,3 +7177,11 @@ DEV-1068 remains OPEN. No production code change, conformance percentage, or cov
 - Test-fixture correction in `pattern_test.go`: the sibling-viewport cache-isolation fixture now places its red child at x=3, matching the tile's resolved x=3 origin. The assertions still exercise two same-size sibling viewports at different device origins, cache separation, transparent gaps, and restoration of root viewport percentages.
 - Commits: `27a5674bcaad019dfd3425dc0c9d02718c73d708` (production transform); `1ef7f567984ef83029f208a30ce7c1526063b8e1` (regression fixture).
 - **Verification:** pending a fresh user run. The remote GitHub editing environment cannot execute Go build/test/vet. Do not mark either regression PASS or close DEV-1068 until the focused six-test group passes locally. No conformance row or coverage percentage is changed.
+
+
+## 2026-12-29 — DEV-1068 latest nested viewport Pattern evidence (HEAD db5bd90)
+
+- Latest root `debug.log` is committed as `db5bd90befdde213e35d761d6d6d1d2ddf9a22b6`. User-run `go build` and `go vet` exit 0; the three-test focused Pattern command exits 1.
+- `TestUserSpacePatternPercentagesIsolateMultipleUseNestedViewports` and `TestPatternViewportCacheSeparatesMultipleNestedViewBoxes` still fail. The sibling same-size/different-origins control has no reported failure in this run (command omitted `-v`, so no individual PASS line is present).
+- Latest trace reconfirms that subtracting active viewport origin is invalid for both direct nested ViewBox sampling and nested `<use>`: direct ViewBox sample (10.5,1.5) becomes (0.5,21.5), while nested-use sample (30.5,5.5) becomes (-83.5,25.5) despite `<use x="90" y="180"/>` placement.
+- **Status remains OPEN.** Required production fix is explicit coordinate-frame propagation from the referencing element/source frame into active viewport user space, with `<use>` instance placement included. Do not weaken fixture assertions or substitute another origin-only heuristic. Remote GitHub editing has no Go runtime; no code change or runtime verification is claimed in this update.
