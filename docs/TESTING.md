@@ -973,3 +973,16 @@ go test -run '^(TestNestedFeImageCombinedBackgroundInputsFailureRestoresScopesFo
 - 下一步需隔离 `resampleFilterSurfaceToRaster` 的 SourceGraphic tap 值，并与 Background 专用重采样在同一映射点对照；先确认 filterRes raster sample 的规范坐标/像素中心约定，再决定生产修复。DEV-1075 暂不修改生产代码，当前状态为诊断中。
 
 - 为隔离 SourceGraphic 输入侧，本轮在 `resampleFilterSurfaceToRaster` 增加了仅由现有 `GO_SVG_BACKGROUND_TRACE` 开关启用的诊断输出：打印 raster `(1,1)` 对应 device sample、源 surface bounds、双线性 sample 坐标及四个 tap 的权重/像素值。该代码只读诊断，不改变采样结果。提交 `28a8fd66`；随后修正诊断字符串换行提交 `557df395`。需由本地定向测试确认编译与输出。
+
+
+## DEV-1075 — SourceGraphic trace 对齐（2026-12-30）
+
+用户最新 `debug.log`：定向测试两项仍失败；device-raster 子测试通过，8×8 和 13×11 filterRes 子测试失败；`go build ./...` 与 `go vet ./...` 通过。注意日志中的 `go build /` 是无效参数调用。
+
+已把 `resampleFilterSurfaceToRaster` 的 SourceGraphic tap 诊断从固定 raster (1,1) 改为与 Background trace 一致的 device-space 邻域选择。旧条件在 13×11 下捕获到错误采样点，无法和 Background taps 做逐项比较。改动只影响环境变量启用时的诊断输出，不影响渲染行为；尚未由用户本地验证新诊断编译及输出。
+
+**下一步定向验证：**
+
+```bash
+go test -run '^(TestComposedAffineNestedSVGRegionScopesBackgroundAlpha|TestComposedAffineNestedSVGRegionScopesBackgroundImage)$' -count=1 -parallel=1 -v -timeout=180s .
+```
