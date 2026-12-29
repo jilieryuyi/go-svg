@@ -7787,10 +7787,10 @@ func TestNestedFeImageCombinedBackgroundInputsFailureRestoresScopesForRetry(t *t
 	}
 
 	// Outer feImage output, nested target capture layer, nested SourceGraphic,
-	// BackgroundAlpha snapshot, and the two successful primitive outputs
-	// consume 24 pixels. BackgroundImage reuses the active snapshot; the
-	// dependent final primitive must fail.
-	baseline := int64(maxTemporarySurfacePixels) - 24
+	// BackgroundImage raster input, its derived BackgroundAlpha surface, and
+	// the two successful primitive outputs consume 28 pixels. The dependent
+	// final primitive must fail without starving the two-primitive retry.
+	baseline := int64(maxTemporarySurfacePixels) - 28
 	budget := &temporarySurfaceBudget{
 		background:  background,
 		usedPixels:  baseline,
