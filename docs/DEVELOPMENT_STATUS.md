@@ -5456,3 +5456,12 @@ go test -run '^(TestUserSpacePatternPercentagesIsolateMultipleUseNestedViewports
 - `go build /` 的 exit 1 来自错误路径参数，不是有效项目构建结果；正确的 `go build ./...` 已单独通过。
 - DEV-1074 仅修正测试临时 surface 预算核算（24→28 pixels），未修改生产渲染逻辑。只将两个 retry 回归标记为通过，不扩展为全量测试、race、fuzz、coverage 或标准符合性通过。
 - **下一步：** 继续 DEV-1070 affine Background filterRes sampling P0，审计 filterToDevice 与两套采样网格的 cell-center 映射，保留现有 half-open region predicate 与像素期望。
+
+
+## DEV-1075 — affine Background/filterRes 采样缺陷仍在（2026-12-30）
+
+- 最新 `debug.log`：`TestComposedAffineNestedSVGRegionScopesBackgroundAlpha`、`TestComposedAffineNestedSVGRegionScopesBackgroundImage` 均 FAIL；两组 device-raster 子测试 PASS，8×8 filterRes 和 13×11 anisotropic filterRes 子测试 FAIL。
+- `go build ./...` 与 `go vet ./...` 均 PASS；`go build /` 是错误参数调用，不能算作项目构建失败。
+- 诊断确认输入阶段已有偏差：Alpha 输入 8×8 样本 alpha=112（tap 80/128/128，第四 tap 被 region 排除），输出权重和 0.583333，最终 alpha=178 而期望192。Image 路径 SourceGraphic alpha=231、BackgroundImage alpha=223，multiply 结果仍有残留颜色；13×11 也有较小残差。
+- 暂无生产修复。本轮不更改采样中心、权重归一化或半开区域规则，避免凭单条像素日志引入全局渲染回归。
+- 下一步：隔离并打印 SourceGraphic `resampleFilterSurfaceToRaster` 四个源 tap 与 Background 输入同点的对应关系，确认 filterRes 像素中心语义后再修复。DEV-1075 状态：诊断中。
