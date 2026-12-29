@@ -7480,10 +7480,11 @@ func TestNestedFeImageBackgroundAlphaSnapshotAllocationFailureReleasesOuterAndNe
 		"outer": outerFilter, "inner": innerFilter, "nested-target": nestedTarget,
 	}
 
-	// The outer feImage result and nested SourceGraphic consume eight pixels.
-	// Leave room for exactly those surfaces so the nested BackgroundAlpha
-	// snapshot allocation itself fails before its first primitive can run.
-	baseline := int64(maxTemporarySurfacePixels) - 8
+	// The outer feImage result, nested target capture layer, and nested
+	// SourceGraphic consume twelve pixels. Leave room for exactly those
+	// surfaces so the nested BackgroundAlpha snapshot allocation itself
+	// fails before its first primitive can run.
+	baseline := int64(maxTemporarySurfacePixels) - 12
 	budget := &temporarySurfaceBudget{
 		background: background, usedPixels: baseline, filterStack: make(map[string]bool),
 	}
