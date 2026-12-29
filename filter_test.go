@@ -18707,10 +18707,12 @@ func TestRenderFeImageFragmentIsolatesUnavailableBackgroundCanvas(t *testing.T) 
 			wantPixels := int64(4)
 			if mode == "success" {
 				wantPixels += 4 // successful feImage output remains owned by caller
-				releaseOut()
 			}
 			if budget.usedPixels != wantPixels {
 				t.Fatalf("temporary pixels after %s = %d, want %d", mode, budget.usedPixels, wantPixels)
+			}
+			if mode == "success" {
+				releaseOut()
 			}
 			releaseBackdrop()
 			if budget.usedPixels != 0 {
