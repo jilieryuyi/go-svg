@@ -8723,7 +8723,7 @@ func resampleFilterSurfaceToRaster(dst, src *image.RGBA, space svgFilterRasterSp
 			sampleX := math.Max(float64(src.Bounds().Min.X), math.Min(float64(src.Bounds().Max.X-1), ux-0.5))
 			sampleY := math.Max(float64(src.Bounds().Min.Y), math.Min(float64(src.Bounds().Max.Y-1), uy-0.5))
 			if os.Getenv("GO_SVG_BACKGROUND_TRACE") != "" && x == 1 && y == 1 {
-				fmt.Fprintf(os.Stderr, "[sourcegraphic-resample] raster=(%d,%d) device=(%.6f,%.6f) sourceBounds=%v sample=(%.6f,%.6f)\\n",
+				fmt.Fprintf(os.Stderr, "[sourcegraphic-resample] raster=(%d,%d) device=(%.6f,%.6f) sourceBounds=%v sample=(%.6f,%.6f)\n",
 					x, y, ux, uy, src.Bounds(), sampleX, sampleY)
 				x0, y0 := int(math.Floor(sampleX)), int(math.Floor(sampleY))
 				fx, fy := sampleX-float64(x0), sampleY-float64(y0)
@@ -8737,7 +8737,7 @@ func resampleFilterSurfaceToRaster(dst, src *image.RGBA, space svgFilterRasterSp
 						}
 					var rgba color.RGBA
 					if image.Pt(px, py).In(src.Bounds()) { rgba = src.RGBAAt(px, py) }
-					fmt.Fprintf(os.Stderr, "[sourcegraphic-resample] tap=(%d,%d) weight=%.6f inBounds=%t rgba=%#v\\n",
+					fmt.Fprintf(os.Stderr, "[sourcegraphic-resample] tap=(%d,%d) weight=%.6f inBounds=%t rgba=%#v\n",
 						px, py, weight, image.Pt(px, py).In(src.Bounds()), rgba)
 				}
 			}
