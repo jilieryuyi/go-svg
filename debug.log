@@ -6,13 +6,13 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-svg
-   9469470e3..b8971e3ce  main       -> origin/main
-Updating 9469470e3..b8971e3ce
+   09d4b56cd..e71b6e8f7  main       -> origin/main
+Updating 09d4b56cd..e71b6e8f7
 Fast-forward
- DEVELOPMENT_STATUS.md    | 10 ++++++++++
- docs/DEVELOPMENT_PLAN.md |  8 +++++++-
- docs/TESTING.md          | 13 +++++++++++++
- 3 files changed, 30 insertions(+), 1 deletion(-)
+ DEVELOPMENT_LOG.md       | 19 +++++++++++++++++++
+ DEVELOPMENT_STATUS.md    | 17 +++++++++++++++++
+ docs/DEVELOPMENT_PLAN.md | 11 +++++++++++
+ 3 files changed, 47 insertions(+)
 
 ===== exit 0 =====
 
@@ -81,7 +81,7 @@ Fast-forward
 [background-capture] node=rect id="" fill="red" point=(3,1) local=(0.000000,1.500000) localOK=true layer=color.RGBA{R:0x44, G:0x0, B:0x0, A:0x44} destination=color.RGBA{R:0x0, G:0x50, B:0x0, A:0x50} backdropBefore=color.RGBA{R:0x0, G:0x50, B:0x0, A:0x50}
 [background-capture] node=rect id="" fill="red" point=(4,1) local=(1.000000,0.500000) localOK=true layer=color.RGBA{R:0x7b, G:0x0, B:0x0, A:0x7b} destination=color.RGBA{R:0x0, G:0x80, B:0x0, A:0x80} backdropBefore=color.RGBA{R:0x0, G:0x80, B:0x0, A:0x80}
     background_test.go:260: pixel inside composed transformed region = color.RGBA{R:0x7a, G:0x42, B:0x0, A:0xbd}, want premultiplied red-over-green color.RGBA{R:0x80, G:0x40, B:0x0, A:0xc0}
---- FAIL: TestComposedAffineNestedSVGRegionScopesBackgroundAlpha (0.00s)
+--- FAIL: TestComposedAffineNestedSVGRegionScopesBackgroundAlpha (0.01s)
     --- PASS: TestComposedAffineNestedSVGRegionScopesBackgroundAlpha/device-raster (0.00s)
     --- FAIL: TestComposedAffineNestedSVGRegionScopesBackgroundAlpha/filterRes-raster (0.00s)
     --- FAIL: TestComposedAffineNestedSVGRegionScopesBackgroundAlpha/anisotropic-fractional-filterRes (0.00s)
@@ -158,7 +158,7 @@ Fast-forward
     --- FAIL: TestComposedAffineNestedSVGRegionScopesBackgroundImage/filterRes-raster (0.00s)
     --- FAIL: TestComposedAffineNestedSVGRegionScopesBackgroundImage/anisotropic-fractional-filterRes (0.00s)
 FAIL
-FAIL	github.com/jilieryuyi/go-svg	0.140s
+FAIL	github.com/jilieryuyi/go-svg	0.261s
 FAIL
 
 ===== exit 1 =====
