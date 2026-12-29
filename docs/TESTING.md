@@ -986,3 +986,16 @@ go test -run '^(TestNestedFeImageCombinedBackgroundInputsFailureRestoresScopesFo
 ```bash
 go test -run '^(TestComposedAffineNestedSVGRegionScopesBackgroundAlpha|TestComposedAffineNestedSVGRegionScopesBackgroundImage)$' -count=1 -parallel=1 -v -timeout=180s .
 ```
+
+
+## DEV-1075 — 同点 trace 验证结果（2026-12-30）
+
+最新根目录 `debug.log` 中两项 composed-affine 测试仍失败；device-raster 子测试通过，8×8 与 13×11 filterRes 子测试失败。有效的 `go build ./...` 与 `go vet ./...` 均通过。SourceGraphic trace 已在与 Background 相同的 device sample 输出四 tap：8×8 Alpha 样本的 SourceGraphic alpha 为 159/255/255/255，Background 为 159/255/255/0（末 tap 位于 Background scope 外）。重采样使两输入覆盖率下降；BackgroundImage 案例的半透明绿/蓝输入经 premultiplied multiply blend 后保留非重叠部分颜色，不能据此认定 multiply 公式错误。13×11 的输入更接近不透明，但恢复阶段仍有小幅误差。
+
+本轮无生产算法改动。下一步审计 source device raster coverage、filterRes sample-center 坐标约定和最终 raster-to-device 重建；先新增独立采样不变量验证，不使用 nearest-neighbor 或降低断言作为修复。
+
+**下一步测试命令：**
+
+```bash
+go test -run '^(TestComposedAffineNestedSVGRegionScopesBackgroundAlpha|TestComposedAffineNestedSVGRegionScopesBackgroundImage)$' -count=1 -parallel=1 -v -timeout=180s .
+```
