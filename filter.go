@@ -3082,7 +3082,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 					var sourcePixel, backdropPixel color.RGBA
 					if point.In(blendA.Bounds()) { sourcePixel = blendA.RGBAAt(point.X, point.Y) }
 					if point.In(blendB.Bounds()) { backdropPixel = blendB.RGBAAt(point.X, point.Y) }
-					fmt.Fprintf(os.Stderr, "[background-blend] input mode=%s raster=%v source=%#v backdrop=%#v\\n",
+					fmt.Fprintf(os.Stderr, "[background-blend] input mode=%s raster=%v source=%#v backdrop=%#v\n",
 						mode, point, sourcePixel, backdropPixel)
 				}
 			}
@@ -3095,7 +3095,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 				for _, point := range []image.Point{{1, 1}, {2, 1}} {
 					var resultPixel color.RGBA
 					if point.In(out.Bounds()) { resultPixel = out.RGBAAt(point.X, point.Y) }
-					fmt.Fprintf(os.Stderr, "[background-blend] output mode=%s raster=%v rgba=%#v\\n",
+					fmt.Fprintf(os.Stderr, "[background-blend] output mode=%s raster=%v rgba=%#v\n",
 						mode, point, resultPixel)
 				}
 			}
