@@ -7356,3 +7356,8 @@ This is evidence of a sampling-phase/resolution interaction with actual antialia
 ### DEV-1075 — 输入/输出采样误差分离（2026-12-30）
 
 最新日志已分别观察到输入与输出两阶段的边界采样：8×8 输入 cell center device=(4,2) 虽位于 Background 区域内，但一个相邻 device pixel center 落在半开区域右边界外，导致 Background tap 被排除并对剩余权重归一化；输出到 device pixel (4,1) 时，候选 filterRes tap 中只有一个 tap 的中心仍位于区域内，weightSum=0.583333。SourceGraphic 输入重采样也从嵌套 viewport 的部分覆盖边缘取样。此证据说明需优先审计 filterRes raster space 构造和 filter-region 局部坐标变换，不可只改输出恢复或 feBlend。仍未证明是否应直接在 filterRes 空间栅格化 SourceGraphic/Background，因此本轮不改生产算法、不改断言、不放宽半开边界。状态保持 OPEN / P0。
+
+
+### DEV-1075 — filterRes 坐标构造审计完成（2026-12-30）
+
+矩阵链 `rasterToDevice = filterToDevice × rasterToFilter` 与逆矩阵构造未显示固定相位偏移错误。8×8 用例中 filterRes sample center 对应 nested local=(1,1)，而输出 device pixel center 对应 local=(1,0.5)；输入转换时 device-resolution 双线性邻域包含 nested viewport 边界的部分覆盖像素，因此内部 filterRes sample 已被污染。后续应先为 SourceGraphic/Background 建立 direct filterRes sample 的对照回归，再决定如何让两种输入在目标栅格空间评估。保持 OPEN / P0，不在当前阶段改矩阵或期望值。
