@@ -5,7 +5,21 @@ Updated 0 paths from the index
 ===== exit 0 =====
 
 ===== git pull =====
-Already up to date.
+From https://github.com/jilieryuyi/go-svg
+   6d3020afc..50ed4a637  main       -> origin/main
+Updating 6d3020afc..50ed4a637
+Fast-forward
+ background_test.go | 13 +++++++------
+ 1 file changed, 7 insertions(+), 6 deletions(-)
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go build / =====
+no Go files in C:\Program Files\Git
+
+===== exit 1 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go vet =====
 
 ===== exit 0 =====
 
@@ -13,16 +27,10 @@ Already up to date.
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go vet =====
-
-===== exit 0 =====
-
 ===== C:\Program Files\Git\bin\bash.exe -c go test -run '^TestNestedFeImageBackgroundAlphaFailureReleasesCachesAndStacksForRetry$' -count=1 -parallel=1 -v -timeout=60s . =====
 === RUN   TestNestedFeImageBackgroundAlphaFailureReleasesCachesAndStacksForRetry
-    background_test.go:7426: nested feImage retry after BackgroundAlpha cleanup = allocate SVG filter intermediate raster: svg2image: temporary rendering surfaces exceed pixel budget
---- FAIL: TestNestedFeImageBackgroundAlphaFailureReleasesCachesAndStacksForRetry (0.00s)
-FAIL
-FAIL	github.com/jilieryuyi/go-svg	0.207s
-FAIL
+--- PASS: TestNestedFeImageBackgroundAlphaFailureReleasesCachesAndStacksForRetry (0.00s)
+PASS
+ok  	github.com/jilieryuyi/go-svg	1.180s
 
-===== exit 1 =====
+===== exit 0 =====
