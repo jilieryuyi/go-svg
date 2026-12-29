@@ -6,8 +6,8 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-svg
-   a0707c001..1f8f2138a  main       -> origin/main
-Updating a0707c001..1f8f2138a
+   0295a22ff..3d9343397  main       -> origin/main
+Updating 0295a22ff..3d9343397
 Fast-forward
  pattern_test.go | 2 +-
  1 file changed, 1 insertion(+), 1 deletion(-)
@@ -30,7 +30,7 @@ Fast-forward
     pattern_test.go:14478: second nested Pattern mark missing at (40,1): color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0}
     pattern_test.go:14488: root Pattern mark missing after nested viewport scopes: color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0}
 FAIL
-FAIL	github.com/jilieryuyi/go-svg	5.428s
+FAIL	github.com/jilieryuyi/go-svg	2.456s
 FAIL
 
 ===== exit 1 =====
