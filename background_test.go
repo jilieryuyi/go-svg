@@ -7588,9 +7588,10 @@ func TestNestedFeImageBackgroundImageFailureReleasesSurfacesAndStacksForRetry(t 
 		"outer": outerFilter, "inner": innerFilter, "nested-target": nestedTarget,
 	}
 
-	// The outer feImage output, nested SourceGraphic, and first nested
-	// primitive output consume 12 pixels. The following primitive must fail.
-	baseline := int64(maxTemporarySurfacePixels) - 12
+	// The outer feImage output, nested target capture layer, nested
+	// SourceGraphic, and first nested primitive output consume 16 pixels.
+	// The following primitive must fail.
+	baseline := int64(maxTemporarySurfacePixels) - 16
 	budget := &temporarySurfaceBudget{
 		background:  background,
 		usedPixels:  baseline,
