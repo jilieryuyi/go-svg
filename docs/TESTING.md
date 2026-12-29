@@ -898,3 +898,17 @@ No rendering algorithm, region predicate, expected pixel, or assertion was chang
 - **Working hypothesis (not confirmed):** the affine filterRes raster's sample-center mapping and the device surface's pixel-center convention may be phase-misaligned for this transformed fixture. Do not add a blanket half-pixel translation: the anisotropic mapping is already near a device pixel center, and any correction must preserve generic filterRes alignment and non-Background filters.
 - **Next investigation:** audit how `filterToDevice` is constructed for this nested SVG and compare the exact transformed filter-region cell centers with device pixel centers. Add a narrow regression/control that records the same constant interior backdrop through (a) direct device raster, (b) 8×8 filterRes, and (c) 13×11 filterRes, including the source sample positions in device and region-local coordinates. Keep all expected pixels and scope checks unchanged until the mapping contract is established.
 - **State:** OPEN / P0. No production code, rendering behavior, expected pixel, or assertion changed. Remote GitHub environment did not execute Go.
+
+
+## DEV-1071 — nested feImage BackgroundAlpha failure/retry budget boundary (2026-12-30)
+
+- **Source:** root `debug.log` after commit `50ed4a637eea34b76a5bc7dea1c4713ce6ceb510`. The focused test `TestNestedFeImageBackgroundAlphaFailureReleasesCachesAndStacksForRetry` PASSed (exit 0). The same log also records `go build` and `go vet` PASS; an earlier malformed `go build /` invocation failed with “no Go files in C:\\Program Files\\Git” and is not a project build failure.
+- **Fixture correction:** inspection of `renderNodeWithBackgroundCapture` showed the nested target capture layer was omitted from the test's simultaneous-surface budget. The retry test baseline was corrected from `maxTemporarySurfacePixels - 16` to `- 20`. Its original injected failure, resource rollback assertions, and successful retry assertion remain intact. The observed PASS establishes that this corrected failure/retry scenario works; it does not demonstrate a production-code fix or prove all BackgroundAlpha cleanup paths.
+- **Companion fixture:** `TestNestedFeImageBackgroundAlphaSnapshotAllocationFailureReleasesOuterAndNestedSurfacesForRetry` also omitted the nested target capture layer from its pre-snapshot live-surface count. Its baseline was corrected from `maxTemporarySurfacePixels - 8` to `- 12`, so the intended BackgroundAlpha snapshot allocation is the next allocation boundary. This second adjustment is committed but has **not yet been run**.
+- **Scope:** no production rendering code or expected pixel assertions changed. No full-suite, race, or coverage result is present in this log. Treat the companion snapshot-allocation test as pending until a fresh local run confirms both the injected failure point and retry.
+
+**Next focused verification:**
+
+```bash
+go test -run '^TestNestedFeImageBackgroundAlphaSnapshotAllocationFailureReleasesOuterAndNestedSurfacesForRetry$' -count=1 -parallel=1 -v -timeout=60s .
+```
