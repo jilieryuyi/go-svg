@@ -7320,3 +7320,11 @@ This is evidence of a sampling-phase/resolution interaction with actual antialia
 - **修改：** 将该测试的预算基线从 `maxTemporarySurfacePixels - 24` 调整为 `- 28`，并修正注释。保留原始失败注入、资源回滚、调用者 backdrop 不变、引用栈清空及同预算 retry 断言；未修改生产代码、预算上限或像素预期。
 - **验证状态：** 变更已写入 `main`，提交 `f0d44b76b18a1ef748a84ac046ae37c948b9f596`。GitHub 远程编辑环境不能执行 Go；修正后的定向测试、build、vet 均待用户本地 Go 1.26 环境验证，不标记 PASS。
 - **下一步：** 先联合重跑两个双输入 Background retry 回归，确认 28-pixel 预算既允许两 primitive retry 成功，又使原始第三 primitive 在预期边界失败。若仍失败，必须依据新的首个分配失败点继续核算，不得继续盲目增加预算。
+
+
+### DEV-1074 — 双输入 Background retry 联合验证完成（2026-12-30）
+
+- 最新根目录 `debug.log`（提交 `74b04ae066ccf4518f2189e220ae1fbcddfc9710`）记录 DEV-1074 两个定向测试均 PASS，测试进程 exit 0；`go build ./...` 与 `go vet ./...` 也均 exit 0。
+- `go build /` 另有一次因参数错误退出 1（在 Git 安装目录下报告 no Go files），该条不代表项目构建失败。
+- 28-pixel budget 修正后的原始失败注入、资源/作用域回滚与同预算 retry 均已通过。此项属于测试预算夹具修正，没有生产渲染代码变更，也不代表全量测试或 SVG 标准覆盖完成。
+- DEV-1074 状态：**定向验证完成**。后续优先级转回 DEV-1070：基于已有 source-tap coverage trace，核对 filterToDevice、filterRes cell center 与 device pixel center 的映射；禁止未经证据添加全局半像素偏移或放宽 Background 半开区域判断。
