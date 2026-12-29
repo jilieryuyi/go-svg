@@ -2294,3 +2294,10 @@ go test -run '^(TestMixedNewAccumulateScopesRestoreAfterNestedFeImageOuterFailur
 - 输出恢复：目标 device pixel (4,1) 的中心在区域内，但恢复采样仅有一个 raster tap 仍在区域内，weightSum=0.583333，取回 alpha=101。BackgroundImage 的 multiply 输入/输出也表明错误颜色在输入/输出重建链路中，不是简单的 blend 公式错误。
 - 当前定位为 affine filterRes 网格与 device pixel grid 的两次重建跨越 viewport/Background 边界。根因尚未定案；保持区域半开语义、现有像素断言和 premultiplied blend 公式不变。无生产代码改动，未宣称修复。
 - 下一步：审计 svgFilterRasterSpace 的构造及 filter region 局部坐标映射，建立坐标组合不变量后再改采样。
+
+
+### DEV-1075 — filterRes 栅格映射已审计（2026-12-30）
+
+- `newSVGFilterRasterSpaceWithGeometry` 的正逆矩阵由 filterToDevice、filter region 和 filterRes 尺寸组合，当前未发现固定半像素偏移或矩阵求逆错误。
+- 8×8 用例 raster cell center (1.5,1.5) 对应 nested SVG local=(1,1)、device=(4,2)；目标 device pixel center (4.5,1.5) 对应 local=(1,0.5)。SourceGraphic/Background 在 device grid 上先栅格化，再双线性转换到 filterRes 时，邻域混入 nested viewport 左边界的部分覆盖像素，导致内部 filterRes 样本也被降 alpha。
+- 根因进一步收敛到输入表面的栅格化/重建路径；不支持在坐标矩阵上加入全局半像素偏移。下一步先设计 direct filterRes sampling 的独立回归，再评估 SourceGraphic 与 Background 输入的执行架构。仍 OPEN / P0，未修复。
