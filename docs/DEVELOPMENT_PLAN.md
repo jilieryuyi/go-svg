@@ -7245,3 +7245,13 @@ The user-run trace at the first failing sample (device center 4.5,5.5) shows tar
 ### DEV-1068 — compare both nested-use output marks (2026-12-29)
 
 The user-run adjacent-pixel trace confirms output pixel (3,5) samples opaque red at tile pixel (6,6), while the failing expected pixel (4,5) maps to transparent tile pixel (10,6). This narrows the first instance to a one-device-pixel coordinate-frame disagreement but does not establish whether the fixture expectation or the paint transform is wrong. Do not move or weaken assertions. Expanded the diagnostic point filter to accept a bounded semicolon-separated list and configured one render to trace (3,5), (4,5), (30,5), and (42,5), covering both first-instance boundary samples and the later expected marks. No production rendering behavior changed. Next compare both <use> frames and only then select a transform correction. DEV-1068 remains OPEN; no Go execution occurred remotely.
+
+
+## DEV-1070：仿射嵌套 SVG 的 filterRes BackgroundAlpha 采样回归
+
+- **优先级：P0**；模块：Filter Effects / BackgroundAlpha / nested SVG viewport / affine resampling。
+- **发现来源：** 2026-12-30 当前根目录 `debug.log`。同一批次 `go vet ./...` 退出码 0；`go test ./... -timeout=300s` 退出码 1，耗时 127.526s。
+- **首个聚焦失败：** `TestComposedAffineNestedSVGRegionScopesBackgroundAlpha`。device-raster 子测试没有出现在失败记录中；`filterRes-raster` 实际像素为 `RGBA{101,77,0,178}`，期望 `RGBA{128,64,0,192}`；`anisotropic-fractional-filterRes` 实际像素为 `RGBA{122,66,0,189}`，期望相同。问题与 filterRes 栅格化下仿射嵌套 SVG 的 BackgroundAlpha 采样/合成有关，根因尚未确认。
+- **伴随失败：** 日志还记录大量 Pattern/Marker contextual paint、tile periodicity、href 继承、overflow 和混合坐标模式失败。728 条 FAIL 记录不是 728 个独立根因；暂不把这些失败合并为单一问题，也不修改断言。
+- **下一步：** 先单独复现 `TestComposedAffineNestedSVGRegionScopesBackgroundAlpha`，比较 device-raster、等比 filterRes 与 anisotropic fractional filterRes 三条路径的 BackgroundAlpha 源采样、region mask、重采样权重及最终合成。确认根因后修复生产代码并保留当前像素断言，再运行同组 Background/Filter 回归。
+- **验证边界：** 上述全量测试和 vet 结果来自用户仓库根目录日志；远程 GitHub 编辑环境未执行 Go 命令。不得据此宣称本轮本地测试通过。下一条命令见 `docs/TESTING.md`。
