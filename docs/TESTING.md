@@ -866,3 +866,14 @@ go test -run '^(TestComposedAffineNestedSVGRegionScopesBackgroundAlpha|TestCompo
 ```
 
 **Evidence boundary:** the paired tests were executed locally by the user and failed as recorded above. The remote GitHub editing environment did not execute Go tests, build, or vet.
+
+
+## DEV-1070 affine Background trace: matrix consistency and tap-local coordinates (2026-12-30)
+
+The latest root `debug.log` blob is `0dd49151668a306a29e3038dfe47780e69448f1a` (18,298 bytes). The focused paired tests compile and execute, then fail both filterRes variants in BackgroundAlpha and BackgroundImage; the device-raster cases are not reported as failures.
+
+The new mapping records show that, within each fixture, input and output resampling use exactly the same `rasterToUser` and `userToRaster` matrices. This weakens the hypothesis of an input/output matrix mismatch or a simple half-pixel offset. The failure is instead visible in the sample masks: for the ordinary filterRes case, input resampling at device (4,2) accepts three taps and normalizes their weights (0.75); output restoration at device pixel (4,1) accepts only one of four intermediate raster taps (0.583333). The anisotropic case has corresponding sums 0.945257 and 0.989583. Both BackgroundAlpha and BackgroundImage show the same geometric mask pattern.
+
+The input tap centers reveal an important boundary geometry: the accepted source taps map to region-local positions (0,1.5), (1,0.5), and (1,1.5); the rejected tap maps to (2,0.5), exactly on the region's half-open right edge. The output trace currently prints mapped device positions but not their inverse-mapped region-local coordinates. A diagnostic-only change now adds those local coordinates and inverse validity to each output tap record. This should establish whether the second-stage exclusions are the same half-open boundary rule or a different mapping/rounding issue.
+
+No rendering algorithm, region predicate, expected pixel, or assertion was changed. Do not remove the scope check or alter normalization until the output tap-local coordinates are reviewed.
