@@ -5,7 +5,15 @@ Updated 0 paths from the index
 ===== exit 0 =====
 
 ===== git pull =====
-Already up to date.
+From https://github.com/jilieryuyi/go-svg
+   b9af1f739..049ec3e81  main       -> origin/main
+Updating b9af1f739..049ec3e81
+Fast-forward
+ DEVELOPMENT_STATUS.md    |  8 ++++++++
+ background_test.go       |  8 ++++----
+ docs/DEVELOPMENT_PLAN.md |  9 +++++++++
+ docs/TESTING.md          | 12 ++++++++++++
+ 4 files changed, 33 insertions(+), 4 deletions(-)
 
 ===== exit 0 =====
 
@@ -18,14 +26,15 @@ no Go files in C:\Program Files\Git
 
 ===== exit 1 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test -run '^(TestNestedFeImageCombinedBackgroundInputsFailureRestoresScopesForRetry|TestNestedFeImageBackgroundImageThenAlphaAllocationFailureReleasesScopesForRetry)$' -count=1 -parallel=1 -v -timeout=90s . =====
-=== RUN   TestNestedFeImageCombinedBackgroundInputsFailureRestoresScopesForRetry
-    background_test.go:7834: nested combined-background retry after cleanup = allocate SVG filter intermediate raster: svg2image: temporary rendering surfaces exceed pixel budget
---- FAIL: TestNestedFeImageCombinedBackgroundInputsFailureRestoresScopesForRetry (0.00s)
-=== RUN   TestNestedFeImageBackgroundImageThenAlphaAllocationFailureReleasesScopesForRetry
---- PASS: TestNestedFeImageBackgroundImageThenAlphaAllocationFailureReleasesScopesForRetry (0.00s)
-FAIL
-FAIL	github.com/jilieryuyi/go-svg	0.127s
-FAIL
+===== C:\Program Files\Git\bin\bash.exe -c go build ./... =====
 
-===== exit 1 =====
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go vet ./... =====
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test -run '^(TestNestedFeImageCombinedBackgroundInputsFailureRestoresScopesForRetry|TestNestedFeImageBackgroundImageThenAlphaAllocationFailureReleasesScopesForRetry)$' -count=1 -parallel=1 -timeout=90s . =====
+ok  	github.com/jilieryuyi/go-svg	0.906s
+
+===== exit 0 =====
