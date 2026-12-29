@@ -713,3 +713,20 @@ go test -run '^(TestUserSpacePatternPercentagesIsolateMultipleUseNestedViewports
 ```bash
 go test -run '^(TestUserSpacePatternPercentagesIsolateMultipleUseNestedViewports|TestPatternViewportCacheSeparatesMultipleNestedViewBoxes|TestPatternViewportCacheSeparatesSiblingViewportsWithSameSizeAndDifferentOrigins|TestPatternContextCacheSeparatesViewportDimensionsAndOrigins)$' -count=1 -parallel=1 -v -timeout=180s .
 ```
+
+
+## 2026-12-29 — DEV-1068 latest debug.log rerun (debug commit fbbcdbd)
+
+- Read the current repository-root `debug.log` (blob SHA `63b6a865f964d1fcdd17a716e3b2da4ee2557955`, 16,141 bytes). The current tree contains exactly one `debug*.log` file.
+- User-run `git checkout .` and `git pull` succeeded; pull fast-forwarded the local checkout from `078ef01` to `47c188a`, which contains the prior documentation-only updates. `go build` and `go vet` both exited 0.
+- Four-test command exited 1: `go test -run '^(TestUserSpacePatternPercentagesIsolateMultipleUseNestedViewports|TestPatternViewportCacheSeparatesMultipleNestedViewBoxes|TestPatternViewportCacheSeparatesSiblingViewportsWithSameSizeAndDifferentOrigins|TestPatternContextCacheSeparatesViewportDimensionsAndOrigins)$' -count=1 -parallel=1 -v -timeout=180s .`
+- Explicit PASS: `TestPatternContextCacheSeparatesViewportDimensionsAndOrigins`; `TestPatternViewportCacheSeparatesSiblingViewportsWithSameSizeAndDifferentOrigins`. Explicit FAIL: `TestUserSpacePatternPercentagesIsolateMultipleUseNestedViewports`; `TestPatternViewportCacheSeparatesMultipleNestedViewBoxes`.
+- New trace details for nested `<use>`: active nested viewport is (24,12) with origin (100,200), resolved Pattern tile is (6,0,12,12), target matrix translation is (14,-20), and the inverse target maps sample (30.5,5.5) to local point (16.5,25.5). The subsequent unconditional percentage-origin subtraction changes it to (-83.5,25.5), producing transparent tile pixel (26,6). The trace shows the tile content itself was rasterized successfully (384 painted pixels; alpha bounds x=[0,8), y=[0,48)).
+- New trace details for direct nested ViewBoxes: first viewport resolves tile (3,0,6,12), but sample (10.5,1.5) inverse-maps to (0.5,21.5); subtracting viewport origin (10,20) changes it to (0.5,1.5), which samples transparent pixel (14,38). Second viewport similarly resolves tile (5,0,10,12) and has target translation (25,-10); its content raster is populated, while the expected pattern marks/gaps still fail. This supports a sampling-coordinate mismatch rather than a tile-build failure.
+- The passing sibling and cache-dimension controls remain intact. No production code or test assertions changed. DEV-1068 remains OPEN. Full suite, race, fuzz, coverage, benchmarks, and external reference rendering were not run. All test outcomes above are evidence from the user's log; the remote GitHub environment did not execute Go.
+
+**Next focused command:**
+
+```bash
+go test -run '^(TestUserSpacePatternPercentagesIsolateMultipleUseNestedViewports|TestPatternViewportCacheSeparatesMultipleNestedViewBoxes|TestPatternViewportCacheSeparatesSiblingViewportsWithSameSizeAndDifferentOrigins|TestPatternContextCacheSeparatesViewportDimensionsAndOrigins)$' -count=1 -parallel=1 -v -timeout=180s .
+```
