@@ -5301,3 +5301,11 @@ go test -run '^(TestPatternViewportCacheSeparatesSiblingViewBoxesWithDifferentOr
 - Second sibling with viewBox origin (10,20) has content raster translation e=-12 and painted alpha bounds x=0..7. The two siblings therefore rasterize the same child content under different tile-origin normalization rules.
 - Root cause is now narrowed to a mismatch between content raster coordinates and canonical-phase sampling. A global unconditional -tile-origin shift is not safe because the companion x=0 child fixture passes without it. Next change must model the coordinate convention (including periodic wrap) rather than gate solely on viewport origin.
 - No production code changed this round. DEV-1068 remains OPEN; no coverage/conformance increase. Build/vet are user-reported; assistant did not execute Go tests.
+
+
+## 2026-12-29 — DEV-1068 canonical tile-origin correction (runtime pending)
+
+- The latest bounded trace established that sampling always subtracts the canonical Pattern phase. For userSpaceOnUse tile and content units, content rasterization must therefore translate absolute child coordinates by `-p.x/-p.y` into the tile-local raster, independent of the nested viewBox origin.
+- The prior zero-origin sibling companion used child `rect x=0` while its Pattern tile began at x=3, but asserted that the out-of-tile geometry should paint inside the tile. That fixture contradicted the user-space coordinate mapping under test. Its child now starts at x=3 so the test checks cache isolation without encoding the wrong coordinate expectation.
+- Commits: `27a5674bcaad019dfd3425dc0c9d02718c73d708` (`pattern.go`, unconditional tile-origin normalization); `1ef7f567984ef83029f208a30ce7c1526063b8e1` (`pattern_test.go`, corrected sibling fixture).
+- The previous user log remains the only runtime evidence: build/vet PASS, mixed-origin ViewBox test FAIL, zero-origin sibling test PASS before this patch. No post-patch Go result is available yet. DEV-1068 remains OPEN; no coverage/conformance percentage changes.
