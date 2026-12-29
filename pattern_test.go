@@ -16597,6 +16597,8 @@ func TestPatternTransformCSSOverrideComposesWithViewBox(t *testing.T) {
 
 // Consolidated from pattern_viewport_cache_different_viewbox_origins_test.go
 func TestPatternViewportCacheSeparatesSiblingViewBoxesWithDifferentOrigins(t *testing.T) {
+	t.Setenv("GO_SVG_PATTERN_TRACE_ID", "origin-sensitive")
+	t.Setenv("GO_SVG_PATTERN_TRACE_POINT", "7,3")
 	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="40" height="12" viewBox="0 0 40 12">
 		<defs>
 			<pattern id="origin-sensitive" patternUnits="userSpaceOnUse"
