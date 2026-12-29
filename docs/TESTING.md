@@ -572,3 +572,15 @@ go test -run '^(TestPatternViewportCacheSeparatesSiblingViewBoxesWithDifferentOr
 ```bash
 go test -run '^(TestPatternViewportCacheSeparatesSiblingViewBoxesWithDifferentOrigins|TestPatternViewportCacheSeparatesSiblingViewportsWithSameSizeAndDifferentOrigins|TestPatternContextCacheSeparatesViewportDimensionsAndOrigins|TestPatternViewBoxPreserveAspectRatioAlignmentMatrix|TestPatternViewBoxSliceHonorsAlignment|TestPatternContentIsClippedToTileBounds)$' -count=1 -parallel=1 -timeout=180s .
 ```
+## 2026-12-29 — latest Pattern sibling ViewBox rerun (DEV-1068)
+
+- `git pull`, `go build`, and `go vet` PASS. The six-test Pattern verification group fails only `TestPatternViewportCacheSeparatesSiblingViewBoxesWithDifferentOrigins`; expected first-sibling marks at (7,3) and (13,3) are transparent. The test process exits 1.
+- The conditional `-p.x/-p.y` shift based on non-zero viewport origin is insufficient: it avoids the all-zero-origin sibling regression but fails the first sibling in the mixed-origin ViewBox test. The fixtures also differ in Pattern child x (`rect x=3` versus omitted x=0), so do not infer a correct general rule from viewport origin alone.
+- Next diagnostic should record one/few selected samples only: resolved Pattern tile origin/period, active viewport dimensions and viewBox origin, target CTM, content raster transform, sample phase/tile pixel, and resulting pixel. Avoid enabling unrestricted per-pixel Pattern tracing.
+- DEV-1068 remains OPEN. No coverage or SVG conformance percentage changed.
+
+**Next focused verification:**
+
+```bash
+go test -run '^(TestPatternViewportCacheSeparatesSiblingViewBoxesWithDifferentOrigins|TestPatternViewportCacheSeparatesSiblingViewportsWithSameSizeAndDifferentOrigins|TestPatternContextCacheSeparatesViewportDimensionsAndOrigins|TestPatternViewBoxPreserveAspectRatioAlignmentMatrix|TestPatternViewBoxSliceHonorsAlignment|TestPatternContentIsClippedToTileBounds)$' -count=1 -parallel=1 -timeout=180s .
+```
