@@ -5338,3 +5338,11 @@ go test -run '^TestUserSpacePatternPercentagesIsolateMultipleUseNestedViewports$
 - User reported that tester batch `96fc7d1f-c46b-4eeb-8da7-bd12a0bccc6f` could not be fetched after five attempts because the local tester endpoint was unreachable. Treat this batch's test outcome as UNKNOWN; no pass/fail conclusion is drawn from the tester failure.
 - Inspected the complete repository tree: the only root/repository log matching `debug*.log` is `debug.log` (9,037 bytes). Its recorded checkout/pull stops at `8ef5703` and its test output is the earlier pre-fix failure; it predates commits `5d4da62` and `233403a`, so it cannot verify the viewport-relative sampling fix.
 - No local Go execution environment is available through the remote GitHub editing connection. No production changes were made in this verification-only turn. DEV-1068 remains OPEN pending a fresh run against current `main`.
+
+
+## 2026-12-29 — DEV-1068 verification batch unavailable (task c5168397-b09f-442c-aeda-032c9cb3c486)
+
+- User reported five consecutive failures retrieving the local tester batch because `http://localhost:8667/task` returned `Failed to fetch`. Treat this batch as UNKNOWN; no test result is inferred.
+- Re-inspected the complete recursive `main` tree. The only repository file matching `debug*.log` is root `debug.log` (9,037 bytes). Its recorded `git pull` ends at `8ef5703`; the failing Pattern trace was generated before the viewport-relative sampling change in `5d4da62`. This log cannot verify the current implementation.
+- Current remote `main` remains `af14c6c3f85652344e52ce85df2af14ff2095af4`. The sampling adjustment is present in `pattern.go`, but no fresh runtime result is available. The remote GitHub editing environment cannot execute Go commands.
+- No production code or assertions changed in this verification-only turn. DEV-1068 remains OPEN; build, vet, focused tests, and coverage for the current HEAD are unverified.
