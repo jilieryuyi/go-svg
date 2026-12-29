@@ -5331,3 +5331,10 @@ go test -run '^TestUserSpacePatternPercentagesIsolateMultipleUseNestedViewports$
 - Bounded trace confirms the Pattern tile resolves to x=4/width=8 for the 16-unit nested viewport, and its child content is rasterized into tile-local pixels x=0..7. However, inverse target mapping returns viewBox-space x=14.5 for device sample x=4.5; sampling subtracts phase 4 without first removing the nested viewBox origin 10, producing tile-local x=2.5 and a transparent pixel.
 - Production fix: when the Pattern's x/y tile coordinate is percentage-based, subtract the active viewport origin from the inverse-mapped sample coordinate before reducing by the tile period. Absolute x/y lengths remain untouched. This aligns sampling with viewport-relative percentage resolution while preserving the viewBox transform on geometry.
 - Existing regression `TestUserSpacePatternPercentagesIsolateMultipleUseNestedViewports` covers two nested viewBox origins plus root viewport restoration. Runtime verification is pending; no test pass or coverage increase is claimed until the user reruns it.
+
+
+### DEV-1068 — verification batch unavailable
+
+- User reported that tester batch `96fc7d1f-c46b-4eeb-8da7-bd12a0bccc6f` could not be fetched after five attempts because the local tester endpoint was unreachable. Treat this batch's test outcome as UNKNOWN; no pass/fail conclusion is drawn from the tester failure.
+- Inspected the complete repository tree: the only root/repository log matching `debug*.log` is `debug.log` (9,037 bytes). Its recorded checkout/pull stops at `8ef5703` and its test output is the earlier pre-fix failure; it predates commits `5d4da62` and `233403a`, so it cannot verify the viewport-relative sampling fix.
+- No local Go execution environment is available through the remote GitHub editing connection. No production changes were made in this verification-only turn. DEV-1068 remains OPEN pending a fresh run against current `main`.
