@@ -15025,8 +15025,8 @@ func TestShearedNestedSVGBackgroundRegionUsesHalfOpenPixelCenters(t *testing.T) 
 	<svg x="0" y="0" width="4" height="3"
 		transform="matrix(1 0 1 1 0 0)" overflow="visible"
 		enable-background="new 0 0.5 2 1">
-		<rect x="0" y="0" width="4" height="3" fill="red" opacity="0.5"/>
-		<rect x="0" y="0" width="4" height="3" fill="blue" filter="url(#background-alpha-mask)"/>
+		<rect x="-2" y="0" width="8" height="3" fill="red" opacity="0.5"/>
+		<rect x="-2" y="0" width="8" height="3" fill="blue" filter="url(#background-alpha-mask)"/>
 	</svg>
 	</svg>`
 
