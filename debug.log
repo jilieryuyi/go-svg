@@ -39,7 +39,46 @@ Already up to date.
 --- FAIL: TestComposedAffineNestedSVGRegionScopesBackgroundAlpha (0.00s)
     --- FAIL: TestComposedAffineNestedSVGRegionScopesBackgroundAlpha/filterRes-raster (0.00s)
 FAIL
-FAIL	github.com/jilieryuyi/go-svg	0.121s
+FAIL	github.com/jilieryuyi/go-svg	0.223s
+FAIL
+
+===== exit 1 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test -run '^TestComposedAffineNestedSVGRegionScopesBackgroundImage$/^filterRes-raster$' -count=1 -parallel=1 -v -timeout=180s . =====
+=== RUN   TestComposedAffineNestedSVGRegionScopesBackgroundImage
+=== RUN   TestComposedAffineNestedSVGRegionScopesBackgroundImage/filterRes-raster
+[background-capture] node=rect id="" fill="blue" point=(3,1) local=(0.000000,1.500000) localOK=true layer=color.RGBA{R:0x0, G:0x0, B:0x9f, A:0x9f} destination=color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0} backdropBefore=color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0}
+[background-capture] node=rect id="" fill="blue" point=(4,1) local=(1.000000,0.500000) localOK=true layer=color.RGBA{R:0x0, G:0x0, B:0xff, A:0xff} destination=color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0} backdropBefore=color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0}
+[background-resample] mapping rasterToUser={a:0 b:1.2 c:-1.2 d:1.2 e:5.8 f:-1.6} userToRaster={a:0.8333333333333334 b:-0.8333333333333334 c:0.8333333333333334 d:0 e:-3.4999999999999996 f:4.833333333333333} rasterBounds=(0,0)-(8,8) userBounds=(0,0)-(6,8)
+[background-resample] raster=(1,1) device=(4.000000,2.000000) regionLocal=(1.000000,1.000000) localOK=true sourceBounds=(0,0)-(8,8) region={x:0 y:0 width:2 height:2} regionBounds=(3,0)-(5,4)
+[background-resample] tap=(3,1) weight=0.250000 inBounds=true inRegion=true local=(0.000000,1.500000) localOK=true rgba=color.RGBA{R:0x0, G:0x0, B:0x9f, A:0x9f}
+[background-resample] tap=(4,1) weight=0.250000 inBounds=true inRegion=true local=(1.000000,0.500000) localOK=true rgba=color.RGBA{R:0x0, G:0x0, B:0xff, A:0xff}
+[background-resample] tap=(3,2) weight=0.250000 inBounds=true inRegion=true local=(1.000000,1.500000) localOK=true rgba=color.RGBA{R:0x0, G:0x0, B:0xff, A:0xff}
+[background-resample] tap=(4,2) weight=0.250000 inBounds=true inRegion=false local=(2.000000,0.500000) localOK=true rgba=color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0}
+[background-resample] raster-result=(1,1) rgba=[0 0 223 223] weightSum=0.750000 sample=(3.500000,1.500000)
+[sourcegraphic-resample] raster=(1,1) device=(4.000000,2.000000) sourceBounds=(0,0)-(8,8) sample=(3.500000,1.500000)
+[sourcegraphic-resample] tap=(3,1) weight=0.250000 inBounds=true rgba=color.RGBA{R:0x0, G:0x9f, B:0x0, A:0x9f}
+[sourcegraphic-resample] tap=(4,1) weight=0.250000 inBounds=true rgba=color.RGBA{R:0x0, G:0xff, B:0x0, A:0xff}
+[sourcegraphic-resample] tap=(3,2) weight=0.250000 inBounds=true rgba=color.RGBA{R:0x0, G:0xff, B:0x0, A:0xff}
+[sourcegraphic-resample] tap=(4,2) weight=0.250000 inBounds=true rgba=color.RGBA{R:0x0, G:0xff, B:0x0, A:0xff}
+[background-blend] input mode=multiply raster=(1,1) source=color.RGBA{R:0x0, G:0xe7, B:0x0, A:0xe7} backdrop=color.RGBA{R:0x0, G:0x0, B:0xdf, A:0xdf}
+[background-blend] input mode=multiply raster=(2,1) source=color.RGBA{R:0x0, G:0xff, B:0x0, A:0xff} backdrop=color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0}
+[background-blend] output mode=multiply raster=(1,1) rgba=color.RGBA{R:0x0, G:0x1d, B:0x15, A:0xfc}
+[background-blend] output mode=multiply raster=(2,1) rgba=color.RGBA{R:0x0, G:0xff, B:0x0, A:0xff}
+[background-output] mapping rasterToUser={a:0 b:1.2 c:-1.2 d:1.2 e:5.8 f:-1.6} userToRaster={a:0.8333333333333334 b:-0.8333333333333334 c:0.8333333333333334 d:0 e:-3.4999999999999996 f:4.833333333333333} rasterBounds=(0,0)-(8,8) userBounds=(0,0)-(6,8)
+[background-output] device=(4,1) raster=(1.500000,1.083333) primitiveRegion={minX:0 minY:0 maxX:8 maxY:5 valid:true} sample=(1.000000,0.583333) centerInside=true
+[background-output] tap=(1,0) device=(5.200000,0.800000) regionLocal=(1.000000,-0.200000) localOK=true inRegion=false rgba=color.RGBA{R:0x0, G:0x38, B:0x0, A:0x38}
+[background-output] tap=(2,0) device=(5.200000,2.000000) regionLocal=(2.200000,-0.200000) localOK=true inRegion=false rgba=color.RGBA{R:0x0, G:0x4c, B:0x0, A:0x4c}
+[background-output] tap=(1,1) device=(4.000000,2.000000) regionLocal=(1.000000,1.000000) localOK=true inRegion=true rgba=color.RGBA{R:0x0, G:0x5e, B:0x51, A:0xfc}
+[background-output] tap=(2,1) device=(4.000000,3.200000) regionLocal=(2.200000,1.000000) localOK=true inRegion=false rgba=color.RGBA{R:0x0, G:0xff, B:0x0, A:0xff}
+[background-output] result=color.RGBA{R:0x0, G:0x5e, B:0x51, A:0xfc} weightSum=0.583333
+[background-capture] node=rect id="" fill="lime" point=(3,1) local=(0.000000,1.500000) localOK=true layer=color.RGBA{R:0x0, G:0x5e, B:0x50, A:0xfc} destination=color.RGBA{R:0x0, G:0x0, B:0x9f, A:0x9f} backdropBefore=color.RGBA{R:0x0, G:0x0, B:0x9f, A:0x9f}
+[background-capture] node=rect id="" fill="lime" point=(4,1) local=(1.000000,0.500000) localOK=true layer=color.RGBA{R:0x0, G:0x5e, B:0x50, A:0xfc} destination=color.RGBA{R:0x0, G:0x0, B:0xff, A:0xff} backdropBefore=color.RGBA{R:0x0, G:0x0, B:0xff, A:0xff}
+    background_test.go:2970: pixel inside composed transformed region = color.RGBA{R:0x0, G:0x5e, B:0x52, A:0xff}, want opaque black
+--- FAIL: TestComposedAffineNestedSVGRegionScopesBackgroundImage (0.00s)
+    --- FAIL: TestComposedAffineNestedSVGRegionScopesBackgroundImage/filterRes-raster (0.00s)
+FAIL
+FAIL	github.com/jilieryuyi/go-svg	0.247s
 FAIL
 
 ===== exit 1 =====
