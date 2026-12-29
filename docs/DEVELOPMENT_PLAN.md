@@ -7282,3 +7282,12 @@ The latest paired focused run is recorded in `debug.log` (blob `5adb86ff153f2f5a
 This corrects the earlier diagnostic note that treated the paired trace as Image-only: the current log contains Alpha-specific capture/resample/output records as well. The observed tap-mask mismatch narrows the investigation to the shared filterRes sampling contract, but does not yet distinguish an incorrect affine matrix, half-pixel convention, or region-membership rule. A diagnostic-only source change now prints the raster-to-user/user-to-raster matrices and both bounds at the traced input and output samples. Preserve all expected pixels and outside-region assertions; do not alter resampling weights until the mapping evidence is compared.
 
 **State:** OPEN / P0. No rendering behavior changed. User's focused run failed as recorded; the remote GitHub environment did not execute Go. Next action: rerun the paired focused test and compare the printed matrices and mapped sample centers.
+
+
+### DEV-1070 — matrix-consistent but divergent tap masks (2026-12-30)
+
+The latest paired run (`debug.log`, blob `0dd49151668a306a29e3038dfe47780e69448f1a`) confirms both filterRes variants fail in both BackgroundAlpha and BackgroundImage, while the device-raster cases are not reported as failing. Input and output resamplers print identical raster-to-user and user-to-raster matrices for each fixture; therefore the investigation should no longer prioritize a matrix mismatch or assume a simple half-pixel translation.
+
+The observed divergence is geometric: input resampling accepts three source taps (ordinary case weight sum 0.75), while output restoration accepts one intermediate tap (weight sum 0.583333). The anisotropic case reports 0.945257 and 0.989583. The first-stage accepted tap centers map to region-local (0,1.5), (1,0.5), and (1,1.5); the rejected tap maps to (2,0.5), the half-open right boundary. A follow-up diagnostic now prints inverse-mapped region-local coordinates for every output tap, allowing direct comparison of the two stage masks.
+
+**State:** OPEN / P0. This is still an investigation, not a confirmed production root cause. No rendering behavior or test expectation changed. Next action: run the paired focused tests and compare output tap-local coordinates against the first-stage region-local coordinates before selecting a sampling/coverage correction.
