@@ -2325,3 +2325,13 @@ go test -run '^(TestMixedNewAccumulateScopesRestoreAfterNestedFeImageOuterFailur
 - 9 项定向回归全部通过：`ok github.com/jilieryuyi/go-svg 2.739s`。覆盖 unavailable Background 下 feImage success/error/panic、fractional viewport snapshot、caller publication isolation、nested failure/retry、snapshot rollback 和 afterRestore 回调顺序。
 - 该日志不包含全量测试结果，因此不能将全量套件标记为 PASS。
 - 下一优先项为 DEV-1075：`TestComposedAffineNestedSVGRegionScopesBackgroundAlpha` 与 `TestComposedAffineNestedSVGRegionScopesBackgroundImage` 的 filterRes raster 子测试。需要在同一轮重新收集 trace，分别比较 device-raster、8x8 filterRes、13x11 anisotropic filterRes 的采样坐标与区域权重。
+
+
+### DEV-1075 — 最新 filterRes 失败 trace 与当前边界（2026-12-30）
+
+- 最新用户日志的有效 `go build ./...`、`go vet ./...` 均通过；两项目标测试中 device-raster PASS，8×8 与 13×11 filterRes 子测试 FAIL。
+- Alpha 失败值：8×8 得到 `{R:101,G:77,B:0,A:178}`，13×11 得到 `{R:122,G:66,B:0,A:189}`，期望均为 `{R:128,G:64,B:0,A:192}`。BackgroundImage 两个 filterRes 子测试分别得到非黑色像素，期望 opaque black。
+- Trace 表明 SourceGraphic 和 Background 输入在同一 filterRes sample center 采用相同 device sample 坐标，但二者 device-grid tap coverage 不同；Background 区域外 tap 被排除并归一化，SourceGraphic 普通双线性则包含其邻域。输出恢复阶段再次按区域过滤 taps，进一步改变覆盖率。
+- 静态审计发现 direct SourceGraphic 路径因活动 Background owner / `enable-background:new` 而禁用。此 guard 与当前 Background device-space capture 约束一致，不应直接删除。
+- 本轮未修改生产代码或测试期望；DEV-1075/1076 仍 OPEN / P0。覆盖率无新数据；不代表全量测试通过。
+- 下一步：设计 Background-aware filterRes direct capture，并先用独立采样不变量测试证明坐标和覆盖率，再接入执行路径。
