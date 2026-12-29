@@ -1322,6 +1322,23 @@ func svgFilterSourceCanRenderDirectly(n *svgNode, budget *temporarySurfaceBudget
 				return false
 			}
 		}
+		// A nested filter establishes its own filterRes/device coordinate
+		// context. Rendering the outer SourceGraphic directly into the outer
+		// filter raster would make the nested invocation mistake those raster
+		// coordinates for device pixels. Referenced graphics (<use>) and
+		// embedded images can introduce such effects outside this subtree, so
+		// keep them on the established device-space path as well.
+		if node.name == "use" || node.name == "image" {
+			return false
+		}
+		if raw := strings.TrimSpace(nodeProperty(node, "filter")); raw != "" &&
+			!strings.EqualFold(raw, "none") &&
+			!strings.EqualFold(raw, "initial") &&
+			!strings.EqualFold(raw, "unset") &&
+			!strings.EqualFold(raw, "revert") &&
+			!strings.EqualFold(raw, "revert-layer") {
+			return false
+		}
 		for _, child := range node.children {
 			if !visit(child) {
 				return false
