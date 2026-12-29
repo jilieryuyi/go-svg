@@ -6,15 +6,16 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-svg
-   c66bacf95..bed90d68d  main       -> origin/main
-Updating c66bacf95..bed90d68d
+   e58f1c867..aa80e5be7  main       -> origin/main
+Updating e58f1c867..aa80e5be7
 Fast-forward
- docs/DEVELOPMENT_STATUS.md | 8 ++++++++
- 1 file changed, 8 insertions(+)
+ docs/DEVELOPMENT_PLAN.md   | 15 ++++++++-------
+ docs/DEVELOPMENT_STATUS.md | 11 +++++++++++
+ 2 files changed, 19 insertions(+), 7 deletions(-)
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test -run '^(TestNestedFeImageFailurePreservesMixedScopePatternCacheEntries|TestMultiLevelFeImageBackgroundAlphaFailureRestoresAllScopesForRetry|TestMultilevelNestedFeImageBackdropScopesRemainIsolated|TestMultilevelNestedFeImageDualBackdropReadsRemainIsolated)$' -count=1 -parallel=1 -timeout=300s . =====
-ok  	github.com/jilieryuyi/go-svg	0.601s
+ok  	github.com/jilieryuyi/go-svg	1.362s
 
 ===== exit 0 =====
