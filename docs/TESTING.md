@@ -592,3 +592,8 @@ The failing `TestPatternViewportCacheSeparatesSiblingViewBoxesWithDifferentOrigi
 ```bash
 go test -run '^(TestPatternViewportCacheSeparatesSiblingViewBoxesWithDifferentOrigins|TestPatternViewportCacheSeparatesSiblingViewportsWithSameSizeAndDifferentOrigins)$' -count=1 -parallel=1 -v -timeout=180s .
 ```
+
+
+## DEV-1068 — interpretation of bounded trace (2026-12-29)
+
+Latest log: the zero-origin sibling viewport companion passes; the mixed-origin ViewBox test fails. For first sibling sample (7.5,3.5), Pattern tile origin=(3,0), size=(6,8), content raster transform=scale(4,4) with no translation, painted alpha bounds x=12..19. The sampler subtracts canonical phase (3,0), maps to tile point (0.5,3.5), and reads transparent pixel (2,14). The second sibling has viewBox origin (10,20), content raster translation e=-12, and painted alpha bounds x=0..7. This confirms a mismatch between content raster placement and canonical-phase sampling. Do not apply an unconditional tile-origin shift: the passing companion has child x=0. Next fix must reconcile coordinate semantics and periodic wrapping, with regression coverage for child x=0/x=3 and zero/nonzero viewBox origins. No production change or test pass is claimed.
