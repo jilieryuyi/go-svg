@@ -1,3 +1,14 @@
+# Development Status — 2026-12-30 DEV-1041 nested feImage isolation regression checkpoint
+
+## Latest checkpoint
+- Branch: main; direct commits only; CI ignored.
+- User-provided root debug.log records the four DEV-1041 core regression tests passing on the synchronized working tree: Pattern mixed-scope cache retention, multi-level BackgroundAlpha retry, nested backdrop isolation, and dual BackgroundAlpha/BackgroundImage reads. Command exit code 0; package result ok github.com/jilieryuyi/go-svg 0.601s.
+- The four test functions were confirmed present in background_test.go; the successful package run therefore corresponds to actual matched tests, not an empty regex.
+- This closes the four outstanding focused regressions in the DEV-1041 plan. It does not close the work item: adjacent panic/snapshot-retention tests and the required full test/build/vet validation remain.
+- No production source changes were made in this checkpoint. The PASS evidence comes from the user's local run; this remote GitHub editing session did not execute Go commands. The log does not include Go version output or an explicit tested HEAD SHA.
+- Next focused batch: TestRenderFeImageFragmentPanicRestoresBackgroundAndReleasesSurface, TestMultiLevelFeImageBackgroundImageKeepsOuterBackdropSnapshot, and TestMultiLevelFeImageBackgroundAlphaKeepsOuterBackdropSnapshot.
+
+---
 
 
 # Development Status — 2026-12-25 DEV-887 Pattern BackgroundImage snapshot refresh oracle
