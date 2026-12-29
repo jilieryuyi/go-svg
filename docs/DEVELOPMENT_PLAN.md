@@ -7350,3 +7350,9 @@ This is evidence of a sampling-phase/resolution interaction with actual antialia
 最新用户日志确认 SourceGraphic trace 与 Background trace 已命中同一 device sample。8×8 案例 SourceGraphic taps alpha=159/255/255/255，Background taps alpha=159/255/255/0（末 tap 在 Background 区域外）；输入双线性重采样后 alpha 约为 223 与 223。BackgroundAlpha 仍因区域裁切/权重归一化而得到 223/255。BackgroundImage 的蓝色 alpha 223 与 SourceGraphic 的绿色 alpha 231 经 premultiplied multiply blend 后产生非零绿/蓝分量，这是透明输入未重叠部分按 blend 公式保留的结果，不应误判为 multiply 通道公式 bug。
 
 13×11 网格的输入 alpha 已接近 255，但输出仍有小幅偏差，表明问题与 affine filterRes 的输入重建及输出恢复有关。当前证据不支持直接更改 blend 公式、nearest-neighbor 或放宽测试期望。本轮不改渲染行为；下一步审计原始 device surface 覆盖率和 filterRes raster cell center 坐标约定，先建立采样不变量再修复。
+
+
+
+### DEV-1075 — 输入/输出采样误差分离（2026-12-30）
+
+最新日志已分别观察到输入与输出两阶段的边界采样：8×8 输入 cell center device=(4,2) 虽位于 Background 区域内，但一个相邻 device pixel center 落在半开区域右边界外，导致 Background tap 被排除并对剩余权重归一化；输出到 device pixel (4,1) 时，候选 filterRes tap 中只有一个 tap 的中心仍位于区域内，weightSum=0.583333。SourceGraphic 输入重采样也从嵌套 viewport 的部分覆盖边缘取样。此证据说明需优先审计 filterRes raster space 构造和 filter-region 局部坐标变换，不可只改输出恢复或 feBlend。仍未证明是否应直接在 filterRes 空间栅格化 SourceGraphic/Background，因此本轮不改生产算法、不改断言、不放宽半开边界。状态保持 OPEN / P0。
