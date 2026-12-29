@@ -5429,3 +5429,11 @@ No production code or assertions changed in this pass. Do not remove the origin 
 ```bash
 go test -run '^(TestUserSpacePatternPercentagesIsolateMultipleUseNestedViewports|TestPatternViewportCacheSeparatesMultipleNestedViewBoxes|TestPatternViewportCacheSeparatesSiblingViewportsWithSameSizeAndDifferentOrigins)$' -count=1 -parallel=1 -v -timeout=180s .
 ```
+
+## 2026-12-30 — Sheared nested SVG Background region fixture verification
+
+- Latest root `debug.log` records the focused command `go test -run '^(TestBackgroundRegionPreservesHalfOpenPixelCentersAfterAffineTransform|TestShearedNestedSVGBackgroundRegionUsesHalfOpenPixelCenters)$' -count=1 -parallel=1 -v -timeout=60s .` exiting 0. Both tests PASS after commit `efd725f7a2807598e121520d61468401c56b0382` changed only the two source rectangles in the sheared nested-SVG fixture from x=0/width=4 to x=-2/width=8.
+- Interpretation: this validates the half-open pixel-center assertions with source geometry covering the sampled points; it does not establish a production-code fix, broader Background behavior, full-suite status, or SVG conformance. No production implementation changed and no coverage percentage is upgraded.
+- The log-refresh commit `c66bacf95c95bdf292b73cee94266b717437f21a` changes only root `debug.log`; it records the successful run after pulling the fixture commit.
+- Next P0 verification: run the four outstanding nested-feImage regressions listed under DEV-1041—Pattern cache retention, multi-level BackgroundAlpha retry, nested backdrop isolation, and dual BackgroundImage/BackgroundAlpha isolation. Keep the pixel budget and all assertions unchanged.
+- Remote GitHub inspection did not execute Go commands; this PASS is user-provided local runtime evidence recorded in the repository log.
