@@ -14576,6 +14576,10 @@ func TestOuterContextualPatternDoesNotCacheFailedNestedPatternAndCanRetry(t *tes
 		units: "userSpaceOnUse", contentUnits: "objectBoundingBox",
 		transform: identity(),
 		contextual: true, definitionID: "inner-failing-pattern",
+		// Hand-built Pattern definitions need the computed initial paint
+		// opacities supplied by normal SVG style resolution.
+		opacity: 1,
+		contentStyle: svgStyle{opacity: 1, fillOpacity: 1, strokeOpacity: 1},
 		content: []*svgNode{innerChild},
 		ids: map[string]*svgNode{"broken-filter": brokenFilter},
 		budget: budget,
@@ -14585,6 +14589,8 @@ func TestOuterContextualPatternDoesNotCacheFailedNestedPatternAndCanRetry(t *tes
 		units: "userSpaceOnUse", contentUnits: "objectBoundingBox",
 		transform: identity(),
 		contextual: true, definitionID: "outer-pattern",
+		opacity: 1,
+		contentStyle: svgStyle{opacity: 1, fillOpacity: 1, strokeOpacity: 1},
 		content: []*svgNode{{
 			name: "rect",
 			attrs: map[string]string{
