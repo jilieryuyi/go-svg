@@ -8858,8 +8858,9 @@ func resampleFilterSurfaceToDeviceWithinFloatRegion(dst, src *image.RGBA, space 
 				dx, dy := space.rasterToUser.point(float64(px)+0.5, float64(py)+0.5)
 					inRegion := finiteMatrixValue(dx) && finiteMatrixValue(dy) && backgroundPointInRegion(backgroundFrame, dx, dy)
 					if traceBackgroundOutput {
-						fmt.Fprintf(os.Stderr, "[background-output] tap=(%d,%d) device=(%.6f,%.6f) inRegion=%t rgba=%#v\n",
-							px, py, dx, dy, inRegion, src.RGBAAt(px, py))
+						localX, localY, localOK := backgroundFrame.regionInverse.point(backgroundFrame.regionTransform, dx, dy)
+						fmt.Fprintf(os.Stderr, "[background-output] tap=(%d,%d) device=(%.6f,%.6f) regionLocal=(%.6f,%.6f) localOK=%t inRegion=%t rgba=%#v\n",
+							px, py, dx, dy, localX, localY, localOK, inRegion, src.RGBAAt(px, py))
 					}
 					if !inRegion {
 						continue
