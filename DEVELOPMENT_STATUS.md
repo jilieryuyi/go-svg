@@ -2301,3 +2301,12 @@ go test -run '^(TestMixedNewAccumulateScopesRestoreAfterNestedFeImageOuterFailur
 - `newSVGFilterRasterSpaceWithGeometry` 的正逆矩阵由 filterToDevice、filter region 和 filterRes 尺寸组合，当前未发现固定半像素偏移或矩阵求逆错误。
 - 8×8 用例 raster cell center (1.5,1.5) 对应 nested SVG local=(1,1)、device=(4,2)；目标 device pixel center (4.5,1.5) 对应 local=(1,0.5)。SourceGraphic/Background 在 device grid 上先栅格化，再双线性转换到 filterRes 时，邻域混入 nested viewport 左边界的部分覆盖像素，导致内部 filterRes 样本也被降 alpha。
 - 根因进一步收敛到输入表面的栅格化/重建路径；不支持在坐标矩阵上加入全局半像素偏移。下一步先设计 direct filterRes sampling 的独立回归，再评估 SourceGraphic 与 Background 输入的执行架构。仍 OPEN / P0，未修复。
+
+### DEV-1075 — SourceGraphic direct filterRes 原型（2026-12-30）
+
+- 最新用户日志 `debug.log`：有效 `go build ./...` 与 `go vet ./...` 通过；BackgroundAlpha/Image 的 device-raster 对照通过，8×8 与 13×11 filterRes 子测试仍失败。
+- 已加入保守 direct-render 路径：没有活动 Background owner，且源子树不存在 `enable-background:new` 时，SourceGraphic 直接绘制到 invocation filterRes raster；父 CTM 为 `rasterSpace.userToRaster × sourceParentTransform`，filter region clip 转为 raster 坐标。
+- 活动 Background owner 或源子树可创建新 Background scope 时，继续走旧 device-space capture/resample fallback。Background 输入与输出恢复算法未改。
+- 新增 `TestSVGFilterSourceDirectRasterEligibility` 覆盖 direct/fallback 决策。
+- 提交：生产代码 `ba1aafe1`，资格测试 `ef059996`，开发日志 `17b4170b`。
+- **验证状态：** 本地 Go 尚未执行；新路径、测试和构建均待用户验证。DEV-1075 仍 OPEN / P0，不将原有两条 Background 回归标记为修复。
