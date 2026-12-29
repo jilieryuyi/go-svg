@@ -2265,3 +2265,12 @@ go test -run '^(TestMixedNewAccumulateScopesRestoreAfterNestedFeImageOuterFailur
 - 审计发现测试漏计 filterRes 下独立分配的 BackgroundImage raster 输入；BackgroundAlpha 从该 raster 派生仍需单独 surface。测试预算由 24 调整为 28 pixels，生产代码和语义断言未动。
 - 提交：测试夹具 `f0d44b76b18a1ef748a84ac046ae37c948b9f596`；开发计划 `ecf46e1996b280df9fa8a853cb30845764fb7167`。修正后的 Go 测试尚未执行，不能标记 PASS。
 - 下一步：联合验证两个双输入 Background retry 测试；随后再处理未解决的 affine Background filterRes 采样问题。
+
+
+## DEV-1075 — SourceGraphic 与 Background 同点采样诊断（2026-12-30）
+
+- 最新用户根目录 `debug.log`（提交 `36e4a33984b5917dd47e4fd71db7bcfcdbedaa30`）记录：`go build ./...`、`go vet ./...` 均 exit 0；两条 composed-affine Background 测试仍 FAIL。device-raster 控制均 PASS，8×8 与 13×11 filterRes 两组均 FAIL。日志中的 `go build /` 是错误参数调用，不代表项目构建失败。
+- 8×8 Alpha 用例中，Background 输入采样点 device=(4,2) 的四个源 tap alpha 为 80/128/128/0；半开 region 排除最后一个 tap，剩余权重 0.75，归一化结果 alpha=112。SourceGraphic 同点四个 tap 的 alpha 为 159/255/255/255，普通双线性结果约为 223。输出恢复阶段又只保留部分 region 内 tap，最终像素为 `{R:101,G:77,A:178}`，期望 `{R:128,G:64,A:192}`。
+- 已将 SourceGraphic tap trace 的筛选条件改为与 Background trace 相同的 device-space 采样邻域（约 device=(4.5,1.5)），不再固定 raster=(1,1)。这对 13×11 网格尤其重要：此前固定索引追踪到 device=(4.490909,0.816783)，并非 Background 实际追踪的 device=(4.490909,1.555245)。
+- 本次仅调整诊断输出位置与 tap 权重打印，不改变采样/合成行为；提交 `adb8b9f1`、`ecb06bfc`。尚待本地 Go 1.26 定向测试确认诊断可编译并输出同点 taps。根因仍未确认；不得放宽 Background 半开边界、取消归一化或加入全局半像素偏移。
+- 下一步：对齐两条路径在相同 device sample 的 taps、权重和源像素；再检查 filterRes raster cell center 的几何映射与输出恢复采样，不以异点诊断推断各向异性网格。
