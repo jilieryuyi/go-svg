@@ -5260,3 +5260,15 @@ go test -run '^(TestPatternViewBoxPreserveAspectRatioAlignmentMatrix|TestPattern
 ```bash
 go test -run '^(TestPatternViewportCacheSeparatesSiblingViewBoxesWithDifferentOrigins|TestPatternViewportCacheSeparatesSiblingViewportsWithSameSizeAndDifferentOrigins|TestPatternContextCacheSeparatesViewportDimensionsAndOrigins|TestPatternViewBoxPreserveAspectRatioAlignmentMatrix|TestPatternViewBoxSliceHonorsAlignment|TestPatternContentIsClippedToTileBounds)$' -count=1 -parallel=1 -timeout=180s .
 ```
+## 2026-12-29 — DEV-1068 Pattern tile-origin follow-up
+
+- Latest user run confirms the prior unconditional tile-origin shift made `TestPatternViewportCacheSeparatesSiblingViewBoxesWithDifferentOrigins` pass but regressed `TestPatternViewportCacheSeparatesSiblingViewportsWithSameSizeAndDifferentOrigins`. The other four tests in the six-test group passed. `go build` and `go vet` passed; `go test` exited 1.
+- In the failing zero-origin nested viewport, the Pattern x coordinate resolves to 3 while child content begins at x=0. The unconditional -p.x translation moves the child outside the tile. Commit 376220a2d7002e183e36d5c5e0ff7f12d103284e narrows the offset to active non-zero viewport origins; awaiting runtime verification.
+- Removed the test-local Pattern trace environment override in commit 0747d7cc39eee6e3a1949943c6f98173551805cc to prevent per-pixel stderr floods. Assertions were not changed.
+- DEV-1068 remains OPEN. No SVG coverage percentage or normative conformance row changed.
+
+**Next test:**
+
+```bash
+go test -run '^(TestPatternViewportCacheSeparatesSiblingViewBoxesWithDifferentOrigins|TestPatternViewportCacheSeparatesSiblingViewportsWithSameSizeAndDifferentOrigins|TestPatternContextCacheSeparatesViewportDimensionsAndOrigins|TestPatternViewBoxPreserveAspectRatioAlignmentMatrix|TestPatternViewBoxSliceHonorsAlignment|TestPatternContentIsClippedToTileBounds)$' -count=1 -parallel=1 -timeout=180s .
+```
