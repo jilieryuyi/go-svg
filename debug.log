@@ -5,7 +5,23 @@ Updated 0 paths from the index
 ===== exit 0 =====
 
 ===== git pull =====
-Already up to date.
+From https://github.com/jilieryuyi/go-svg
+   20aebc634..31b3ea17f  main       -> origin/main
+Updating 20aebc634..31b3ea17f
+Fast-forward
+ DEVELOPMENT_LOG.md | 14 ++++++++++++++
+ background_test.go |  3 +++
+ filter.go          | 15 +++++++++++++++
+ 3 files changed, 32 insertions(+)
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go build / =====
+no Go files in C:\Program Files\Git
+
+===== exit 1 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go vet =====
 
 ===== exit 0 =====
 
@@ -13,15 +29,25 @@ Already up to date.
 === RUN   TestComposedAffineNestedSVGRegionScopesBackgroundImage
 === RUN   TestComposedAffineNestedSVGRegionScopesBackgroundImage/device-raster
 === RUN   TestComposedAffineNestedSVGRegionScopesBackgroundImage/filterRes-raster
-    background_test.go:2968: pixel inside composed transformed region = color.RGBA{R:0x0, G:0x5e, B:0x52, A:0xff}, want opaque black
+[background-resample] raster=(1,1) device=(4.000000,2.000000) regionLocal=(1.000000,1.000000) localOK=true sourceBounds=(0,0)-(8,8) region={x:0 y:0 width:2 height:2} regionBounds=(3,0)-(5,4)
+[background-resample] tap=(3,1) weight=0.250000 inBounds=true inRegion=true local=(0.000000,1.500000) localOK=true rgba=color.RGBA{R:0x0, G:0x0, B:0x9f, A:0x9f}
+[background-resample] tap=(4,1) weight=0.250000 inBounds=true inRegion=true local=(1.000000,0.500000) localOK=true rgba=color.RGBA{R:0x0, G:0x0, B:0xff, A:0xff}
+[background-resample] tap=(3,2) weight=0.250000 inBounds=true inRegion=true local=(1.000000,1.500000) localOK=true rgba=color.RGBA{R:0x0, G:0x0, B:0xff, A:0xff}
+[background-resample] tap=(4,2) weight=0.250000 inBounds=true inRegion=false local=(2.000000,0.500000) localOK=true rgba=color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0}
+    background_test.go:2971: pixel inside composed transformed region = color.RGBA{R:0x0, G:0x5e, B:0x52, A:0xff}, want opaque black
 === RUN   TestComposedAffineNestedSVGRegionScopesBackgroundImage/anisotropic-fractional-filterRes
-    background_test.go:2968: pixel inside composed transformed region = color.RGBA{R:0x0, G:0x13, B:0x15, A:0xff}, want opaque black
---- FAIL: TestComposedAffineNestedSVGRegionScopesBackgroundImage (0.00s)
+[background-resample] raster=(2,1) device=(4.490909,1.555245) regionLocal=(1.046154,0.509091) localOK=true sourceBounds=(0,0)-(8,8) region={x:0 y:0 width:2 height:2} regionBounds=(3,0)-(5,4)
+[background-resample] tap=(3,1) weight=0.008589 inBounds=true inRegion=true local=(0.000000,1.500000) localOK=true rgba=color.RGBA{R:0x0, G:0x0, B:0x9f, A:0x9f}
+[background-resample] tap=(4,1) weight=0.936167 inBounds=true inRegion=true local=(1.000000,0.500000) localOK=true rgba=color.RGBA{R:0x0, G:0x0, B:0xff, A:0xff}
+[background-resample] tap=(3,2) weight=0.000502 inBounds=true inRegion=true local=(1.000000,1.500000) localOK=true rgba=color.RGBA{R:0x0, G:0x0, B:0xff, A:0xff}
+[background-resample] tap=(4,2) weight=0.054743 inBounds=true inRegion=false local=(2.000000,0.500000) localOK=true rgba=color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0}
+    background_test.go:2971: pixel inside composed transformed region = color.RGBA{R:0x0, G:0x13, B:0x15, A:0xff}, want opaque black
+--- FAIL: TestComposedAffineNestedSVGRegionScopesBackgroundImage (0.01s)
     --- PASS: TestComposedAffineNestedSVGRegionScopesBackgroundImage/device-raster (0.00s)
     --- FAIL: TestComposedAffineNestedSVGRegionScopesBackgroundImage/filterRes-raster (0.00s)
     --- FAIL: TestComposedAffineNestedSVGRegionScopesBackgroundImage/anisotropic-fractional-filterRes (0.00s)
 FAIL
-FAIL	github.com/jilieryuyi/go-svg	0.160s
+FAIL	github.com/jilieryuyi/go-svg	2.243s
 FAIL
 
 ===== exit 1 =====
