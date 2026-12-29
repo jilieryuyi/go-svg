@@ -6,15 +6,15 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-svg
-   bec61a511..5bb7db708  main       -> origin/main
-Updating bec61a511..5bb7db708
+   67217bdbc..837fdd01c  main       -> origin/main
+Updating 67217bdbc..837fdd01c
 Fast-forward
- background_test.go       | 10 +++++++++-
+ background_test.go       |  8 +++++++-
  docs/DEVELOPMENT_PLAN.md |  9 +++++++++
  docs/TESTING.md          |  9 +++++++++
- filter.go                |  2 +-
+ engine.go                | 13 ++++++-------
  filter_test.go           |  4 +++-
- 5 files changed, 31 insertions(+), 3 deletions(-)
+ 5 files changed, 34 insertions(+), 9 deletions(-)
 
 ===== exit 0 =====
 
@@ -26,18 +26,7 @@ Fast-forward
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test -run '^(TestRenderFeImageFragmentIsolatesCallerBackgroundPublication|TestRenderFeImageFragmentIsolatesUnavailableBackgroundCanvas|TestFeImageSkippedSnapshotRestoreDoesNotRollbackOwnerSurface|TestFeImageRenderErrorReportsUnbalancedBackgroundSnapshot|TestNestedFeImageFailureAndRetryRetainStaticPatternDefinition|TestBackgroundScopeRestoreDefersUntilChildScopeUnwinds|TestBackgroundCaptureRollbackWaitsForNestedSnapshotUnwind)$' -count=1 -parallel=1 -timeout=180s . =====
---- FAIL: TestBackgroundCaptureRollbackWaitsForNestedSnapshotUnwind (0.00s)
-    background_test.go:19592: nested unwind restored frame 0x3353f0583680, want owner 0x3353f0583540
---- FAIL: TestRenderFeImageFragmentIsolatesUnavailableBackgroundCanvas (0.00s)
-    --- FAIL: TestRenderFeImageFragmentIsolatesUnavailableBackgroundCanvas/success (0.00s)
-        filter_test.go:18695: successful nested render returned error: unavailable child canvas was not isolated
-    --- FAIL: TestRenderFeImageFragmentIsolatesUnavailableBackgroundCanvas/error (0.00s)
-        filter_test.go:18692: render error = unavailable child canvas was not isolated, want injected unavailable-scope fragment failure
-    --- FAIL: TestRenderFeImageFragmentIsolatesUnavailableBackgroundCanvas/panic (0.00s)
-        filter_test.go:18684: panic = <nil>, want injected unavailable-scope fragment panic
-FAIL
-FAIL	github.com/jilieryuyi/go-svg	2.282s
-FAIL
+===== C:\Program Files\Git\bin\bash.exe -c go test -run '^(TestRenderFeImageFragmentIsolatesUnavailableBackgroundCanvas|TestRenderFeImageFragmentRoundsFractionalViewportSnapshotBoundsOutward|TestRenderFeImageFragmentIsolatesCallerBackgroundPublication|TestFeImageSkippedSnapshotRestoreDoesNotRollbackOwnerSurface|TestFeImageRenderErrorReportsUnbalancedBackgroundSnapshot|TestNestedFeImageFailureAndRetryRetainStaticPatternDefinition|TestBackgroundCaptureRollbackWaitsForNestedSnapshotUnwind|TestBackgroundScopeRestoreDefersUntilChildScopeUnwinds|TestBackgroundAfterRestoreCallbacksPreserveRegistrationOrder)$' -count=1 -parallel=1 -timeout=180s . =====
+ok  	github.com/jilieryuyi/go-svg	2.739s
 
-===== exit 1 =====
+===== exit 0 =====
