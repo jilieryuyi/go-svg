@@ -16651,6 +16651,29 @@ func appendBackgroundAfterRestore(frame *backgroundContext, cleanup func()) {
 	}
 }
 
+// deferBackgroundRestoreUntilDescendants schedules an explicit retry of a
+// pending frame restore after its direct child has left the stack. Restore
+// closures remain non-cascading: only an owner that is responsible for its
+// own deferred cleanup should opt into this retry.
+func deferBackgroundRestoreUntilDescendants(
+	budget *temporarySurfaceBudget,
+	frame *backgroundContext,
+	restore func(),
+) bool {
+	if budget == nil || frame == nil || restore == nil || budget.background == frame {
+		return false
+	}
+	child := budget.background
+	for child != nil && child.parent != frame {
+		child = child.parent
+	}
+	if child == nil {
+		return false
+	}
+	appendBackgroundAfterRestore(child, restore)
+	return true
+}
+
 // rollbackBackgroundOwnerSurfaceAfterDescendants defers owner scaffolding
 // rollback until the direct child of owner has unwound. A nested feImage may
 // leave that child restore-pending while deeper snapshots are still active;
