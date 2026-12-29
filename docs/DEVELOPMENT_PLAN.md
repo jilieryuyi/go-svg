@@ -7328,3 +7328,12 @@ This is evidence of a sampling-phase/resolution interaction with actual antialia
 - `go build /` 另有一次因参数错误退出 1（在 Git 安装目录下报告 no Go files），该条不代表项目构建失败。
 - 28-pixel budget 修正后的原始失败注入、资源/作用域回滚与同预算 retry 均已通过。此项属于测试预算夹具修正，没有生产渲染代码变更，也不代表全量测试或 SVG 标准覆盖完成。
 - DEV-1074 状态：**定向验证完成**。后续优先级转回 DEV-1070：基于已有 source-tap coverage trace，核对 filterToDevice、filterRes cell center 与 device pixel center 的映射；禁止未经证据添加全局半像素偏移或放宽 Background 半开区域判断。
+
+
+### DEV-1075 — affine Background/filterRes 采样诊断（2026-12-30，进行中）
+
+- `debug.log` 显示两条 composed-affine 嵌套 SVG 回归的 device-raster 子测试通过，filterRes 8×8 与 anisotropic 13×11 均失败；Alpha 与 Image 两条路径同时复现。
+- 8×8 Alpha 输入样本经过 3 个有效 tap 归一化后 alpha=112（tap alpha 为 80/128/128，另一个 tap 被 Background region 排除）；输出阶段 weightSum=0.583333，最终 `{101,77,0,178}` 而期望 `{128,64,0,192}`。Image 路径 SourceGraphic alpha=231、BackgroundImage alpha=223，multiply 结果未达到 opaque black。13×11 结果误差较小但仍可复现。
+- 这将排查范围扩展到两个输入转换：`resampleBackgroundFilterSurfaceToRaster` 与 `resampleFilterSurfaceToRaster`。仅修 Background 输出恢复阶段不充分。
+- 暂不更改生产代码：日志表明 raster cell center 映射到 device pixel grid 交点，并从嵌套 viewport 抗锯齿边缘取样；目前没有足够证据判定是采样坐标约定、边界 tap 参与规则还是测试期望需要修正。保持 SVG Background 半开区域谓词和现有断言不变。
+- 下一步：增加/运行聚焦的 SourceGraphic tap 诊断，逐项列出 `resampleFilterSurfaceToRaster` 的源坐标、四个 tap、权重、alpha 和边界归属，并与 BackgroundAlpha/Image 的相同目标 raster cell 对齐比较。DEV-1075 状态：诊断中，未修复，未宣称标准符合性。
