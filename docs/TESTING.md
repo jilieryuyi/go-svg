@@ -839,3 +839,13 @@ go test -run '^(TestUserSpacePatternPercentagesIsolateMultipleUseNestedViewports
 - **Diagnostic instrumentation:** `TestComposedAffineNestedSVGRegionScopesBackgroundAlpha` now enables `GO_SVG_BACKGROUND_TRACE` inside each subtest, matching the existing BackgroundImage fixture. This makes the next paired run emit comparable source-sample and output-restoration traces for both input types without requiring shell environment changes.
 - **Next investigation:** compare the same destination pixel's device-raster and filterRes sample positions against the captured backdrop's pixel-center coverage. Preserve the current expected pixels and hard scope checks until the coordinate/coverage contract is proven. Do not infer that the 729 failure entries in the earlier full-suite log represent 729 independent defects.
 - **Validation boundary:** the GitHub inspection environment did not execute Go. This entry records user-provided test output; no production fix, build, vet, coverage, or conformance pass is claimed.
+
+
+## 2026-12-30 — incomplete paired Background diagnostic run
+
+- **Source:** root `debug.log` on `main`, blob `8d230e100a280e149e740170ec9f34e6d564a7f5` (453 bytes).
+- **Observed steps:** `git checkout .` completed with no paths changed; `git pull` fast-forwarded the local branch from `7fbd270e8` to `a0ab396f7`. The next captured step ended with exit code 1, but the log contains no command label, compiler diagnostic, test name, assertion, or stderr output.
+- **Assessment:** this log does not establish that either paired Background test ran, nor whether the failure occurred during compilation, test execution, or output capture. Do not classify it as a rendering regression or a passing diagnostic run.
+- **Source inspection:** the Alpha test does contain `t.Setenv("GO_SVG_BACKGROUND_TRACE", "1")` in each subtest, alongside the existing BackgroundImage trace setup. No expected pixels or production behavior were changed for this diagnostic.
+- **Next step:** rerun only the paired test command and retain the complete Go command output, especially the first compiler/test error. Keep output bounded to these two test names; do not run the full suite until this diagnostic is understood.
+- **Validation boundary:** no Go test, build, or vet result can be inferred from this 453-byte log. The remote GitHub inspection environment did not execute Go.
