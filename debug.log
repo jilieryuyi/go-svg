@@ -6,12 +6,12 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-svg
-   717091087..9f400e437  main       -> origin/main
-Updating 717091087..9f400e437
+   b6854a0cc..177c21518  main       -> origin/main
+Updating b6854a0cc..177c21518
 Fast-forward
- background_test.go |  7 ++++---
- docs/TESTING.md    | 14 ++++++++++++++
- 2 files changed, 18 insertions(+), 3 deletions(-)
+ background_test.go | 18 ++++++++++--------
+ docs/TESTING.md    | 15 +++++++++++++++
+ 2 files changed, 25 insertions(+), 8 deletions(-)
 
 ===== exit 0 =====
 
@@ -32,6 +32,6 @@ no Go files in C:\Program Files\Git
 === RUN   TestNestedFeImageBackgroundImageFailureReleasesSurfacesAndStacksForRetry
 --- PASS: TestNestedFeImageBackgroundImageFailureReleasesSurfacesAndStacksForRetry (0.00s)
 PASS
-ok  	github.com/jilieryuyi/go-svg	1.079s
+ok  	github.com/jilieryuyi/go-svg	0.923s
 
 ===== exit 0 =====
