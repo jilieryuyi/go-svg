@@ -5,13 +5,7 @@ Updated 0 paths from the index
 ===== exit 0 =====
 
 ===== git pull =====
-From https://github.com/jilieryuyi/go-svg
-   364034081..71ec1beeb  main       -> origin/main
-Updating 364034081..71ec1beeb
-Fast-forward
- DEVELOPMENT_PLAN.md   | 11 +++++++++++
- DEVELOPMENT_STATUS.md | 10 ++++++++++
- 2 files changed, 21 insertions(+)
+Already up to date.
 
 ===== exit 0 =====
 
@@ -20,5 +14,10 @@ Fast-forward
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go vet ./... =====
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test -run '^(TestBackgroundCaptureRollbackWaitsForNestedSnapshotUnwind|TestBackgroundAfterRestoreCallbacksPreserveRegistrationOrder|TestRenderFeImageFragmentPreservesSnapshotCleanupCallbacks|TestRenderFeImageFragmentPanicRestoresBackgroundAndReleasesSurface|TestRenderFeImageFragmentRoundsFractionalViewportSnapshotBoundsOutward|TestRenderFeImageFragmentIsolatesUnavailableBackgroundCanvas)$' -count=1 -parallel=1 -timeout=180s . =====
+ok  	github.com/jilieryuyi/go-svg	0.291s
 
 ===== exit 0 =====
