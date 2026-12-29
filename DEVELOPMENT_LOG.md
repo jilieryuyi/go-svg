@@ -1763,3 +1763,12 @@ go test -run '^(TestMixedNewAccumulateScopesRestoreAfterNestedFeImageOuterFailur
 ```bash
 go test -run '^TestComposedAffineNestedSVGRegionScopesBackgroundImage$' -count=1 -parallel=1 -v -timeout=60s .
 ```
+
+
+## 2026-12-30 — Trace BackgroundImage blend inputs after FilterRes resampling
+
+- Latest `debug.log` confirms `device-raster` passes while both FilterRes variants fail.
+- BackgroundImage input resampling produces blue premultiplied samples, but the final FilterRes surface already contains green in taps considered inside the enable-background region. This narrows the contamination to a stage after BackgroundImage input resampling and before final device restoration; it does not yet identify the faulty stage.
+- Added narrowly scoped `GO_SVG_BACKGROUND_TRACE` diagnostics around `feBlend` to record SourceGraphic, BackgroundImage, and blend output at raster pixels `(1,1)` and `(2,1)` for the failing fixture.
+- Diagnostic-only change; no production rendering behavior or assertions were changed. Go build/tests have not been run in this environment.
+- Next: rerun `TestComposedAffineNestedSVGRegionScopesBackgroundImage` and inspect `[background-blend]` records to determine whether the backdrop input is misaligned/partially transparent or the blend stage is producing the wrong result.
