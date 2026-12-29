@@ -696,3 +696,20 @@ go test -run '^(TestUserSpacePatternPercentagesIsolateMultipleUseNestedViewports
 ```bash
 go test -run '^(TestUserSpacePatternPercentagesIsolateMultipleUseNestedViewports|TestPatternViewportCacheSeparatesMultipleNestedViewBoxes|TestPatternViewportCacheSeparatesSiblingViewportsWithSameSizeAndDifferentOrigins)$' -count=1 -parallel=1 -v -timeout=180s .
 ```
+
+
+## 2026-12-29 — DEV-1068 latest debug.log rerun (HEAD 078ef01)
+
+- Latest repository-root log: `debug.log` (blob SHA `a1e65f351f6bc7d55c123fcb6d525ef1ae904620`, 16,360 bytes). The repository tree contains this one matching `debug*.log` file.
+- The log records `git pull` fast-forwarding from `db5bd90` to the documentation commits `9b4ddef`; `go build` and `go vet` exit 0.
+- Focused command: `go test -run '^(TestUserSpacePatternPercentagesIsolateMultipleUseNestedViewports|TestPatternViewportCacheSeparatesMultipleNestedViewBoxes|TestPatternViewportCacheSeparatesSiblingViewportsWithSameSizeAndDifferentOrigins|TestPatternContextCacheSeparatesViewportDimensionsAndOrigins)$' -count=1 -parallel=1 -v -timeout=180s .` — package exit 1.
+- Explicit PASS results: `TestPatternContextCacheSeparatesViewportDimensionsAndOrigins` and `TestPatternViewportCacheSeparatesSiblingViewportsWithSameSizeAndDifferentOrigins`.
+- Failures remain: `TestUserSpacePatternPercentagesIsolateMultipleUseNestedViewports` (missing mark at x=30) and `TestPatternViewportCacheSeparatesMultipleNestedViewBoxes` (missing marks plus red pixels in transparent gaps for both nested ViewBoxes). The trace still shows the active-origin subtraction mapping nested-use sample (30.5,5.5) to (-83.5,25.5), and direct nested ViewBox sample (10.5,1.5) to (0.5,21.5).
+- Source review confirms the two failure fixtures intentionally resolve percentage Pattern x from viewport dimensions without adding the viewBox minimum. The remaining defect is not established as a cache-key problem: both cache-control tests pass. Investigation remains centered on preserving the distinct coordinate frames for target sampling, nested SVG viewBox, and referenced `<use>` instance placement. Do not globally remove the origin adjustment or alter the passing controls based on this log alone.
+- No production code or assertions changed. DEV-1068 remains OPEN. All-suite, race, fuzz, coverage, benchmark, and external-reference validation were not run. The GitHub-only editing environment did not execute Go commands; build/vet/test outcomes above are user-log evidence.
+
+**Next focused command:**
+
+```bash
+go test -run '^(TestUserSpacePatternPercentagesIsolateMultipleUseNestedViewports|TestPatternViewportCacheSeparatesMultipleNestedViewBoxes|TestPatternViewportCacheSeparatesSiblingViewportsWithSameSizeAndDifferentOrigins|TestPatternContextCacheSeparatesViewportDimensionsAndOrigins)$' -count=1 -parallel=1 -v -timeout=180s .
+```
