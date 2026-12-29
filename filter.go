@@ -3076,10 +3076,28 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 					fmt.Fprintf(os.Stderr, "[pattern-trace] blend-input mode=%s point=%v in1=%#v in2=%#v bounds1=%v bounds2=%v noComposite=%q\n", mode, point, aPixel, bPixel, blendA.Bounds(), blendB.Bounds(), p.attrs["no-composite"])
 				}
 			}
+			traceBackgroundBlend := os.Getenv("GO_SVG_BACKGROUND_TRACE") != ""
+			if traceBackgroundBlend {
+				for _, point := range []image.Point{{1, 1}, {2, 1}} {
+					var sourcePixel, backdropPixel color.RGBA
+					if point.In(blendA.Bounds()) { sourcePixel = blendA.RGBAAt(point.X, point.Y) }
+					if point.In(blendB.Bounds()) { backdropPixel = blendB.RGBAAt(point.X, point.Y) }
+					fmt.Fprintf(os.Stderr, "[background-blend] input mode=%s raster=%v source=%#v backdrop=%#v\\n",
+						mode, point, sourcePixel, backdropPixel)
+				}
+			}
 			if p.attrs["no-composite"] == "no-composite" {
 				blendFilterSurfacesNoComposite(out, blendA, blendB, mode)
 			} else {
 				blendFilterSurfaces(out, blendA, blendB, mode)
+			}
+			if traceBackgroundBlend {
+				for _, point := range []image.Point{{1, 1}, {2, 1}} {
+					var resultPixel color.RGBA
+					if point.In(out.Bounds()) { resultPixel = out.RGBAAt(point.X, point.Y) }
+					fmt.Fprintf(os.Stderr, "[background-blend] output mode=%s raster=%v rgba=%#v\\n",
+						mode, point, resultPixel)
+				}
 			}
 			if os.Getenv("GO_SVG_PATTERN_TRACE_ID") != "" {
 				for _, point := range []image.Point{{0, 0}, {1, 1}} {
