@@ -7339,3 +7339,8 @@ This is evidence of a sampling-phase/resolution interaction with actual antialia
 - 下一步：增加/运行聚焦的 SourceGraphic tap 诊断，逐项列出 `resampleFilterSurfaceToRaster` 的源坐标、四个 tap、权重、alpha 和边界归属，并与 BackgroundAlpha/Image 的相同目标 raster cell 对齐比较。DEV-1075 状态：诊断中，未修复，未宣称标准符合性。
 
 - 新增 SourceGraphic 输入重采样诊断（`filter.go`，提交 `28a8fd66`，换行修正 `557df395`）：在 `GO_SVG_BACKGROUND_TRACE` 开启时记录 filterRes raster `(1,1)` 的 device sample、source bounds、双线性坐标和四个源 tap；不改生产采样决策。下一轮先验证该诊断可编译并读取同点 SourceGraphic taps，再决定修复方向。
+
+
+### DEV-1075 — SourceGraphic 同点诊断精化（2026-12-30）
+
+最新用户日志确认 8×8 与 13×11 filterRes 的 BackgroundAlpha/Image 仍失败，device-raster 控制通过；build/vet 通过。此前 SourceGraphic trace 固定记录 raster (1,1)，导致 13×11 时记录的 device y=0.816783，与 Background trace 的 y=1.555245 不同。已把 trace 选择条件改为与 Background trace 相同的 device-space 邻域，并规范化四 tap 权重打印。该提交仅为诊断，不改变采样算法。下一轮需本地重跑两项测试，比较同一 device sample 的 SourceGraphic 与 Background tap 数据，再决定是否修改采样行为。
