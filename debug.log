@@ -6,11 +6,13 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-svg
-   7966c1445..c3da2bd6b  main       -> origin/main
-Updating 7966c1445..c3da2bd6b
+   41bb422f8..7ee1bd9ae  main       -> origin/main
+Updating 41bb422f8..7ee1bd9ae
 Fast-forward
- pattern_test.go | 31 +++++++++++++------------------
- 1 file changed, 13 insertions(+), 18 deletions(-)
+ DEVELOPMENT_LOG.md    | 11 +++++++++++
+ DEVELOPMENT_STATUS.md | 11 +++++++++++
+ pattern_test.go       |  5 +++--
+ 3 files changed, 25 insertions(+), 2 deletions(-)
 
 ===== exit 0 =====
 
@@ -20,10 +22,9 @@ Fast-forward
 === RUN   TestUserSpacePatternPercentagesResolveInsideUseInNestedViewport
 --- PASS: TestUserSpacePatternPercentagesResolveInsideUseInNestedViewport (0.00s)
 === RUN   TestUserSpacePatternPercentagesUseNestedViewBoxBeforeParentTransform
-    pattern_test.go:1720: root viewport Pattern context was not restored: color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0}
---- FAIL: TestUserSpacePatternPercentagesUseNestedViewBoxBeforeParentTransform (0.01s)
+--- PASS: TestUserSpacePatternPercentagesUseNestedViewBoxBeforeParentTransform (0.01s)
 === RUN   TestUserSpacePatternXYAndSizePercentagesUseNestedViewBox
---- PASS: TestUserSpacePatternXYAndSizePercentagesUseNestedViewBox (0.01s)
+--- PASS: TestUserSpacePatternXYAndSizePercentagesUseNestedViewBox (0.00s)
 === RUN   TestPatternPercentagesResolveBeforeAncestorViewportTransform
 --- PASS: TestPatternPercentagesResolveBeforeAncestorViewportTransform (0.00s)
 === RUN   TestPatternViewportPercentageUsesViewBoxExtentWithoutAddingOrigin
@@ -42,8 +43,7 @@ Fast-forward
 --- PASS: TestPatternHrefUserSpacePercentGeometryInheritsAndResolvesInViewport (0.00s)
 === RUN   TestPatternHrefInheritedPercentagesResolvePerNestedViewport
 --- PASS: TestPatternHrefInheritedPercentagesResolvePerNestedViewport (0.00s)
-FAIL
-FAIL	github.com/jilieryuyi/go-svg	3.583s
-FAIL
+PASS
+ok  	github.com/jilieryuyi/go-svg	2.477s
 
-===== exit 1 =====
+===== exit 0 =====
