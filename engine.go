@@ -353,13 +353,12 @@ func (b *temporarySurfaceBudget) pushBackgroundSnapshot(bounds image.Rectangle, 
 	if owner == nil {
 		return func() {}, nil
 	}
-	// Snapshotting is a Background-input operation, not merely canvas
-	// isolation. An unavailable nearest new scope is a hard boundary: do not
-	// allocate its private canvas, replace an enclosing accumulate frame, or
-	// fall through to an available ancestor.
-	if !owner.available {
-		return func() {}, nil
-	}
+	// Canvas isolation is independent of Background input availability.
+	// Even when the nearest new scope is unavailable as a filter input, its
+	// child-paint surface must be snapshotted so nested fragment rendering
+	// cannot publish into the caller's canvas. nearestBackgroundNewFrame keeps
+	// the unavailable scope as a hard boundary; never fall through to an
+	// available ancestor.
 	ownerHadSurface := owner.surface != nil
 	ownerGeneration := owner.generation
 	if err := b.ensureBackgroundSurface(bounds); err != nil {

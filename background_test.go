@@ -19588,8 +19588,14 @@ func TestBackgroundCaptureRollbackWaitsForNestedSnapshotUnwind(t *testing.T) {
 	}
 
 	restoreChildScope()
+	if budget.background != snapshot {
+		t.Fatalf("child unwind restored frame %p, want pending snapshot %p", budget.background, snapshot)
+	}
+	// Generic scope restoration is deliberately non-cascading. The snapshot
+	// owner retries its pending restore after its direct child has unwound.
+	restoreSnapshot()
 	if budget.background != owner {
-		t.Fatalf("nested unwind restored frame %p, want owner %p", budget.background, owner)
+		t.Fatalf("explicit snapshot retry restored frame %p, want owner %p", budget.background, owner)
 	}
 	if owner.surface != nil || owner.release != nil || owner.generation != ownerGeneration {
 		t.Fatalf("deferred owner rollback left state: surface=%p release=%t generation=%d",
