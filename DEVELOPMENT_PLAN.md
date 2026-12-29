@@ -31106,3 +31106,14 @@ Remove-Item Env:GO_SVG_PATTERN_TRACE_ID
 - **结论：** DEV-1079 修改的隔离和两阶段恢复行为已由用户 Go 1.26 环境定向验证。该结果不是全量 `go test ./...` 通过，也不代表 SVG 全规范覆盖完成。
 - **下一步：** 回到仍未关闭的 affine nested SVG + filterRes BackgroundAlpha/BackgroundImage 两项回归。device-raster 基线与 filterRes raster 必须分别验证；优先采集这两项测试的内置 trace，不能在未重新取得当前失败数据前改动采样算法。
 - **验证状态：** DEV-1079 定向组/build/vet 100%（基于本轮用户日志）；DEV-1075 affine filterRes 根因与修复仍 OPEN；全量套件状态本轮未执行。
+
+
+### DEV-1075 — affine filterRes 输入采样根因进一步收敛（2026-12-30）
+
+- 最新根目录 `debug.log` 对应提交 `3640340816ce77023481c6885c6867369a8db351`；`go build ./...` 与 `go vet ./...` 均 exit 0，但两项 composed-affine Background 测试的 filterRes 子用例仍失败。device-raster 子用例通过。
+- 8×8 Alpha trace：filterRes sample center device=(4,2) 对应 nested region local=(1,1)。SourceGraphic 的 device-space 四 tap alpha 为 159/255/255/255，普通双线性重采样约为 223；Background 对应 taps 为 80/128/128/0，半开 enable-background 区域正确排除最后一个 tap，剩余权重 0.75，归一化 alpha=112。最终 Alpha 像素为 {101,77,0,178}，期望 {128,64,0,192}。
+- 13×11 各向异性 raster 同样出现 SourceGraphic/Background 输入采样与输出恢复的覆盖率偏差；BackgroundImage multiply 输出非黑，trace 不支持修改 premultiplied blend 公式。
+- 源码审计确认 `svgFilterSourceCanRenderDirectly` 在活动 Background owner 或子树包含 `enable-background:new` 时强制走 device-space fallback。该限制是有意保护 Background capture 的坐标/快照语义；不能简单删除 guard，否则 renderNode 的 Background surface 仍按 device-space 管理，却会接收 filterRes 坐标目标。
+- **当前结论：** 问题不在 filterRes 正逆矩阵，而在活动 Background scope 下 SourceGraphic 与 Background 输入先以 device grid 栅格化、再转换到 filterRes grid 的重建链路，以及最终 filterRes-to-device 恢复。要消除两次栅格化覆盖率偏差，需要设计可在 filterRes 空间保持 Background scope/capture 语义的执行上下文；本轮不以放宽 region mask、nearest-neighbor 或改像素期望规避。
+- **状态：** DEV-1075/1076 仍 OPEN / P0；本轮仅新增诊断证据与静态审计，无生产算法改动，无 coverage 数据。Go build/vet 来自用户日志；本环境未执行 Go。
+- **下一步：** 先建立可独立验证的 affine raster sample-center / device pixel coverage 不变量，再设计 Background-aware direct filterRes capture 原型；保持 device-raster 基线和现有像素断言。
