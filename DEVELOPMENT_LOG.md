@@ -1821,3 +1821,12 @@ go test -run '^TestComposedAffineNestedSVGRegionScopesBackgroundImage$' -count=1
 - **关键阻塞：Background capture 不能直接忽略。** `renderNodeWithBackgroundCapture`、`ensureBackgroundSurface(dst.Bounds())` 和 Background owner 的 surface 都依赖当前 destination 的坐标平面。直接把 `renderNode` 的 dst 换成 filterRes surface，会使嵌套 `enable-background:new`、Background snapshot 发布及其 device-space region transform 可能把 raster bounds 当成 device bounds。当前 DEV-1075 两个失败 fixture 正是 Background 输入场景，贸然切换会把 SourceGraphic 重采样误差与 backdrop 坐标语义破坏混在一起。
 - 因此本轮仍不提交生产算法变更，也不调整采样权重、半开区域谓词、blend 公式或期望像素。直接路径的 CTM 组合已推导清楚，但实现必须先建立 Background frame/capture 的安全边界：至少明确在有活动 Background owner 时保持 device-space 路径，且确认该 fallback 是否足以覆盖嵌套 Background frame 的创建；再用无 Background 的嵌套 viewport/filterRes 对照验证 direct path，最后单独设计 Background 在 filterRes 网格上的采样/快照方案。
 - Go 命令由用户本地执行；本轮未在 GitHub 编辑环境运行 Go。DEV-1075 保持 OPEN / P0，未宣称修复。
+
+
+## 2026-12-30 — DEV-1075：隔离 SourceGraphic direct-filterRes 原型
+
+- 最新根目录唯一匹配日志 `debug.log`（blob `a831aff603a91d6a17178f50c10031211e3e695e`，22,166 bytes）记录：`go build ./...`、`go vet ./...` 均 exit 0；两条 Background 回归的 device-raster 对照 PASS，filterRes 8×8 与 anisotropic 13×11 仍 FAIL。日志显示 8×8 Alpha 的输入采样 alpha=112、输出恢复 alpha=101；13×11 输入约 128、输出约 123，仍与目标 128 有偏差。BackgroundImage 也在 feBlend 前后及输出恢复阶段保留了非目标颜色。
+- 根据前轮坐标审计，加入保守的 SourceGraphic direct-filterRes 原型：仅当当前没有活动 Background owner，且 SourceGraphic 子树中不存在 `enable-background:new` 时，直接分配 invocation raster，并用 `rasterSpace.userToRaster × sourceParentTransform` 作为 renderNode 的父 CTM；目标节点自身 transform 仍由 renderNode 正常应用。filter region clip 同步转换为 raster 坐标。
+- 对活动 Background owner 或子树中可能新建 Background scope 的情况，保留原 device-space scratch → filterRes resample 路径，避免把 device-space snapshot 误当成 raster-space surface。此原型没有改变 BackgroundImage/Alpha 输入转换、输出恢复、区域半开判定或混合公式。
+- 新增 `TestSVGFilterSourceDirectRasterEligibility`，覆盖普通子树允许 direct path、descendant `enable-background:new` 禁止 direct path、活动 Background owner 禁止 direct path。
+- **验证限制：** GitHub 编辑环境未运行 Go；本轮新增生产路径与测试均未编译/执行。尤其需要验证普通 filterRes 的形状/嵌套 viewport/paint server、filter region clipping、临时 surface 预算及无 Background 子树行为。DEV-1075 仍 OPEN / P0；不能据此声称两条 Background 回归已修复。
