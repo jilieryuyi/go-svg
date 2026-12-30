@@ -7684,3 +7684,12 @@ A new test-only independent geometry oracle was committed in `background_test.go
 - BackgroundImage remains failing at device pixel (4,1): actual `RGBA(0,21,5,255)`, expected opaque black. The trace confirms Background input resampling at raster (2,1) returns opaque blue after scope-tap normalization, SourceGraphic resampling returns opaque green, and the two traced blend positions (1,1)/(2,1) produce opaque black.
 - Final output reconstruction at device (4,1) reads four in-scope taps: (1,1) black, (2,1) black, (1,2) blue-channel 0x42, and (2,2) green. The existing blend trace only covers raster rows/positions (1,1) and (2,1), so the primitive output at (1,2)/(2,2) has not been directly captured. This is the next diagnostic gap; do not infer the complete 2x2 primitive output from two traced pixels.
 - No renderer change is justified from this run. DEV-1075 remains OPEN/P0. Next run the requested full BackgroundAlpha test (all three subtests) and capture its actual log before proceeding with production changes.
+
+
+### DEV-1075 follow-up — expand blend trace to the complete output reconstruction footprint (2026-12-30)
+
+- Latest user root `debug.log`, blob `150bf36a07f05c910804f302d7c995055ac92d47` (4,584 bytes), still records the BackgroundImage `filterRes-raster` subtest rather than the requested BackgroundAlpha suite. Build and vet pass; the same BackgroundImage pixel mismatch persists (`RGBA(0,21,5,255)` vs opaque black).
+- Source inspection confirmed the blend trace was hard-coded to raster points (1,1) and (2,1), while output reconstruction samples the full 2x2 footprint (1,1), (2,1), (1,2), (2,2). This made the prior diagnostic incomplete.
+- Updated only the bounded `GO_SVG_BACKGROUND_TRACE` instrumentation in `filter.go` to report source, backdrop, and blend result for all four positions in that 2x2 footprint. No rendering behavior, filter math, assertions, or expected pixels were changed.
+- Commit: see adjacent `filter.go` instrumentation commit. Not executed by Go tests in this environment. Next, rerun the focused BackgroundImage filterRes subtest to capture the full blend footprint, then run the BackgroundAlpha suite separately.
+- DEV-1075 remains OPEN/P0. Do not claim a renderer fix until runtime evidence identifies the first incorrect stage.
