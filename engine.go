@@ -239,6 +239,16 @@ func compositeSurfaceOverBackground(dst, layer *image.RGBA, opacity float64, fra
 		return
 	}
 	bounds := dst.Bounds().Intersect(layer.Bounds()).Intersect(frame.regionDeviceBounds)
+	traceBackgroundCapture := os.Getenv("GO_SVG_BACKGROUND_TRACE") != ""
+	if traceBackgroundCapture {
+		for _, point := range []image.Point{{2, 3}, {3, 3}} {
+			var before, incoming color.RGBA
+			if point.In(dst.Bounds()) { before = dst.RGBAAt(point.X, point.Y) }
+			if point.In(layer.Bounds()) { incoming = layer.RGBAAt(point.X, point.Y) }
+			fmt.Fprintf(os.Stderr, "[background-capture] before frame=%p point=%v dst=%#v layer=%#v inBounds=%t inRegionBounds=%t\\n",
+				frame, point, before, incoming, point.In(layer.Bounds()), point.In(bounds))
+		}
+	}
 	for y := bounds.Min.Y; y < bounds.Max.Y; y++ {
 		for x := bounds.Min.X; x < bounds.Max.X; x++ {
 			// Keep boundary-crossing device pixels in the private backdrop.
@@ -257,6 +267,9 @@ func compositeSurfaceOverBackground(dst, layer *image.RGBA, opacity float64, fra
 				A: uint8(float64(a)*opacity + 0.5),
 			}
 			blend(dst, x, y, c)
+			if traceBackgroundCapture && y == 3 && (x == 2 || x == 3) {
+				fmt.Fprintf(os.Stderr, "[background-capture] after frame=%p point=(%d,%d) dst=%#v\\n", frame, x, y, dst.RGBAAt(x, y))
+			}
 		}
 	}
 }
