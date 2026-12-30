@@ -1775,3 +1775,14 @@ go test -run '^TestComposedAffineNestedSVGRegionScopesBackgroundAlpha/anisotropi
 - **Next:** add bounded output-tap diagnostics that report each tap's device-space center and membership in the transformed Background region; compare the same sample with/without a Background region and preserve the outside-region assertions. Keep the feComposite formula and expected pixel unchanged until the region semantics are established.
 - **Harness:** log still invokes git checkout .; remove this destructive step. The current log does not provide pre-test git status/HEAD or a Go version line.
 - **Execution boundary:** results are from the user's log; remote GitHub editing did not run Go. Focused test FAIL; build/vet/full suite not reported.
+
+
+## 2026-12-31 — DEV-1075 复测：两个 filterRes 子测试仍失败
+
+- **日志来源：** main HEAD `962f0e8555d16452e4d59dbe70b06bb597d3e149`；根目录 `debug.log` blob `66ef83f6ab2ef8994ef375a4d69e8e42c8697a86`，未发现其他 `debug*.log`。
+- **执行命令：** `go test -run '^TestComposedAffineNestedSVGRegionScopesBackgroundAlpha$' -count=1 -parallel=1 -v -timeout=180s .`，退出码 1。
+- **结果：** `device-raster` PASS；`filterRes-raster` FAIL，got RGBA(117,69,0,186)，want RGBA(128,64,0,192)；`anisotropic-fractional-filterRes` FAIL，got RGBA(100,77,0,178)，want RGBA(128,64,0,192)。
+- **源码核对：** `backgroundPixelInRegion` 按源设备像素中心判定区域归属。8×8 filterRes raster (2,2) 的目标采样中心在连续变换区域内，但两个正权重源 tap (2,3)、(3,3) 的中心均在区域外，导致 Background 输入 `weightSum=0`。这确认连续采样点与离散源像素中心之间的边界支持域冲突，但尚未证明应使用何种覆盖率/重建模型。
+- **范围限制：** 当前日志只运行上述单项测试；没有 build、vet、全量测试、race、coverage 或 fuzz 结果。Go 命令由用户本地执行，远程环境没有运行 Go。
+- **结论：** DEV-1075 仍 OPEN/P0。不要改 expected pixel、移除 outside-region guard 或改变 feComposite 公式。下一步建立独立的最小几何/采样 oracle，分别验证输入重建与输出恢复。
+- **Harness 安全：** 删除 `git checkout .`，未来日志应记录测试前的 `git status --short`、HEAD 和 `go version`。
