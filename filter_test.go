@@ -18827,20 +18827,27 @@ func TestMixedFeImageUseReferenceChainRendersAtExactDepthLimit(t *testing.T) {
 	var source strings.Builder
 	source.WriteString(`<svg xmlns="http://www.w3.org/2000/svg" width="4" height="4"><defs>`)
 	for i := 0; i < maxSVGReferenceDepth; i++ {
+		if i%2 == 1 && i+1 < maxSVGReferenceDepth {
+			// feImage is a filter primitive, so keep it inside a real filter
+			// attached to rendered geometry rather than placing it under <g>.
+			source.WriteString(`<filter id="mixed-render-filter-`)
+			source.WriteString(strconv.Itoa(i))
+			source.WriteString(`" filterUnits="userSpaceOnUse" x="0" y="0" width="4" height="4"><feImage href="#mixed-render-boundary-`)
+			source.WriteString(strconv.Itoa(i + 1))
+			source.WriteString(`" x="0" y="0" width="4" height="4"/></filter>`)
+		}
 		source.WriteString(`<g id="mixed-render-boundary-`)
 		source.WriteString(strconv.Itoa(i))
 		source.WriteString(`">`)
 		if i+1 < maxSVGReferenceDepth {
 			if i%2 == 0 {
 				source.WriteString(`<use href="#mixed-render-boundary-`)
-			} else {
-				source.WriteString(`<feImage href="#mixed-render-boundary-`)
-			}
-			source.WriteString(strconv.Itoa(i + 1))
-			if i%2 == 0 {
+				source.WriteString(strconv.Itoa(i + 1))
 				source.WriteString(`"/>`)
 			} else {
-				source.WriteString(`" x="0" y="0" width="4" height="4"/>`)
+				source.WriteString(`<rect width="4" height="4" filter="url(#mixed-render-filter-`)
+				source.WriteString(strconv.Itoa(i))
+				source.WriteString(`)"/>`)
 			}
 		} else {
 			source.WriteString(`<rect width="4" height="4" fill="red"/>`)
