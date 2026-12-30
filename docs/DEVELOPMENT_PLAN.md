@@ -8092,3 +8092,14 @@ A new test-only independent geometry oracle was committed in `background_test.go
 - 本轮没有生产代码或测试期望修改。日志没有报告 build/vet/full-suite；远程 GitHub 环境没有执行 Go。DEV-1075 保持 OPEN/P0。
 - Harness 仍包含 `git checkout .`；移除该破坏性步骤，并在下次运行记录预检 `git status --short`、HEAD 与 `go version`。
 - 下一步：不要重复无代码变化的同一测试。先构造最小合成表面，分别对连续变换区域覆盖率、源像素中心归属、filterRes 采样中心和输出恢复做独立断言；验证区域边界语义后再选采样算法。保持 outside-region 像素断言和现有期望值。
+
+
+### DEV-1075 — 2026-12-31 仿射区域边界测试通过，filterRes 回归仍失败
+
+- 最新用户日志：根目录 `debug.log`，blob `a7a9fcd04df287d5a00322850c8c37671a0aa5a5`（18,074 bytes）；main 在本轮测试前从 `962f0e855` 快进到 `e573442bf`。未发现其他 `debug*.log`。
+- 用户先运行 `TestComposedAffineNestedSVGRegionScopesBackgroundAlpha`，结果仍为 device-raster PASS、filterRes-raster FAIL、anisotropic-fractional-filterRes FAIL。失败像素分别为 RGBA(117,69,0,186) vs (128,64,0,192)，以及 RGBA(100,77,0,178) vs (128,64,0,192)。
+- 随后运行 `go test -run '^(TestBackgroundRegionPreservesHalfOpenPixelCentersAfterAffineTransform|TestBackgroundRegionUsesOffsetDestinationPixelCenters)$' -count=1 -parallel=1 -v -timeout=180s .`，退出码 0；两项边界测试均 PASS。
+- 这确认半开区间像素中心判定和偏移目标像素中心的既有用例通过，但没有覆盖 affine + filterRes 重采样的边界支持域。日志的完整阶段 trace 仍显示 filterRes Background 输入/输出路径存在采样稀释；不据此更改像素期望或放宽区域保护。
+- 本轮没有生产代码修改。该日志没有报告 build/vet/full-suite/race/coverage；远程 GitHub 环境未执行 Go。DEV-1075 继续 OPEN/P0。
+- 下一步新增独立测试：用同一变换矩阵枚举目标采样中心、源像素中心及源像素覆盖区域，验证边界像素贡献规则；再分别测试 Background 输入重建与完成滤镜的输出重建。测试必须同时断言区域内结果与区域外不泄漏。
+- Harness 仍执行 `git checkout .`；应删除该破坏性命令，并记录测试前工作区状态、HEAD 和 Go 版本。
