@@ -7639,3 +7639,12 @@ A new test-only independent geometry oracle was committed in `background_test.go
 - DEV-1075 remains OPEN pending user execution of the focused regression command and then the bounded full suite. Do not mark coverage complete based on this source change alone.
 
 - Additional trace review: the BackgroundImage `feBlend` case also shows nonzero blue in intermediate `feBlend` raster pixels (for example, raster (1,1) has blue 0x43) because its SourceGraphic input is partially covered at that raster sample. Therefore the restoration change is a targeted correction to scoped-boundary reconstruction, not yet a demonstrated complete fix for both regressions. Re-run both focused cases; if BackgroundImage still fails, investigate the affine SourceGraphic resampling / filterRes sample alignment separately rather than attributing it to the Background-scope tap mask.
+
+
+### DEV-1075 — focused regression rerun (2026-12-30)
+
+- Latest user root log: `debug.log`, blob `07662133ad64846f97a7d37d149844efa96c2fcc` (2,886 bytes). The user pulled `80a778137`; `go vet ./...` passed. Both focused tests ran, but only the device-raster subtests passed; both 8x8 and 13x11 filterRes subtests still failed.
+- BackgroundAlpha actual pixels: `RGBA(116,69,0,186)` and `RGBA(124,65,0,190)`, expected `RGBA(128,64,0,192)`. BackgroundImage actual pixels retain blue `0x56` and `0x15`, expected opaque black.
+- The prior fix therefore changes the restoration behavior but does not resolve the two regressions. No further production change is justified until fresh traces separate Background input resampling, SourceGraphic resampling, intermediate primitive output, and final restoration.
+- Re-enabled test-local `GO_SVG_BACKGROUND_TRACE` only for the two filterRes subtests in `TestComposedAffineNestedSVGRegionScopesBackgroundAlpha` and `TestComposedAffineNestedSVGRegionScopesBackgroundImage`. This produces bounded trace output for the existing sample location. Next run should capture `[background-resample]`, `[sourcegraphic-resample]`, `[background-blend]`, and `[background-output]` lines.
+- DEV-1075 remains OPEN/P0. Current code is not verified; do not update SVG feature coverage to complete based on these changes.
