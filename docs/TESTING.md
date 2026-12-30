@@ -1051,3 +1051,18 @@ This is focused evidence only. No full-suite, race, fuzz, coverage, or independe
 ```bash
 go test -run '^(TestComposedAffineNestedSVGRegionScopesBackgroundAlpha|TestComposedAffineNestedSVGRegionScopesBackgroundImage)$' -count=1 -parallel=1 -timeout=180s .
 ```
+
+
+## DEV-1075 latest affine Background/filterRes failure evidence (2026-12-30)
+
+The latest user `debug.log` (blob `33f0c5e92007b2af89b6320cce814e23824fa4e9`) records successful `go build ./...` and `go vet ./...`, but both composed-affine Background tests fail. Device-raster controls pass; 8×8 and 13×11 filterRes cases fail.
+
+The trace shows ordinary bilinear sampling for SourceGraphic, while Background input excludes taps outside the enable-background region and renormalizes the remaining weights (0.75 at 8×8; 0.945257 at 13×11). Output restoration applies another region-aware tap filter (weight sums 0.583333 and 0.989583). This establishes differing input tap policies and a second reconstruction stage, but does not prove which individual stage alone violates the required semantics. The direct SourceGraphic path is disabled while a Background frame is active; removing that guard without adapting Background frame/snapshot coordinates would be unsafe.
+
+Do not relax the half-open region, remove normalization, add a global half-pixel offset, or change expected pixels. Next, add independent sampling invariants before prototyping Background-aware direct filterRes capture.
+
+**Next focused test:**
+
+```bash
+go test -run '^(TestComposedAffineNestedSVGRegionScopesBackgroundAlpha|TestComposedAffineNestedSVGRegionScopesBackgroundImage)$' -count=1 -parallel=1 -timeout=180s .
+```
