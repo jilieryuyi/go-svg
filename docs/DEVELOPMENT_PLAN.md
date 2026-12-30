@@ -7668,3 +7668,11 @@ A new test-only independent geometry oracle was committed in `background_test.go
 - Commit: `2ba6af0492dda97544e7d96f326fa80982c68e4c`. This is a fixture isolation correction, not a production renderer change; it has NOT yet been executed by Go tests. If the focused cases pass, separately retain/add coverage for genuine SourceGraphic edges under filterRes rather than treating this fixture as proof of general filterRes correctness.
 - DEV-1075 remains OPEN pending runtime verification. The broad suite, race, fuzz, coverage, benchmark, and independent-renderer checks remain unresolved or unverified.
 - Next: rerun the two composed-affine Background tests; if they still fail, inspect the new actual pixels without re-enabling verbose traces unless needed.
+
+
+### DEV-1075 follow-up — filterRes mismatch persists after fixture expansion (2026-12-30)
+
+- The user-run log after pulling `83d870f3` confirms that expanding both filtered foreground rectangles to `x=-1,y=-1,width=10,height=10` did not resolve either filterRes variant. Device-raster controls still pass; 8×8 and 13×11 variants still fail for both BackgroundAlpha and BackgroundImage. The earlier claim that the left-edge geometry tap fully explained the mismatch is therefore rejected as incomplete.
+- The current code path has three distinct stages to compare: Background device-to-filterRes sampling (`resampleBackgroundFilterSurfaceToRaster`), SourceGraphic device-to-filterRes sampling (`resampleFilterSurfaceToRaster`), and final filterRes-to-device reconstruction (`resampleFilterSurfaceToDeviceWithinFloatRegion`). The Background sampler renormalizes taps against the affine Background scope; SourceGraphic uses ordinary bilinear sampling; output reconstruction also restricts taps for device samples inside the scope.
+- Commit `774d1a05351a07f615f4dbbc95a65b7b59a195eb` adds test-local bounded trace activation to both focused tests. Commit `806bd30cc156215cf092a99256d64c29c6b57485` records the diagnostic checkpoint in `docs/TESTING.md`.
+- Next: use the trace to identify the first stage whose sample differs from the mathematically expected coverage/value. Do not change production resampling, add alpha normalization, or alter pixel assertions until that first divergence is established. DEV-1075 remains OPEN; this environment did not execute Go tests.
