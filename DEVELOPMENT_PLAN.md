@@ -31126,3 +31126,15 @@ Remove-Item Env:GO_SVG_PATTERN_TRACE_ID
 - 结论：DEV-1079 的两阶段 snapshot unwind、回调顺序、feImage unavailable Background 隔离与资源清理获得本轮 Go 1.26 定向运行证据。该日志不含全量测试、Race、覆盖率或 fuzz 结果；不据此提升 SVG 规范符合度或覆盖率。
 - 本轮没有代码改动；用户工作树 `git checkout .` 显示 `Updated 0 paths from the index`，`git pull` 为 Already up to date。日志记录 build/vet/test 均成功。
 - 下一优先项仍为 DEV-1075/1076：affine nested SVG 的 BackgroundAlpha/BackgroundImage 在 8×8 与 13×11 filterRes raster 下失败。先复测并采集当前 trace，再决定 Background-aware direct filterRes capture 的实现；不得先改像素期望、半开区域语义或 blend 公式。
+
+
+### DEV-1075 — affine Background/filterRes 最新复测（2026-12-30）
+
+- 用户根目录 `debug.log`（blob `33f0c5e92007b2af89b6320cce814e23824fa4e9`）：`go build ./...`、`go vet ./...` 均 exit 0；两项目标测试 FAIL，测试进程 exit 1。device-raster 对照通过，8×8 与 13×11 filterRes 子用例均失败。
+- BackgroundAlpha：8×8 输出 `{R:101,G:77,A:178}`，13×11 输出 `{R:122,G:66,A:189}`，期望 `{R:128,G:64,A:192}`。BackgroundImage：8×8 输出 `{R:0,G:94,B:82,A:255}`，13×11 输出 `{R:0,G:19,B:21,A:254}`，期望 opaque black。
+- 8×8 同点 trace：filterRes sample center device=(4,2)。SourceGraphic 普通 bilinear 使用 taps (3,1),(4,1),(3,2),(4,2)，alpha 为 159/255/255/255。Background resampler 排除 region 外 tap (4,2)，剩余权重和 0.75 并归一化；源 alpha taps 为 80/128/128/0，得到 alpha 112。
+- 13×11 同点 trace：device=(4.490909,1.555245)，Background 排除 tap (4,2)，有效权重和 0.945257；SourceGraphic 不按 region 排除同一 tap。输出恢复阶段又按 region 筛选 raster taps，8×8 与 13×11 的有效权重和分别为 0.583333、0.989583。
+- 静态审计：`svgFilterSourceCanRenderDirectly` 在活动 Background frame 存在时返回 false；SourceGraphic 先绘制到 device surface，再经普通 `resampleFilterSurfaceToRaster` 转换；Background 输入走 region-aware `resampleBackgroundFilterSurfaceToRaster`。两条输入路径 tap 策略不一致，输出恢复又有第二次 region-aware 筛选。直接删除 guard 不安全，因为 Background frame/surface 仍按 device-space 管理。
+- **结论边界：** trace 证明输入采样策略不同及输出阶段再次筛选 tap，但尚未证明单独改变某一阶段就能满足 SVG 像素语义。不得放宽半开 region、取消归一化、加全局半像素偏移或修改期望值。
+- 本轮无生产代码/测试代码修改；仅更新证据。未运行全量测试、Race、Fuzz、coverage。
+- 下一步：先建立独立采样不变量测试，再设计保留 Background frame/snapshot 坐标、嵌套 scope 和预算生命周期的 Background-aware direct filterRes capture 原型。
