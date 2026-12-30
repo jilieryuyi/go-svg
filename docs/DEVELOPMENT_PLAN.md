@@ -8112,3 +8112,12 @@ A new test-only independent geometry oracle was committed in `background_test.go
 - 两个边界用例再次 PASS：`TestBackgroundRegionPreservesHalfOpenPixelCentersAfterAffineTransform`、`TestBackgroundRegionUsesOffsetDestinationPixelCenters`。本轮用时约 0.044s。
 - 结果与前一轮完全一致，支持失败可重复而非偶发波动；没有增加根因证据，也不足以选择采样算法。保持 DEV-1075 OPEN/P0，不改生产代码和期望像素。
 - 日志仍显示 harness 运行 `git checkout .`（本轮显示 0 paths），应从 harness 删除以免未来覆盖 tracked 未提交修改。日志未提供 build/vet/full-suite/race/coverage 结果。
+
+
+### DEV-1075 — 2026-12-31 再次复测：失败像素保持一致
+
+- 最新日志 blob：`e687f09da57d6f4ba177417029f030fb16815ab5`（17,464 bytes）；main 测试前 HEAD：`1e069cfb7fd9f40930bc27b316e26e9e620e886d`；根目录只有 `debug.log`。
+- `TestComposedAffineNestedSVGRegionScopesBackgroundAlpha` 再次运行，device-raster PASS；filterRes-raster FAIL，实际 RGBA(117,69,0,186)，期望 (128,64,0,192)；anisotropic-fractional-filterRes FAIL，实际 RGBA(100,77,0,178)，期望 (128,64,0,192)。耗时约 0.048s。
+- 本轮没有运行两个独立边界用例；不将上一轮的 PASS 计入本轮结果。
+- trace 再次显示输出恢复阶段存在多个 filter raster taps：8x8 案例输出重建 taps 的权重为 0.416667、0.416667、0.083333、0.083333，其中最后一个 tap 透明；最终红色/alpha 分量为 0x75。13x11 案例输出重建 taps 中前两个透明 tap 权重合计 0.208333，后两个 tap 为 0x7a 与 0x80，最终为 0x64。该证据定位到输出重建对透明 raster tap 的加权贡献，但尚不能判定这些 taps 应否依据变换后 SVG 区域裁剪；不得擅自丢弃权重或改变区域语义。
+- DEV-1075 保持 OPEN/P0；本轮未修改生产代码或测试期望。日志未报告 build/vet/full-suite/race/coverage。Harness 仍执行 `git checkout .`，应删除。
