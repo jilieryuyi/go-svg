@@ -13,6 +13,23 @@ import (
 	"testing"
 )
 
+func TestSVGSubtreeContainsPattern(t *testing.T) {
+	if svgSubtreeContainsPattern(nil) {
+		t.Fatal("nil subtree must not contain a Pattern")
+	}
+	root := &svgNode{name: "svg", children: []*svgNode{
+		{name: "defs", children: []*svgNode{{name: "linearGradient"}}},
+		{name: "g", children: []*svgNode{{name: "rect"}}},
+	}}
+	if svgSubtreeContainsPattern(root) {
+		t.Fatal("subtree without Pattern definitions was reported as containing one")
+	}
+	root.children[0].children = append(root.children[0].children, &svgNode{name: "pattern"})
+	if !svgSubtreeContainsPattern(root) {
+		t.Fatal("nested Pattern definition was not detected")
+	}
+}
+
 // Consolidated from pattern_test.go
 // Consolidated from pattern_test.go
 // Consolidated from pattern_test.go
