@@ -8923,6 +8923,37 @@ func resampleFilterSurfaceToDeviceWithinFloatRegion(dst, src *image.RGBA, space 
 	return nil
 }
 
+// svgFilterRasterPrimitiveRadii converts primitive-unit radii into the
+// active intermediate-raster pixel axes. The existing separable kernels can
+// represent axis-aligned transforms and isotropic rotations, but must reject
+// general shear/anisotropic rotation rather than silently approximate them.
+func svgFilterRasterPrimitiveRadii(context svgFilterSurfaceContext, userToDevice matrix, x, y float64, allowIsotropicRotation bool) (float64, float64, error) {
+	rasterMatrix, err := svgFilterRasterMatrix(context.rasterSpace, userToDevice)
+	if err != nil {
+		return 0, 0, err
+	}
+	return filterPrimitiveDeviceRadii(rasterMatrix, x, y, allowIsotropicRotation)
+}
+
+// svgFilterRasterPrimitiveVector maps a displacement in primitive user
+// units directly into the active intermediate-raster axes. Translation is
+// excluded because offsets are vectors, not points.
+func svgFilterRasterPrimitiveVector(context svgFilterSurfaceContext, userToDevice matrix, dx, dy float64) (float64, float64, error) {
+	if !finiteMatrixValue(dx) || !finiteMatrixValue(dy) {
+		return 0, 0, fmt.Errorf("non-finite SVG filter primitive displacement")
+	}
+	rasterMatrix, err := svgFilterRasterMatrix(context.rasterSpace, userToDevice)
+	if err != nil {
+		return 0, 0, err
+	}
+	rasterDX := rasterMatrix.a*dx + rasterMatrix.c*dy
+	rasterDY := rasterMatrix.b*dx + rasterMatrix.d*dy
+	if !finiteMatrixValue(rasterDX) || !finiteMatrixValue(rasterDY) {
+		return 0, 0, fmt.Errorf("non-finite SVG filter raster displacement")
+	}
+	return rasterDX, rasterDY, nil
+}
+
 // svgFilterRasterMatrix composes the device-to-raster mapping with the
 // existing user-to-device transform. Filter primitive geometry can then be
 // evaluated in the intermediate raster coordinate system without changing
