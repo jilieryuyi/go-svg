@@ -8102,7 +8102,11 @@ func cssCascadeCandidates(n *svgNode, name string) []cssCascadeCandidate {
  var candidates []cssCascadeCandidate
  root := n
  for root != nil && root.parent != nil { root = root.parent }
- for _, rule := range collectCSSRules(root) {
+ rules := root.cssRulesCache
+ if !root.cssRulesCacheReady {
+  rules = collectCSSRules(root)
+ }
+ for _, rule := range rules {
   ids, classes, types, matched := matchCSSStyleRule(n, rule)
   if !matched { continue }
   value, ok := rule.declarations[name]
