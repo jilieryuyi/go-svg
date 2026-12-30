@@ -892,7 +892,17 @@ func resolvePatternDefinition(node *svgNode, ids map[string]*svgNode, visiting m
 	if href != "" && needsTemplate {
 		if ref := svgNodeLocalFragmentReference(node, href); ref != "" {
 			if target := ids[ref]; target != nil && target.name == "pattern" {
-				inherited, _ = resolvePatternDefinition(target, ids, visiting)
+				var resolved bool
+				inherited, resolved = resolvePatternDefinition(target, ids, visiting)
+				// This Pattern needs the referenced template to supply missing
+				// tile geometry or content. If that dependency is cyclic or
+				// exceeds the reference-depth limit, do not silently accept a
+				// partially resolved Pattern with no usable template. A
+				// self-contained Pattern never enters this branch, so an
+				// optional bad href still cannot disable its own content.
+				if !resolved {
+					return nil, false
+				}
 			}
 		}
 	}
