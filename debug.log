@@ -5,7 +5,12 @@ Updated 0 paths from the index
 ===== exit 0 =====
 
 ===== git pull =====
-Already up to date.
+From https://github.com/jilieryuyi/go-svg
+   20114fca9..0abb997f4  main       -> origin/main
+Updating 20114fca9..0abb997f4
+Fast-forward
+ filter.go | 6 +++++-
+ 1 file changed, 5 insertions(+), 1 deletion(-)
 
 ===== exit 0 =====
 
@@ -36,15 +41,14 @@ Already up to date.
 [sourcegraphic-resample] tap=(4,1) weight=0.250000 inBounds=true rgba=color.RGBA{R:0xff, G:0x0, B:0x0, A:0xff}
 [sourcegraphic-resample] tap=(3,2) weight=0.250000 inBounds=true rgba=color.RGBA{R:0xff, G:0x0, B:0x0, A:0xff}
 [sourcegraphic-resample] tap=(4,2) weight=0.250000 inBounds=true rgba=color.RGBA{R:0xff, G:0x0, B:0x0, A:0xff}
-[background-output] mapping rasterToUser={a:0 b:1.2 c:-1.2 d:1.2 e:5.8 f:-1.6} userToRaster={a:0.8333333333333334 b:-0.8333333333333334 c:0.8333333333333334 d:0 e:-3.4999999999999996 f:4.833333333333333} rasterBounds=(0,0)-(8,8) userBounds=(0,0)-(6,8)
-[background-output] device=(4,1) raster=(1.500000,1.083333) primitiveRegion={minX:0 minY:0 maxX:8 maxY:5 valid:true} sample=(1.000000,0.583333) centerInside=true
-[background-output] tap=(1,0) device=(5.200000,0.800000) regionLocal=(1.000000,-0.200000) localOK=true inRegion=false rgba=color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0}
-[background-output] tap=(2,0) device=(5.200000,2.000000) regionLocal=(2.200000,-0.200000) localOK=true inRegion=false rgba=color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0}
-[background-output] tap=(1,1) device=(4.000000,2.000000) regionLocal=(1.000000,1.000000) localOK=true inRegion=true rgba=color.RGBA{R:0x65, G:0x0, B:0x0, A:0x65}
-[background-output] tap=(2,1) device=(4.000000,3.200000) regionLocal=(2.200000,1.000000) localOK=true inRegion=false rgba=color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0}
-[background-output] result=color.RGBA{R:0x65, G:0x0, B:0x0, A:0x65} weightSum=0.583333
-[background-capture] node=rect id="" fill="red" point=(3,1) local=(0.000000,1.500000) localOK=true layer=color.RGBA{R:0x65, G:0x0, B:0x0, A:0x65} destination=color.RGBA{R:0x0, G:0x50, B:0x0, A:0x50} backdropBefore=color.RGBA{R:0x0, G:0x50, B:0x0, A:0x50}
-[background-capture] node=rect id="" fill="red" point=(4,1) local=(1.000000,0.500000) localOK=true layer=color.RGBA{R:0x65, G:0x0, B:0x0, A:0x65} destination=color.RGBA{R:0x0, G:0x80, B:0x0, A:0x80} backdropBefore=color.RGBA{R:0x0, G:0x80, B:0x0, A:0x80}
+[background-output] device=(4,1) raster=(1.500000,1.083333) primitiveRegion={minX:0 minY:0 maxX:8 maxY:5 valid:true} sample=(1.000000,0.583333)
+[background-output] tap=(1,0) rgba=color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0}
+[background-output] tap=(2,0) rgba=color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0}
+[background-output] tap=(1,1) rgba=color.RGBA{R:0x65, G:0x0, B:0x0, A:0x65}
+[background-output] tap=(2,1) rgba=color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0}
+[background-output] restored=(4,1) rgba=color.RGBA{R:0x3b, G:0x0, B:0x0, A:0x3b}
+[background-capture] node=rect id="" fill="red" point=(3,1) local=(0.000000,1.500000) localOK=true layer=color.RGBA{R:0xa, G:0x0, B:0x0, A:0xa} destination=color.RGBA{R:0x0, G:0x50, B:0x0, A:0x50} backdropBefore=color.RGBA{R:0x0, G:0x50, B:0x0, A:0x50}
+[background-capture] node=rect id="" fill="red" point=(4,1) local=(1.000000,0.500000) localOK=true layer=color.RGBA{R:0x3b, G:0x0, B:0x0, A:0x3b} destination=color.RGBA{R:0x0, G:0x80, B:0x0, A:0x80} backdropBefore=color.RGBA{R:0x0, G:0x80, B:0x0, A:0x80}
 [background-capture] node=rect id="" fill="lime" point=(3,1) local=(0.000000,1.500000) localOK=true layer=color.RGBA{R:0x0, G:0x50, B:0x0, A:0x50} destination=color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0} backdropBefore=color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0}
 [background-capture] node=rect id="" fill="lime" point=(4,1) local=(1.000000,0.500000) localOK=true layer=color.RGBA{R:0x0, G:0x80, B:0x0, A:0x80} destination=color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0} backdropBefore=color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0}
 [background-resample] mapping rasterToUser={a:0 b:0.7384615384615384 c:-0.8727272727272726 d:0.8727272727272726 e:5.8 f:-1.6} userToRaster={a:1.3541666666666667 b:-1.1458333333333335 c:1.3541666666666667 d:0 e:-5.6875 f:6.645833333333334} rasterBounds=(0,0)-(13,11) userBounds=(0,0)-(6,8)
@@ -59,20 +63,19 @@ Already up to date.
 [sourcegraphic-resample] tap=(4,1) weight=0.936167 inBounds=true rgba=color.RGBA{R:0xff, G:0x0, B:0x0, A:0xff}
 [sourcegraphic-resample] tap=(3,2) weight=0.000502 inBounds=true rgba=color.RGBA{R:0xff, G:0x0, B:0x0, A:0xff}
 [sourcegraphic-resample] tap=(4,2) weight=0.054743 inBounds=true rgba=color.RGBA{R:0xff, G:0x0, B:0x0, A:0xff}
-[background-output] mapping rasterToUser={a:0 b:0.7384615384615384 c:-0.8727272727272726 d:0.8727272727272726 e:5.8 f:-1.6} userToRaster={a:1.3541666666666667 b:-1.1458333333333335 c:1.3541666666666667 d:0 e:-5.6875 f:6.645833333333334} rasterBounds=(0,0)-(13,11) userBounds=(0,0)-(6,8)
-[background-output] device=(4,1) raster=(2.437500,1.489583) primitiveRegion={minX:0 minY:0 maxX:13 maxY:7 valid:true} sample=(1.937500,0.989583) centerInside=true
-[background-output] tap=(1,0) device=(5.363636,-0.055944) regionLocal=(0.307692,-0.363636) localOK=true inRegion=false rgba=color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0}
-[background-output] tap=(2,0) device=(5.363636,0.682517) regionLocal=(1.046154,-0.363636) localOK=true inRegion=false rgba=color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0}
-[background-output] tap=(1,1) device=(4.490909,0.816783) regionLocal=(0.307692,0.509091) localOK=true inRegion=true rgba=color.RGBA{R:0x46, G:0x0, B:0x0, A:0x46}
-[background-output] tap=(2,1) device=(4.490909,1.555245) regionLocal=(1.046154,0.509091) localOK=true inRegion=true rgba=color.RGBA{R:0x7f, G:0x0, B:0x0, A:0x7f}
-[background-output] result=color.RGBA{R:0x7b, G:0x0, B:0x0, A:0x7b} weightSum=0.989583
-[background-capture] node=rect id="" fill="red" point=(3,1) local=(0.000000,1.500000) localOK=true layer=color.RGBA{R:0x44, G:0x0, B:0x0, A:0x44} destination=color.RGBA{R:0x0, G:0x50, B:0x0, A:0x50} backdropBefore=color.RGBA{R:0x0, G:0x50, B:0x0, A:0x50}
-[background-capture] node=rect id="" fill="red" point=(4,1) local=(1.000000,0.500000) localOK=true layer=color.RGBA{R:0x7b, G:0x0, B:0x0, A:0x7b} destination=color.RGBA{R:0x0, G:0x80, B:0x0, A:0x80} backdropBefore=color.RGBA{R:0x0, G:0x80, B:0x0, A:0x80}
+[background-output] device=(4,1) raster=(2.437500,1.489583) primitiveRegion={minX:0 minY:0 maxX:13 maxY:7 valid:true} sample=(1.937500,0.989583)
+[background-output] tap=(1,0) rgba=color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0}
+[background-output] tap=(2,0) rgba=color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0}
+[background-output] tap=(1,1) rgba=color.RGBA{R:0x46, G:0x0, B:0x0, A:0x46}
+[background-output] tap=(2,1) rgba=color.RGBA{R:0x7f, G:0x0, B:0x0, A:0x7f}
+[background-output] restored=(4,1) rgba=color.RGBA{R:0x7a, G:0x0, B:0x0, A:0x7a}
+[background-capture] node=rect id="" fill="red" point=(3,1) local=(0.000000,1.500000) localOK=true layer=color.RGBA{R:0x22, G:0x0, B:0x0, A:0x22} destination=color.RGBA{R:0x0, G:0x50, B:0x0, A:0x50} backdropBefore=color.RGBA{R:0x0, G:0x50, B:0x0, A:0x50}
+[background-capture] node=rect id="" fill="red" point=(4,1) local=(1.000000,0.500000) localOK=true layer=color.RGBA{R:0x7a, G:0x0, B:0x0, A:0x7a} destination=color.RGBA{R:0x0, G:0x80, B:0x0, A:0x80} backdropBefore=color.RGBA{R:0x0, G:0x80, B:0x0, A:0x80}
 --- FAIL: TestComposedAffineNestedSVGRegionScopesBackgroundAlpha (0.01s)
     --- FAIL: TestComposedAffineNestedSVGRegionScopesBackgroundAlpha/filterRes-raster (0.00s)
-        background_test.go:260: pixel inside composed transformed region = color.RGBA{R:0x65, G:0x4d, B:0x0, A:0xb2}, want premultiplied red-over-green color.RGBA{R:0x80, G:0x40, B:0x0, A:0xc0}
+        background_test.go:260: pixel inside composed transformed region = color.RGBA{R:0x3a, G:0x62, B:0x0, A:0x9d}, want premultiplied red-over-green color.RGBA{R:0x80, G:0x40, B:0x0, A:0xc0}
     --- FAIL: TestComposedAffineNestedSVGRegionScopesBackgroundAlpha/anisotropic-fractional-filterRes (0.00s)
-        background_test.go:260: pixel inside composed transformed region = color.RGBA{R:0x7a, G:0x42, B:0x0, A:0xbd}, want premultiplied red-over-green color.RGBA{R:0x80, G:0x40, B:0x0, A:0xc0}
+        background_test.go:260: pixel inside composed transformed region = color.RGBA{R:0x7a, G:0x43, B:0x0, A:0xbd}, want premultiplied red-over-green color.RGBA{R:0x80, G:0x40, B:0x0, A:0xc0}
 [background-capture] node=rect id="" fill="blue" point=(3,1) local=(0.000000,1.500000) localOK=true layer=color.RGBA{R:0x0, G:0x0, B:0x9f, A:0x9f} destination=color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0} backdropBefore=color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0}
 [background-capture] node=rect id="" fill="blue" point=(4,1) local=(1.000000,0.500000) localOK=true layer=color.RGBA{R:0x0, G:0x0, B:0xff, A:0xff} destination=color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0} backdropBefore=color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0}
 [background-blend] input mode=multiply raster=(1,1) source=color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0} backdrop=color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0}
@@ -99,15 +102,14 @@ Already up to date.
 [background-blend] input mode=multiply raster=(2,1) source=color.RGBA{R:0x0, G:0xff, B:0x0, A:0xff} backdrop=color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0}
 [background-blend] output mode=multiply raster=(1,1) rgba=color.RGBA{R:0x0, G:0x1d, B:0x15, A:0xfc}
 [background-blend] output mode=multiply raster=(2,1) rgba=color.RGBA{R:0x0, G:0xff, B:0x0, A:0xff}
-[background-output] mapping rasterToUser={a:0 b:1.2 c:-1.2 d:1.2 e:5.8 f:-1.6} userToRaster={a:0.8333333333333334 b:-0.8333333333333334 c:0.8333333333333334 d:0 e:-3.4999999999999996 f:4.833333333333333} rasterBounds=(0,0)-(8,8) userBounds=(0,0)-(6,8)
-[background-output] device=(4,1) raster=(1.500000,1.083333) primitiveRegion={minX:0 minY:0 maxX:8 maxY:5 valid:true} sample=(1.000000,0.583333) centerInside=true
-[background-output] tap=(1,0) device=(5.200000,0.800000) regionLocal=(1.000000,-0.200000) localOK=true inRegion=false rgba=color.RGBA{R:0x0, G:0x38, B:0x0, A:0x38}
-[background-output] tap=(2,0) device=(5.200000,2.000000) regionLocal=(2.200000,-0.200000) localOK=true inRegion=false rgba=color.RGBA{R:0x0, G:0x4c, B:0x0, A:0x4c}
-[background-output] tap=(1,1) device=(4.000000,2.000000) regionLocal=(1.000000,1.000000) localOK=true inRegion=true rgba=color.RGBA{R:0x0, G:0x5e, B:0x51, A:0xfc}
-[background-output] tap=(2,1) device=(4.000000,3.200000) regionLocal=(2.200000,1.000000) localOK=true inRegion=false rgba=color.RGBA{R:0x0, G:0xff, B:0x0, A:0xff}
-[background-output] result=color.RGBA{R:0x0, G:0x5e, B:0x51, A:0xfc} weightSum=0.583333
-[background-capture] node=rect id="" fill="lime" point=(3,1) local=(0.000000,1.500000) localOK=true layer=color.RGBA{R:0x0, G:0x5e, B:0x50, A:0xfc} destination=color.RGBA{R:0x0, G:0x0, B:0x9f, A:0x9f} backdropBefore=color.RGBA{R:0x0, G:0x0, B:0x9f, A:0x9f}
-[background-capture] node=rect id="" fill="lime" point=(4,1) local=(1.000000,0.500000) localOK=true layer=color.RGBA{R:0x0, G:0x5e, B:0x50, A:0xfc} destination=color.RGBA{R:0x0, G:0x0, B:0xff, A:0xff} backdropBefore=color.RGBA{R:0x0, G:0x0, B:0xff, A:0xff}
+[background-output] device=(4,1) raster=(1.500000,1.083333) primitiveRegion={minX:0 minY:0 maxX:8 maxY:5 valid:true} sample=(1.000000,0.583333)
+[background-output] tap=(1,0) rgba=color.RGBA{R:0x0, G:0x38, B:0x0, A:0x38}
+[background-output] tap=(2,0) rgba=color.RGBA{R:0x0, G:0x4c, B:0x0, A:0x4c}
+[background-output] tap=(1,1) rgba=color.RGBA{R:0x0, G:0x5e, B:0x51, A:0xfc}
+[background-output] tap=(2,1) rgba=color.RGBA{R:0x0, G:0xff, B:0x0, A:0xff}
+[background-output] restored=(4,1) rgba=color.RGBA{R:0x0, G:0x4e, B:0x2f, A:0xaa}
+[background-capture] node=rect id="" fill="lime" point=(3,1) local=(0.000000,1.500000) localOK=true layer=color.RGBA{R:0x0, G:0x79, B:0x8, A:0x89} destination=color.RGBA{R:0x0, G:0x0, B:0x9f, A:0x9f} backdropBefore=color.RGBA{R:0x0, G:0x0, B:0x9f, A:0x9f}
+[background-capture] node=rect id="" fill="lime" point=(4,1) local=(1.000000,0.500000) localOK=true layer=color.RGBA{R:0x0, G:0x4e, B:0x2f, A:0xaa} destination=color.RGBA{R:0x0, G:0x0, B:0xff, A:0xff} backdropBefore=color.RGBA{R:0x0, G:0x0, B:0xff, A:0xff}
 [background-capture] node=rect id="" fill="blue" point=(3,1) local=(0.000000,1.500000) localOK=true layer=color.RGBA{R:0x0, G:0x0, B:0x9f, A:0x9f} destination=color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0} backdropBefore=color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0}
 [background-capture] node=rect id="" fill="blue" point=(4,1) local=(1.000000,0.500000) localOK=true layer=color.RGBA{R:0x0, G:0x0, B:0xff, A:0xff} destination=color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0} backdropBefore=color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0}
 [background-resample] mapping rasterToUser={a:0 b:0.7384615384615384 c:-0.8727272727272726 d:0.8727272727272726 e:5.8 f:-1.6} userToRaster={a:1.3541666666666667 b:-1.1458333333333335 c:1.3541666666666667 d:0 e:-5.6875 f:6.645833333333334} rasterBounds=(0,0)-(13,11) userBounds=(0,0)-(6,8)
@@ -126,22 +128,21 @@ Already up to date.
 [background-blend] input mode=multiply raster=(2,1) source=color.RGBA{R:0x0, G:0xfe, B:0x0, A:0xfe} backdrop=color.RGBA{R:0x0, G:0x0, B:0xfe, A:0xfe}
 [background-blend] output mode=multiply raster=(1,1) rgba=color.RGBA{R:0x0, G:0x31, B:0x32, A:0xee}
 [background-blend] output mode=multiply raster=(2,1) rgba=color.RGBA{R:0x0, G:0x1, B:0x1, A:0xff}
-[background-output] mapping rasterToUser={a:0 b:0.7384615384615384 c:-0.8727272727272726 d:0.8727272727272726 e:5.8 f:-1.6} userToRaster={a:1.3541666666666667 b:-1.1458333333333335 c:1.3541666666666667 d:0 e:-5.6875 f:6.645833333333334} rasterBounds=(0,0)-(13,11) userBounds=(0,0)-(6,8)
-[background-output] device=(4,1) raster=(2.437500,1.489583) primitiveRegion={minX:0 minY:0 maxX:13 maxY:7 valid:true} sample=(1.937500,0.989583) centerInside=true
-[background-output] tap=(1,0) device=(5.363636,-0.055944) regionLocal=(0.307692,-0.363636) localOK=true inRegion=false rgba=color.RGBA{R:0x0, G:0x16, B:0x0, A:0x16}
-[background-output] tap=(2,0) device=(5.363636,0.682517) regionLocal=(1.046154,-0.363636) localOK=true inRegion=false rgba=color.RGBA{R:0x0, G:0x18, B:0x0, A:0x18}
-[background-output] tap=(1,1) device=(4.490909,0.816783) regionLocal=(0.307692,0.509091) localOK=true inRegion=true rgba=color.RGBA{R:0x0, G:0x75, B:0x76, A:0xee}
-[background-output] tap=(2,1) device=(4.490909,1.555245) regionLocal=(1.046154,0.509091) localOK=true inRegion=true rgba=color.RGBA{R:0x0, G:0xd, B:0xd, A:0xff}
-[background-output] result=color.RGBA{R:0x0, G:0x13, B:0x14, A:0xfe} weightSum=0.989583
-[background-capture] node=rect id="" fill="lime" point=(3,1) local=(0.000000,1.500000) localOK=true layer=color.RGBA{R:0x0, G:0x76, B:0x75, A:0xec} destination=color.RGBA{R:0x0, G:0x0, B:0x9f, A:0x9f} backdropBefore=color.RGBA{R:0x0, G:0x0, B:0x9f, A:0x9f}
-[background-capture] node=rect id="" fill="lime" point=(4,1) local=(1.000000,0.500000) localOK=true layer=color.RGBA{R:0x0, G:0x13, B:0x14, A:0xfe} destination=color.RGBA{R:0x0, G:0x0, B:0xff, A:0xff} backdropBefore=color.RGBA{R:0x0, G:0x0, B:0xff, A:0xff}
---- FAIL: TestComposedAffineNestedSVGRegionScopesBackgroundImage (0.00s)
+[background-output] device=(4,1) raster=(2.437500,1.489583) primitiveRegion={minX:0 minY:0 maxX:13 maxY:7 valid:true} sample=(1.937500,0.989583)
+[background-output] tap=(1,0) rgba=color.RGBA{R:0x0, G:0x16, B:0x0, A:0x16}
+[background-output] tap=(2,0) rgba=color.RGBA{R:0x0, G:0x18, B:0x0, A:0x18}
+[background-output] tap=(1,1) rgba=color.RGBA{R:0x0, G:0x75, B:0x76, A:0xee}
+[background-output] tap=(2,1) rgba=color.RGBA{R:0x0, G:0xd, B:0xd, A:0xff}
+[background-output] restored=(4,1) rgba=color.RGBA{R:0x0, G:0x14, B:0x13, A:0xfc}
+[background-capture] node=rect id="" fill="lime" point=(3,1) local=(0.000000,1.500000) localOK=true layer=color.RGBA{R:0x0, G:0x6d, B:0x3b, A:0xa9} destination=color.RGBA{R:0x0, G:0x0, B:0x9f, A:0x9f} backdropBefore=color.RGBA{R:0x0, G:0x0, B:0x9f, A:0x9f}
+[background-capture] node=rect id="" fill="lime" point=(4,1) local=(1.000000,0.500000) localOK=true layer=color.RGBA{R:0x0, G:0x14, B:0x13, A:0xfc} destination=color.RGBA{R:0x0, G:0x0, B:0xff, A:0xff} backdropBefore=color.RGBA{R:0x0, G:0x0, B:0xff, A:0xff}
+--- FAIL: TestComposedAffineNestedSVGRegionScopesBackgroundImage (0.01s)
     --- FAIL: TestComposedAffineNestedSVGRegionScopesBackgroundImage/filterRes-raster (0.00s)
-        background_test.go:2970: pixel inside composed transformed region = color.RGBA{R:0x0, G:0x5e, B:0x52, A:0xff}, want opaque black
+        background_test.go:2970: pixel inside composed transformed region = color.RGBA{R:0x0, G:0x4e, B:0x84, A:0xff}, want opaque black
     --- FAIL: TestComposedAffineNestedSVGRegionScopesBackgroundImage/anisotropic-fractional-filterRes (0.00s)
-        background_test.go:2970: pixel inside composed transformed region = color.RGBA{R:0x0, G:0x13, B:0x15, A:0xff}, want opaque black
+        background_test.go:2970: pixel inside composed transformed region = color.RGBA{R:0x0, G:0x14, B:0x16, A:0xff}, want opaque black
 FAIL
-FAIL	github.com/jilieryuyi/go-svg	0.376s
+FAIL	github.com/jilieryuyi/go-svg	3.305s
 FAIL
 
 ===== exit 1 =====
