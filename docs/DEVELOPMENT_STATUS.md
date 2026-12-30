@@ -5587,3 +5587,14 @@ go test -run '^(TestUserSpacePatternPercentagesIsolateMultipleUseNestedViewports
 - 13×11 输出 trace 则不同：device (4,1) 的采样中心在 primitive region 内，但 taps (2,1)、(3,1) 在区域外；保留的两个 taps 蓝色值为 0x3d、0，最终 blue=0x0f、weightSum=0.791667。应把它视为独立的各向异性输出边界问题，不能拿来解释 8×8 情况。
 - 继续分开验证三条路径：Background scope 到 filterRes 的输入重建、SourceGraphic 几何边缘 coverage（13×11 raster (2,2) taps 包含 alpha=0x8f）、filterRes 到 device 的最终输出恢复。没有标准语义和独立不变量支撑前，不移除区域裁剪、不归一化 taps、不修改 blend 公式或像素期望。
 - 本轮没有源码/测试修改，也不声称编辑环境执行了 Go 测试。DEV-1075 仍 OPEN/P0。build/vet PASS、定向测试 FAIL 均来自用户日志；全量、race、fuzz、coverage、benchmark、独立渲染器验证仍未完成。
+
+
+## DEV-1075 — 2026-12-30 最新复测：源码确认输入采样器已做权重归一化
+
+- 最新根目录 `debug.log` 为 31,979 bytes，blob `263d9e7856129874d962b5d8a13728f1d02a49c3`。测试采集时 main HEAD 为 `4ab499785c3b32ee8dcc41735ad777652baf22b3`（提交标题 `debug test`）；GitHub 提交元数据显示该提交只修改 `debug.log`（11 additions、11 deletions）。
+- 用户执行命令仍为 `go test -run '^(TestComposedAffineNestedSVGRegionScopesBackground(Alpha|Image)|TestBackgroundAlphaFilterResMatchesBackgroundImageAcrossAffineRegionEdges)$' -count=1 -parallel=1 -timeout=180s .`。日志中 `go build`、`go vet` exit 0，定向测试 exit 1。Alpha、Image 仅在 `filterRes-raster` 和 `anisotropic-fractional-filterRes` 失败；device-raster 和 edge-matching control 没有失败记录。像素没有变化：Alpha 8×8=(0x75,0x45,0,0xba)、13×11=(0x7f,0x40,0,0xbf)，期望 (0x80,0x40,0,0xc0)；Image 8×8=(0,0x15,0x05,0xff)、13×11=(0,0,0x0f,0xff)，期望 opaque black。
+- 检查 `filter.go` 的 `resampleBackgroundFilterSurfaceToRaster` 后确认：现有算法已经先用 `backgroundPointInRegion` 检查 filterRes 样本中心，再排除 enable-background 区域外的 device reconstruction taps，并对保留权重做归一化。8×8 的 raster (2,2) 样本中心 device=(3.25,3.5)、local=(1.75,1.75)，但两个正权重 taps (2,3)、(3,3) 均在区域外，因此 `weightSum=0`，目标样本保持透明。**这不是缺少权重归一化；当前归一化已存在，但没有任何 tap 被接受时无法生效。**
+- 同一位置 SourceGraphic 两个 taps 均完全不透明。下一步应研究：当连续的仿射 enable-background 区域从按像素中心裁剪的 device snapshot 重采样到方向不同的 filterRes 网格时，如何正确表示区域。可先用最小 fixture 比较几何区域 coverage 与在 filterRes 样本位置求值等候选模型；在测试区分 SVG 正确语义前不选定实现。不得全局取消中心判定或区域裁剪。
+- 输出恢复是独立路径。8×8 Alpha 输出样本的四个 taps 都在 Background region 内，其中一个已经因为 primitive raster 输入为空而透明；13×11 则有两个输出 taps 位于 Background region 外而被排除。这不能归因为 primitiveRegion mask 本身；Background scope tap predicate 与 primitive-region inclusion 是不同判定。
+- `filter.go` 中最终输出重建使用单独的 Background-scope-aware 分支。继续分别测试 Background 输入重建、SourceGraphic 几何 coverage 和输出重建。
+- 本轮没有生产代码或测试修改，编辑环境没有执行 Go 测试。DEV-1075 仍 OPEN/P0。build/vet PASS、定向测试 FAIL 均仅来自用户日志；全量、race、fuzz、coverage、benchmark、独立渲染器验证仍未完成。
