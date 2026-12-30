@@ -7847,3 +7847,11 @@ A new test-only independent geometry oracle was committed in `background_test.go
 - Do not interpret this as a DEV-1075 fix or test pass. The previous focused run remains the latest test evidence: device-raster cases pass; filterRes 8×8 and anisotropic 13×11 variants fail. DEV-1075 remains OPEN/P0.
 - Next action: rerun the focused pair and serial root package tests after the next code change; include full command and exit status in the log. Keep the local harness free of `git checkout .` so tracked user modifications are protected.
 - No production/test code changed in this checkpoint; only this plan/status note is added.
+
+
+## 2026-12-30 — Reference-depth timeout added to active triage
+
+- Latest user log `b86bbd7383b79be2b1b64fa1f5261d2e66e04006` runs `go test -timeout=60s`, fails after 60.074s, and records 715 failure lines. Build and vet subsequently pass. The DEV-1075 8×8 and anisotropic filterRes failures remain unchanged.
+- A separate critical stall occurs in `TestUseReferenceDepthLimitWithSymbolAndNestedViewport` at `use_test.go:699`. The trace repeatedly recurses through nested SVG render/background-capture frames and use reference-stack entry. It is a timeout, not yet proven stack overflow; retrieve the complete timeout header and isolate this test with a longer timeout before changing depth semantics.
+- Priority: (1) establish bounded completion of the exact-depth mixed Symbol/nested-SVG reference chain and inspect `activeSVGReferenceDepth` accounting; (2) continue independent DEV-1075 filterRes sampling diagnosis; (3) cluster nested feImage/background snapshot, Pattern cache/retry, clipPath and filter failures using focused tests. Do not collapse the 715 failure lines into one defect.
+- No source or test code changed. The current evidence is user-log only; remote GitHub session cannot execute Go tests.
