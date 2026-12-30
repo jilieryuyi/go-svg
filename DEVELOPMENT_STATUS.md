@@ -2344,3 +2344,13 @@ go test -run '^(TestMixedNewAccumulateScopesRestoreAfterNestedFeImageOuterFailur
 - 同一日志中 `go build ./...` 与 `go vet ./...` 均 exit 0。执行前 `git checkout .` 未改动文件，`git pull` 为 Already up to date。
 - 验证边界：这是 DEV-1079 六项定向回归及 build/vet 的 PASS；本轮没有全量测试、Race、fuzz、coverage 或独立渲染器对照证据，不代表 SVG 规范全覆盖。
 - 下一优先项：DEV-1075/1076 affine Background/filterRes；重新运行 BackgroundAlpha/Image 两个 composed-affine 测试，收集 device-raster、8×8 与 13×11 trace，先确定采样根因再修改生产代码。
+
+
+## DEV-1075 最新复测 — affine Background/filterRes（2026-12-30）
+
+- 用户最新 `debug.log`（blob `33f0c5e92007b2af89b6320cce814e23824fa4e9`）：build/vet PASS；两项 composed-affine 测试 FAIL，device-raster 对照 PASS，8×8 与 13×11 filterRes 均 FAIL。
+- BackgroundAlpha 实际值分别为 `{101,77,0,178}`、`{122,66,0,189})，期望 `{128,64,0,192}`。BackgroundImage 实际值分别为 `{0,94,82,255}`、`{0,19,21,254}`，期望 opaque black。
+- 同点 trace 显示 SourceGraphic 普通 bilinear 使用四个 device taps；Background 输入按 enable-background region 排除部分 taps 并归一化，8×8/13×11 有效权重和为 0.75/0.945257。输出恢复又按 region 筛选 taps，有效权重和为 0.583333/0.989583。
+- 源码审计确认活动 Background frame 禁用 direct SourceGraphic filterRes rendering，SourceGraphic 与 Background 因而采用不同 device-to-filterRes 采样策略。此证据指向输入覆盖率策略不一致及输出二次重建，但尚未证明单个阶段的独立根因。不得删除 guard、放宽 region、取消归一化或改期望值。
+- 本轮无生产代码改动；全量、Race、Fuzz、coverage 未执行。DEV-1075/1076 保持 OPEN / P0。
+- 下一步：增加采样不变量测试，随后设计保留 Background frame/snapshot 语义的 direct filterRes capture 原型。
