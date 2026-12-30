@@ -241,9 +241,10 @@ func compositeSurfaceOverBackground(dst, layer *image.RGBA, opacity float64, fra
 	bounds := dst.Bounds().Intersect(layer.Bounds()).Intersect(frame.regionDeviceBounds)
 	for y := bounds.Min.Y; y < bounds.Max.Y; y++ {
 		for x := bounds.Min.X; x < bounds.Max.X; x++ {
-			if !backgroundPixelInRegion(frame, x, y) {
-				continue
-			}
+			// Keep boundary-crossing device pixels in the private backdrop.
+			// FilterRes sampling clips the destination sample center to the
+			// enable-background region; clipping these source taps here would
+			// erase valid coverage before reconstruction.
 			i := layer.PixOffset(x, y)
 			a := layer.Pix[i+3]
 			if a == 0 {
@@ -549,9 +550,8 @@ func (b *temporarySurfaceBudget) synchronizeBackgroundSurface(dst *image.RGBA) {
 	}
 	for y := bounds.Min.Y; y < bounds.Max.Y; y++ {
 		for x := bounds.Min.X; x < bounds.Max.X; x++ {
-			if !backgroundPixelInRegion(frame, x, y) {
-				continue
-			}
+			// Preserve boundary-crossing pixels for later filterRes
+			// reconstruction. The region remains enforced at sample centers.
 			si, di := dst.PixOffset(x, y), frame.surface.PixOffset(x, y)
 			copy(frame.surface.Pix[di:di+4], dst.Pix[si:si+4])
 		}
