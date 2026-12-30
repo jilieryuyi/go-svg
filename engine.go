@@ -15915,7 +15915,7 @@ func renderNodeContent(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradi
 		if err := fillShape(dst, [][]pathPoint{local}, s, m, gradients, patterns, floatBounds{minX:x, minY:y, maxX:x+w, maxY:y+h, valid:true}, budget); err != nil { return err }
 		if os.Getenv("GO_SVG_MASK_RETRY_TRACE") == "1" {
 			xp, yp := dst.Bounds().Min.X+dst.Bounds().Dx()/2, dst.Bounds().Min.Y+dst.Bounds().Dy()/2
-			fmt.Fprintf(os.Stderr, "[mask-retry-trace] stage=rect-after pixel=%#v\\n", dst.RGBAAt(xp,yp))
+			fmt.Fprintf(os.Stderr, "[mask-retry-trace] stage=rect-after pixel=%#v\n", dst.RGBAAt(xp,yp))
 		}
 		lengthPath := local
 		if _, hasPathLength := svgComputedPathLength(n, s); hasPathLength {
