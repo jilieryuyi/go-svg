@@ -7435,3 +7435,17 @@ This is evidence of a sampling-phase/resolution interaction with actual antialia
 - 正确的下一步不是重复实现 SourceGraphic direct rendering，而是查清楚在启用 Background scope 时，如何在不破坏快照语义、子 frame 隔离和 temporary surface budget 的前提下，为 filterRes 生成同一历史绘制状态的 backdrop coverage。候选方向包括保留可重放的背景绘制命令/场景片段，或由 Background scope 维护与 filter invocation 协调的多分辨率快照；两者均需先评估状态、裁切、opacity、Pattern、clip/mask、嵌套 scope 和资源生命周期，当前不选定方案。
 - 目前可以确认：SourceGraphic direct path 被 Background frame guard 排除；Background 输入始终从 device snapshot 重采样。这是已观察到的控制流事实。至于规范是否要求该历史 backdrop 在 filterRes 网格重建，仍需用规范文本和独立测试确认，不能直接将当前像素期望当作算法设计的唯一依据。
 - 本轮不改生产代码和测试断言。DEV-1075 仍 OPEN / P0。
+
+
+### DEV-1075 — 最新 debug.log 数值校正与两阶段误差证据（2026-12-30）
+
+本轮最新 `debug.log`（当前 main 的日志提交 `4dbb5b0dd6f2a40c9df969f4a8b261423964527d`）在 pull 到 `28a92d4e4e2a5624630f6eae537da89d85eb9697` 后执行 build、vet 和定向测试。日志中没有生产代码变更，故可用于验证当前 filter 实现。
+
+- `go build ./...` 与 `go vet ./...` 均 exit 0。两组测试的 device-raster 子测试通过；Alpha/Image 的 8×8 与 13×11 filterRes 子测试均失败。
+- 8×8 Alpha 输入 sample raster=(1,1) 映射 device=(4,2)，Background taps alpha=80/128/128/0、权重各 0.25，输出输入 surface alpha=84。SourceGraphic 同点 taps alpha=159/255/255/255，双线性输入 alpha 约 223。
+- 8×8 Alpha 输出恢复到 device=(4,1) 时，filter raster sample=(1,0.583333)，四 tap 中只有一个有效覆盖区域，当前恢复值 RGBA=(44,0,0,44)；最终合成像素 RGBA=(44,106,0,150)，期望 (128,64,0,192)。
+- 13×11 Alpha 输入 sample raster=(2,1) 映射 device=(4.490909,1.555245)，Background taps alpha=80/128/128/0，权重约 0.008589/0.936167/0.000502/0.054743，第四 tap 在 Background 区域外，重采样 alpha=121。输出最终像素 (117,69,0,186)，仍低于期望 (128,64,0,192)。
+- BackgroundImage 8×8 的 Background 输入 alpha=167，SourceGraphic taps 为 159/255/255/255；multiply 输出仍含绿色/蓝色分量，最终 (0,109,129,255)，期望 opaque black。13×11 最终 (0,71,23,255)，同样失败。
+- 源码复核确认 `resampleBackgroundFilterSurfaceToRaster` 对 region 外 tap 保留透明值和原始权重（不对 region 内 tap 重新归一化），这是当前明确实现；因此不能再把“region 外 tap 被剔除后 weightSum 归一化”作为当前实现事实。日志输出 weightSum=1.0。Background sample center 先用 `backgroundPointInRegion` 检查；SourceGraphic 则走 `sampleFilterBilinear`。
+- 结论：当前误差同时存在于输入采样和输出恢复；而 13×11 的输入 alpha 已明显高于 8×8，最终仍有残差，不能只归因于输入边界 tap。下一步应分别建立输入采样与输出恢复的独立不变量测试，尤其检查 output 的 `primitiveRegion` tap-center 约束与 `space.userToRaster` 坐标约定。暂不改采样、blend、半开边界或期望值。
+- 本轮没有生产代码或测试断言修改；DEV-1075 仍 OPEN / P0。此前文档中将当前 Background resample 描述为“剔除 region 外 tap 并归一化”的表述应以本条及源码为准。
