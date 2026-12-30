@@ -1094,3 +1094,17 @@ The affine-edge test confirms BackgroundAlpha is byte-for-byte equal to the alph
 These checks do not establish non-uniform edge-coverage correctness and do not resolve DEV-1075's composed-affine output failures. No source/test code changed in this run; no full suite, race, fuzz, coverage, benchmark, or independent renderer result is claimed. Keep DEV-1075 OPEN / P0.
 
 Next verification: add a deterministic analytic rectangle/affine coverage oracle to distinguish direct target-cell coverage from the current device-surface bilinear reconstruction, and isolate output restoration separately.
+
+
+## DEV-1075 — independent affine pixel-area oracle added (2026-12-30)
+
+Latest user root `debug.log` blob SHA: `ecdbdafc65cd797a9aecb6eef062c795bc152c6f` (18,980 bytes).
+
+Actual user run:
+- `go build ./...` and `go vet ./...`: exit 0.
+- Combined affine Background + invariant test command: exit 1. Both device-raster controls pass; the two composed-affine filterRes tests still fail at 8×8 and 13×11. The alpha-parity and uniform round-trip invariants pass.
+- The observed final pixels are unchanged from the preceding DEV-1075 failure evidence: Alpha (44,106,0,150) / (117,69,0,186), Image multiply (0,109,129,255) / (0,71,23,255).
+
+Added a test-local polygon clipping and shoelace-area oracle to `background_test.go`, plus `TestBackgroundAffineCoverageOracleUsesExactPolygonPixelOverlap`. The fixture checks independently known half-covered, fully covered, and outside pixels for an affine-transformed rectangle. It deliberately does not assert that bilinear reconstruction equals area coverage. This test-only addition is committed but **runtime verification is pending**; no production sampling code or existing expected values changed.
+
+Next step: run the new oracle alongside the existing focused affine tests. If the oracle passes, use it to build a separate production-sampler comparison without conflating geometric coverage and reconstruction semantics. DEV-1075 remains OPEN / P0.
