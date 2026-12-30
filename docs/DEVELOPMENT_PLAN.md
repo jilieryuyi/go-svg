@@ -8041,3 +8041,14 @@ A new test-only independent geometry oracle was committed in `background_test.go
 - The mixed depth one-below and exact-limit cases pass; the one-over and same-budget first attempt still return nil. Runtime trace reaches 255 before feImage and shows one active ClipPath, not two. The test's nominal +1 scope was not present simultaneously.
 - Commits `0c2b17b` and `e2e5cac` correct the over-limit fixture by increasing useCount to 126 (maskCount remains 126, extra Marker Mask remains enabled), adding one actual active <use> scope while preserving `mixed-use-124` as the repair point. This source change is not covered by the supplied log. Await the next focused run before changing production accounting or closing the depth issue.
 - Full suite was not run in this log. DEV-1075 filterRes and the broader SVG failure clusters remain separate. Remove `git checkout .` from the user's harness.
+
+
+### DEV-1076/1077 — focused boundary and retry verification update (2026-12-31)
+
+- **Verified by user log** `debug.log` (blob `68ec21da6cb5f928c68eecf2741897cf2da167d8`), which pulled source through `b31df4152`.
+- `go build ./...`: PASS; `go vet ./...`: PASS.
+- Focused tests PASS: `TestMixedMaskClipUseFilterReferenceDepthBoundary`, `TestMixedMaskClipUseFilterReferenceFailureAllowsSameBudgetRetry`, and `TestMaskDescendantFailureReleasesScopeAndAllowsRetry`.
+- The corrected mixed-depth fixture now reaches the 256 active-scope limit before the final edge; the over-limit case is rejected, and the repaired same-budget retry succeeds. The missing feImage shared-depth guard and the corrected test fixture are now covered by this focused boundary regression.
+- The Mask retry result is a test-fixture correction: initializing the inherited parent style makes the target paint correctly on both attempts. It is not evidence of a production Mask compositor failure or proof that the separate Mask viewport fallback is needed. Keep that fallback's necessity under review rather than treating it as validated by this test.
+- **Full-suite status remains unknown from this run:** no `go test ./...` was executed. DEV-1075 filterRes sampling and the broader independent Marker/Pattern/CSS/pathLength/nested-viewport failures remain open.
+- Remove `git checkout .` from the test harness; it can destroy tracked local edits. Record pre-test HEAD and worktree status on future runs.
