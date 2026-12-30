@@ -2184,8 +2184,31 @@ func canEnterNestedPatternDependencyDepth(currentDepth int) bool {
 	return currentDepth >= 0 && currentDepth+1 <= maxSVGReferenceDepth
 }
 
+func svgSubtreeContainsPattern(n *svgNode) bool {
+	if n == nil {
+		return false
+	}
+	if n.name == "pattern" {
+		return true
+	}
+	for _, child := range n.children {
+		if svgSubtreeContainsPattern(child) {
+			return true
+		}
+	}
+	return false
+}
+
 func buildPatterns(root *svgNode, gradients map[string]*svgGradient, ids map[string]*svgNode, budget *temporarySurfaceBudget) (map[string]*svgPattern, func()) {
 	patterns := make(map[string]*svgPattern)
+	// Most SVG documents do not define Pattern paint servers. Avoid computing
+	// the full inherited style for every DOM node in that common case: styleFor
+	// performs cascade resolution, and eagerly calling it while walking a deep
+	// <use> definition chain makes otherwise unrelated reference-depth checks
+	// repeatedly scan the document's stylesheets.
+	if !svgSubtreeContainsPattern(root) {
+		return patterns, func() {}
+	}
 	definitions := make(map[string]*svgNode)
 	inheritedStyles := make(map[string]svgStyle)
 	var definitionOrder []string
