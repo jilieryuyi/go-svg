@@ -1108,3 +1108,16 @@ Actual user run:
 Added a test-local polygon clipping and shoelace-area oracle to `background_test.go`, plus `TestBackgroundAffineCoverageOracleUsesExactPolygonPixelOverlap`. The fixture checks independently known half-covered, fully covered, and outside pixels for an affine-transformed rectangle. It deliberately does not assert that bilinear reconstruction equals area coverage. This test-only addition is committed but **runtime verification is pending**; no production sampling code or existing expected values changed.
 
 Next step: run the new oracle alongside the existing focused affine tests. If the oracle passes, use it to build a separate production-sampler comparison without conflating geometric coverage and reconstruction semantics. DEV-1075 remains OPEN / P0.
+
+
+## DEV-1075 — affine pixel-area oracle 本地复测（2026-12-30）
+
+- 最新根目录 `debug.log` blob SHA：`bb4704e33cddea1b3efb92e7912eb1ce2b4e0b91`（19,111 bytes）；日志提交：`715706c1438387ffdf2e642ad1a574d751265085`。
+- 用户本地实际执行：`go build ./...`、`go vet ./...` 均 exit 0。
+- 本轮定向测试命令同时包含 `TestBackgroundAffineCoverageOracleUsesExactPolygonPixelOverlap`、两项 composed-affine Background 测试及两项既有不变量测试。Go 测试进程 exit 1；失败清单仅包含两项 composed-affine Background 测试，因此新增几何 oracle 与两项不变量均未失败。device-raster 子用例通过；8×8 与 13×11 filterRes 子用例继续失败。
+- BackgroundAlpha 最终像素：8×8 为 (44,106,0,150)，13×11 为 (117,69,0,186)，期望 (128,64,0,192)。BackgroundImage/multiply：8×8 为 (0,109,129,255)，13×11 为 (0,71,23,255)，期望不透明黑色。
+- 新 oracle 的解析几何基准现已进入用户实际运行的测试命令且未出现在失败清单中。它验证仿射矩形与像素方格的 0、0.5、1 覆盖率，但不把面积覆盖率误当成双线性重建的规范定义。
+- 静态执行路径仍是：活动 Background scope 禁止 SourceGraphic 直接写入 filterRes；SourceGraphic 先在 device raster 绘制再双线性转换，Background 输入则从已按 scope 捕获的 device surface 做 scope-aware 重建。两路输入的栅格化历史不同；本轮证据尚不能单独确定应修改输入采样、scope capture，还是最终输出重建。
+- GitHub Actions push run `52657057719`（commit `715706c1438387ffdf2e642ad1a574d751265085`）查询时仍为 in progress，Test step 正在执行；不标记 CI 通过。
+- 无生产代码或断言改动；没有全量测试、race、fuzz、coverage、benchmark 或独立 renderer 对照结果。DEV-1075 继续 OPEN / P0。
+- 下一步：基于已验证的几何 oracle，新增单独的 filterRes sample-center / source-pixel reconstruction 对照，分别固定输入重建与输出恢复的变量；在语义明确前不更改区域半开边界、归一化策略或预期像素。
