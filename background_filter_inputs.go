@@ -136,9 +136,9 @@ func (b *temporarySurfaceBudget) seedCurrentBackgroundScope(dst *image.RGBA) err
 		}
 		for y := copyBounds.Min.Y; y < copyBounds.Max.Y; y++ {
 			for x := copyBounds.Min.X; x < copyBounds.Max.X; x++ {
-				if !backgroundPixelInRegion(frame, x, y) {
-					continue
-				}
+				// Keep boundary-crossing ancestor pixels in the private
+				// snapshot so filterRes interpolation can reconstruct edge
+				// samples. The child region still gates destination centers.
 				si, di := ancestor.surface.PixOffset(x, y), surface.PixOffset(x, y)
 				copy(surface.Pix[di:di+4], ancestor.surface.Pix[si:si+4])
 			}
