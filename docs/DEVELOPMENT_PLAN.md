@@ -7449,3 +7449,13 @@ This is evidence of a sampling-phase/resolution interaction with actual antialia
 - 源码复核确认 `resampleBackgroundFilterSurfaceToRaster` 对 region 外 tap 保留透明值和原始权重（不对 region 内 tap 重新归一化），这是当前明确实现；因此不能再把“region 外 tap 被剔除后 weightSum 归一化”作为当前实现事实。日志输出 weightSum=1.0。Background sample center 先用 `backgroundPointInRegion` 检查；SourceGraphic 则走 `sampleFilterBilinear`。
 - 结论：当前误差同时存在于输入采样和输出恢复；而 13×11 的输入 alpha 已明显高于 8×8，最终仍有残差，不能只归因于输入边界 tap。下一步应分别建立输入采样与输出恢复的独立不变量测试，尤其检查 output 的 `primitiveRegion` tap-center 约束与 `space.userToRaster` 坐标约定。暂不改采样、blend、半开边界或期望值。
 - 本轮没有生产代码或测试断言修改；DEV-1075 仍 OPEN / P0。此前文档中将当前 Background resample 描述为“剔除 region 外 tap 并归一化”的表述应以本条及源码为准。
+
+### DEV-1075 — 最新输入/输出 trace：滤镜栅格内容在恢复前已被污染（2026-12-30）
+
+本轮根目录 debug.log 对应日志提交 0a5a3f5d95f9e5313bf22afac100d0fb1a9a824c；该提交只更新测试日志，源码和测试代码没有变化。用户实际执行的 build、vet 均 exit 0；Alpha/Image 两组 device-raster 子测试 PASS，filterRes 8×8 和 13×11 子测试仍 FAIL。
+
+- 8×8 Alpha：filterRes 输入 sample (1,1) 映射到 device (4,2)。BackgroundAlpha 四 tap alpha 为 80/128/128/0，得到 alpha=84；SourceGraphic 四 tap 为 159/255/255/255，得到约 223。feComposite operator=in 后，输出栅格在 (1,1) 仅有红/alpha=76，(1,0)、(2,0)、(2,1) 均透明。恢复 device (4,1) 时 sample=(1,0.583333)，四 tap 只有 (1,1) 有效，结果红/alpha=44；最终像素 (44,106,0,150)，期望 (128,64,0,192)。这说明恢复阶段确有插值损失，但 filterRes 中间结果在恢复前已经明显偏低，输入采样误差是上游来源。
+- 13×11 Alpha：输入 BackgroundAlpha=121、SourceGraphic 接近不透明；恢复采样仍只得到最终 (117,69,0,186)，期望 (128,64,0,192)。更高分辨率降低但没有消除误差。
+- 8×8 BackgroundImage：输入 BackgroundImage alpha=167，SourceGraphic alpha约231；multiply 后 raster (1,1) 为 RGBA(0,80,16,247)，而邻近 raster (2,1) 为绿色不透明。输出恢复后最终 (0,109,129,255)，期望 opaque black。13×11 最终 (0,71,23,255)，同样失败。滤镜中间结果本身已有颜色污染，不能只调整最终输出恢复。
+- 当前证据支持“device-resolution 几何 coverage 再重采样到 filterRes”使边缘 coverage 被二次采样的假设，但尚未形成独立 direct-coverage 基准。下一步应建立最小矩形/仿射 viewport 的 coverage 测试，比较目标 filterRes sample center 的直接几何 coverage 与 device surface 重建结果；同时让 SourceGraphic 和 Background 使用同一采样坐标约定，但 Background 仍需独立遵守 enable-background 区域边界。
+- 不改 Background 区域半开边界、blend 公式、输出插值规则或测试期望。DEV-1075 仍 OPEN / P0；本轮没有生产代码、测试断言或覆盖率修改。
