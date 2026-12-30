@@ -1667,3 +1667,12 @@ go test -run '^TestComposedAffineNestedSVGRegionScopesBackgroundAlpha$/(filterRe
 - **Validation status:** source-level diagnosis and patch only. No Go test was run by the remote editing environment. The prior user log remains the baseline; this change must be validated locally.
 - **Next command after pulling this commit:** `go test -run '^TestMaskDescendantFailureReleasesScopeAndAllowsRetry$' -count=1 -v -timeout=60s .`. If it passes, run the three-test Mask/reference-depth focused command; the two depth-boundary/retry defects are not addressed by this viewport fix.
 - Do not mark DEV-1076 resolved until the local focused test confirms the retry paints and leaves the budget clean.
+
+
+## 2026-12-31 — latest debug.log rerun before Mask viewport patch
+
+- **Log:** root `debug.log`, blob `3baf35ae91345a99700a908eec9c69b87d7bd881`, committed by `26da68e8cb4e043b14deb4c21c99b673c7891a49`; 4,701 lines and 562,405 characters. The tested pull advanced from `4d84a8618` to `fb6e00ae6` (documentation only; no renderer source fix).
+- **Build/vet:** both exit 0. **Full suite:** exit 1 after 45.274s, with 717 top-level FAIL records (not a unique-defect count). **Focused Mask command:** exit 1 after 0.594s; all three named tests still fail with the same depth 255/256 alpha 223, depth 257 accepted, same-budget first attempt returning nil, and transparent descendant retry.
+- This run predates source commit `e20ebc76fc75387b3b6a75228c025c5f6d56310a`; it does not validate or invalidate the subsequent Mask viewport fallback fix.
+- The log still invokes `git checkout .`, and omits `git status`, exact pre-test HEAD, and `go version`. Remove that destructive cleanup command from the harness.
+- All test outcomes above are from the user's committed log; the remote GitHub editing environment did not execute Go.
