@@ -253,7 +253,7 @@ Already up to date.
 --- FAIL: TestTransformedNestedSVGBackgroundRegionClipsBackgroundAlpha (0.00s)
     background_test.go:16995: alpha outside transformed background region = 128, want 0
 FAIL
-FAIL	github.com/jilieryuyi/go-svg	0.056s
+FAIL	github.com/jilieryuyi/go-svg	0.057s
 FAIL
 
 ===== exit 1 =====
