@@ -1118,7 +1118,7 @@ func compositeSVGFilterRasterSurface(dst, raster, deviceScratch *image.RGBA, con
 		point := image.Pt(4, 1)
 		var restored color.RGBA
 		if point.In(deviceScratch.Bounds()) { restored = deviceScratch.RGBAAt(point.X, point.Y) }
-		fmt.Fprintf(os.Stderr, "[background-output] device=%v restored=%#v rasterBounds=%v primitiveRegion=%+v\\n",
+		fmt.Fprintf(os.Stderr, "[background-output] device=%v restored=%#v rasterBounds=%v primitiveRegion=%+v\n",
 			point, restored, raster.Bounds(), primitiveRegion)
 	}
 	if opaqueOutput {
@@ -3204,7 +3204,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 					var sourcePixel, backdropPixel color.RGBA
 					if point.In(in1.Bounds()) { sourcePixel = in1.RGBAAt(point.X, point.Y) }
 					if point.In(in2.Bounds()) { backdropPixel = in2.RGBAAt(point.X, point.Y) }
-					fmt.Fprintf(os.Stderr, "[background-composite] input operator=%s raster=%v in1=%#v in2=%#v colorSpace=%s\\n",
+					fmt.Fprintf(os.Stderr, "[background-composite] input operator=%s raster=%v in1=%#v in2=%#v colorSpace=%s\n",
 						op, point, sourcePixel, backdropPixel, colorSpace)
 				}
 			}
@@ -3217,7 +3217,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 				for _, point := range []image.Point{{1, 1}, {2, 1}, {1, 2}, {2, 2}} {
 					var resultPixel color.RGBA
 					if point.In(out.Bounds()) { resultPixel = out.RGBAAt(point.X, point.Y) }
-					fmt.Fprintf(os.Stderr, "[background-composite] output operator=%s raster=%v rgba=%#v\\n", op, point, resultPixel)
+					fmt.Fprintf(os.Stderr, "[background-composite] output operator=%s raster=%v rgba=%#v\n", op, point, resultPixel)
 				}
 			}
 		case "feSpecularLighting":
@@ -8968,13 +8968,13 @@ func resampleFilterSurfaceToDeviceWithinFloatRegion(dst, src *image.RGBA, space 
 						if oy == 0 { weightY = 1-weightY }
 						var tap color.RGBA
 						if image.Pt(px, py).In(src.Bounds()) { tap = src.RGBAAt(px, py) }
-						fmt.Fprintf(os.Stderr, "[background-output-resample] tap=(%d,%d) weight=%.6f rgba=%#v\\n", px, py, weightX*weightY, tap)
+						fmt.Fprintf(os.Stderr, "[background-output-resample] tap=(%d,%d) weight=%.6f rgba=%#v\n", px, py, weightX*weightY, tap)
 					}
 				}
 			}
 			sampleFilterBilinear(dst, x, y, src, sampleX, sampleY)
 			if traceBackgroundOutputSample {
-				fmt.Fprintf(os.Stderr, "[background-output-resample] result=%#v\\n", dst.RGBAAt(x, y))
+				fmt.Fprintf(os.Stderr, "[background-output-resample] result=%#v\n", dst.RGBAAt(x, y))
 			}
 		}
 	}
