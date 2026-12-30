@@ -1135,3 +1135,14 @@ Next step: run the new oracle alongside the existing focused affine tests. If th
 - 本轮没有生产代码或既有断言修改。DEV-1075 继续 OPEN / P0。全量测试未完成；无 race、fuzz、coverage、benchmark 或独立 renderer 对照结果。
 - GitHub Actions push run `52657589883`（当前 main HEAD `4a6c0ab088f12c39a28d07d7f861548c8672fed4`）查询时仍在运行，Test step 尚未结束。
 - 下一步先独立复测 `TestUseReferenceDepthLimitForAcyclicChains`，避免全量超时掩盖它自身的行为；同时保留 DEV-1075 定向复测。
+
+
+## 2026-12-30 — panic cleanup / multi-level backdrop snapshot targeted rerun
+
+- Latest user root `debug.log` blob SHA: `44aeabc9194d69ebbe19a300edeb56260e394703` (979 bytes), recorded by log commit `ad3bb438ce368e9e3b182558a8a4efb8295e3eca`.
+- Exact user-run command: `go test -run '^(TestRenderFeImageFragmentPanicRestoresBackgroundAndReleasesSurface|TestMultiLevelFeImageBackgroundImageKeepsOuterBackdropSnapshot|TestMultiLevelFeImageBackgroundAlphaKeepsOuterBackdropSnapshot)$' -count=1 -parallel=1 -v -timeout=180s .`
+- Result: PASS, exit 0; all three selected tests passed; package time 0.062s.
+- Coverage: panic unwind restores Background state and releases its surface; nested BackgroundImage and BackgroundAlpha reads retain the outer backdrop snapshot. This is focused regression evidence only.
+- Exact-HEAD GitHub Actions push run `52663301186` for `ad3bb438ce368e9e3b182558a8a4efb8295e3eca`: Test job FAILED (package test phase exit 1 after about 75.437s); Vet job SUCCESS. The CI full test run reported failures across composed-affine BackgroundAlpha/Image, nested Background/feImage/Pattern lifecycle, ClipPath, and CSS test groups. This is a real CI failure and is not superseded by the three local focused passes.
+- No local build, vet, full-suite, race, coverage, fuzz, or benchmark result is present in this log. No SVG conformance percentage is updated.
+- Next focused reproduction: `go test -run '^TestComposedAffineNestedSVGRegionScopesBackgroundAlpha$' -count=1 -parallel=1 -v -timeout=180s .`. This isolates the known 8×8 and 13×11 filterRes Alpha failures before any production change.
