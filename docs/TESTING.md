@@ -1824,3 +1824,12 @@ go test -run '^TestComposedAffineNestedSVGRegionScopesBackgroundAlpha/anisotropi
 - 更直接的上游证据是 8x8 raster (2,2)：目标采样中心在 filter 输出范围内，但 BackgroundAlpha 输入采样的两个正权重源 tap (2,3)、(3,3) 的像素中心均在 enable-background 区域外，被过滤后该 raster cell 得到透明值。最终输出重建只是把该透明 cell 的值插值进设备像素。13x11 也存在输入采样 tap 的区域门控与部分有效权重。
 - 下一步应先为 BackgroundAlpha 输入采样建立像素贡献 oracle（明确像素中心规则或面积覆盖规则），同时断言区域外不泄漏；不先修改最终输出恢复，不更改 expected pixels。
 - 本轮未修改生产代码/测试期望；日志未报告 build/vet/full-suite/race/coverage。DEV-1075 继续 OPEN/P0。
+
+
+## 2026-12-31 — DEV-1075 输入区域边界用例复测
+
+- 日志 blob：`22fefe156d68c49b4bdce1a78f8d97163bfce821`（979 bytes）；测试前 main HEAD：`53931d542639c89d6997aaef566eb0074234cf72`。根目录仅有 `debug.log`。
+- 执行命令：`go test -run '^(TestBackgroundRegionPreservesHalfOpenPixelCentersAfterAffineTransform|TestBackgroundRegionUsesOffsetDestinationPixelCenters)$' -count=1 -parallel=1 -v -timeout=180s .`，退出码 0；两个测试均 PASS，耗时约 0.044s。
+- 结果范围：只验证 affine 半开区间像素中心及偏移目标像素中心；没有运行组合 filterRes 回归，也没有新增源 tap 面积覆盖 oracle。不能据此认定 DEV-1075 已修复。
+- 源码复核：BackgroundAlpha filterRes 输入采样先门控目标采样中心，再按源设备像素中心筛选双线性 taps 并归一化有效权重。边界穿越像素应按中心归属还是面积覆盖贡献仍需独立规范/几何 oracle。
+- 未修改生产代码/测试期望；日志未报告 build/vet/full-suite/race/coverage。DEV-1075 继续 OPEN/P0。
