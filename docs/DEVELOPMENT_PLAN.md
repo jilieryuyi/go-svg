@@ -7517,3 +7517,23 @@ Actual user-run results:
 - No production code or test code changed; no coverage percentage, race, fuzz, full-suite, benchmark, or independent renderer result was produced.
 - CI for the preceding log commit is separate and was still in progress when checked; it must not be represented as passed.
 - Next: add an analytic, non-uniform affine edge-coverage oracle that independently computes the expected rectangle/pixel overlap at filterRes sample centers, then compare the current device-pixel bilinear reconstruction and output restoration separately. Keep existing assertions and region semantics unchanged.
+
+
+### DEV-1075 — independent affine pixel-area oracle added; runtime verification pending (2026-12-30)
+
+The latest user root `debug.log` blob SHA is `ecdbdafc65cd797a9aecb6eef062c795bc152c6f` (18,980 bytes), associated with log commit `3d254ac567bc7d7c33bab1e5918d61583018c383`.
+
+Actual user-run results in that log:
+- `go build ./...`: exit 0.
+- `go vet ./...`: exit 0.
+- The combined four-test command exited 1. The two composed-affine Background rendering tests still fail in both 8×8 and 13×11 filterRes cases; their device-raster controls pass. The two affine-edge alpha parity / uniform round-trip invariant tests pass.
+- Alpha final pixels remain (44,106,0,150) at 8×8 and (117,69,0,186) at 13×11, expected (128,64,0,192). BackgroundImage/multiply remains (0,109,129,255) and (0,71,23,255), expected opaque black.
+- No production code or expected pixels were changed in response to these failures.
+
+A new test-only independent geometry oracle was committed in `background_test.go`:
+- `backgroundTestClipPolygon` clips a transformed convex rectangle against an axis-aligned pixel square using test-local polygon clipping.
+- `backgroundTestAffinePixelCoverage` calculates intersection area with the shoelace formula, independent of renderer antialiasing and bilinear samplers.
+- `TestBackgroundAffineCoverageOracleUsesExactPolygonPixelOverlap` checks analytically known 0, 0.5, and 1.0 coverage cases for a rotated/sheared rectangle.
+- This is a geometry baseline only; it does not yet compare the production filterRes sampler against a normative coverage rule and does not fix DEV-1075.
+- The new test has **not been executed locally** in this environment. Do not report it as passing until the user runs the next focused command.
+- No full suite, race, fuzz, coverage, benchmark, or independent renderer comparison is established. DEV-1075 remains OPEN / P0.
