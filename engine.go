@@ -13851,6 +13851,11 @@ func renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients ma
 		clone:=*n; clone.attrs=make(map[string]string,len(n.attrs)); for key,value:=range n.attrs {if key!="mask"{clone.attrs[key]=value}}
 		if style,ok:=clone.attrs["style"];ok {decls:=cssDeclarations(style);delete(decls,"mask");kept:=make([]string,0,len(decls));for key,value:=range decls {kept=append(kept,key+":"+value)};clone.attrs["style"]=strings.Join(kept,";")}
 		if e := renderNode(layer, &clone, parent, m, gradients, patterns, ids, useStack, clipStack, budget); e != nil { return e }
+		if os.Getenv("GO_SVG_MASK_RETRY_TRACE") == "1" {
+			x, y := region.Min.X+region.Dx()/2, region.Min.Y+region.Dy()/2
+			fmt.Fprintf(os.Stderr, "[mask-retry-trace] stage=target bounds=%v sample=(%d,%d) pixel=%#v viewport=(%.6g,%.6g) region=%v\\n",
+				surfaceBounds, x, y, layer.RGBAAt(x,y), parentViewportWidth, parentViewportHeight, region)
+		}
 		contentMatrix,composeErr:=multiplyFiniteMatrices(m,targetTransform);if composeErr!=nil{return fmt.Errorf("%w: %v",ErrUnsupportedTransform,composeErr)}
 		contentUnits:=maskNode.attrs["maskContentUnits"]; if contentUnits=="objectBoundingBox" {contentMatrix,composeErr=multiplyFiniteMatrices(contentMatrix,bbox);if composeErr!=nil{return fmt.Errorf("%w: %v",ErrUnsupportedTransform,composeErr)}} else if contentUnits=="" || contentUnits=="userSpaceOnUse" {
 			contentMatrix=targetUserMatrix
@@ -13881,6 +13886,11 @@ func renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients ma
 			defer restoreMaskBackground()
 		}
 		for _,child:=range maskNode.children {if e:=renderNode(maskLayer,child,maskStyle,contentMatrix,gradients,patterns,ids,useStack,clipStack,budget);e!=nil{return e}}
+		if os.Getenv("GO_SVG_MASK_RETRY_TRACE") == "1" {
+			x, y := region.Min.X+region.Dx()/2, region.Min.Y+region.Dy()/2
+			fmt.Fprintf(os.Stderr, "[mask-retry-trace] stage=mask-content bounds=%v sample=(%d,%d) pixel=%#v maskType=%q matrix=%+v\\n",
+				surfaceBounds, x, y, maskLayer.RGBAAt(x,y), maskStyle.maskType, contentMatrix)
+		}
 		maskType:=maskStyle.maskType; if maskType!="alpha" && maskType!="luminance"{return fmt.Errorf("unsupported mask-type %q",maskType)}
 		// Only pixels intersecting the transformed mask region can contribute to
 		// the final composite. Restrict coverage work to this clipped rectangle;
@@ -13893,6 +13903,10 @@ func renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients ma
 					if ok && u >= -edgeEpsilon && u < 1-edgeEpsilon &&
 						v >= -edgeEpsilon && v < 1-edgeEpsilon { coverage++ }}};coverage/=samples*samples;if coverage==0{maskLayer.Pix[i+3]=0;continue};a:=float64(maskLayer.Pix[i+3])/255*coverage;if maskType=="luminance" && a>0 {r:=float64(maskLayer.Pix[i])*255/float64(maskLayer.Pix[i+3])/255;g:=float64(maskLayer.Pix[i+1])*255/float64(maskLayer.Pix[i+3])/255;b:=float64(maskLayer.Pix[i+2])*255/float64(maskLayer.Pix[i+3])/255;linear:=func(v float64) float64 {if v<=0.04045{return v/12.92};return math.Pow((v+0.055)/1.055,2.4)}; a*=0.2126*linear(r)+0.7152*linear(g)+0.0722*linear(b)};maskLayer.Pix[i+3]=uint8(math.Max(0,math.Min(255,a*255+0.5)))}}
 		for yy:=region.Min.Y;yy<region.Max.Y;yy++ {for xx:=region.Min.X;xx<region.Max.X;xx++ {i:=layer.PixOffset(xx,yy);mi:=maskLayer.PixOffset(xx,yy);a:=uint32(maskLayer.Pix[mi+3]);layer.Pix[i]=uint8(uint32(layer.Pix[i])*a/255);layer.Pix[i+1]=uint8(uint32(layer.Pix[i+1])*a/255);layer.Pix[i+2]=uint8(uint32(layer.Pix[i+2])*a/255);layer.Pix[i+3]=uint8(uint32(layer.Pix[i+3])*a/255);srcA:=layer.Pix[i+3];if srcA==0{continue};src:=color.NRGBA{R:uint8(min(255,uint32(layer.Pix[i])*255/uint32(srcA))),G:uint8(min(255,uint32(layer.Pix[i+1])*255/uint32(srcA))),B:uint8(min(255,uint32(layer.Pix[i+2])*255/uint32(srcA))),A:srcA};blend(dst,xx,yy,src)}}
+		if os.Getenv("GO_SVG_MASK_RETRY_TRACE") == "1" {
+			x, y := region.Min.X+region.Dx()/2, region.Min.Y+region.Dy()/2
+			fmt.Fprintf(os.Stderr, "[mask-retry-trace] stage=published sample=(%d,%d) dst=%#v\\n", x, y, dst.RGBAAt(x,y))
+		}
 		return nil
 		}
 	}
