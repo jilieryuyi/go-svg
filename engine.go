@@ -13220,7 +13220,7 @@ func activeSVGReferenceDepth(useStack, clipStack map[string]bool, budget *tempor
 			maskCount, filterCount, activeScopes = len(budget.maskStack), len(budget.filterStack), budget.activeReferenceScopes
 			if budget.patternContexts != nil { patternCount = len(budget.patternContexts.buildingDefinitions) }
 		}
-		fmt.Fprintf(os.Stderr, "[reference-depth-trace] stage=active depth=%d limit=%d use=%d clip=%d masks=%d filters=%d patterns=%d active=%d\\n",
+		fmt.Fprintf(os.Stderr, "[reference-depth-trace] stage=active depth=%d limit=%d use=%d clip=%d masks=%d filters=%d patterns=%d active=%d\n",
 			depth, maxSVGReferenceDepth, len(useStack), len(clipStack), maskCount, filterCount, patternCount, activeScopes)
 	}
 	return depth
@@ -15899,7 +15899,7 @@ func renderNodeContent(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradi
 		if w == 0 || h == 0 { break }
 		if os.Getenv("GO_SVG_MASK_RETRY_TRACE") == "1" {
 			xp, yp := dst.Bounds().Min.X+dst.Bounds().Dx()/2, dst.Bounds().Min.Y+dst.Bounds().Dy()/2
-			fmt.Fprintf(os.Stderr, "[mask-retry-trace] stage=rect-before x=%.6g y=%.6g w=%.6g h=%.6g fill=%#v fillRef=%q opacity=%.6g transform=%+v pixel=%#v\\n",
+			fmt.Fprintf(os.Stderr, "[mask-retry-trace] stage=rect-before x=%.6g y=%.6g w=%.6g h=%.6g fill=%#v fillRef=%q opacity=%.6g transform=%+v pixel=%#v\n",
 				x, y, w, h, s.fill, s.fillRef, s.opacity, m, dst.RGBAAt(xp,yp))
 		}
 		rawRadiusX := svgGeometryProperty(n, "rx", s.customPropertyFallback)
