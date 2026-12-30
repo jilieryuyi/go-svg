@@ -6,20 +6,12 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-svg
-   8780dd1fe..f1f65460b  main       -> origin/main
-Updating 8780dd1fe..f1f65460b
+   9b6c3b4c6..fc01f1c92  main       -> origin/main
+Updating 9b6c3b4c6..fc01f1c92
 Fast-forward
- docs/DEVELOPMENT_STATUS.md | 12 ++++++++++++
- docs/TESTING.md            | 12 ++++++++++++
- 2 files changed, 24 insertions(+)
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go build =====
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go vet =====
+ docs/DEVELOPMENT_STATUS.md | 11 +++++++++++
+ docs/TESTING.md            | 11 +++++++++++
+ 2 files changed, 22 insertions(+)
 
 ===== exit 0 =====
 
@@ -243,3 +235,11 @@ FAIL	github.com/jilieryuyi/go-svg	0.062s
 FAIL
 
 ===== exit 1 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go build =====
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go vet =====
+
+===== exit 0 =====
