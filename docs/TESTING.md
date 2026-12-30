@@ -1375,3 +1375,11 @@ go test -run '^TestComposedAffineNestedSVGRegionScopesBackgroundAlpha$/(filterRe
 - Latest root `debug.log` blob `56f8cf31f765cbe4effb745f9967869eb6d50ea0` (531 bytes), main HEAD `16aed653b5cf1850000f0beacd807b65b8ee7069`. The commit changes only `debug.log`.
 - Recorded: checkout clean (0 paths), pull of documentation-only commits `ee6a94c33..2f7d2041c`, `go build` exit 0, and `go vet` exit 0. **No `go test` command or test result appears in this log.**
 - The previous detailed focused BackgroundAlpha test failure remains the latest available test evidence; this run neither repeats nor clears it. No source/test code changed and no Go command was executed by the editing environment. Broad suite/race/fuzz/coverage/benchmark status remains unverified.
+
+## 2026-12-30 — package test log review: reference-depth timeout
+
+- Latest root `debug.log` blob `68ce0c6ef4808055c8df354b0c30af24143fdc73` (581,807 bytes); test-source HEAD before log-only commit: `c5933457a18aeea9f8057ba5533743539664945c`.
+- Recorded command `go test -timeout=60s`: FAIL, timeout after 60.071s while `TestUseReferenceDepthRejectsOneOverLimit` ran. Stack frames show recursive `subtreeHasBackgroundFilter` and repeated CSS cascade collection through `collectCSSRules`. The test fixture is a chain of `<g>` wrappers, each containing the next `<use>`; the direct use-to-use fast path does not recognize this shape.
+- The log has 715 top-level failure entries and 502 nested failure entries. They span Background/filterRes, feImage, ClipPath, CSS, embedded SVG/Use, Mask and Pattern; these entries must be grouped by common failure signatures, not counted as independent root causes. DEV-1075's two filterRes cases remain among the failures.
+- `go build` PASS and `go vet` PASS; test command exits 1. This was not `go test ./...` and provides no race, coverage, fuzz, benchmark or conformance result.
+- New tracking item DEV-1076 OPEN/P1 for deep wrapped-`<use>` traversal cost. No production code or assertions changed; keep DEV-1075 OPEN/P0.

@@ -5605,3 +5605,10 @@ go test -run '^(TestUserSpacePatternPercentagesIsolateMultipleUseNestedViewports
 - Latest root `debug.log` is 531 bytes (blob `56f8cf31f765cbe4effb745f9967869eb6d50ea0`) at main HEAD `16aed653b5cf1850000f0beacd807b65b8ee7069`. The corresponding commit modifies only the log file.
 - The log shows successful checkout, a documentation-only fast-forward pull, `go build` PASS and `go vet` PASS. It contains no test command/output, so there is no new test evidence. Keep the previously recorded focused BackgroundAlpha failures as the latest known test status; do not describe this run as a test pass.
 - No production/test source changes are present in this commit. DEV-1075 remains OPEN/P0; conformance/coverage status unchanged.
+
+## DEV-1076 — wrapped <use> reference-depth timeout (2026-12-30)
+
+- Latest root `debug.log` blob `68ce0c6ef4808055c8df354b0c30af24143fdc73`: `go test -timeout=60s` times out at `TestUseReferenceDepthRejectsOneOverLimit` after 60.071s. The fixture is a chain of group wrappers around each `<use>`.
+- Stack evidence: `subtreeHasBackgroundFilter` recursively follows the reference chain; each traversal queries CSS properties, which enters `collectCSSRules` through `cssCascadeCandidates`. Repeated root stylesheet/document scans are a likely dominant cost. Existing direct-chain shortcut `svgPlainUseChainExceedsReferenceLimit` does not apply to a `<g>`-wrapped chain.
+- The error path is not proven to be missing: the renderer checks `activeSVGReferenceDepth` and the direct-chain helper, but this fixture reaches the general traversal path. Need a focused profile/diagnostic to separate preflight work from recursive render cost.
+- Status OPEN/P1. Preserve `maxSVGReferenceDepth`, the test, and all assertions. Build/vet PASS per user log; this test run timed out. DEV-1075 remains OPEN/P0; the 715 top-level and 502 nested failure entries are not independent defect counts.
