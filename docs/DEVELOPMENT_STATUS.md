@@ -5523,3 +5523,12 @@ go test -run '^(TestUserSpacePatternPercentagesIsolateMultipleUseNestedViewports
 - Alpha 8×8 中间 raster (1,1) red/alpha=76，恢复后 red/alpha=44，最终 (44,106,0,150)，期望 (128,64,0,192)；13×11 最终 (117,69,0,186)。
 - Image 8×8 multiply 中间 raster (1,1)=(0,80,16,247)，最终 (0,109,129,255)；13×11 中间 raster (1,1)=(0,49,49,237)，最终 (0,71,23,255)，期望均为 opaque black。
 - 下一步先建立 capture device pixel center 的独立 alpha/coverage 测试，再比较同一几何在 device 和 filterRes 网格的结果。保持半开边界、blend 公式、输出插值和期望像素不变。本轮没有生产代码、测试断言或覆盖率修改；DEV-1075 仍 OPEN / P0。
+
+
+## DEV-1075 — capture trace 几何位置复核与诊断纠正（2026-12-30）
+
+- 最新根目录 debug.log SHA：7dbd19444f14f5dfb33875dc53e054611d07e3d1（18,828 bytes）。pull 从 18e91c387 到 c823f95be 仅更新开发文档；build/vet PASS；Alpha/Image device-raster 子测试 PASS；filterRes 8×8 和 13×11 子测试 FAIL。
+- 重新按 fixture 仿射矩阵 matrix(0 1 -1 1 5 0) 检查 capture trace：device pixel center (3.5,1.5) 逆变换为 local=(0,1.5)，恰在矩形 x=0 边界，alpha=80 对应半覆盖；pixel center (4.5,1.5) 映射 local=(1,0.5)，在矩形内部，alpha=128 对应完整覆盖（源对象 opacity=0.5）。两值差异是预期抗锯齿，不是 capture bug。
+- 因此撤回“capture layer 非均匀 alpha 表明 capture 阶段存在 coverage 缺陷”的推断。真正待验证的是：filterRes sample center 映射 device=(4,2)、regionLocal=(1,1)，处于矩形内部；现有 device taps 中却混入边界 pixel，双线性重建可能把边缘 coverage 错误地带入内部 filterRes sample。
+- 下一步建立 direct geometry coverage 与 device-surface bilinear reconstruction 对照测试，先矩形再 affine nested viewport；保持现有 device-raster 半覆盖行为、Background 半开区域边界和测试期望不变。
+- 本轮无生产代码、测试断言、覆盖率改动。DEV-1075 仍 OPEN / P0。
