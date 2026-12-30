@@ -1724,3 +1724,15 @@ go test -run '^TestComposedAffineNestedSVGRegionScopesBackgroundAlpha$/(filterRe
 - **Harness:** `git checkout .` remains in the log and must be removed because it can discard tracked uncommitted work. This run records Go `1.26.5 windows/amd64`, but still lacks pre-test `git status` and exact checkout HEAD.
 - **Execution boundary:** all build/vet/test results above come from the user's log. The remote GitHub editing environment did not run Go.
 - **Next command after pulling latest main:** `go test -run '^(TestMixedMaskClipUseFilterReferenceDepthBoundary|TestMixedMaskClipUseFilterReferenceFailureAllowsSameBudgetRetry|TestMaskDescendantFailureReleasesScopeAndAllowsRetry)$' -count=1 -v -timeout=180s .`. Expect the corrected one-over fixture to reach the true 257th edge and the retry to repair the final nested Mask reference; confirm via counters before changing runtime code.
+
+
+## 2026-12-31 — corrected mixed reference-depth fixture passes focused rerun
+
+- **User log:** root `debug.log`, blob `68ec21da6cb5f928c68eecf2741897cf2da167d8`. The run pulled `main` from `0070f511f` to `b31df4152`; it therefore includes the corrected live-scope arithmetic and inherited-style Mask retry fixture.
+- **Build/vet:** `go build ./...` and `go vet ./...` both exit 0.
+- **Focused tests:** the exact three-test command for `TestMixedMaskClipUseFilterReferenceDepthBoundary`, `TestMixedMaskClipUseFilterReferenceFailureAllowsSameBudgetRetry`, and `TestMaskDescendantFailureReleasesScopeAndAllowsRetry` exits 0 (3.807s). All three tests pass.
+- **Depth boundary evidence:** one-below and exact-limit cases pass; the one-over case reaches `active=256` immediately before the final reference edge and is rejected as expected. The same-budget retry test also passes, demonstrating that the failed attempt releases its active scopes/budget sufficiently for the repaired document to render.
+- **Mask retry evidence:** both target attempts paint opaque red; Mask content is opaque white; the final published pixel is opaque red. This validates the inherited-style correction in the direct unit-test fixture. It does not establish that the separate production Mask viewport fallback is necessary.
+- **Scope of validation:** this log runs the focused three-test command, not `go test ./...`; the full suite remains unverified by this run. Build and vet success must not be reported as full test success.
+- **Harness safety:** the log still runs `git checkout .`; remove it because it can discard tracked uncommitted changes. Add `git status --short` and the exact pre-test HEAD to future logs.
+- **Execution boundary:** all Go results above are from the user's committed log. The remote GitHub editing environment did not execute Go tests.
