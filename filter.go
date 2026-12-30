@@ -1111,7 +1111,7 @@ func compositeSVGFilterRasterSurface(dst, raster, deviceScratch *image.RGBA, con
 	// filter primitive's output. Restore the completed raster using only the
 	// primitive subregion; reapplying Background scope here would discard valid
 	// output taps and renormalize the reconstruction at transformed boundaries.
-	if err := resampleFilterSurfaceToDeviceWithinFloatRegion(deviceScratch, raster, context.rasterSpace, primitiveRegion); err != nil {
+	if err := resampleFilterSurfaceToDeviceWithinFloatRegion(deviceScratch, raster, context.rasterSpace, primitiveRegion, backgroundFrame); err != nil {
 		return err
 	}
 	if opaqueOutput {
@@ -8942,12 +8942,12 @@ func resampleFilterSurfaceToDeviceWithinFloatRegion(dst, src *image.RGBA, space 
 				}
 				continue
 			}
-			// BackgroundAlpha is a hard-scoped input. Restoring a filterRes
-			// result with ordinary bilinear interpolation would mix valid
-			// samples with transparent raster samples just outside the affine
-			// enable-background region, reducing alpha at its boundary. Keep
-			// only taps whose centers map back inside that same device-space
-			// scope, then normalize the surviving weights.
+			// A filter result that consumes a scoped BackgroundImage or
+			// BackgroundAlpha can change discontinuously at the scope boundary.
+			// For output samples inside the scope, avoid mixing neighboring
+			// raster samples whose centers are outside it. Outside the scope,
+			// retain ordinary reconstruction because SourceGraphic and other
+			// non-backdrop contributions remain valid there.
 			traceBackgroundOutput := os.Getenv("GO_SVG_BACKGROUND_TRACE") != "" && x == 4 && y == 1
 			if traceBackgroundOutput {
 				fmt.Fprintf(os.Stderr, "[background-output] mapping rasterToUser=%+v userToRaster=%+v rasterBounds=%v userBounds=%v\n", space.rasterToUser, space.userToRaster, space.rasterBounds, space.userBounds)
@@ -8956,6 +8956,12 @@ func resampleFilterSurfaceToDeviceWithinFloatRegion(dst, src *image.RGBA, space 
 					backgroundPointInRegion(backgroundFrame, float64(x)+0.5, float64(y)+0.5))
 			}
 			if !backgroundPointInRegion(backgroundFrame, float64(x)+0.5, float64(y)+0.5) {
+				// Outside the explicit Background scope, the filter output is
+				// still valid (for example SourceGraphic can pass through when
+				// BackgroundImage is transparent). Preserve ordinary output
+				// reconstruction there; only constrain taps for samples whose
+				// centers are inside the scoped backdrop region.
+				sampleFilterBilinear(dst, x, y, src, sampleX, sampleY)
 				continue
 			}
 			x0, y0 := int(math.Floor(sampleX)), int(math.Floor(sampleY))
