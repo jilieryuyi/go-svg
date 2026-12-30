@@ -6,12 +6,12 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-svg
-   2dfc0d215..5a845a12f  main       -> origin/main
-Updating 2dfc0d215..5a845a12f
+   636eae55b..694d02377  main       -> origin/main
+Updating 636eae55b..694d02377
 Fast-forward
- docs/DEVELOPMENT_PLAN.md | 8 ++++++++
- filter.go                | 4 ++--
- 2 files changed, 10 insertions(+), 2 deletions(-)
+ docs/DEVELOPMENT_PLAN.md |  8 ++++++++
+ engine.go                | 13 +++++++++++++
+ 2 files changed, 21 insertions(+)
 
 ===== exit 0 =====
 
@@ -80,7 +80,7 @@ Fast-forward
 --- FAIL: TestComposedAffineNestedSVGRegionScopesBackgroundImage (0.00s)
     --- FAIL: TestComposedAffineNestedSVGRegionScopesBackgroundImage/filterRes-raster (0.00s)
 FAIL
-FAIL	github.com/jilieryuyi/go-svg	0.842s
+FAIL	github.com/jilieryuyi/go-svg	0.980s
 FAIL
 
 ===== exit 1 =====
