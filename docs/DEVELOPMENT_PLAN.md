@@ -8121,3 +8121,13 @@ A new test-only independent geometry oracle was committed in `background_test.go
 - 本轮没有运行两个独立边界用例；不将上一轮的 PASS 计入本轮结果。
 - trace 再次显示输出恢复阶段存在多个 filter raster taps：8x8 案例输出重建 taps 的权重为 0.416667、0.416667、0.083333、0.083333，其中最后一个 tap 透明；最终红色/alpha 分量为 0x75。13x11 案例输出重建 taps 中前两个透明 tap 权重合计 0.208333，后两个 tap 为 0x7a 与 0x80，最终为 0x64。该证据定位到输出重建对透明 raster tap 的加权贡献，但尚不能判定这些 taps 应否依据变换后 SVG 区域裁剪；不得擅自丢弃权重或改变区域语义。
 - DEV-1075 保持 OPEN/P0；本轮未修改生产代码或测试期望。日志未报告 build/vet/full-suite/race/coverage。Harness 仍执行 `git checkout .`，应删除。
+
+
+### DEV-1075 — 2026-12-31 复测与输出重建实现核对
+
+- 最新日志 blob：`594e9608a37bbf2f78ee7090c9aae308dfb89afa`（17,464 bytes）；测试前 main HEAD：`252de6260085a5ed4e757fc157d5901cffc531ae`。根目录仅发现 `debug.log`。
+- `TestComposedAffineNestedSVGRegionScopesBackgroundAlpha` 仍为 device-raster PASS、filterRes-raster FAIL、anisotropic-fractional-filterRes FAIL。像素仍分别为 RGBA(117,69,0,186) vs (128,64,0,192)，以及 RGBA(100,77,0,178) vs (128,64,0,192)。本轮没有其他测试结果。
+- 新的源码核对：`resampleFilterSurfaceToDeviceWithinFloatRegion`（filter.go 9921 起）计算 raster pixel-center 的 min/max 范围并将连续 sampleX/Y clamp 到该范围，随后直接调用 `sampleFilterBilinear`。clamp 采样坐标本身并不等价于逐 tap 检查；但本轮 trace 中输出 tap 虽然有透明值，其坐标 (1,1)、(2,1)、(1,2)、(2,2) 都落在 primitiveRegion raster 矩形 (0,0)-(8,5) 内。因此本轮失败的直接原因不能归结为输出 tap 越过最终 primitiveRegion。透明 raster cell 的来源在更早的 BackgroundAlpha 输入重建/feComposite 阶段。
+- 关键细节：8x8 案例 raster cell (2,2) 的 filterRes 采样中心在 primitive 输出范围内，但 BackgroundAlpha 输入重建的两个正权重源 tap (2,3)、(3,3) 都被 enable-background 区域中心门控排除，导致该 raster cell 的 BackgroundAlpha 为透明；输出重建随后正常插值到这个透明结果。13x11 案例也有类似输入 tap 门控与部分有效权重。
+- 因此诊断顺序应回到 BackgroundAlpha 输入重建：用独立 oracle 定义每个 device source pixel 对变换后 enable-background 区域的贡献（中心采样还是像素面积覆盖），同时保留 outside-region 不泄漏断言；不要先修改最终输出重建，也不要改变期望像素。
+- DEV-1075 仍 OPEN/P0；本轮没有生产代码、测试或期望值修改。日志未报告 build/vet/full-suite/race/coverage。Harness 仍执行 `git checkout .`，建议移除并增加 status/HEAD/go version 预检。
