@@ -1541,8 +1541,8 @@ func TestMixedMaskClipUseFilterReferenceDepthBoundary(t *testing.T) {
 			if err != nil {
 				t.Fatalf("Render() at mixed reference depth %d returned error: %v", tc.wantDepth, err)
 			}
-			if got := img.RGBAAt(0, 0); got.R < 240 || got.A == 0 {
-				t.Fatalf("mixed reference depth %d output = %#v, want visible red (Marker edge is antialiased)", tc.wantDepth, got)
+			if got := img.RGBAAt(0, 0); got.R == 0 || got.A == 0 || got.G != 0 || got.B != 0 {
+				t.Fatalf("mixed reference depth %d output = %#v, want visible red (Marker edge is antialiased and stored premultiplied)", tc.wantDepth, got)
 			}
 		})
 	}
