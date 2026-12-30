@@ -8752,10 +8752,15 @@ func resampleBackgroundFilterSurfaceToRaster(dst, src *image.RGBA, space svgFilt
 						fmt.Fprintf(os.Stderr, "[pattern-trace] background-resample pixel=(%d,%d) deviceCenter=(%.6f,%.6f) tap=(%d,%d) weight=%.6f inBounds=%t inRegion=%t value=%#v\n",
 							x, y, ux, uy, px, py, weight, inBounds, inRegion, tap)
 					}
-					// Region-exterior pixels in the captured snapshot are
-					// already transparent. Keep their bilinear weight in the
-					// interpolation instead of discarding it and renormalizing.
-					if !inBounds { continue }
+					// The explicit enable-background region clips the sample
+					// center, not the individual reconstruction taps. Taps whose
+					// pixel centers lie outside that region are not part of the
+					// captured backdrop and must not dilute an otherwise valid
+					// in-region sample. Renormalize over the in-region taps so a
+					// filterRes sample just inside an affine region boundary keeps
+					// the backdrop value instead of acquiring artificial
+					// transparency from the region's rasterized edge.
+					if !inRegion { continue }
 					i := src.PixOffset(px, py)
 					alpha := float64(src.Pix[i+3])
 					for channel := 0; channel < 3; channel++ {
