@@ -8052,3 +8052,14 @@ A new test-only independent geometry oracle was committed in `background_test.go
 - The Mask retry result is a test-fixture correction: initializing the inherited parent style makes the target paint correctly on both attempts. It is not evidence of a production Mask compositor failure or proof that the separate Mask viewport fallback is needed. Keep that fallback's necessity under review rather than treating it as validated by this test.
 - **Full-suite status remains unknown from this run:** no `go test ./...` was executed. DEV-1075 filterRes sampling and the broader independent Marker/Pattern/CSS/pathLength/nested-viewport failures remain open.
 - Remove `git checkout .` from the test harness; it can destroy tracked local edits. Record pre-test HEAD and worktree status on future runs.
+
+
+### DEV-1075 — anisotropic fractional filterRes BackgroundAlpha sampling (2026-12-31)
+
+- **Current status:** OPEN — latest focused user run fails; no source fix committed in this round.
+- **Latest evidence:** root `debug.log` blob `bc186164f309505d3821165123fa09326f9fa7b0`, committed as `ade55db015ab0384ea64f9f020749a22b7e8e219`. The exact anisotropic case `TestComposedAffineNestedSVGRegionScopesBackgroundAlpha/anisotropic-fractional-filterRes` exits 1 at `background_test.go:262`: actual premultiplied pixel `RGBA(100,77,0,178)`, expected `RGBA(128,64,0,192)`.
+- **Trace interpretation:** BackgroundAlpha bilinear taps are clipped to the transformed enable-background region and renormalized; the inspected sample has retained weight sum 0.894310 and returns half-alpha green. SourceGraphic reconstruction at the same filterRes sample blends a partially covered red edge tap (RGBA 143,0,0,143) with opaque red taps. This is evidence of a combined affine sampling mismatch, not yet proof of which pipeline stage is wrong.
+- **Inspected implementation:** `resampleBackgroundFilterSurfaceToRaster`, `resampleFilterSurfaceToRaster`, and the integration test fixture. Do not weaken the expected pixel or assume the BackgroundAlpha tap normalization alone is defective.
+- **Next work:** add bounded stage-specific diagnostics/assertions for captured device-space inputs, raster primitive inputs before feComposite, and the final device-space resample. Establish the first stage where the expected premultiplied values diverge, then fix the production transform/sampling logic and retain the regression in `background_test.go`.
+- **Verification boundary:** latest log contains only the anisotropic focused test (FAIL, exit 1); no full suite, race, coverage, or vet in that log. Remote GitHub editing environment did not execute Go. Keep this issue open until local focused, adjacent affine/filterRes, full-suite and vet evidence is recorded.
+- **Harness safety:** remove `git checkout .` from the local script; it can erase tracked user edits. Record `git status --short`, exact HEAD and `go version` before each run.
