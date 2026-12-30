@@ -5,7 +5,13 @@ Updated 0 paths from the index
 ===== exit 0 =====
 
 ===== git pull =====
-Already up to date.
+From https://github.com/jilieryuyi/go-svg
+   cb11d6944..b63830b20  main       -> origin/main
+Updating cb11d6944..b63830b20
+Fast-forward
+ docs/DEVELOPMENT_PLAN.md |  9 +++++++++
+ docs/TESTING.md          | 16 ++++++++++++++++
+ 2 files changed, 25 insertions(+)
 
 ===== exit 0 =====
 
@@ -17,7 +23,7 @@ Already up to date.
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test -run '^TestComposedAffineNestedSVGRegionScopesBackgroundAlpha$' -count=1 -parallel=1 -timeout=180s . =====
+===== C:\Program Files\Git\bin\bash.exe -c go test -run '^TestComposedAffineNestedSVGRegionScopesBackgroundAlpha$/(filterRes-raster|anisotropic-fractional-filterRes)$' -count=1 -parallel=1 -timeout=180s . =====
 [background-resample] mapping rasterToUser={a:0 b:1.5 c:-1.5 d:1.5 e:7 f:-4} userToRaster={a:0.6666666666666666 b:-0.6666666666666666 c:0.6666666666666666 d:0 e:-1.9999999999999996 f:4.666666666666666} rasterBounds=(0,0)-(8,8) userBounds=(0,0)-(7,8)
 [background-resample] raster=(1,1) device=(4.750000,0.500000) regionLocal=(0.250000,0.250000) localOK=true sourceBounds=(0,0)-(8,8) region={x:0 y:0 width:2 height:2} regionBounds=(3,0)-(5,4)
 [background-resample] tap=(4,0) weight=0.750000 inBounds=true inRegion=true local=(0.000000,0.500000) localOK=true rgba=color.RGBA{R:0x0, G:0x80, B:0x0, A:0x80}
@@ -108,13 +114,13 @@ Already up to date.
 [background-output] tap=(2,2) device=(4.272727,1.034965) regionLocal=(0.307692,0.727273) localOK=true inRegion=true rgba=color.RGBA{R:0x7a, G:0x0, B:0x0, A:0x7a}
 [background-output] tap=(3,2) device=(4.272727,1.958042) regionLocal=(1.230769,0.727273) localOK=true inRegion=true rgba=color.RGBA{R:0x80, G:0x0, B:0x0, A:0x80}
 [background-output] result=color.RGBA{R:0x7f, G:0x0, B:0x0, A:0x7f} weightSum=0.791667
---- FAIL: TestComposedAffineNestedSVGRegionScopesBackgroundAlpha (0.01s)
+--- FAIL: TestComposedAffineNestedSVGRegionScopesBackgroundAlpha (0.00s)
     --- FAIL: TestComposedAffineNestedSVGRegionScopesBackgroundAlpha/filterRes-raster (0.00s)
         background_test.go:262: pixel inside composed transformed region = color.RGBA{R:0x75, G:0x45, B:0x0, A:0xba}, want premultiplied red-over-green color.RGBA{R:0x80, G:0x40, B:0x0, A:0xc0}
     --- FAIL: TestComposedAffineNestedSVGRegionScopesBackgroundAlpha/anisotropic-fractional-filterRes (0.00s)
         background_test.go:262: pixel inside composed transformed region = color.RGBA{R:0x7f, G:0x40, B:0x0, A:0xbf}, want premultiplied red-over-green color.RGBA{R:0x80, G:0x40, B:0x0, A:0xc0}
 FAIL
-FAIL	github.com/jilieryuyi/go-svg	2.739s
+FAIL	github.com/jilieryuyi/go-svg	0.055s
 FAIL
 
 ===== exit 1 =====
