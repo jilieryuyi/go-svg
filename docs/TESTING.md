@@ -1268,3 +1268,11 @@ Next step: run the new oracle alongside the existing focused affine tests. If th
 - Commit: `2ba6af0492dda97544e7d96f326fa80982c68e4c`. This is a fixture isolation correction, not a production renderer change; it has NOT yet been executed by Go tests. If the focused cases pass, separately retain/add coverage for genuine SourceGraphic edges under filterRes rather than treating this fixture as proof of general filterRes correctness.
 - DEV-1075 remains OPEN pending runtime verification. The broad suite, race, fuzz, coverage, benchmark, and independent-renderer checks remain unresolved or unverified.
 - Next: rerun the two composed-affine Background tests; if they still fail, inspect the new actual pixels without re-enabling verbose traces unless needed.
+
+
+## Background filterRes affine-scope diagnostic checkpoint (2026-12-30)
+
+- Latest user-run log after commit `83d870f3`: `go vet ./...` passed; `TestComposedAffineNestedSVGRegionScopesBackgroundAlpha` and `TestComposedAffineNestedSVGRegionScopesBackgroundImage` still fail only in the two explicit filterRes variants. Their device-raster subtests pass.
+- Expanding both filtered foreground rectangles beyond the nested viewport did not resolve the filterRes failures. Do not treat the earlier source-edge explanation as established.
+- Commit `774d1a0` adds test-local `GO_SVG_BACKGROUND_TRACE` to the two focused regression groups. The trace is bounded by the existing renderer diagnostics around device sample (4,1) and records Background resampling, SourceGraphic taps, and final output reconstruction.
+- Next: inspect the first divergent stage in the new trace before changing production sampling/compositing. Keep DEV-1075 open; no protocol coverage or pass status is claimed. No Go tests were run by the editing environment.
