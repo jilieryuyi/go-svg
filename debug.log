@@ -6,147 +6,99 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-svg
-   45224fb0a..dcb809545  main       -> origin/main
-Updating 45224fb0a..dcb809545
+   2ce578050..97ccb7cb8  main       -> origin/main
+Updating 2ce578050..97ccb7cb8
 Fast-forward
  filter.go | 2 +-
  1 file changed, 1 insertion(+), 1 deletion(-)
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go build ./... =====
+===== C:\Program Files\Git\bin\bash.exe -c go build =====
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go vet ./... =====
+===== C:\Program Files\Git\bin\bash.exe -c go vet =====
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test -run '^(TestComposedAffineNestedSVGRegionScopesBackgroundAlpha|TestComposedAffineNestedSVGRegionScopesBackgroundImage|TestBackgroundAlphaFilterResMatchesBackgroundImageAcrossAffineRegionEdges|TestPatternedAffineBackgroundAlphaMatchesImageAtFilterRes|TestCapturedAffineBackgroundAlphaMatchesImageAtFilterRes|TestFilterResRoundTripPreservesUniformDeviceSurfaceAcrossOffsetRegions)$' -count=1 -parallel=1 -timeout=180s . =====
-[background-capture] node=rect id="" fill="lime" point=(3,1) local=(0.000000,1.500000) localOK=true layer=color.RGBA{R:0x0, G:0x50, B:0x0, A:0x50} destination=color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0} backdropBefore=color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0}
-[background-capture] node=rect id="" fill="lime" point=(4,1) local=(1.000000,0.500000) localOK=true layer=color.RGBA{R:0x0, G:0x80, B:0x0, A:0x80} destination=color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0} backdropBefore=color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0}
-[background-capture] node=rect id="" fill="red" point=(3,1) local=(0.000000,1.500000) localOK=true layer=color.RGBA{R:0x32, G:0x0, B:0x0, A:0x32} destination=color.RGBA{R:0x0, G:0x50, B:0x0, A:0x50} backdropBefore=color.RGBA{R:0x0, G:0x50, B:0x0, A:0x50}
-[background-capture] node=rect id="" fill="red" point=(4,1) local=(1.000000,0.500000) localOK=true layer=color.RGBA{R:0x80, G:0x0, B:0x0, A:0x80} destination=color.RGBA{R:0x0, G:0x80, B:0x0, A:0x80} backdropBefore=color.RGBA{R:0x0, G:0x80, B:0x0, A:0x80}
-[background-capture] node=rect id="" fill="lime" point=(3,1) local=(0.000000,1.500000) localOK=true layer=color.RGBA{R:0x0, G:0x50, B:0x0, A:0x50} destination=color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0} backdropBefore=color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0}
-[background-capture] node=rect id="" fill="lime" point=(4,1) local=(1.000000,0.500000) localOK=true layer=color.RGBA{R:0x0, G:0x80, B:0x0, A:0x80} destination=color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0} backdropBefore=color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0}
-[background-resample] mapping rasterToUser={a:0 b:1.2 c:-1.2 d:1.2 e:5.8 f:-1.6} userToRaster={a:0.8333333333333334 b:-0.8333333333333334 c:0.8333333333333334 d:0 e:-3.4999999999999996 f:4.833333333333333} rasterBounds=(0,0)-(8,8) userBounds=(0,0)-(6,8)
-[background-resample] raster=(1,1) device=(4.000000,2.000000) regionLocal=(1.000000,1.000000) localOK=true sourceBounds=(0,0)-(8,8) region={x:0 y:0 width:2 height:2} regionBounds=(3,0)-(5,4)
-[background-resample] tap=(3,1) weight=0.250000 inBounds=true inRegion=true local=(0.000000,1.500000) localOK=true rgba=color.RGBA{R:0x0, G:0x50, B:0x0, A:0x50}
-[background-resample] tap=(4,1) weight=0.250000 inBounds=true inRegion=true local=(1.000000,0.500000) localOK=true rgba=color.RGBA{R:0x0, G:0x80, B:0x0, A:0x80}
-[background-resample] tap=(3,2) weight=0.250000 inBounds=true inRegion=true local=(1.000000,1.500000) localOK=true rgba=color.RGBA{R:0x0, G:0x80, B:0x0, A:0x80}
-[background-resample] tap=(4,2) weight=0.250000 inBounds=true inRegion=false local=(2.000000,0.500000) localOK=true rgba=color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0}
-[background-resample] raster-result=(1,1) rgba=[0 84 0 84] weightSum=1.000000 sample=(3.500000,1.500000)
-[sourcegraphic-resample] raster=(1,1) device=(4.000000,2.000000) sourceBounds=(0,0)-(8,8) sample=(3.500000,1.500000)
-[sourcegraphic-resample] tap=(3,1) weight=0.250000 inBounds=true rgba=color.RGBA{R:0x9f, G:0x0, B:0x0, A:0x9f}
-[sourcegraphic-resample] tap=(4,1) weight=0.250000 inBounds=true rgba=color.RGBA{R:0xff, G:0x0, B:0x0, A:0xff}
-[sourcegraphic-resample] tap=(3,2) weight=0.250000 inBounds=true rgba=color.RGBA{R:0xff, G:0x0, B:0x0, A:0xff}
-[sourcegraphic-resample] tap=(4,2) weight=0.250000 inBounds=true rgba=color.RGBA{R:0xff, G:0x0, B:0x0, A:0xff}
-[background-output] mapping rasterToUser={a:0 b:1.2 c:-1.2 d:1.2 e:5.8 f:-1.6} userToRaster={a:0.8333333333333334 b:-0.8333333333333334 c:0.8333333333333334 d:0 e:-3.4999999999999996 f:4.833333333333333} rasterBounds=(0,0)-(8,8) userBounds=(0,0)-(6,8)
-[background-output] device=(4,1) raster=(1.500000,1.083333) primitiveRegion={minX:0 minY:0 maxX:8 maxY:5 valid:true} sample=(1.000000,0.583333) centerInside=true
-[background-output] tap=(1,0) device=(5.200000,0.800000) regionLocal=(1.000000,-0.200000) localOK=true inRegion=false rgba=color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0}
-[background-output] tap=(2,0) device=(5.200000,2.000000) regionLocal=(2.200000,-0.200000) localOK=true inRegion=false rgba=color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0}
-[background-output] tap=(1,1) device=(4.000000,2.000000) regionLocal=(1.000000,1.000000) localOK=true inRegion=true rgba=color.RGBA{R:0x4c, G:0x0, B:0x0, A:0x4c}
-[background-output] tap=(2,1) device=(4.000000,3.200000) regionLocal=(2.200000,1.000000) localOK=true inRegion=false rgba=color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0}
-[background-output] result=color.RGBA{R:0x4c, G:0x0, B:0x0, A:0x4c} weightSum=0.583333
-[background-capture] node=rect id="" fill="red" point=(3,1) local=(0.000000,1.500000) localOK=true layer=color.RGBA{R:0x4c, G:0x0, B:0x0, A:0x4c} destination=color.RGBA{R:0x0, G:0x50, B:0x0, A:0x50} backdropBefore=color.RGBA{R:0x0, G:0x50, B:0x0, A:0x50}
-[background-capture] node=rect id="" fill="red" point=(4,1) local=(1.000000,0.500000) localOK=true layer=color.RGBA{R:0x4c, G:0x0, B:0x0, A:0x4c} destination=color.RGBA{R:0x0, G:0x80, B:0x0, A:0x80} backdropBefore=color.RGBA{R:0x0, G:0x80, B:0x0, A:0x80}
-[background-capture] node=rect id="" fill="lime" point=(3,1) local=(0.000000,1.500000) localOK=true layer=color.RGBA{R:0x0, G:0x50, B:0x0, A:0x50} destination=color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0} backdropBefore=color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0}
-[background-capture] node=rect id="" fill="lime" point=(4,1) local=(1.000000,0.500000) localOK=true layer=color.RGBA{R:0x0, G:0x80, B:0x0, A:0x80} destination=color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0} backdropBefore=color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0}
-[background-resample] mapping rasterToUser={a:0 b:0.7384615384615384 c:-0.8727272727272726 d:0.8727272727272726 e:5.8 f:-1.6} userToRaster={a:1.3541666666666667 b:-1.1458333333333335 c:1.3541666666666667 d:0 e:-5.6875 f:6.645833333333334} rasterBounds=(0,0)-(13,11) userBounds=(0,0)-(6,8)
-[background-resample] raster=(2,1) device=(4.490909,1.555245) regionLocal=(1.046154,0.509091) localOK=true sourceBounds=(0,0)-(8,8) region={x:0 y:0 width:2 height:2} regionBounds=(3,0)-(5,4)
-[background-resample] tap=(3,1) weight=0.008589 inBounds=true inRegion=true local=(0.000000,1.500000) localOK=true rgba=color.RGBA{R:0x0, G:0x50, B:0x0, A:0x50}
-[background-resample] tap=(4,1) weight=0.936167 inBounds=true inRegion=true local=(1.000000,0.500000) localOK=true rgba=color.RGBA{R:0x0, G:0x80, B:0x0, A:0x80}
-[background-resample] tap=(3,2) weight=0.000502 inBounds=true inRegion=true local=(1.000000,1.500000) localOK=true rgba=color.RGBA{R:0x0, G:0x80, B:0x0, A:0x80}
-[background-resample] tap=(4,2) weight=0.054743 inBounds=true inRegion=false local=(2.000000,0.500000) localOK=true rgba=color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0}
-[background-resample] raster-result=(2,1) rgba=[0 121 0 121] weightSum=1.000000 sample=(3.990909,1.055245)
-[sourcegraphic-resample] raster=(2,1) device=(4.490909,1.555245) sourceBounds=(0,0)-(8,8) sample=(3.990909,1.055245)
-[sourcegraphic-resample] tap=(3,1) weight=0.008589 inBounds=true rgba=color.RGBA{R:0x9f, G:0x0, B:0x0, A:0x9f}
-[sourcegraphic-resample] tap=(4,1) weight=0.936167 inBounds=true rgba=color.RGBA{R:0xff, G:0x0, B:0x0, A:0xff}
-[sourcegraphic-resample] tap=(3,2) weight=0.000502 inBounds=true rgba=color.RGBA{R:0xff, G:0x0, B:0x0, A:0xff}
-[sourcegraphic-resample] tap=(4,2) weight=0.054743 inBounds=true rgba=color.RGBA{R:0xff, G:0x0, B:0x0, A:0xff}
-[background-output] mapping rasterToUser={a:0 b:0.7384615384615384 c:-0.8727272727272726 d:0.8727272727272726 e:5.8 f:-1.6} userToRaster={a:1.3541666666666667 b:-1.1458333333333335 c:1.3541666666666667 d:0 e:-5.6875 f:6.645833333333334} rasterBounds=(0,0)-(13,11) userBounds=(0,0)-(6,8)
-[background-output] device=(4,1) raster=(2.437500,1.489583) primitiveRegion={minX:0 minY:0 maxX:13 maxY:7 valid:true} sample=(1.937500,0.989583) centerInside=true
-[background-output] tap=(1,0) device=(5.363636,-0.055944) regionLocal=(0.307692,-0.363636) localOK=true inRegion=false rgba=color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0}
-[background-output] tap=(2,0) device=(5.363636,0.682517) regionLocal=(1.046154,-0.363636) localOK=true inRegion=false rgba=color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0}
-[background-output] tap=(1,1) device=(4.490909,0.816783) regionLocal=(0.307692,0.509091) localOK=true inRegion=true rgba=color.RGBA{R:0x46, G:0x0, B:0x0, A:0x46}
-[background-output] tap=(2,1) device=(4.490909,1.555245) regionLocal=(1.046154,0.509091) localOK=true inRegion=true rgba=color.RGBA{R:0x79, G:0x0, B:0x0, A:0x79}
-[background-output] result=color.RGBA{R:0x76, G:0x0, B:0x0, A:0x76} weightSum=0.989583
-[background-capture] node=rect id="" fill="red" point=(3,1) local=(0.000000,1.500000) localOK=true layer=color.RGBA{R:0x42, G:0x0, B:0x0, A:0x42} destination=color.RGBA{R:0x0, G:0x50, B:0x0, A:0x50} backdropBefore=color.RGBA{R:0x0, G:0x50, B:0x0, A:0x50}
-[background-capture] node=rect id="" fill="red" point=(4,1) local=(1.000000,0.500000) localOK=true layer=color.RGBA{R:0x76, G:0x0, B:0x0, A:0x76} destination=color.RGBA{R:0x0, G:0x80, B:0x0, A:0x80} backdropBefore=color.RGBA{R:0x0, G:0x80, B:0x0, A:0x80}
---- FAIL: TestComposedAffineNestedSVGRegionScopesBackgroundAlpha (0.01s)
-    --- FAIL: TestComposedAffineNestedSVGRegionScopesBackgroundAlpha/filterRes-raster (0.00s)
-        background_test.go:260: pixel inside composed transformed region = color.RGBA{R:0x4c, G:0x5a, B:0x0, A:0xa6}, want premultiplied red-over-green color.RGBA{R:0x80, G:0x40, B:0x0, A:0xc0}
-    --- FAIL: TestComposedAffineNestedSVGRegionScopesBackgroundAlpha/anisotropic-fractional-filterRes (0.00s)
-        background_test.go:260: pixel inside composed transformed region = color.RGBA{R:0x75, G:0x45, B:0x0, A:0xbb}, want premultiplied red-over-green color.RGBA{R:0x80, G:0x40, B:0x0, A:0xc0}
-[background-capture] node=rect id="" fill="blue" point=(3,1) local=(0.000000,1.500000) localOK=true layer=color.RGBA{R:0x0, G:0x0, B:0x9f, A:0x9f} destination=color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0} backdropBefore=color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0}
-[background-capture] node=rect id="" fill="blue" point=(4,1) local=(1.000000,0.500000) localOK=true layer=color.RGBA{R:0x0, G:0x0, B:0xff, A:0xff} destination=color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0} backdropBefore=color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0}
-[background-blend] input mode=multiply raster=(1,1) source=color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0} backdrop=color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0}
-[background-blend] input mode=multiply raster=(2,1) source=color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0} backdrop=color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0}
-[background-blend] output mode=multiply raster=(1,1) rgba=color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0}
-[background-blend] output mode=multiply raster=(2,1) rgba=color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0}
-[background-capture] node=rect id="" fill="lime" point=(3,1) local=(0.000000,1.500000) localOK=true layer=color.RGBA{R:0x0, G:0x7b, B:0x7b, A:0xdb} destination=color.RGBA{R:0x0, G:0x0, B:0x9f, A:0x9f} backdropBefore=color.RGBA{R:0x0, G:0x0, B:0x9f, A:0x9f}
-[background-capture] node=rect id="" fill="lime" point=(4,1) local=(1.000000,0.500000) localOK=true layer=color.RGBA{R:0x0, G:0x0, B:0x0, A:0xff} destination=color.RGBA{R:0x0, G:0x0, B:0xff, A:0xff} backdropBefore=color.RGBA{R:0x0, G:0x0, B:0xff, A:0xff}
-[background-capture] node=rect id="" fill="blue" point=(3,1) local=(0.000000,1.500000) localOK=true layer=color.RGBA{R:0x0, G:0x0, B:0x9f, A:0x9f} destination=color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0} backdropBefore=color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0}
-[background-capture] node=rect id="" fill="blue" point=(4,1) local=(1.000000,0.500000) localOK=true layer=color.RGBA{R:0x0, G:0x0, B:0xff, A:0xff} destination=color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0} backdropBefore=color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0}
-[background-resample] mapping rasterToUser={a:0 b:1.2 c:-1.2 d:1.2 e:5.8 f:-1.6} userToRaster={a:0.8333333333333334 b:-0.8333333333333334 c:0.8333333333333334 d:0 e:-3.4999999999999996 f:4.833333333333333} rasterBounds=(0,0)-(8,8) userBounds=(0,0)-(6,8)
-[background-resample] raster=(1,1) device=(4.000000,2.000000) regionLocal=(1.000000,1.000000) localOK=true sourceBounds=(0,0)-(8,8) region={x:0 y:0 width:2 height:2} regionBounds=(3,0)-(5,4)
-[background-resample] tap=(3,1) weight=0.250000 inBounds=true inRegion=true local=(0.000000,1.500000) localOK=true rgba=color.RGBA{R:0x0, G:0x0, B:0x9f, A:0x9f}
-[background-resample] tap=(4,1) weight=0.250000 inBounds=true inRegion=true local=(1.000000,0.500000) localOK=true rgba=color.RGBA{R:0x0, G:0x0, B:0xff, A:0xff}
-[background-resample] tap=(3,2) weight=0.250000 inBounds=true inRegion=true local=(1.000000,1.500000) localOK=true rgba=color.RGBA{R:0x0, G:0x0, B:0xff, A:0xff}
-[background-resample] tap=(4,2) weight=0.250000 inBounds=true inRegion=false local=(2.000000,0.500000) localOK=true rgba=color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0}
-[background-resample] raster-result=(1,1) rgba=[0 0 167 167] weightSum=1.000000 sample=(3.500000,1.500000)
-[sourcegraphic-resample] raster=(1,1) device=(4.000000,2.000000) sourceBounds=(0,0)-(8,8) sample=(3.500000,1.500000)
-[sourcegraphic-resample] tap=(3,1) weight=0.250000 inBounds=true rgba=color.RGBA{R:0x0, G:0x9f, B:0x0, A:0x9f}
-[sourcegraphic-resample] tap=(4,1) weight=0.250000 inBounds=true rgba=color.RGBA{R:0x0, G:0xff, B:0x0, A:0xff}
-[sourcegraphic-resample] tap=(3,2) weight=0.250000 inBounds=true rgba=color.RGBA{R:0x0, G:0xff, B:0x0, A:0xff}
-[sourcegraphic-resample] tap=(4,2) weight=0.250000 inBounds=true rgba=color.RGBA{R:0x0, G:0xff, B:0x0, A:0xff}
-[background-blend] input mode=multiply raster=(1,1) source=color.RGBA{R:0x0, G:0xe7, B:0x0, A:0xe7} backdrop=color.RGBA{R:0x0, G:0x0, B:0xa7, A:0xa7}
-[background-blend] input mode=multiply raster=(2,1) source=color.RGBA{R:0x0, G:0xff, B:0x0, A:0xff} backdrop=color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0}
-[background-blend] output mode=multiply raster=(1,1) rgba=color.RGBA{R:0x0, G:0x50, B:0x10, A:0xf7}
-[background-blend] output mode=multiply raster=(2,1) rgba=color.RGBA{R:0x0, G:0xff, B:0x0, A:0xff}
-[background-output] mapping rasterToUser={a:0 b:1.2 c:-1.2 d:1.2 e:5.8 f:-1.6} userToRaster={a:0.8333333333333334 b:-0.8333333333333334 c:0.8333333333333334 d:0 e:-3.4999999999999996 f:4.833333333333333} rasterBounds=(0,0)-(8,8) userBounds=(0,0)-(6,8)
-[background-output] device=(4,1) raster=(1.500000,1.083333) primitiveRegion={minX:0 minY:0 maxX:8 maxY:5 valid:true} sample=(1.000000,0.583333) centerInside=true
-[background-output] tap=(1,0) device=(5.200000,0.800000) regionLocal=(1.000000,-0.200000) localOK=true inRegion=false rgba=color.RGBA{R:0x0, G:0x38, B:0x0, A:0x38}
-[background-output] tap=(2,0) device=(5.200000,2.000000) regionLocal=(2.200000,-0.200000) localOK=true inRegion=false rgba=color.RGBA{R:0x0, G:0x4c, B:0x0, A:0x4c}
-[background-output] tap=(1,1) device=(4.000000,2.000000) regionLocal=(1.000000,1.000000) localOK=true inRegion=true rgba=color.RGBA{R:0x0, G:0x95, B:0x46, A:0xf7}
-[background-output] tap=(2,1) device=(4.000000,3.200000) regionLocal=(2.200000,1.000000) localOK=true inRegion=false rgba=color.RGBA{R:0x0, G:0xff, B:0x0, A:0xff}
-[background-output] result=color.RGBA{R:0x0, G:0x95, B:0x46, A:0xf7} weightSum=0.583333
-[background-capture] node=rect id="" fill="lime" point=(3,1) local=(0.000000,1.500000) localOK=true layer=color.RGBA{R:0x0, G:0x94, B:0x46, A:0xf7} destination=color.RGBA{R:0x0, G:0x0, B:0x9f, A:0x9f} backdropBefore=color.RGBA{R:0x0, G:0x0, B:0x9f, A:0x9f}
-[background-capture] node=rect id="" fill="lime" point=(4,1) local=(1.000000,0.500000) localOK=true layer=color.RGBA{R:0x0, G:0x94, B:0x46, A:0xf7} destination=color.RGBA{R:0x0, G:0x0, B:0xff, A:0xff} backdropBefore=color.RGBA{R:0x0, G:0x0, B:0xff, A:0xff}
-[background-capture] node=rect id="" fill="blue" point=(3,1) local=(0.000000,1.500000) localOK=true layer=color.RGBA{R:0x0, G:0x0, B:0x9f, A:0x9f} destination=color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0} backdropBefore=color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0}
-[background-capture] node=rect id="" fill="blue" point=(4,1) local=(1.000000,0.500000) localOK=true layer=color.RGBA{R:0x0, G:0x0, B:0xff, A:0xff} destination=color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0} backdropBefore=color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0}
-[background-resample] mapping rasterToUser={a:0 b:0.7384615384615384 c:-0.8727272727272726 d:0.8727272727272726 e:5.8 f:-1.6} userToRaster={a:1.3541666666666667 b:-1.1458333333333335 c:1.3541666666666667 d:0 e:-5.6875 f:6.645833333333334} rasterBounds=(0,0)-(13,11) userBounds=(0,0)-(6,8)
-[background-resample] raster=(2,1) device=(4.490909,1.555245) regionLocal=(1.046154,0.509091) localOK=true sourceBounds=(0,0)-(8,8) region={x:0 y:0 width:2 height:2} regionBounds=(3,0)-(5,4)
-[background-resample] tap=(3,1) weight=0.008589 inBounds=true inRegion=true local=(0.000000,1.500000) localOK=true rgba=color.RGBA{R:0x0, G:0x0, B:0x9f, A:0x9f}
-[background-resample] tap=(4,1) weight=0.936167 inBounds=true inRegion=true local=(1.000000,0.500000) localOK=true rgba=color.RGBA{R:0x0, G:0x0, B:0xff, A:0xff}
-[background-resample] tap=(3,2) weight=0.000502 inBounds=true inRegion=true local=(1.000000,1.500000) localOK=true rgba=color.RGBA{R:0x0, G:0x0, B:0xff, A:0xff}
-[background-resample] tap=(4,2) weight=0.054743 inBounds=true inRegion=false local=(2.000000,0.500000) localOK=true rgba=color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0}
-[background-resample] raster-result=(2,1) rgba=[0 0 240 240] weightSum=1.000000 sample=(3.990909,1.055245)
-[sourcegraphic-resample] raster=(2,1) device=(4.490909,1.555245) sourceBounds=(0,0)-(8,8) sample=(3.990909,1.055245)
-[sourcegraphic-resample] tap=(3,1) weight=0.008589 inBounds=true rgba=color.RGBA{R:0x0, G:0x9f, B:0x0, A:0x9f}
-[sourcegraphic-resample] tap=(4,1) weight=0.936167 inBounds=true rgba=color.RGBA{R:0x0, G:0xff, B:0x0, A:0xff}
-[sourcegraphic-resample] tap=(3,2) weight=0.000502 inBounds=true rgba=color.RGBA{R:0x0, G:0xff, B:0x0, A:0xff}
-[sourcegraphic-resample] tap=(4,2) weight=0.054743 inBounds=true rgba=color.RGBA{R:0x0, G:0xff, B:0x0, A:0xff}
-[background-blend] input mode=multiply raster=(1,1) source=color.RGBA{R:0x0, G:0xbc, B:0x0, A:0xbc} backdrop=color.RGBA{R:0x0, G:0x0, B:0xbc, A:0xbc}
-[background-blend] input mode=multiply raster=(2,1) source=color.RGBA{R:0x0, G:0xfe, B:0x0, A:0xfe} backdrop=color.RGBA{R:0x0, G:0x0, B:0xf0, A:0xf0}
-[background-blend] output mode=multiply raster=(1,1) rgba=color.RGBA{R:0x0, G:0x31, B:0x31, A:0xed}
-[background-blend] output mode=multiply raster=(2,1) rgba=color.RGBA{R:0x0, G:0xf, B:0x1, A:0xff}
-[background-output] mapping rasterToUser={a:0 b:0.7384615384615384 c:-0.8727272727272726 d:0.8727272727272726 e:5.8 f:-1.6} userToRaster={a:1.3541666666666667 b:-1.1458333333333335 c:1.3541666666666667 d:0 e:-5.6875 f:6.645833333333334} rasterBounds=(0,0)-(13,11) userBounds=(0,0)-(6,8)
-[background-output] device=(4,1) raster=(2.437500,1.489583) primitiveRegion={minX:0 minY:0 maxX:13 maxY:7 valid:true} sample=(1.937500,0.989583) centerInside=true
-[background-output] tap=(1,0) device=(5.363636,-0.055944) regionLocal=(0.307692,-0.363636) localOK=true inRegion=false rgba=color.RGBA{R:0x0, G:0x16, B:0x0, A:0x16}
-[background-output] tap=(2,0) device=(5.363636,0.682517) regionLocal=(1.046154,-0.363636) localOK=true inRegion=false rgba=color.RGBA{R:0x0, G:0x18, B:0x0, A:0x18}
-[background-output] tap=(1,1) device=(4.490909,0.816783) regionLocal=(0.307692,0.509091) localOK=true inRegion=true rgba=color.RGBA{R:0x0, G:0x75, B:0x75, A:0xed}
-[background-output] tap=(2,1) device=(4.490909,1.555245) regionLocal=(1.046154,0.509091) localOK=true inRegion=true rgba=color.RGBA{R:0x0, G:0x45, B:0xd, A:0xff}
-[background-output] result=color.RGBA{R:0x0, G:0x48, B:0x13, A:0xfe} weightSum=0.989583
-[background-capture] node=rect id="" fill="lime" point=(3,1) local=(0.000000,1.500000) localOK=true layer=color.RGBA{R:0x0, G:0x79, B:0x73, A:0xeb} destination=color.RGBA{R:0x0, G:0x0, B:0x9f, A:0x9f} backdropBefore=color.RGBA{R:0x0, G:0x0, B:0x9f, A:0x9f}
-[background-capture] node=rect id="" fill="lime" point=(4,1) local=(1.000000,0.500000) localOK=true layer=color.RGBA{R:0x0, G:0x48, B:0x13, A:0xfe} destination=color.RGBA{R:0x0, G:0x0, B:0xff, A:0xff} backdropBefore=color.RGBA{R:0x0, G:0x0, B:0xff, A:0xff}
---- FAIL: TestComposedAffineNestedSVGRegionScopesBackgroundImage (0.00s)
-    --- FAIL: TestComposedAffineNestedSVGRegionScopesBackgroundImage/filterRes-raster (0.00s)
-        background_test.go:2970: pixel inside composed transformed region = color.RGBA{R:0x0, G:0x93, B:0x4e, A:0xff}, want opaque black
-    --- FAIL: TestComposedAffineNestedSVGRegionScopesBackgroundImage/anisotropic-fractional-filterRes (0.00s)
-        background_test.go:2970: pixel inside composed transformed region = color.RGBA{R:0x0, G:0x48, B:0x14, A:0xff}, want opaque black
-FAIL
-FAIL	github.com/jilieryuyi/go-svg	1.990s
-FAIL
+===== C:\Program Files\Git\bin\bash.exe -c go test -run '^TestUserSpacePatternPercentagesIsolateMultipleUseNestedViewports$' -count=1 -parallel=1 -v -timeout=180s . =====
+=== RUN   TestUserSpacePatternPercentagesIsolateMultipleUseNestedViewports
+[pattern-trace] background-stack event=scope-push current=0x2b6ff85fc640 frame=0x2b6ff85fc640 frameGeneration=0 previous=0x0 previousGeneration=0 reservedPixels=0
+[pattern-trace] background-surface event=seed-enter frame=0x2b6ff85fc640 mode=0 available=false generation=0 surface=(0,0)-(0,0) requested=(0,0)-(64,12)
+[pattern-trace] background-surface event=capture-enter node=defs nodeID= patternContext=false frame=0x0 mode=0 available=false generation=0 surface=(0,0)-(0,0) requested=(0,0)-(64,12)
+[pattern-trace] background-surface event=capture-enter node=svg nodeID= patternContext=false frame=0x0 mode=0 available=false generation=0 surface=(0,0)-(0,0) requested=(0,0)-(64,12)
+[pattern-trace] background-stack event=scope-push current=0x2b6ff85fc780 frame=0x2b6ff85fc780 frameGeneration=0 previous=0x2b6ff85fc640 previousGeneration=0 reservedPixels=768
+[pattern-trace] background-surface event=seed-enter frame=0x2b6ff85fc780 mode=0 available=false generation=0 surface=(0,0)-(0,0) requested=(0,0)-(64,12)
+[pattern-trace] background-surface event=capture-enter node=use nodeID= patternContext=false frame=0x0 mode=0 available=false generation=0 surface=(0,0)-(0,0) requested=(0,0)-(64,12)
+[pattern-trace] use-frame href="#shape" target=g attrs=(x:"",y:"",width:"",height:"") parentViewport=(16,12 origin=10,20) usePlacement={a:1 b:0 c:0 d:1 e:0 f:0} useMatrix={a:1 b:0 c:0 d:1 e:-10 f:-20} contextTransform={a:1 b:0 c:0 d:1 e:0 f:0} instanceViewportTransform={a:0 b:0 c:0 d:0 e:0 f:0} contextFrameTransform={a:1 b:0 c:0 d:1 e:-10 f:-20} contextUserTransform={a:1 b:0 c:0 d:1 e:-10 f:-20} inheritedPaintUserTransform={a:0 b:0 c:0 d:0 e:0 f:0} inheritedPaintUserTransformSet=false
+[pattern-trace] background-stack event=scope-push current=0x2b6ff85fc8c0 frame=0x2b6ff85fc8c0 frameGeneration=0 previous=0x2b6ff85fc780 previousGeneration=0 reservedPixels=768
+[pattern-trace] background-surface event=seed-enter frame=0x2b6ff85fc8c0 mode=0 available=false generation=0 surface=(0,0)-(0,0) requested=(0,0)-(64,12)
+[pattern-trace] background-surface event=capture-enter node=rect nodeID= patternContext=false frame=0x0 mode=0 available=false generation=0 surface=(0,0)-(0,0) requested=(0,0)-(64,12)
+[pattern-trace] build id=p units=userSpaceOnUse contentUnits=userSpaceOnUse raw=("25%","0","50%","100%") resolved=(4,0,8,12) viewport=(10,20,16,12) bounds={minX:10 minY:20 maxX:34 maxY:32 valid:true} target={a:1 b:0 c:0 d:1 e:-10 f:-20} rasterScale=(4,4) tileBounds=(0,0)-(32,48) contentTransform={a:4 b:0 c:0 d:4 e:-16 f:0} patternTransform={a:1 b:0 c:0 d:1 e:0 f:0}
+[pattern-trace] content-map id=p target={a:1 b:0 c:0 d:1 e:-10 f:-20} bounds={minX:10 minY:20 maxX:34 maxY:32 valid:true} raster=(0,0)-(32,48) contentTransform={a:4 b:0 c:0 d:4 e:-16 f:0} paintUserTransform={a:1 b:0 c:0 d:1 e:-10 f:-20} inverseRaster={a:0.25 b:-0 c:-0 d:0.25 e:4 f:-0} paintUserSampleTransform={a:0.25 b:0 c:0 d:0.25 e:-6 f:-20}
+[pattern-trace] content-viewport id=p viewBox="" clip="auto" activeViewport=(16,12 origin=10,20)
+[pattern-trace] content-complete id=p clip="auto" tile=(0,0)-(32,48) paintedPixels=384 alphaBounds=(0,0)-(8,48)
+[pattern-trace] resolve id=p point=(2.5,5.5) viewport=(16,12 origin=10,20) contextPaintViewport=false raw=("25%","0","50%","100%") parsed=(4,0,8,12) valid=(true,true,true,true)
+[pattern-trace] sample id=p point=(2.5,5.5) bounds={minX:10 minY:20 maxX:34 maxY:32 valid:true} target={a:1 b:0 c:0 d:1 e:-10 f:-20} local={a:1 b:0 c:0 d:1 e:0 f:0} base={a:1 b:0 c:0 d:1 e:-10 f:-20} inverse={a:1 b:-0 c:-0 d:1 e:10 f:20} viewport=(16,12 origin=10,20) dynamic=true raw=("25%","0") percentageCoordinates=(true,false) inversePoint=(12.5,25.5) localPoint=(12.5,25.5) phase=(4,0) tilePoint=(0.5,1.5) sampleScale=(4,4) pixel=(2,6) tileBounds=(0,0)-(32,48) pixelColor={255 0 0 255} opacity=1
+[pattern-trace] resolve id=p point=(3.5,5.5) viewport=(16,12 origin=10,20) contextPaintViewport=false raw=("25%","0","50%","100%") parsed=(4,0,8,12) valid=(true,true,true,true)
+[pattern-trace] sample id=p point=(3.5,5.5) bounds={minX:10 minY:20 maxX:34 maxY:32 valid:true} target={a:1 b:0 c:0 d:1 e:-10 f:-20} local={a:1 b:0 c:0 d:1 e:0 f:0} base={a:1 b:0 c:0 d:1 e:-10 f:-20} inverse={a:1 b:-0 c:-0 d:1 e:10 f:20} viewport=(16,12 origin=10,20) dynamic=true raw=("25%","0") percentageCoordinates=(true,false) inversePoint=(13.5,25.5) localPoint=(13.5,25.5) phase=(4,0) tilePoint=(1.5,1.5) sampleScale=(4,4) pixel=(6,6) tileBounds=(0,0)-(32,48) pixelColor={255 0 0 255} opacity=1
+[pattern-trace] resolve id=p point=(4.5,5.5) viewport=(16,12 origin=10,20) contextPaintViewport=false raw=("25%","0","50%","100%") parsed=(4,0,8,12) valid=(true,true,true,true)
+[pattern-trace] sample id=p point=(4.5,5.5) bounds={minX:10 minY:20 maxX:34 maxY:32 valid:true} target={a:1 b:0 c:0 d:1 e:-10 f:-20} local={a:1 b:0 c:0 d:1 e:0 f:0} base={a:1 b:0 c:0 d:1 e:-10 f:-20} inverse={a:1 b:-0 c:-0 d:1 e:10 f:20} viewport=(16,12 origin=10,20) dynamic=true raw=("25%","0") percentageCoordinates=(true,false) inversePoint=(14.5,25.5) localPoint=(14.5,25.5) phase=(4,0) tilePoint=(2.5,1.5) sampleScale=(4,4) pixel=(10,6) tileBounds=(0,0)-(32,48) pixelColor={0 0 0 0} opacity=1
+[pattern-trace] background-stack event=scope-restored current=0x2b6ff85fc780 frame=0x2b6ff85fc8c0 frameGeneration=0 previous=0x2b6ff85fc780 previousGeneration=0 reservedPixels=2304
+[pattern-trace] background-stack event=scope-restored current=0x2b6ff85fc640 frame=0x2b6ff85fc780 frameGeneration=0 previous=0x2b6ff85fc640 previousGeneration=0 reservedPixels=2304
+[pattern-trace] background-surface event=capture-enter node=svg nodeID= patternContext=false frame=0x0 mode=0 available=false generation=0 surface=(0,0)-(0,0) requested=(0,0)-(64,12)
+[pattern-trace] background-stack event=scope-push current=0x2b6ff85fca00 frame=0x2b6ff85fca00 frameGeneration=0 previous=0x2b6ff85fc640 previousGeneration=0 reservedPixels=2304
+[pattern-trace] background-surface event=seed-enter frame=0x2b6ff85fca00 mode=0 available=false generation=0 surface=(0,0)-(0,0) requested=(0,0)-(64,12)
+[pattern-trace] background-surface event=capture-enter node=use nodeID= patternContext=false frame=0x0 mode=0 available=false generation=0 surface=(0,0)-(0,0) requested=(0,0)-(64,12)
+[pattern-trace] use-frame href="#shape" target=g attrs=(x:"90",y:"180",width:"",height:"") parentViewport=(24,12 origin=100,200) usePlacement={a:1 b:0 c:0 d:1 e:90 f:180} useMatrix={a:1 b:0 c:0 d:1 e:14 f:-20} contextTransform={a:1 b:0 c:0 d:1 e:0 f:0} instanceViewportTransform={a:0 b:0 c:0 d:0 e:0 f:0} contextFrameTransform={a:1 b:0 c:0 d:1 e:14 f:-20} contextUserTransform={a:1 b:0 c:0 d:1 e:14 f:-20} inheritedPaintUserTransform={a:0 b:0 c:0 d:0 e:0 f:0} inheritedPaintUserTransformSet=false
+[pattern-trace] background-stack event=scope-push current=0x2b6ff85fcb40 frame=0x2b6ff85fcb40 frameGeneration=0 previous=0x2b6ff85fca00 previousGeneration=0 reservedPixels=2304
+[pattern-trace] background-surface event=seed-enter frame=0x2b6ff85fcb40 mode=0 available=false generation=0 surface=(0,0)-(0,0) requested=(0,0)-(64,12)
+[pattern-trace] background-surface event=capture-enter node=rect nodeID= patternContext=false frame=0x0 mode=0 available=false generation=0 surface=(0,0)-(0,0) requested=(0,0)-(64,12)
+[pattern-trace] build id=p units=userSpaceOnUse contentUnits=userSpaceOnUse raw=("25%","0","50%","100%") resolved=(6,0,12,12) viewport=(100,200,24,12) bounds={minX:10 minY:20 maxX:34 maxY:32 valid:true} target={a:1 b:0 c:0 d:1 e:14 f:-20} rasterScale=(4,4) tileBounds=(0,0)-(48,48) contentTransform={a:4 b:0 c:0 d:4 e:-24 f:0} patternTransform={a:1 b:0 c:0 d:1 e:0 f:0}
+[pattern-trace] content-map id=p target={a:1 b:0 c:0 d:1 e:14 f:-20} bounds={minX:10 minY:20 maxX:34 maxY:32 valid:true} raster=(0,0)-(48,48) contentTransform={a:4 b:0 c:0 d:4 e:-24 f:0} paintUserTransform={a:1 b:0 c:0 d:1 e:14 f:-20} inverseRaster={a:0.25 b:-0 c:-0 d:0.25 e:6 f:-0} paintUserSampleTransform={a:0.25 b:0 c:0 d:0.25 e:20 f:-20}
+[pattern-trace] content-viewport id=p viewBox="" clip="auto" activeViewport=(24,12 origin=100,200)
+[pattern-trace] content-complete id=p clip="auto" tile=(0,0)-(48,48) paintedPixels=384 alphaBounds=(0,0)-(8,48)
+[pattern-trace] resolve id=p point=(30.5,5.5) viewport=(24,12 origin=100,200) contextPaintViewport=false raw=("25%","0","50%","100%") parsed=(6,0,12,12) valid=(true,true,true,true)
+[pattern-trace] sample id=p point=(30.5,5.5) bounds={minX:10 minY:20 maxX:34 maxY:32 valid:true} target={a:1 b:0 c:0 d:1 e:14 f:-20} local={a:1 b:0 c:0 d:1 e:0 f:0} base={a:1 b:0 c:0 d:1 e:14 f:-20} inverse={a:1 b:-0 c:-0 d:1 e:-14 f:20} viewport=(24,12 origin=100,200) dynamic=true raw=("25%","0") percentageCoordinates=(true,false) inversePoint=(16.5,25.5) localPoint=(16.5,25.5) phase=(6,0) tilePoint=(10.5,1.5) sampleScale=(4,4) pixel=(42,6) tileBounds=(0,0)-(48,48) pixelColor={0 0 0 0} opacity=1
+[pattern-trace] resolve id=p point=(32.5,5.5) viewport=(24,12 origin=100,200) contextPaintViewport=false raw=("25%","0","50%","100%") parsed=(6,0,12,12) valid=(true,true,true,true)
+[pattern-trace] sample id=p point=(32.5,5.5) bounds={minX:10 minY:20 maxX:34 maxY:32 valid:true} target={a:1 b:0 c:0 d:1 e:14 f:-20} local={a:1 b:0 c:0 d:1 e:0 f:0} base={a:1 b:0 c:0 d:1 e:14 f:-20} inverse={a:1 b:-0 c:-0 d:1 e:-14 f:20} viewport=(24,12 origin=100,200) dynamic=true raw=("25%","0") percentageCoordinates=(true,false) inversePoint=(18.5,25.5) localPoint=(18.5,25.5) phase=(6,0) tilePoint=(0.5,1.5) sampleScale=(4,4) pixel=(2,6) tileBounds=(0,0)-(48,48) pixelColor={255 0 0 255} opacity=1
+[pattern-trace] resolve id=p point=(33.5,5.5) viewport=(24,12 origin=100,200) contextPaintViewport=false raw=("25%","0","50%","100%") parsed=(6,0,12,12) valid=(true,true,true,true)
+[pattern-trace] sample id=p point=(33.5,5.5) bounds={minX:10 minY:20 maxX:34 maxY:32 valid:true} target={a:1 b:0 c:0 d:1 e:14 f:-20} local={a:1 b:0 c:0 d:1 e:0 f:0} base={a:1 b:0 c:0 d:1 e:14 f:-20} inverse={a:1 b:-0 c:-0 d:1 e:-14 f:20} viewport=(24,12 origin=100,200) dynamic=true raw=("25%","0") percentageCoordinates=(true,false) inversePoint=(19.5,25.5) localPoint=(19.5,25.5) phase=(6,0) tilePoint=(1.5,1.5) sampleScale=(4,4) pixel=(6,6) tileBounds=(0,0)-(48,48) pixelColor={255 0 0 255} opacity=1
+[pattern-trace] resolve id=p point=(42.5,5.5) viewport=(24,12 origin=100,200) contextPaintViewport=false raw=("25%","0","50%","100%") parsed=(6,0,12,12) valid=(true,true,true,true)
+[pattern-trace] sample id=p point=(42.5,5.5) bounds={minX:10 minY:20 maxX:34 maxY:32 valid:true} target={a:1 b:0 c:0 d:1 e:14 f:-20} local={a:1 b:0 c:0 d:1 e:0 f:0} base={a:1 b:0 c:0 d:1 e:14 f:-20} inverse={a:1 b:-0 c:-0 d:1 e:-14 f:20} viewport=(24,12 origin=100,200) dynamic=true raw=("25%","0") percentageCoordinates=(true,false) inversePoint=(28.5,25.5) localPoint=(28.5,25.5) phase=(6,0) tilePoint=(10.5,1.5) sampleScale=(4,4) pixel=(42,6) tileBounds=(0,0)-(48,48) pixelColor={0 0 0 0} opacity=1
+[pattern-trace] resolve id=p point=(44.5,5.5) viewport=(24,12 origin=100,200) contextPaintViewport=false raw=("25%","0","50%","100%") parsed=(6,0,12,12) valid=(true,true,true,true)
+[pattern-trace] sample id=p point=(44.5,5.5) bounds={minX:10 minY:20 maxX:34 maxY:32 valid:true} target={a:1 b:0 c:0 d:1 e:14 f:-20} local={a:1 b:0 c:0 d:1 e:0 f:0} base={a:1 b:0 c:0 d:1 e:14 f:-20} inverse={a:1 b:-0 c:-0 d:1 e:-14 f:20} viewport=(24,12 origin=100,200) dynamic=true raw=("25%","0") percentageCoordinates=(true,false) inversePoint=(30.5,25.5) localPoint=(30.5,25.5) phase=(6,0) tilePoint=(0.5,1.5) sampleScale=(4,4) pixel=(2,6) tileBounds=(0,0)-(48,48) pixelColor={255 0 0 255} opacity=1
+[pattern-trace] resolve id=p point=(45.5,5.5) viewport=(24,12 origin=100,200) contextPaintViewport=false raw=("25%","0","50%","100%") parsed=(6,0,12,12) valid=(true,true,true,true)
+[pattern-trace] sample id=p point=(45.5,5.5) bounds={minX:10 minY:20 maxX:34 maxY:32 valid:true} target={a:1 b:0 c:0 d:1 e:14 f:-20} local={a:1 b:0 c:0 d:1 e:0 f:0} base={a:1 b:0 c:0 d:1 e:14 f:-20} inverse={a:1 b:-0 c:-0 d:1 e:-14 f:20} viewport=(24,12 origin=100,200) dynamic=true raw=("25%","0") percentageCoordinates=(true,false) inversePoint=(31.5,25.5) localPoint=(31.5,25.5) phase=(6,0) tilePoint=(1.5,1.5) sampleScale=(4,4) pixel=(6,6) tileBounds=(0,0)-(48,48) pixelColor={255 0 0 255} opacity=1
+[pattern-trace] background-stack event=scope-restored current=0x2b6ff85fca00 frame=0x2b6ff85fcb40 frameGeneration=0 previous=0x2b6ff85fca00 previousGeneration=0 reservedPixels=4608
+[pattern-trace] background-stack event=scope-restored current=0x2b6ff85fc640 frame=0x2b6ff85fca00 frameGeneration=0 previous=0x2b6ff85fc640 previousGeneration=0 reservedPixels=4608
+[pattern-trace] background-surface event=capture-enter node=rect nodeID= patternContext=false frame=0x0 mode=0 available=false generation=0 surface=(0,0)-(0,0) requested=(0,0)-(64,12)
+[pattern-trace] build id=p units=userSpaceOnUse contentUnits=userSpaceOnUse raw=("25%","0","50%","100%") resolved=(16,0,32,12) viewport=(0,0,64,12) bounds={minX:0 minY:0 maxX:64 maxY:12 valid:true} target={a:1 b:0 c:0 d:1 e:0 f:0} rasterScale=(4,4) tileBounds=(0,0)-(128,48) contentTransform={a:4 b:0 c:0 d:4 e:-64 f:0} patternTransform={a:1 b:0 c:0 d:1 e:0 f:0}
+[pattern-trace] content-map id=p target={a:1 b:0 c:0 d:1 e:0 f:0} bounds={minX:0 minY:0 maxX:64 maxY:12 valid:true} raster=(0,0)-(128,48) contentTransform={a:4 b:0 c:0 d:4 e:-64 f:0} paintUserTransform={a:1 b:0 c:0 d:1 e:0 f:0} inverseRaster={a:0.25 b:-0 c:-0 d:0.25 e:16 f:-0} paintUserSampleTransform={a:0.25 b:0 c:0 d:0.25 e:16 f:0}
+[pattern-trace] content-viewport id=p viewBox="" clip="auto" activeViewport=(64,12 origin=0,0)
+[pattern-trace] content-complete id=p clip="auto" tile=(0,0)-(128,48) paintedPixels=384 alphaBounds=(0,0)-(8,48)
+[pattern-trace] resolve id=p point=(2.5,5.5) viewport=(64,12 origin=0,0) contextPaintViewport=false raw=("25%","0","50%","100%") parsed=(16,0,32,12) valid=(true,true,true,true)
+[pattern-trace] sample id=p point=(2.5,5.5) bounds={minX:0 minY:0 maxX:64 maxY:12 valid:true} target={a:1 b:0 c:0 d:1 e:0 f:0} local={a:1 b:0 c:0 d:1 e:0 f:0} base={a:1 b:0 c:0 d:1 e:0 f:0} inverse={a:1 b:-0 c:-0 d:1 e:-0 f:-0} viewport=(64,12 origin=0,0) dynamic=true raw=("25%","0") percentageCoordinates=(true,false) inversePoint=(2.5,5.5) localPoint=(2.5,5.5) phase=(16,0) tilePoint=(18.5,5.5) sampleScale=(4,4) pixel=(74,22) tileBounds=(0,0)-(128,48) pixelColor={0 0 0 0} opacity=1
+[pattern-trace] resolve id=p point=(3.5,5.5) viewport=(64,12 origin=0,0) contextPaintViewport=false raw=("25%","0","50%","100%") parsed=(16,0,32,12) valid=(true,true,true,true)
+[pattern-trace] sample id=p point=(3.5,5.5) bounds={minX:0 minY:0 maxX:64 maxY:12 valid:true} target={a:1 b:0 c:0 d:1 e:0 f:0} local={a:1 b:0 c:0 d:1 e:0 f:0} base={a:1 b:0 c:0 d:1 e:0 f:0} inverse={a:1 b:-0 c:-0 d:1 e:-0 f:-0} viewport=(64,12 origin=0,0) dynamic=true raw=("25%","0") percentageCoordinates=(true,false) inversePoint=(3.5,5.5) localPoint=(3.5,5.5) phase=(16,0) tilePoint=(19.5,5.5) sampleScale=(4,4) pixel=(78,22) tileBounds=(0,0)-(128,48) pixelColor={0 0 0 0} opacity=1
+[pattern-trace] resolve id=p point=(4.5,5.5) viewport=(64,12 origin=0,0) contextPaintViewport=false raw=("25%","0","50%","100%") parsed=(16,0,32,12) valid=(true,true,true,true)
+[pattern-trace] sample id=p point=(4.5,5.5) bounds={minX:0 minY:0 maxX:64 maxY:12 valid:true} target={a:1 b:0 c:0 d:1 e:0 f:0} local={a:1 b:0 c:0 d:1 e:0 f:0} base={a:1 b:0 c:0 d:1 e:0 f:0} inverse={a:1 b:-0 c:-0 d:1 e:-0 f:-0} viewport=(64,12 origin=0,0) dynamic=true raw=("25%","0") percentageCoordinates=(true,false) inversePoint=(4.5,5.5) localPoint=(4.5,5.5) phase=(16,0) tilePoint=(20.5,5.5) sampleScale=(4,4) pixel=(82,22) tileBounds=(0,0)-(128,48) pixelColor={0 0 0 0} opacity=1
+[pattern-trace] resolve id=p point=(30.5,5.5) viewport=(64,12 origin=0,0) contextPaintViewport=false raw=("25%","0","50%","100%") parsed=(16,0,32,12) valid=(true,true,true,true)
+[pattern-trace] sample id=p point=(30.5,5.5) bounds={minX:0 minY:0 maxX:64 maxY:12 valid:true} target={a:1 b:0 c:0 d:1 e:0 f:0} local={a:1 b:0 c:0 d:1 e:0 f:0} base={a:1 b:0 c:0 d:1 e:0 f:0} inverse={a:1 b:-0 c:-0 d:1 e:-0 f:-0} viewport=(64,12 origin=0,0) dynamic=true raw=("25%","0") percentageCoordinates=(true,false) inversePoint=(30.5,5.5) localPoint=(30.5,5.5) phase=(16,0) tilePoint=(14.5,5.5) sampleScale=(4,4) pixel=(58,22) tileBounds=(0,0)-(128,48) pixelColor={0 0 0 0} opacity=1
+[pattern-trace] resolve id=p point=(32.5,5.5) viewport=(64,12 origin=0,0) contextPaintViewport=false raw=("25%","0","50%","100%") parsed=(16,0,32,12) valid=(true,true,true,true)
+[pattern-trace] sample id=p point=(32.5,5.5) bounds={minX:0 minY:0 maxX:64 maxY:12 valid:true} target={a:1 b:0 c:0 d:1 e:0 f:0} local={a:1 b:0 c:0 d:1 e:0 f:0} base={a:1 b:0 c:0 d:1 e:0 f:0} inverse={a:1 b:-0 c:-0 d:1 e:-0 f:-0} viewport=(64,12 origin=0,0) dynamic=true raw=("25%","0") percentageCoordinates=(true,false) inversePoint=(32.5,5.5) localPoint=(32.5,5.5) phase=(16,0) tilePoint=(16.5,5.5) sampleScale=(4,4) pixel=(66,22) tileBounds=(0,0)-(128,48) pixelColor={0 0 0 0} opacity=1
+[pattern-trace] resolve id=p point=(33.5,5.5) viewport=(64,12 origin=0,0) contextPaintViewport=false raw=("25%","0","50%","100%") parsed=(16,0,32,12) valid=(true,true,true,true)
+[pattern-trace] sample id=p point=(33.5,5.5) bounds={minX:0 minY:0 maxX:64 maxY:12 valid:true} target={a:1 b:0 c:0 d:1 e:0 f:0} local={a:1 b:0 c:0 d:1 e:0 f:0} base={a:1 b:0 c:0 d:1 e:0 f:0} inverse={a:1 b:-0 c:-0 d:1 e:-0 f:-0} viewport=(64,12 origin=0,0) dynamic=true raw=("25%","0") percentageCoordinates=(true,false) inversePoint=(33.5,5.5) localPoint=(33.5,5.5) phase=(16,0) tilePoint=(17.5,5.5) sampleScale=(4,4) pixel=(70,22) tileBounds=(0,0)-(128,48) pixelColor={0 0 0 0} opacity=1
+[pattern-trace] resolve id=p point=(42.5,5.5) viewport=(64,12 origin=0,0) contextPaintViewport=false raw=("25%","0","50%","100%") parsed=(16,0,32,12) valid=(true,true,true,true)
+[pattern-trace] sample id=p point=(42.5,5.5) bounds={minX:0 minY:0 maxX:64 maxY:12 valid:true} target={a:1 b:0 c:0 d:1 e:0 f:0} local={a:1 b:0 c:0 d:1 e:0 f:0} base={a:1 b:0 c:0 d:1 e:0 f:0} inverse={a:1 b:-0 c:-0 d:1 e:-0 f:-0} viewport=(64,12 origin=0,0) dynamic=true raw=("25%","0") percentageCoordinates=(true,false) inversePoint=(42.5,5.5) localPoint=(42.5,5.5) phase=(16,0) tilePoint=(26.5,5.5) sampleScale=(4,4) pixel=(106,22) tileBounds=(0,0)-(128,48) pixelColor={0 0 0 0} opacity=1
+[pattern-trace] resolve id=p point=(44.5,5.5) viewport=(64,12 origin=0,0) contextPaintViewport=false raw=("25%","0","50%","100%") parsed=(16,0,32,12) valid=(true,true,true,true)
+[pattern-trace] sample id=p point=(44.5,5.5) bounds={minX:0 minY:0 maxX:64 maxY:12 valid:true} target={a:1 b:0 c:0 d:1 e:0 f:0} local={a:1 b:0 c:0 d:1 e:0 f:0} base={a:1 b:0 c:0 d:1 e:0 f:0} inverse={a:1 b:-0 c:-0 d:1 e:-0 f:-0} viewport=(64,12 origin=0,0) dynamic=true raw=("25%","0") percentageCoordinates=(true,false) inversePoint=(44.5,5.5) localPoint=(44.5,5.5) phase=(16,0) tilePoint=(28.5,5.5) sampleScale=(4,4) pixel=(114,22) tileBounds=(0,0)-(128,48) pixelColor={0 0 0 0} opacity=1
+[pattern-trace] resolve id=p point=(45.5,5.5) viewport=(64,12 origin=0,0) contextPaintViewport=false raw=("25%","0","50%","100%") parsed=(16,0,32,12) valid=(true,true,true,true)
+[pattern-trace] sample id=p point=(45.5,5.5) bounds={minX:0 minY:0 maxX:64 maxY:12 valid:true} target={a:1 b:0 c:0 d:1 e:0 f:0} local={a:1 b:0 c:0 d:1 e:0 f:0} base={a:1 b:0 c:0 d:1 e:0 f:0} inverse={a:1 b:-0 c:-0 d:1 e:-0 f:-0} viewport=(64,12 origin=0,0) dynamic=true raw=("25%","0") percentageCoordinates=(true,false) inversePoint=(45.5,5.5) localPoint=(45.5,5.5) phase=(16,0) tilePoint=(29.5,5.5) sampleScale=(4,4) pixel=(118,22) tileBounds=(0,0)-(128,48) pixelColor={0 0 0 0} opacity=1
+[pattern-trace] background-stack event=scope-restored current=0x0 frame=0x2b6ff85fc640 frameGeneration=0 previous=0x0 previousGeneration=0 reservedPixels=9984
+--- PASS: TestUserSpacePatternPercentagesIsolateMultipleUseNestedViewports (0.02s)
+PASS
+ok  	github.com/jilieryuyi/go-svg	0.061s
 
-===== exit 1 =====
+===== exit 0 =====
