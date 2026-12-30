@@ -1839,3 +1839,12 @@ go test -run '^TestComposedAffineNestedSVGRegionScopesBackgroundImage$' -count=1
 - Extended the grouped eligibility test for nested filter, use, and image fallback cases.
 - Verification status: code and tests committed to main; not compiled or executed in this environment. Awaiting the user's focused Go test result. The previously supplied debug.log predates the DEV-1075 commits and does not cover the direct-render test.
 - Status: OPEN / P0 until focused and broader filterRes regressions pass.
+
+
+## 2026-12-30 — DEV-1075：保留 enable-background 区域边界采样 tap（待验证）
+
+- 最新用户日志 `debug.log`（blob `4ef2d936deedf6b17cd71d87fea1b1b36927adc6`）记录：`go vet ./...` PASS；区域半开边界测试 PASS；BackgroundAlpha/Image 的 device-raster PASS，但 8×8 与 13×11 filterRes 子测试均 FAIL。
+- trace 显示 filterRes 目标采样中心位于 enable-background 区域内，而双线性 tap `(4,2)` 的像素中心位于区域外。该 tap 在背景快照中已被清零，但 SourceGraphic 对应 tap 仍含不透明颜色；8×8 权重为 0.25，13×11 权重为 0.054743。该不对称与两类输入的残留颜色/Alpha 偏差相符。
+- 在 `engine.go` 的 `compositeSurfaceOverBackground` 与 `synchronizeBackgroundSurface`、以及 `background_filter_inputs.go` 的 `seedCurrentBackgroundScope` 中，尝试保留 `regionDeviceBounds` 包围范围内的边界穿越像素，供 filterRes 重建使用；目标采样中心的半开区域检查仍由 `resampleBackgroundFilterSurfaceToRaster` 保留。没有改动采样权重、blend 公式或测试期望。
+- 代码提交：`fc905e5cfc9be66aab0393c92f7b13a26026f4d3`（engine.go），`8a39bb68dc46bbdb1783049c24476556ba105940`（background_filter_inputs.go）。
+- **验证状态：** GitHub 编辑环境未运行 Go；上述修改是待用户本地定向测试验证的实验性修复。尚未证明能修复 DEV-1075，也未验证嵌套 Background 隔离、区域外泄漏及全量回归。DEV-1075 仍 OPEN / P0。
