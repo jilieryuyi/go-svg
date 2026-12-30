@@ -7537,3 +7537,14 @@ A new test-only independent geometry oracle was committed in `background_test.go
 - This is a geometry baseline only; it does not yet compare the production filterRes sampler against a normative coverage rule and does not fix DEV-1075.
 - The new test has **not been executed locally** in this environment. Do not report it as passing until the user runs the next focused command.
 - No full suite, race, fuzz, coverage, benchmark, or independent renderer comparison is established. DEV-1075 remains OPEN / P0.
+
+
+### DEV-1041 — panic cleanup 与外层双 backdrop 快照保留定向复测（2026-12-30）
+
+- 最新用户根目录 `debug.log` blob SHA：`44aeabc9194d69ebbe19a300edeb56260e394703`（979 bytes）；日志提交对应 main HEAD `ad3bb438ce368e9e3b182558a8a4efb8295e3eca`。
+- 用户本地实际执行命令：`go test -run '^(TestRenderFeImageFragmentPanicRestoresBackgroundAndReleasesSurface|TestMultiLevelFeImageBackgroundImageKeepsOuterBackdropSnapshot|TestMultiLevelFeImageBackgroundAlphaKeepsOuterBackdropSnapshot)$' -count=1 -parallel=1 -v -timeout=180s .`；三个测试均 PASS，package exit 0（0.062s）。
+- 此次覆盖了 feImage panic 后 Background scope/surface 清理，以及多层嵌套 feImage 中 BackgroundImage、BackgroundAlpha 保留外层快照的路径。该定向结果补齐 DEV-1041 邻近验证，不等于全量验收。
+- 同一 HEAD 的 GitHub Actions push run `52663301186`：Test job FAILED，Vet job SUCCESS。CI Test 日志显示全量 `go test ./...` 在约 75.437s 后退出 1，失败涉及 composed-affine BackgroundAlpha/BackgroundImage、嵌套 Background/feImage/Pattern 生命周期、ClipPath 和 CSS 等多个测试组；不得将其归并为单一根因，也不得把 Vet 成功描述为测试通过。
+- 当前用户日志没有报告 build、vet、全量测试、race、fuzz、coverage、benchmark；CI 中 vet 成功仅代表该 CI job 的静态检查结果。未修改生产代码、测试断言或 SVG 标准覆盖状态。
+- DEV-1041 的核心四项和本轮三项定向回归有用户本地 PASS 记录，但仍需处理相邻失败及 CI 全量回归。DEV-1075 的 composed-affine filterRes Alpha/Image 失败仍为独立 P0；本轮 CI 再次复现，8×8/13×11 输出仍偏离断言。
+- 下一步优先在用户本地隔离复现 CI 首批确定性失败：先单独运行 `TestComposedAffineNestedSVGRegionScopesBackgroundAlpha`，确认 8×8 与 13×11 子用例和最新 HEAD 的一致性，再分别处理 BackgroundImage 与其他失败组。不得先修改期望值或放宽断言。
