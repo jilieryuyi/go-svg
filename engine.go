@@ -245,7 +245,7 @@ func compositeSurfaceOverBackground(dst, layer *image.RGBA, opacity float64, fra
 			var before, incoming color.RGBA
 			if point.In(dst.Bounds()) { before = dst.RGBAAt(point.X, point.Y) }
 			if point.In(layer.Bounds()) { incoming = layer.RGBAAt(point.X, point.Y) }
-			fmt.Fprintf(os.Stderr, "[background-capture] before frame=%p point=%v dst=%#v layer=%#v inBounds=%t inRegionBounds=%t\\n",
+			fmt.Fprintf(os.Stderr, "[background-capture] before frame=%p point=%v dst=%#v layer=%#v inBounds=%t inRegionBounds=%t\n",
 				frame, point, before, incoming, point.In(layer.Bounds()), point.In(bounds))
 		}
 	}
@@ -268,7 +268,7 @@ func compositeSurfaceOverBackground(dst, layer *image.RGBA, opacity float64, fra
 			}
 			blend(dst, x, y, c)
 			if traceBackgroundCapture && y == 3 && (x == 2 || x == 3) {
-				fmt.Fprintf(os.Stderr, "[background-capture] after frame=%p point=(%d,%d) dst=%#v\\n", frame, x, y, dst.RGBAAt(x, y))
+				fmt.Fprintf(os.Stderr, "[background-capture] after frame=%p point=(%d,%d) dst=%#v\n", frame, x, y, dst.RGBAAt(x, y))
 			}
 		}
 	}
@@ -13853,7 +13853,7 @@ func renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients ma
 		if e := renderNode(layer, &clone, parent, m, gradients, patterns, ids, useStack, clipStack, budget); e != nil { return e }
 		if os.Getenv("GO_SVG_MASK_RETRY_TRACE") == "1" {
 			x, y := region.Min.X+region.Dx()/2, region.Min.Y+region.Dy()/2
-			fmt.Fprintf(os.Stderr, "[mask-retry-trace] stage=target bounds=%v sample=(%d,%d) pixel=%#v viewport=(%.6g,%.6g) region=%v\\n",
+			fmt.Fprintf(os.Stderr, "[mask-retry-trace] stage=target bounds=%v sample=(%d,%d) pixel=%#v viewport=(%.6g,%.6g) region=%v\n",
 				surfaceBounds, x, y, layer.RGBAAt(x,y), parentViewportWidth, parentViewportHeight, region)
 		}
 		contentMatrix,composeErr:=multiplyFiniteMatrices(m,targetTransform);if composeErr!=nil{return fmt.Errorf("%w: %v",ErrUnsupportedTransform,composeErr)}
@@ -13888,7 +13888,7 @@ func renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients ma
 		for _,child:=range maskNode.children {if e:=renderNode(maskLayer,child,maskStyle,contentMatrix,gradients,patterns,ids,useStack,clipStack,budget);e!=nil{return e}}
 		if os.Getenv("GO_SVG_MASK_RETRY_TRACE") == "1" {
 			x, y := region.Min.X+region.Dx()/2, region.Min.Y+region.Dy()/2
-			fmt.Fprintf(os.Stderr, "[mask-retry-trace] stage=mask-content bounds=%v sample=(%d,%d) pixel=%#v maskType=%q matrix=%+v\\n",
+			fmt.Fprintf(os.Stderr, "[mask-retry-trace] stage=mask-content bounds=%v sample=(%d,%d) pixel=%#v maskType=%q matrix=%+v\n",
 				surfaceBounds, x, y, maskLayer.RGBAAt(x,y), maskStyle.maskType, contentMatrix)
 		}
 		maskType:=maskStyle.maskType; if maskType!="alpha" && maskType!="luminance"{return fmt.Errorf("unsupported mask-type %q",maskType)}
@@ -13905,7 +13905,7 @@ func renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients ma
 		for yy:=region.Min.Y;yy<region.Max.Y;yy++ {for xx:=region.Min.X;xx<region.Max.X;xx++ {i:=layer.PixOffset(xx,yy);mi:=maskLayer.PixOffset(xx,yy);a:=uint32(maskLayer.Pix[mi+3]);layer.Pix[i]=uint8(uint32(layer.Pix[i])*a/255);layer.Pix[i+1]=uint8(uint32(layer.Pix[i+1])*a/255);layer.Pix[i+2]=uint8(uint32(layer.Pix[i+2])*a/255);layer.Pix[i+3]=uint8(uint32(layer.Pix[i+3])*a/255);srcA:=layer.Pix[i+3];if srcA==0{continue};src:=color.NRGBA{R:uint8(min(255,uint32(layer.Pix[i])*255/uint32(srcA))),G:uint8(min(255,uint32(layer.Pix[i+1])*255/uint32(srcA))),B:uint8(min(255,uint32(layer.Pix[i+2])*255/uint32(srcA))),A:srcA};blend(dst,xx,yy,src)}}
 		if os.Getenv("GO_SVG_MASK_RETRY_TRACE") == "1" {
 			x, y := region.Min.X+region.Dx()/2, region.Min.Y+region.Dy()/2
-			fmt.Fprintf(os.Stderr, "[mask-retry-trace] stage=published sample=(%d,%d) dst=%#v\\n", x, y, dst.RGBAAt(x,y))
+			fmt.Fprintf(os.Stderr, "[mask-retry-trace] stage=published sample=(%d,%d) dst=%#v\n", x, y, dst.RGBAAt(x,y))
 		}
 		return nil
 		}
