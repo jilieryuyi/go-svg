@@ -1814,3 +1814,13 @@ go test -run '^TestComposedAffineNestedSVGRegionScopesBackgroundAlpha/anisotropi
 - 本轮没有运行独立边界用例，不将之前轮次的 PASS 记成本轮结果。
 - 输出重建 trace 显示 8x8 案例四个 taps 权重为 0.416667/0.416667/0.083333/0.083333，最后一个为透明；13x11 案例前两个透明 taps 权重合计 0.208333，后两个 tap 分别为 0x7a、0x80。此为输出重建阶段的直接观测，不足以证明透明 tap 应当被裁掉。不得更改期望像素或放宽区域保护。
 - 本轮没有生产代码改动；未报告 build/vet/full-suite/race/coverage。DEV-1075 仍 OPEN/P0。
+
+
+## 2026-12-31 — DEV-1075 复测与源码核对
+
+- 日志 blob：`594e9608a37bbf2f78ee7090c9aae308dfb89afa`（17,464 bytes）；测试前 main HEAD：`252de6260085a5ed4e757fc157d5901cffc531ae`。根目录仅有 `debug.log`。
+- `TestComposedAffineNestedSVGRegionScopesBackgroundAlpha`：device-raster PASS；filterRes-raster FAIL，实际 (117,69,0,186)，期望 (128,64,0,192)；anisotropic-fractional-filterRes FAIL，实际 (100,77,0,178)，期望 (128,64,0,192)。
+- 源码核对 `filter.go:9921-9984`：最终 filter surface 恢复先将连续 raster sample 坐标限制在 primitiveRegion 对应的像素中心范围，再调用双线性采样。当前失败 trace 中四个输出 taps (1,1)、(2,1)、(1,2)、(2,2) 均在 raster primitiveRegion (0,0)-(8,5) 内；所以不能把本轮现象简单归因于最终输出 tap 越过 primitiveRegion。
+- 更直接的上游证据是 8x8 raster (2,2)：目标采样中心在 filter 输出范围内，但 BackgroundAlpha 输入采样的两个正权重源 tap (2,3)、(3,3) 的像素中心均在 enable-background 区域外，被过滤后该 raster cell 得到透明值。最终输出重建只是把该透明 cell 的值插值进设备像素。13x11 也存在输入采样 tap 的区域门控与部分有效权重。
+- 下一步应先为 BackgroundAlpha 输入采样建立像素贡献 oracle（明确像素中心规则或面积覆盖规则），同时断言区域外不泄漏；不先修改最终输出恢复，不更改 expected pixels。
+- 本轮未修改生产代码/测试期望；日志未报告 build/vet/full-suite/race/coverage。DEV-1075 继续 OPEN/P0。
