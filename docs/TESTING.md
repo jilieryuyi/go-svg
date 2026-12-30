@@ -1121,3 +1121,17 @@ Next step: run the new oracle alongside the existing focused affine tests. If th
 - GitHub Actions push run `52657057719`（commit `715706c1438387ffdf2e642ad1a574d751265085`）查询时仍为 in progress，Test step 正在执行；不标记 CI 通过。
 - 无生产代码或断言改动；没有全量测试、race、fuzz、coverage、benchmark 或独立 renderer 对照结果。DEV-1075 继续 OPEN / P0。
 - 下一步：基于已验证的几何 oracle，新增单独的 filterRes sample-center / source-pixel reconstruction 对照，分别固定输入重建与输出恢复的变量；在语义明确前不更改区域半开边界、归一化策略或预期像素。
+
+
+## DEV-1075 与全量回归超时复测（2026-12-30）
+
+- 最新仓库根目录 `debug.log` blob SHA：`47bf6b23e4611b1bb556d0b1570b3c24b0bd48ff`（589,085 bytes）。
+- 用户本地先执行 `git checkout .`（Git 输出 Updated 0 paths from the index，未见工作树路径被重置），再 `git pull`，从 `715706c14` 快进到文档提交 `80d2a7487`。
+- `go build ./...`、`go vet ./...` 均 exit 0。
+- 全量 `go test -timeout=60s` exit 1：运行约 60.063 秒后触发 `panic: test timed out after 1m0s`。超时栈停在 `TestUseReferenceDepthLimitForAcyclicChains`，活动调用链包含 `renderNodeWithBackgroundCapture`、`renderWithSVGReferenceStack`、`collectCSSRules` 和 `subtreeHasBackgroundFilter`。全量运行输出包含大量其他失败项；在超时终止前不能把它们都归因于 DEV-1075，也不能当作一份完成的全量测试结果。必须先单独运行深度边界用例，确认是否稳定超时及其错误路径。
+- 用户随后执行了上轮指定的 5 项定向测试。独立仿射覆盖率 oracle PASS（含 half/full/outside 5 个子用例）；BackgroundAlpha/BackgroundImage 一致性不变量 PASS；uniform filterRes round-trip PASS。两项 composed-affine Background 测试仍失败，device-raster 控制通过，8×8 与 13×11 filterRes 两组失败。
+- 8×8 BackgroundAlpha 输出 (44,106,0,150)，13×11 输出 (117,69,0,186)，期望 (128,64,0,192)；BackgroundImage/multiply 输出分别为 (0,109,129,255)、(0,71,23,255)，期望不透明黑色。
+- 采样 trace 显示 8×8 的 Background 双线性 taps 各占 0.25，其中一个区域外 tap 为透明，结果 alpha 84；SourceGraphic 同一采样位置的四个 tap 中三个不透明、一个 alpha 159，结果明显不同。13×11 的区域外 tap 权重为 0.054743，Background alpha 重建为 121。该证据支持两路输入的 device-raster 预采样结果不同，但仍不足以断言 SVG 规范要求面积覆盖率或指定唯一修复阶段。
+- 本轮没有生产代码或既有断言修改。DEV-1075 继续 OPEN / P0。全量测试未完成；无 race、fuzz、coverage、benchmark 或独立 renderer 对照结果。
+- GitHub Actions push run `52657589883`（当前 main HEAD `4a6c0ab088f12c39a28d07d7f861548c8672fed4`）查询时仍在运行，Test step 尚未结束。
+- 下一步先独立复测 `TestUseReferenceDepthLimitForAcyclicChains`，避免全量超时掩盖它自身的行为；同时保留 DEV-1075 定向复测。
