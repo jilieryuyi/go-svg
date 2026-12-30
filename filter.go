@@ -8752,15 +8752,13 @@ func resampleBackgroundFilterSurfaceToRaster(dst, src *image.RGBA, space svgFilt
 						fmt.Fprintf(os.Stderr, "[pattern-trace] background-resample pixel=(%d,%d) deviceCenter=(%.6f,%.6f) tap=(%d,%d) weight=%.6f inBounds=%t inRegion=%t value=%#v\n",
 							x, y, ux, uy, px, py, weight, inBounds, inRegion, tap)
 					}
-					// The explicit enable-background region clips the sample
-					// center, not the individual reconstruction taps. Taps whose
-					// pixel centers lie outside that region are not part of the
-					// captured backdrop and must not dilute an otherwise valid
-					// in-region sample. Renormalize over the in-region taps so a
-					// filterRes sample just inside an affine region boundary keeps
-					// the backdrop value instead of acquiring artificial
-					// transparency from the region's rasterized edge.
-					if !inRegion { continue }
+					// The Background scope gates the filterRes sample center
+					// above. Once that center is inside the scope, reconstruct it
+					// from the complete in-bounds source footprint. The captured
+					// device surface deliberately retains boundary-crossing pixels
+					// inside the mapped region bounds; filtering taps again by
+					// their centers would discard valid coverage at affine edges.
+					if !inBounds { continue }
 					i := src.PixOffset(px, py)
 					alpha := float64(src.Pix[i+3])
 					for channel := 0; channel < 3; channel++ {
@@ -8888,10 +8886,8 @@ func resampleFilterSurfaceToDeviceWithinFloatRegion(dst, src *image.RGBA, space 
 	if len(backgroundFrames) > 1 {
 		return fmt.Errorf("SVG filter output accepts at most one Background scope")
 	}
-	var backgroundFrame *backgroundContext
-	if len(backgroundFrames) == 1 {
-		backgroundFrame = backgroundFrames[0]
-	}
+	// Keep accepting the optional Background scope for compatibility.
+	// It constrains BackgroundImage/BackgroundAlpha inputs, not output taps.
 	if dst == nil || src == nil || src.Bounds() != space.rasterBounds || space.userBounds.Empty() || !primitiveRegion.valid || !primitiveRegion.finite() {
 		return fmt.Errorf("invalid SVG filter primitive-region resampling input")
 	}
@@ -8943,79 +8939,12 @@ func resampleFilterSurfaceToDeviceWithinFloatRegion(dst, src *image.RGBA, space 
 				continue
 			}
 			// A filter result that consumes a scoped BackgroundImage or
-			// BackgroundAlpha can change discontinuously at the scope boundary.
-			// For output samples inside the scope, avoid mixing neighboring
-			// raster samples whose centers are outside it. Outside the scope,
-			// retain ordinary reconstruction because SourceGraphic and other
-			// non-backdrop contributions remain valid there.
-			traceBackgroundOutput := os.Getenv("GO_SVG_BACKGROUND_TRACE") != "" && x == 4 && y == 1
-			if traceBackgroundOutput {
-				fmt.Fprintf(os.Stderr, "[background-output] mapping rasterToUser=%+v userToRaster=%+v rasterBounds=%v userBounds=%v\n", space.rasterToUser, space.userToRaster, space.rasterBounds, space.userBounds)
-				fmt.Fprintf(os.Stderr, "[background-output] device=(%d,%d) raster=(%.6f,%.6f) primitiveRegion=%+v sample=(%.6f,%.6f) centerInside=%t\n",
-					x, y, rx, ry, primitiveRegion, sampleX, sampleY,
-					backgroundPointInRegion(backgroundFrame, float64(x)+0.5, float64(y)+0.5))
-			}
-			if !backgroundPointInRegion(backgroundFrame, float64(x)+0.5, float64(y)+0.5) {
-				// Outside the explicit Background scope, the filter output is
-				// still valid (for example SourceGraphic can pass through when
-				// BackgroundImage is transparent). Preserve ordinary output
-				// reconstruction there; only constrain taps for samples whose
-				// centers are inside the scoped backdrop region.
-				sampleFilterBilinear(dst, x, y, src, sampleX, sampleY)
-				continue
-			}
-			x0, y0 := int(math.Floor(sampleX)), int(math.Floor(sampleY))
-			fx, fy := sampleX-float64(x0), sampleY-float64(y0)
-			var sums [4]float64
-			weightSum := 0.0
-			for oy := 0; oy <= 1; oy++ {
-				for ox := 0; ox <= 1; ox++ {
-					px, py := x0+ox, y0+oy
-					if !image.Pt(px, py).In(src.Bounds()) {
-						continue
-					}
-				dx, dy := space.rasterToUser.point(float64(px)+0.5, float64(py)+0.5)
-					inRegion := finiteMatrixValue(dx) && finiteMatrixValue(dy) && backgroundPointInRegion(backgroundFrame, dx, dy)
-					if traceBackgroundOutput {
-						localX, localY, localOK := backgroundFrame.regionInverse.point(backgroundFrame.regionTransform, dx, dy)
-						fmt.Fprintf(os.Stderr, "[background-output] tap=(%d,%d) device=(%.6f,%.6f) regionLocal=(%.6f,%.6f) localOK=%t inRegion=%t rgba=%#v\n",
-							px, py, dx, dy, localX, localY, localOK, inRegion, src.RGBAAt(px, py))
-					}
-					if !inRegion {
-						continue
-					}
-					weight := 1.0
-					if ox == 0 { weight *= 1-fx } else { weight *= fx }
-					if oy == 0 { weight *= 1-fy } else { weight *= fy }
-					if weight == 0 {
-						continue
-					}
-					i := src.PixOffset(px, py)
-					for channel := 0; channel < 4; channel++ {
-						sums[channel] += float64(src.Pix[i+channel]) * weight
-					}
-					weightSum += weight
-				}
-			}
-			if weightSum == 0 {
-				continue
-			}
-			di := dst.PixOffset(x, y)
-			for channel := range sums {
-				dst.Pix[di+channel] = filterByte(sums[channel] / weightSum)
-			}
-			if traceBackgroundOutput {
-				fmt.Fprintf(os.Stderr, "[background-output] result=%#v weightSum=%.6f\n", dst.RGBAAt(x, y), weightSum)
-			}
-			if trace { fmt.Fprintf(os.Stderr, "[pattern-trace] background-output device=(%d,%d) raster=(%.6f,%.6f) taps=(%d,%d)/(%d,%d) frac=(%.6f,%.6f) weightSum=%.6f result=%v\n", x, y, rx, ry, x0, y0, x0+1, y0+1, fx, fy, weightSum, dst.Pix[di:di+4]) }
-		}
-	}
-	return nil
-}
-
-
-// svgFilterRasterMatrix composes the device-to-raster mapping with the
-// existing user-to-device transform. Filter primitive geometry can then be
+			// BackgroundAlpha can change discontinuously			// Reconstruct the completed filter result with the ordinary
+			// bilinear footprint. Background scope constrains backdrop input
+			// sampling, not the filter output's neighboring raster taps: those
+			// taps can contain valid SourceGraphic and primitive contributions
+			// outside the backdrop region.
+			sampleFilterBilinear(dst, x, y, src, sampleX, sampleY)-to-device transform. Filter primitive geometry can then be
 // evaluated in the intermediate raster coordinate system without changing
 // the original element transform.
 // svgFilterRasterPrimitiveRadii converts primitive-unit radii into the
