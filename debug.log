@@ -72,7 +72,7 @@ Already up to date.
     --- FAIL: TestComposedAffineNestedSVGRegionScopesBackgroundAlpha/filterRes-raster (0.00s)
         background_test.go:262: pixel inside composed transformed region = color.RGBA{R:0x75, G:0x45, B:0x0, A:0xba}, want premultiplied red-over-green color.RGBA{R:0x80, G:0x40, B:0x0, A:0xc0}
 FAIL
-FAIL	github.com/jilieryuyi/go-svg	0.065s
+FAIL	github.com/jilieryuyi/go-svg	0.100s
 FAIL
 
 ===== exit 1 =====
