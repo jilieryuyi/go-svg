@@ -7855,3 +7855,10 @@ A new test-only independent geometry oracle was committed in `background_test.go
 - A separate critical stall occurs in `TestUseReferenceDepthLimitWithSymbolAndNestedViewport` at `use_test.go:699`. The trace repeatedly recurses through nested SVG render/background-capture frames and use reference-stack entry. It is a timeout, not yet proven stack overflow; retrieve the complete timeout header and isolate this test with a longer timeout before changing depth semantics.
 - Priority: (1) establish bounded completion of the exact-depth mixed Symbol/nested-SVG reference chain and inspect `activeSVGReferenceDepth` accounting; (2) continue independent DEV-1075 filterRes sampling diagnosis; (3) cluster nested feImage/background snapshot, Pattern cache/retry, clipPath and filter failures using focused tests. Do not collapse the 715 failure lines into one defect.
 - No source or test code changed. The current evidence is user-log only; remote GitHub session cannot execute Go tests.
+
+
+## 2026-12-30 — Corrected reference-depth triage interpretation
+
+- Latest full-suite command is `go test -timeout=60s`; it hits the package-wide 60s timeout. The final goroutine stack happens to be in `TestUseReferenceDepthLimitForAcyclicChains`, but there is no test-specific FAIL record or isolated execution in the log. Do not claim a proven isolated stall until running that exact test with its own 180s timeout.
+- `TestMixedFeImageUseReferenceChainRendersAtExactDepthLimit` definitely fails with unsupported `feImage`, but its builder places `feImage` directly under `g`, outside a `filter`. This is invalid SVG structure. Replace the fixture with valid filters attached to graphics elements before drawing conclusions about mixed use/feImage depth accounting; keep exact-limit and limit+1 assertions.
+- Keep DEV-1075 filterRes failures as a separate open issue. Do not combine full-suite failure count, timeout stack location, malformed fixture, and filterRes pixel mismatch into one root cause.
