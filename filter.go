@@ -3147,7 +3147,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 			}
 			traceBackgroundBlend := os.Getenv("GO_SVG_BACKGROUND_TRACE") != ""
 			if traceBackgroundBlend {
-				for _, point := range []image.Point{{1, 1}, {2, 1}} {
+				for _, point := range []image.Point{{1, 1}, {2, 1}, {1, 2}, {2, 2}} {
 					var sourcePixel, backdropPixel color.RGBA
 					if point.In(blendA.Bounds()) { sourcePixel = blendA.RGBAAt(point.X, point.Y) }
 					if point.In(blendB.Bounds()) { backdropPixel = blendB.RGBAAt(point.X, point.Y) }
@@ -3161,7 +3161,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 				blendFilterSurfaces(out, blendA, blendB, mode)
 			}
 			if traceBackgroundBlend {
-				for _, point := range []image.Point{{1, 1}, {2, 1}} {
+				for _, point := range []image.Point{{1, 1}, {2, 1}, {1, 2}, {2, 2}} {
 					var resultPixel color.RGBA
 					if point.In(out.Bounds()) { resultPixel = out.RGBAAt(point.X, point.Y) }
 					fmt.Fprintf(os.Stderr, "[background-blend] output mode=%s raster=%v rgba=%#v\n",
