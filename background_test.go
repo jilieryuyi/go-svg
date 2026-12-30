@@ -19679,3 +19679,97 @@ func TestBackgroundCaptureRollbackRunsAfterDirectChildScopeUnwinds(t *testing.T)
 		t.Fatalf("final cleanup: frame=%p reserved=%d", budget.background, budget.usedPixels)
 	}
 }
+
+
+// backgroundTestClipPolygon clips a convex polygon to one axis-aligned
+// half-plane. It is deliberately test-local and does not use renderer
+// clipping/rasterization code, keeping the coverage oracle independent.
+func backgroundTestClipPolygon(polygon [][2]float64, axis int, edge float64, keepGreater bool) [][2]float64 {
+	if len(polygon) == 0 {
+		return nil
+	}
+	inside := func(point [2]float64) bool {
+		if keepGreater {
+			return point[axis] >= edge
+		}
+		return point[axis] <= edge
+	}
+	intersection := func(a, b [2]float64) [2]float64 {
+		delta := b[axis] - a[axis]
+		if delta == 0 {
+			return a
+		}
+		t := (edge - a[axis]) / delta
+		return [2]float64{
+			a[0] + t*(b[0]-a[0]),
+			a[1] + t*(b[1]-a[1]),
+		}
+	}
+	result := make([][2]float64, 0, len(polygon)+2)
+	previous := polygon[len(polygon)-1]
+	previousInside := inside(previous)
+	for _, current := range polygon {
+		currentInside := inside(current)
+		switch {
+		case currentInside && previousInside:
+			result = append(result, current)
+		case currentInside && !previousInside:
+			result = append(result, intersection(previous, current), current)
+		case !currentInside && previousInside:
+			result = append(result, intersection(previous, current))
+		}
+		previous, previousInside = current, currentInside
+	}
+	return result
+}
+
+// backgroundTestAffinePixelCoverage computes exact polygon/pixel intersection
+// area for a transformed rectangle. It intentionally avoids antialiasing,
+// sampleFilterBilinear, and all renderer-owned coverage helpers.
+func backgroundTestAffinePixelCoverage(transform matrix, rect floatBounds, pixel image.Rectangle) float64 {
+	polygon := [][2]float64{
+		{transform.a*rect.minX + transform.c*rect.minY + transform.e, transform.b*rect.minX + transform.d*rect.minY + transform.f},
+		{transform.a*rect.maxX + transform.c*rect.minY + transform.e, transform.b*rect.maxX + transform.d*rect.minY + transform.f},
+		{transform.a*rect.maxX + transform.c*rect.maxY + transform.e, transform.b*rect.maxX + transform.d*rect.maxY + transform.f},
+		{transform.a*rect.minX + transform.c*rect.maxY + transform.e, transform.b*rect.minX + transform.d*rect.maxY + transform.f},
+	}
+	polygon = backgroundTestClipPolygon(polygon, 0, float64(pixel.Min.X), true)
+	polygon = backgroundTestClipPolygon(polygon, 0, float64(pixel.Max.X), false)
+	polygon = backgroundTestClipPolygon(polygon, 1, float64(pixel.Min.Y), true)
+	polygon = backgroundTestClipPolygon(polygon, 1, float64(pixel.Max.Y), false)
+	if len(polygon) < 3 {
+		return 0
+	}
+	twiceArea := 0.0
+	for i, point := range polygon {
+		next := polygon[(i+1)%len(polygon)]
+		twiceArea += point[0]*next[1] - next[0]*point[1]
+	}
+	return math.Abs(twiceArea) / 2
+}
+
+// TestBackgroundAffineCoverageOracleUsesExactPolygonPixelOverlap establishes
+// analytically known partial/full pixel coverage for a rotated/sheared
+// rectangle. It is a geometry oracle for subsequent filterRes sampling tests,
+// not an assertion that bilinear reconstruction must equal area coverage.
+func TestBackgroundAffineCoverageOracleUsesExactPolygonPixelOverlap(t *testing.T) {
+	transform := matrix{a: 0, b: 1, c: -1, d: 1, e: 5, f: 0}
+	rect := floatBounds{minX: 0, minY: 0, maxX: 2, maxY: 2, valid: true}
+	for _, tc := range []struct {
+		name string
+		pixel image.Rectangle
+		want float64
+	}{
+		{name: "left-half-covered", pixel: image.Rect(3, 1, 4, 2), want: 0.5},
+		{name: "interior-full", pixel: image.Rect(4, 1, 5, 2), want: 1},
+		{name: "interior-full-lower", pixel: image.Rect(3, 2, 4, 3), want: 1},
+		{name: "right-half-covered", pixel: image.Rect(4, 2, 5, 3), want: 0.5},
+		{name: "outside", pixel: image.Rect(2, 1, 3, 2), want: 0},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			if got := backgroundTestAffinePixelCoverage(transform, rect, tc.pixel); math.Abs(got-tc.want) > 1e-12 {
+				t.Fatalf("independent affine coverage for pixel %v = %.12f, want %.12f", tc.pixel, got, tc.want)
+			}
+		})
+	}
+}
