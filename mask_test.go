@@ -1525,7 +1525,7 @@ func TestMixedMaskClipUseFilterReferenceDepthBoundary(t *testing.T) {
 	}{
 		{name: "one below", maskCount: 125, useCount: 124, extraMarkerMask: true, wantDepth: maxSVGReferenceDepth - 1},
 		{name: "exact limit", maskCount: 126, useCount: 125, wantDepth: maxSVGReferenceDepth},
-		{name: "one over", maskCount: 127, useCount: 126, extraMarkerMask: true, wantDepth: maxSVGReferenceDepth + 1, wantErr: true},
+		{name: "one over", maskCount: 126, useCount: 126, extraMarkerMask: true, wantDepth: maxSVGReferenceDepth + 1, wantErr: true},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
@@ -1553,7 +1553,7 @@ func TestMixedMaskClipUseFilterReferenceDepthBoundary(t *testing.T) {
 // parsed document must be reusable once the over-depth edge is repaired.
 func TestMixedMaskClipUseFilterReferenceFailureAllowsSameBudgetRetry(t *testing.T) {
 	t.Setenv("GO_SVG_REFERENCE_DEPTH_TRACE", "1")
-	source := buildMixedMaskUseFilterReferenceDepthSVG(127, 126, true)
+	source := buildMixedMaskUseFilterReferenceDepthSVG(126, 126, true)
 	root, err := parseSVG(bytes.NewReader(source))
 	if err != nil {
 		t.Fatalf("parseSVG() mixed reference fixture: %v", err)
@@ -1579,7 +1579,7 @@ func TestMixedMaskClipUseFilterReferenceFailureAllowsSameBudgetRetry(t *testing.
 		if node == nil {
 			return nil
 		}
-		if node.attrs["id"] == "mixed-use-125" {
+		if node.attrs["id"] == "mixed-use-124" {
 			return node
 		}
 		for _, child := range node.children {
