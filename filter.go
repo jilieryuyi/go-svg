@@ -8886,13 +8886,12 @@ func resampleFilterSurfaceToDeviceWithinFloatRegion(dst, src *image.RGBA, space 
 	if len(backgroundFrames) > 1 {
 		return fmt.Errorf("SVG filter output accepts at most one Background scope")
 	}
-	// Keep accepting the optional Background scope for compatibility.
-	// It constrains BackgroundImage/BackgroundAlpha inputs, not output taps.
+	// The optional Background scope is accepted for compatibility. It limits
+	// backdrop input sampling, not reconstruction of the completed filter.
 	if dst == nil || src == nil || src.Bounds() != space.rasterBounds || space.userBounds.Empty() || !primitiveRegion.valid || !primitiveRegion.finite() {
 		return fmt.Errorf("invalid SVG filter primitive-region resampling input")
 	}
 	clear(dst.Pix)
-	trace := os.Getenv("GO_SVG_PATTERN_TRACE_ID") != ""
 	bounds := src.Bounds()
 	minSampleX := math.Max(float64(bounds.Min.X), math.Ceil(primitiveRegion.minX-0.5))
 	minSampleY := math.Max(float64(bounds.Min.Y), math.Ceil(primitiveRegion.minY-0.5))
@@ -8918,66 +8917,16 @@ func resampleFilterSurfaceToDeviceWithinFloatRegion(dst, src *image.RGBA, space 
 			}
 			sampleX := math.Max(minSampleX, math.Min(maxSampleX, rx-0.5))
 			sampleY := math.Max(minSampleY, math.Min(maxSampleY, ry-0.5))
-			if backgroundFrame == nil {
-				if os.Getenv("GO_SVG_BACKGROUND_TRACE") != "" && x == 4 && y == 1 {
-					fmt.Fprintf(os.Stderr, "[background-output] device=(%d,%d) raster=(%.6f,%.6f) primitiveRegion=%+v sample=(%.6f,%.6f)\n",
-						x, y, rx, ry, primitiveRegion, sampleX, sampleY)
-					x0, y0 := int(math.Floor(sampleX)), int(math.Floor(sampleY))
-					for oy := 0; oy <= 1; oy++ {
-						for ox := 0; ox <= 1; ox++ {
-							px, py := x0+ox, y0+oy
-							var rgba color.RGBA
-							if image.Pt(px, py).In(src.Bounds()) { rgba = src.RGBAAt(px, py) }
-							fmt.Fprintf(os.Stderr, "[background-output] tap=(%d,%d) rgba=%#v\n", px, py, rgba)
-						}
-					}
-				}
-				sampleFilterBilinear(dst, x, y, src, sampleX, sampleY)
-				if os.Getenv("GO_SVG_BACKGROUND_TRACE") != "" && x == 4 && y == 1 {
-					fmt.Fprintf(os.Stderr, "[background-output] restored=(%d,%d) rgba=%#v\n", x, y, dst.RGBAAt(x, y))
-				}
-				continue
-			}
-			// A filter result that consumes a scoped BackgroundImage or
-			// BackgroundAlpha can change discontinuously			// Reconstruct the completed filter result with the ordinary
-			// bilinear footprint. Background scope constrains backdrop input
-			// sampling, not the filter output's neighboring raster taps: those
-			// taps can contain valid SourceGraphic and primitive contributions
-			// outside the backdrop region.
-			sampleFilterBilinear(dst, x, y, src, sampleX, sampleY)-to-device transform. Filter primitive geometry can then be
+			sampleFilterBilinear(dst, x, y, src, sampleX, sampleY)
+		}
+	}
+	return nil
+}
+
+// svgFilterRasterMatrix composes the device-to-raster mapping with the
+// existing user-to-device transform. Filter primitive geometry can then be
 // evaluated in the intermediate raster coordinate system without changing
 // the original element transform.
-// svgFilterRasterPrimitiveRadii converts primitive-unit radii into the
-// active intermediate-raster pixel axes. The existing separable kernels can
-// represent axis-aligned transforms and isotropic rotations, but must reject
-// general shear/anisotropic rotation rather than silently approximate them.
-func svgFilterRasterPrimitiveRadii(context svgFilterSurfaceContext, userToDevice matrix, x, y float64, allowIsotropicRotation bool) (float64, float64, error) {
-	rasterMatrix, err := svgFilterRasterMatrix(context.rasterSpace, userToDevice)
-	if err != nil {
-		return 0, 0, err
-	}
-	return filterPrimitiveDeviceRadii(rasterMatrix, x, y, allowIsotropicRotation)
-}
-
-// svgFilterRasterPrimitiveVector maps a displacement in primitive user
-// units directly into the active intermediate-raster axes. Translation is
-// excluded because offsets are vectors, not points.
-func svgFilterRasterPrimitiveVector(context svgFilterSurfaceContext, userToDevice matrix, dx, dy float64) (float64, float64, error) {
-	if !finiteMatrixValue(dx) || !finiteMatrixValue(dy) {
-		return 0, 0, fmt.Errorf("non-finite SVG filter primitive displacement")
-	}
-	rasterMatrix, err := svgFilterRasterMatrix(context.rasterSpace, userToDevice)
-	if err != nil {
-		return 0, 0, err
-	}
-	rasterDX := rasterMatrix.a*dx + rasterMatrix.c*dy
-	rasterDY := rasterMatrix.b*dx + rasterMatrix.d*dy
-	if !finiteMatrixValue(rasterDX) || !finiteMatrixValue(rasterDY) {
-		return 0, 0, fmt.Errorf("non-finite SVG filter raster displacement")
-	}
-	return rasterDX, rasterDY, nil
-}
-
 func svgFilterRasterMatrix(space svgFilterRasterSpace, userToDevice matrix) (matrix, error) {
 	if !userToDevice.finite() || !space.userToRaster.finite() || space.userBounds.Empty() || space.rasterBounds.Empty() {
 		return matrix{}, fmt.Errorf("invalid SVG filter raster matrix input")
