@@ -7839,3 +7839,11 @@ A new test-only independent geometry oracle was committed in `background_test.go
 - **Status remains OPEN/P0.** No source or test assertion changed. Next: isolate SourceGraphic-only behavior under the exact transform and filterRes values; compare direct high-resolution or analytical coverage against the current device-raster-to-filterRes bilinear path; then isolate Background-only input and output reconstruction. Only then decide which sampling stage violates the required SVG behavior.
 - The log's initial `git checkout .` reported `Updated 0 paths from the index`, so no tracked modifications were discarded in this run. Remove this destructive reset from future local test scripts.
 - Execution boundary: test outcomes are user-log evidence; no Go command was executed in the remote GitHub editing environment.
+
+
+## 2026-12-30 — Build/vet-only checkpoint (no test evidence)
+
+- Latest root `debug.log` blob `e72e6e4486bd5ed31ab259200fb827ae71d07419` (533 bytes, 25 lines; commit `839eef00e2f0632372eae3dbcd523f784be56540`) records only `go build` and `go vet`, both exit 0. No `go test` command or test results are present.
+- Do not interpret this as a DEV-1075 fix or test pass. The previous focused run remains the latest test evidence: device-raster cases pass; filterRes 8×8 and anisotropic 13×11 variants fail. DEV-1075 remains OPEN/P0.
+- Next action: rerun the focused pair and serial root package tests after the next code change; include full command and exit status in the log. Keep the local harness free of `git checkout .` so tracked user modifications are protected.
+- No production/test code changed in this checkpoint; only this plan/status note is added.
