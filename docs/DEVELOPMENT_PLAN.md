@@ -8080,3 +8080,15 @@ A new test-only independent geometry oracle was committed in `background_test.go
 - resampleFilterSurfaceToDeviceWithinFloatRegion 当前只按 primitive subregion 限制输出 tap；注释明确 Background frame 仅限制 backdrop input。需要确认 enable-background 区域对完成滤镜输出重建的规范语义，不能仅凭像素值就对区域外 tap 做排除和权重归一化。
 - **下一步诊断：**记录输出四个 raster tap 的 device-space 中心及其 Background region membership；对照相邻边界像素和现有 outside-region 断言。保持 feComposite 算法和像素期望不变，直到区域边界重建规则有充分依据。
 - 状态保持 OPEN / P0。远程 GitHub 环境未执行 Go；定向测试由用户日志确认 FAIL。移除测试脚本中的 git checkout .。
+
+
+### DEV-1075 — 2026-12-31 повтор focused rerun: оба filterRes варианта продолжают失败
+
+- 最新 main HEAD：`962f0e8555d16452e4d59dbe70b06bb597d3e149`（commit message: `debug test`）；根目录仅有 `debug.log`，blob `66ef83f6ab2ef8994ef375a4d69e8e42c8697a86`。
+- 用户执行 `go test -run '^TestComposedAffineNestedSVGRegionScopesBackgroundAlpha$' -count=1 -parallel=1 -v -timeout=180s .`，退出码 1。device-raster PASS；filterRes-raster 与 anisotropic-fractional-filterRes FAIL。
+- 实际像素仍为 8×8: RGBA(117,69,0,186)，期望 RGBA(128,64,0,192)；13×11: RGBA(100,77,0,178)，期望 RGBA(128,64,0,192)。
+- 源码复核：`backgroundPixelInRegion` 将整数像素映射到中心 (x+0.5,y+0.5)，而 `resampleBackgroundFilterSurfaceToRaster` 先按 filterRes 采样中心做连续区域门控，再对设备像素中心做离散 tap 门控。8×8 raster (2,2) 的 filterRes 中心位于 enable-background 区域内，但其两个正权重源 tap (2,3)、(3,3) 的像素中心都在区域外，故 weightSum=0。该事实说明连续样本位置与离散源 tap 归属之间存在支持域不匹配；并不能据此直接放宽区域门控或改变输出恢复规则。
+- 当前 trace 证明 feComposite 的 operator=in 输入/输出符合预乘 alpha 运算；最终输出恢复也存在透明 tap 稀释。两者是可观察的后续阶段，尚未建立符合 SVG 区域语义的独立 oracle，因此根因仍未唯一确定。
+- 本轮没有生产代码或测试期望修改。日志没有报告 build/vet/full-suite；远程 GitHub 环境没有执行 Go。DEV-1075 保持 OPEN/P0。
+- Harness 仍包含 `git checkout .`；移除该破坏性步骤，并在下次运行记录预检 `git status --short`、HEAD 与 `go version`。
+- 下一步：不要重复无代码变化的同一测试。先构造最小合成表面，分别对连续变换区域覆盖率、源像素中心归属、filterRes 采样中心和输出恢复做独立断言；验证区域边界语义后再选采样算法。保持 outside-region 像素断言和现有期望值。
