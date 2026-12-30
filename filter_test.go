@@ -18821,43 +18821,84 @@ func TestMixedFeImageUseReferenceChainAcceptsExactDepthLimit(t *testing.T) {
 }
 
 
-// The exact-boundary chain must also survive the complete public rendering
-// path, not merely the preflight validator.
-func TestMixedFeImageUseReferenceChainRendersAtExactDepthLimit(t *testing.T) {
+// buildMixedFeImageUseReferenceChainSVG builds a real-render reference chain
+// with explicit Filter scopes around every feImage primitive. The outer
+// Filter+feImage pair is included in the total; a nested Filter+feImage edge
+// therefore contributes two scopes, while a <use> edge contributes one.
+func buildMixedFeImageUseReferenceChainSVG(useEdges, filterEdges int) []byte {
 	var source strings.Builder
 	source.WriteString(`<svg xmlns="http://www.w3.org/2000/svg" width="4" height="4"><defs>`)
-	for i := 0; i < maxSVGReferenceDepth; i++ {
-		if i%2 == 1 && i+1 < maxSVGReferenceDepth {
-			// feImage is a filter primitive, so keep it inside a real filter
-			// attached to rendered geometry rather than placing it under <g>.
-			source.WriteString(`<filter id="mixed-render-filter-`)
-			source.WriteString(strconv.Itoa(i))
-			source.WriteString(`" filterUnits="userSpaceOnUse" x="0" y="0" width="4" height="4"><feImage href="#mixed-render-boundary-`)
-			source.WriteString(strconv.Itoa(i + 1))
-			source.WriteString(`" x="0" y="0" width="4" height="4"/></filter>`)
+
+	totalEdges := useEdges + filterEdges
+	filterEdge := make([]bool, totalEdges)
+	remainingUses, remainingFilters := useEdges, filterEdges
+	for i := 0; i < totalEdges; i++ {
+		// Alternate Filter/feImage and <use> edges, starting with Filter.
+		// If one kind is exhausted, consume the remaining kind consecutively.
+		if remainingFilters > 0 && (i%2 == 0 || remainingUses == 0) {
+			filterEdge[i] = true
+			remainingFilters--
+		} else {
+			remainingUses--
 		}
+	}
+	if remainingUses != 0 || remainingFilters != 0 {
+		panic("mixed feImage reference-chain builder did not consume all edges")
+	}
+
+	for i, isFilter := range filterEdge {
+		if !isFilter {
+			continue
+		}
+		source.WriteString(`<filter id="mixed-render-filter-`)
+		source.WriteString(strconv.Itoa(i))
+		source.WriteString(`" filterUnits="userSpaceOnUse" x="0" y="0" width="4" height="4"><feImage href="#mixed-render-boundary-`)
+		source.WriteString(strconv.Itoa(i + 1))
+		source.WriteString(`" x="0" y="0" width="4" height="4"/></filter>`)
+	}
+	for i := 0; i <= totalEdges; i++ {
 		source.WriteString(`<g id="mixed-render-boundary-`)
 		source.WriteString(strconv.Itoa(i))
 		source.WriteString(`">`)
-		if i+1 < maxSVGReferenceDepth {
-			if i%2 == 0 {
-				source.WriteString(`<use href="#mixed-render-boundary-`)
-				source.WriteString(strconv.Itoa(i + 1))
-				source.WriteString(`"/>`)
-			} else {
-				source.WriteString(`<rect width="4" height="4" filter="url(#mixed-render-filter-`)
-				source.WriteString(strconv.Itoa(i))
-				source.WriteString(`)"/>`)
-			}
-		} else {
+		if i == totalEdges {
 			source.WriteString(`<rect width="4" height="4" fill="red"/>`)
+		} else if filterEdge[i] {
+			source.WriteString(`<rect width="4" height="4" filter="url(#mixed-render-filter-`)
+			source.WriteString(strconv.Itoa(i))
+			source.WriteString(`)"/>`)
+		} else {
+			source.WriteString(`<use href="#mixed-render-boundary-`)
+			source.WriteString(strconv.Itoa(i + 1))
+			source.WriteString(`"/>`)
 		}
 		source.WriteString(`</g>`)
 	}
 	source.WriteString(`<filter id="mixed-render-boundary-filter" filterUnits="userSpaceOnUse" x="0" y="0" width="4" height="4"><feImage href="#mixed-render-boundary-0" x="0" y="0" width="4" height="4"/></filter></defs><rect width="4" height="4" fill="none" filter="url(#mixed-render-boundary-filter)"/></svg>`)
+	return []byte(source.String())
+}
 
-	if _, err := Render([]byte(source.String()), Options{Width: 4, Height: 4}); err != nil {
+// The exact-boundary chain must survive the complete public rendering path.
+// Its live scopes are 2 (outer Filter+feImage), 84 <use> entries, and 85
+// nested Filter+feImage pairs: 2 + 84 + 2*85 = 256.
+func TestMixedFeImageUseReferenceChainRendersAtExactDepthLimit(t *testing.T) {
+	const useEdges, filterEdges = 84, 85
+	if got := 2 + useEdges + 2*filterEdges; got != maxSVGReferenceDepth {
+		t.Fatalf("test fixture scope arithmetic = %d, want %d", got, maxSVGReferenceDepth)
+	}
+	if _, err := Render(buildMixedFeImageUseReferenceChainSVG(useEdges, filterEdges), Options{Width: 4, Height: 4}); err != nil {
 		t.Fatalf("Render() error = %v, want success at exact mixed reference depth %d", err, maxSVGReferenceDepth)
+	}
+}
+
+// One additional <use> edge takes the same valid real-render graph to 257
+// active scopes and must be rejected by the public Render entry point.
+func TestMixedFeImageUseReferenceChainRenderRejectsOneOverDepthLimit(t *testing.T) {
+	const useEdges, filterEdges = 85, 85
+	if got := 2 + useEdges + 2*filterEdges; got != maxSVGReferenceDepth+1 {
+		t.Fatalf("test fixture scope arithmetic = %d, want %d", got, maxSVGReferenceDepth+1)
+	}
+	if _, err := Render(buildMixedFeImageUseReferenceChainSVG(useEdges, filterEdges), Options{Width: 4, Height: 4}); !errors.Is(err, ErrDocumentTooComplex) {
+		t.Fatalf("Render() error = %v, want ErrDocumentTooComplex at mixed reference depth %d", err, maxSVGReferenceDepth+1)
 	}
 }
 
