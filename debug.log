@@ -86,7 +86,7 @@ Already up to date.
 [sourcegraphic-resample] tap=(4,0) weight=0.359345 inBounds=true rgba=color.RGBA{R:0xff, G:0x0, B:0x0, A:0xff}
 [sourcegraphic-resample] tap=(3,1) weight=0.121583 inBounds=true rgba=color.RGBA{R:0xff, G:0x0, B:0x0, A:0xff}
 [sourcegraphic-resample] tap=(4,1) weight=0.413382 inBounds=true rgba=color.RGBA{R:0xff, G:0x0, B:0x0, A:0xff}
---- FAIL: TestComposedAffineNestedSVGRegionScopesBackgroundAlpha (0.00s)
+--- FAIL: TestComposedAffineNestedSVGRegionScopesBackgroundAlpha (0.01s)
     --- FAIL: TestComposedAffineNestedSVGRegionScopesBackgroundAlpha/filterRes-raster (0.00s)
         background_test.go:262: pixel inside composed transformed region = color.RGBA{R:0x75, G:0x45, B:0x0, A:0xba}, want premultiplied red-over-green color.RGBA{R:0x80, G:0x40, B:0x0, A:0xc0}
     --- FAIL: TestComposedAffineNestedSVGRegionScopesBackgroundAlpha/anisotropic-fractional-filterRes (0.00s)
@@ -191,13 +191,13 @@ Already up to date.
 [background-blend] output mode=multiply raster=(2,1) rgba=color.RGBA{R:0x0, G:0xff, B:0x0, A:0xff}
 [background-blend] output mode=multiply raster=(1,2) rgba=color.RGBA{R:0x0, G:0xe6, B:0x0, A:0xe6}
 [background-blend] output mode=multiply raster=(2,2) rgba=color.RGBA{R:0x0, G:0x0, B:0xc, A:0xff}
---- FAIL: TestComposedAffineNestedSVGRegionScopesBackgroundImage (0.00s)
+--- FAIL: TestComposedAffineNestedSVGRegionScopesBackgroundImage (0.01s)
     --- FAIL: TestComposedAffineNestedSVGRegionScopesBackgroundImage/filterRes-raster (0.00s)
         background_test.go:2974: pixel inside composed transformed region = color.RGBA{R:0x0, G:0x15, B:0x5, A:0xff}, want opaque black
     --- FAIL: TestComposedAffineNestedSVGRegionScopesBackgroundImage/anisotropic-fractional-filterRes (0.00s)
         background_test.go:2974: pixel inside composed transformed region = color.RGBA{R:0x0, G:0x35, B:0xc, A:0xff}, want opaque black
 FAIL
-FAIL	github.com/jilieryuyi/go-svg	0.057s
+FAIL	github.com/jilieryuyi/go-svg	0.109s
 FAIL
 
 ===== exit 1 =====
