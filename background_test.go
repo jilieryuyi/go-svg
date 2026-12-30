@@ -2976,6 +2976,61 @@ func TestComposedAffineNestedSVGRegionScopesBackgroundImage(t *testing.T) {
 	}
 }
 
+// TestComposedAffineNestedSVGRegionBackgroundExtendsBeyondRegion isolates
+// filterRes edge reconstruction from a painted geometry edge coincident with
+// the enable-background region. The backdrop covers the region with a margin,
+// so every in-region source sample should be fully covered before region clipping.
+func TestComposedAffineNestedSVGRegionBackgroundExtendsBeyondRegion(t *testing.T) {
+	for _, tc := range []struct {
+		name, filterRes string
+	}{
+		{name: "device-raster"},
+		{name: "filterRes-raster", filterRes: ` filterRes="8 8"`},
+		{name: "anisotropic-fractional-filterRes", filterRes: ` filterRes="13 11"`},
+	} {
+		t.Run("BackgroundAlpha/"+tc.name, func(t *testing.T) {
+			svg := `<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8">
+			<defs>
+				<filter id="mask"` + tc.filterRes + `><feComposite in="SourceGraphic" in2="BackgroundAlpha" operator="in"/></filter>
+			</defs>
+			<svg x="0" y="0" width="4" height="4"
+				transform="matrix(0 1 -1 1 5 0)" overflow="visible"
+				enable-background="new 0 0 2 2">
+				<rect x="-1" y="-1" width="10" height="10" fill="lime" opacity="0.5"/>
+				<rect x="0" y="0" width="8" height="8" fill="red" filter="url(#mask)"/>
+			</svg>
+			</svg>`
+			dst := image.NewRGBA(image.Rect(0, 0, 8, 8))
+			if _, _, err := renderDocument(strings.NewReader(svg), dst); err != nil {
+				t.Fatalf("render extended-backdrop BackgroundAlpha fixture: %v", err)
+			}
+			if got, want := dst.RGBAAt(4, 1), (color.RGBA{R: 128, G: 64, A: 192}); got != want {
+				t.Fatalf("extended-backdrop BackgroundAlpha pixel = %#v, want %#v", got, want)
+			}
+		})
+		t.Run("BackgroundImage/"+tc.name, func(t *testing.T) {
+			svg := `<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8">
+			<defs>
+				<filter id="observe"` + tc.filterRes + `><feBlend in="SourceGraphic" in2="BackgroundImage" mode="multiply"/></filter>
+			</defs>
+			<svg x="0" y="0" width="4" height="4"
+				transform="matrix(0 1 -1 1 5 0)" overflow="visible"
+				enable-background="new 0 0 2 2">
+				<rect x="-1" y="-1" width="10" height="10" fill="blue"/>
+				<rect x="0" y="0" width="8" height="8" fill="lime" filter="url(#observe)"/>
+			</svg>
+			</svg>`
+			dst := image.NewRGBA(image.Rect(0, 0, 8, 8))
+			if _, _, err := renderDocument(strings.NewReader(svg), dst); err != nil {
+				t.Fatalf("render extended-backdrop BackgroundImage fixture: %v", err)
+			}
+			if got, want := dst.RGBAAt(4, 1), (color.RGBA{A: 255}); got != want {
+				t.Fatalf("extended-backdrop BackgroundImage pixel = %#v, want opaque black %#v", got, want)
+			}
+		})
+	}
+}
+
 // Consolidated from background_contextual_pattern_filter_mask_clip_test.go
 func TestContextualPatternBackgroundFilterRespectsMaskClipIntersection(t *testing.T) {
 	svg := `<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8">
