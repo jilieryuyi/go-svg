@@ -7877,3 +7877,11 @@ A new test-only independent geometry oracle was committed in `background_test.go
   go test -run '^TestMixedFeImageUseReferenceChainRendersAtExactDepthLimit$' -count=1 -v -timeout=180s .
   go test -run '^(TestComposedAffineNestedSVGRegionScopesBackgroundAlpha|TestComposedAffineNestedSVGRegionScopesBackgroundImage)$' -count=1 -parallel=1 -v -timeout=180s .
   ```
+
+
+## 2026-12-30 — CSS cascade lookup reuses parsed stylesheet cache
+
+- **Source finding:** XML parsing already populates `root.cssRulesCache` once and sets `cssRulesCacheReady`. `stylesheetWinningLayer` respected this cache, but `cssCascadeCandidates` unconditionally called `collectCSSRules(root)` for every property lookup. Deep `use` / Symbol / nested SVG rendering performs many CSS property lookups, so this path repeatedly traversed the same immutable document tree. The latest timeout stack in `collectCSSRules.walk` is consistent with this avoidable repeated work; it is a plausible performance cause, not yet a proven explanation for the full 60s timeout.
+- **Change:** commit `628ee5a06b3f284b41e8210fb4cc53de66ea55ad` changes `cssCascadeCandidates` to reuse `root.cssRulesCache` when ready and retain `collectCSSRules(root)` as fallback for uncached roots. It does not change selector matching, cascade ordering, style resolution, resource limits, or expected test pixels.
+- **Verification status:** source diff was fetched again after commit and the new cache/fallback branch was confirmed. No Go build, vet, unit test, benchmark, or CPU profile was run in the remote GitHub editing environment. The prior user's 60.116s timeout log predates this change and cannot verify it.
+- **Required user-local validation:** run the exact-depth test alone with 180s timeout, then the relevant CSS regression group and full build/vet/test. Compare elapsed time before/after if the old timing is available. If it still stalls, capture `-cpuprofile` and inspect remaining full-tree scans; do not raise depth limits or alter CSS semantics as a workaround.
