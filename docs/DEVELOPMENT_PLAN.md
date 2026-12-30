@@ -8071,3 +8071,12 @@ A new test-only independent geometry oracle was committed in `background_test.go
 - 已在 `filter.go` 增加环境变量控制的有限诊断：feComposite 两输入及结果、设备像素 (4,1) 的输出恢复坐标/四 tap/权重/像素，以及恢复后的 scratch 像素。提交 `23feb7bf241a18a1095f1bdd0fc5c88fba403a36`；trace 换行修正提交 `4c7ad23169d5e9524131599b086d04cdff6be96c`。
 - 这些改动只读诊断，不改变采样或合成逻辑。远程 GitHub 环境未执行 gofmt、编译或 Go 测试，状态为 NOT RUN；不宣称通过。
 - 下一步：用户本地先执行 `gofmt -w filter.go`，再运行 DEV-1075 单项定向测试；按 feComposite 输入 → 输出 → 输出恢复 tap → device scratch 的顺序确定首个偏离阶段。禁止先改 operator 公式、采样策略或测试期望。
+
+### DEV-1075 — output reconstruction boundary evidence (2026-12-31)
+
+- 最新用户日志 debug.log blob 7ad9f7558e30efe7d4fb5d670631afa9c98b176a 拉取到 b22b96463 后执行 anisotropic 13×11 定向测试，仍在 background_test.go:262 失败：实际 RGBA(100,77,0,178)，期望 RGBA(128,64,0,192)。未报告 build/vet/full suite。
+- 新 trace 表明 feComposite in 在 raster (2,2) 输入 (243,0,0,243) 与 (0,0,0,128)，输出 (122,0,0,122)；没有证据指向 composite 运算公式错误。
+- 输出设备像素 (4,1) 的 raster sample 为 (2.75,1.791667)，四 tap 权重为 0.052083/0.156250/0.197917/0.593750，对应 alpha 0/0/122/128；普通双线性插值结果 alpha=100。上方两个透明 tap 合计占 0.208333 权重，是当前输出被稀释的直接数值原因。
+- resampleFilterSurfaceToDeviceWithinFloatRegion 当前只按 primitive subregion 限制输出 tap；注释明确 Background frame 仅限制 backdrop input。需要确认 enable-background 区域对完成滤镜输出重建的规范语义，不能仅凭像素值就对区域外 tap 做排除和权重归一化。
+- **下一步诊断：**记录输出四个 raster tap 的 device-space 中心及其 Background region membership；对照相邻边界像素和现有 outside-region 断言。保持 feComposite 算法和像素期望不变，直到区域边界重建规则有充分依据。
+- 状态保持 OPEN / P0。远程 GitHub 环境未执行 Go；定向测试由用户日志确认 FAIL。移除测试脚本中的 git checkout .。
