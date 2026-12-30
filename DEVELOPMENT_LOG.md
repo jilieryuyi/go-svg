@@ -1940,3 +1940,12 @@ go test -run '^TestComposedAffineNestedSVGRegionScopesBackgroundImage$' -count=1
 - **提交：** `b356f6a4df54fcb0834da57d2afdd354b9abe585`（仅修改 `pattern.go`）。提交后重新读取源码，确认错误传播逻辑已写入 main。
 - **验证状态：** 远程 GitHub 编辑环境不能执行 Go 命令；本修复尚未由用户环境定向复测。请先运行 `go test -run '^TestPatternHrefReferenceDepthLimit$' -count=1 -v .`，再运行 `go test -run '^(TestPatternDefinitionsRespectCountAndAggregateBudgets|TestPatternHrefReferenceDepthLimit)$' -count=1 -v .`。注意本轮日志另有 `TestPatternDefinitionsRespectCountAndAggregateBudgets` 失败（实际收集 70 个，断言期望 64）；该问题未在本次提交中修改，需单独厘清 64 项硬上限与 256 层合法模板链的预算设计。
 - **工作区保护：** 本轮日志脚本仍运行 `git checkout .`（输出 `Updated 0 paths`）。本次远程编辑没有执行该命令；请从本地测试脚本移除它，避免后续丢弃 tracked 未提交改动。
+
+
+## 2026-12-30 — 更正 DEV：Pattern 可选 href 深度失败语义
+
+- **回归复核：** 新日志 `debug.log`（blob SHA `bc79c121440a5afbcc7bd40e06db8099c8411bcf`）显示上一条 DEV 中将所有模板递归失败向上传播的修改，破坏了可选 href 的 fail-soft 语义：`TestPatternHrefReferenceDepthAcceptsLimitAndStopsInheritanceBeyondLimit/over_limit` 与三节点循环可选 href 用例失败。该失败传播方案不正确。
+- **纠正：** 提交 `e606cb1b91a8aa1103474189f41dca8cef80e37d` 恢复原有行为：当前 Pattern 的可选 href 目标无法解析时，不因此丢弃当前 Pattern 自身内容。该提交仅撤销上一轮错误的错误传播改动，尚待用户定向复测。
+- **重新厘清边界：** `TestPatternHrefReferenceDepthLimit`（直接 resolver 边界）与渲染层 `TestPatternHrefReferenceDepthAcceptsLimitAndStopsInheritanceBeyondLimit`（超深可选模板链仍保留本地 Pattern 内容）验证的是不同契约，不能把二者合并成“所有递归失败均向上传播”。
+- **另一个待处理项：** `TestPatternDefinitionsRespectCountAndAggregateBudgets` 当前仍因 `buildPatterns` 使用 `maxSVGReferenceDepth + 1` 作为 definition 数量上限而收集 70 项、测试期望 64 项。当前实现注释指出深链的有效后缀可能先被缓存，因此简单改回 64 可能阻断后续独立 paint server；需要重新设计“有效定义数量上限”和“深链缓存/扫描顺序”之间的关系，不能只改常量。
+- **本轮测试证据：** 完整日志显示 build/vet 通过、完整测试失败（45.503s），顶层 FAIL 718 条；没有看到独立定向测试命令的执行记录。代码修改不能据此标记 PASS。
