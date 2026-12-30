@@ -8680,11 +8680,12 @@ func materializeSVGFilterRasterInput(context svgFilterSurfaceContext, source *im
 }
 
 
-// resampleBackgroundFilterSurfaceToRaster preserves the hard enable-background
-// scope while sampling in the filter's affine raster space. Bilinear taps
-// outside that scope are excluded and the remaining weights are normalized,
-// preventing transparent pixels outside a rotated/sheared region from
-// diluting valid BackgroundImage and BackgroundAlpha samples.
+// resampleBackgroundFilterSurfaceToRaster preserves the enable-background
+// scope while sampling in the filter's affine raster space. The captured
+// source surface is already clipped to that scope, so transparent taps beyond
+// its edge must participate in bilinear interpolation without renormalizing
+// the remaining weights. Renormalization would amplify edge pixels and make
+// BackgroundImage/BackgroundAlpha disagree with the captured device surface.
 func resampleBackgroundFilterSurfaceToRaster(dst, src *image.RGBA, space svgFilterRasterSpace, frame *backgroundContext) error {
 	if dst == nil || src == nil || dst.Bounds() != space.rasterBounds || space.userBounds.Empty() {
 		return fmt.Errorf("invalid SVG background filter raster input surface")
@@ -8751,7 +8752,10 @@ func resampleBackgroundFilterSurfaceToRaster(dst, src *image.RGBA, space svgFilt
 						fmt.Fprintf(os.Stderr, "[pattern-trace] background-resample pixel=(%d,%d) deviceCenter=(%.6f,%.6f) tap=(%d,%d) weight=%.6f inBounds=%t inRegion=%t value=%#v\n",
 							x, y, ux, uy, px, py, weight, inBounds, inRegion, tap)
 					}
-					if !inBounds || !inRegion { continue }
+					// Region-exterior pixels in the captured snapshot are
+					// already transparent. Keep their bilinear weight in the
+					// interpolation instead of discarding it and renormalizing.
+					if !inBounds { continue }
 					i := src.PixOffset(px, py)
 					alpha := float64(src.Pix[i+3])
 					for channel := 0; channel < 3; channel++ {
@@ -8765,7 +8769,7 @@ func resampleBackgroundFilterSurfaceToRaster(dst, src *image.RGBA, space svgFilt
 			}
 			if weightSum == 0 { continue }
 			di := dst.PixOffset(x, y)
-			for channel := range sums { dst.Pix[di+channel] = filterByte(sums[channel] / weightSum) }
+			for channel := range sums { dst.Pix[di+channel] = filterByte(sums[channel]) }
 			if traceBackgroundSample {
 				fmt.Fprintf(os.Stderr, "[background-resample] raster-result=(%d,%d) rgba=%v weightSum=%.6f sample=(%.6f,%.6f)\n",
 					x, y, dst.Pix[di:di+4], weightSum, sx, sy)
