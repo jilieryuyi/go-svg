@@ -8063,3 +8063,11 @@ A new test-only independent geometry oracle was committed in `background_test.go
 - **Next work:** add bounded stage-specific diagnostics/assertions for captured device-space inputs, raster primitive inputs before feComposite, and the final device-space resample. Establish the first stage where the expected premultiplied values diverge, then fix the production transform/sampling logic and retain the regression in `background_test.go`.
 - **Verification boundary:** latest log contains only the anisotropic focused test (FAIL, exit 1); no full suite, race, coverage, or vet in that log. Remote GitHub editing environment did not execute Go. Keep this issue open until local focused, adjacent affine/filterRes, full-suite and vet evidence is recorded.
 - **Harness safety:** remove `git checkout .` from the local script; it can erase tracked user edits. Record `git status --short`, exact HEAD and `go version` before each run.
+
+
+### DEV-1075 — feComposite / filterRes 输出阶段 trace 补齐（2026-12-31）
+
+- 当前仍为 OPEN / P0。最近用户日志仍在 `background_test.go:262` 失败，实际像素 `RGBA(100,77,0,178)`，期望 `RGBA(128,64,0,192)`；输入 trace 已定位到 SourceGraphic 与 BackgroundAlpha 的边缘重建差异，但还没有观察 feComposite 运算结果和最终 filterRes 输出恢复的 tap。
+- 已在 `filter.go` 增加环境变量控制的有限诊断：feComposite 两输入及结果、设备像素 (4,1) 的输出恢复坐标/四 tap/权重/像素，以及恢复后的 scratch 像素。提交 `23feb7bf241a18a1095f1bdd0fc5c88fba403a36`；trace 换行修正提交 `4c7ad23169d5e9524131599b086d04cdff6be96c`。
+- 这些改动只读诊断，不改变采样或合成逻辑。远程 GitHub 环境未执行 gofmt、编译或 Go 测试，状态为 NOT RUN；不宣称通过。
+- 下一步：用户本地先执行 `gofmt -w filter.go`，再运行 DEV-1075 单项定向测试；按 feComposite 输入 → 输出 → 输出恢复 tap → device scratch 的顺序确定首个偏离阶段。禁止先改 operator 公式、采样策略或测试期望。
