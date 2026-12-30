@@ -13801,7 +13801,10 @@ func renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients ma
 			// viewport, not in the painted target's object bounds. Percentage
 			// coordinates resolve to viewport extents in user units; the
 			// viewBox transform itself handles min-x/min-y separately.
-			x,y,w,h=-0.1*budget.viewportWidth,-0.1*budget.viewportHeight,1.2*budget.viewportWidth,1.2*budget.viewportHeight
+			// Use the resolved parent viewport dimensions consistently. A
+			// renderTreeWithBudget caller may not have seeded budget.viewportWidth
+			// and Height; the fallback above is still authoritative in that case.
+			x,y,w,h=-0.1*parentViewportWidth,-0.1*parentViewportHeight,1.2*parentViewportWidth,1.2*parentViewportHeight
 		}
 		coord:=func(key string, fallback float64) float64 {
 			raw:=strings.TrimSpace(maskNode.attrs[key]); if raw=="" {return fallback}
@@ -13809,8 +13812,8 @@ func renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients ma
 				fraction:=number(strings.TrimSpace(strings.TrimSuffix(raw,"%")),math.NaN())/100
 				if !finiteMatrixValue(fraction) {return fallback}
 				if maskUnits=="userSpaceOnUse" {
-					if key=="x" || key=="width" {return fraction*budget.viewportWidth}
-					return fraction*budget.viewportHeight
+					if key=="x" || key=="width" {return fraction*parentViewportWidth}
+					return fraction*parentViewportHeight
 				}
 				return fraction
 			}
