@@ -7548,3 +7548,15 @@ A new test-only independent geometry oracle was committed in `background_test.go
 - 当前用户日志没有报告 build、vet、全量测试、race、fuzz、coverage、benchmark；CI 中 vet 成功仅代表该 CI job 的静态检查结果。未修改生产代码、测试断言或 SVG 标准覆盖状态。
 - DEV-1041 的核心四项和本轮三项定向回归有用户本地 PASS 记录，但仍需处理相邻失败及 CI 全量回归。DEV-1075 的 composed-affine filterRes Alpha/Image 失败仍为独立 P0；本轮 CI 再次复现，8×8/13×11 输出仍偏离断言。
 - 下一步优先在用户本地隔离复现 CI 首批确定性失败：先单独运行 `TestComposedAffineNestedSVGRegionScopesBackgroundAlpha`，确认 8×8 与 13×11 子用例和最新 HEAD 的一致性，再分别处理 BackgroundImage 与其他失败组。不得先修改期望值或放宽断言。
+
+
+### DEV-1075 — 2026-12-30 最新全量测试与定向复测（debug.log 9537254）
+
+- 用户最新根目录日志 `debug.log` blob SHA：`95372543a148c891b6212bfee84452cefb8073bd`（560,413 bytes）；日志提交为 `e1faf516a1e53c82a5230fc89bdbf0c651610b10`，仅新增/更新 `debug.log`，未改源码和测试。
+- 用户本地 `go test ./... -timeout=300s`：package FAIL，约 110.912s；日志包含 714 个顶层 `--- FAIL: Test...` 失败条目，涉及 Background/feImage/Pattern、Marker、Mask、ClipPath、Use、CSS、Path/Stroke 等多个测试区域。该数字是日志中的失败条目数，不代表已证明存在 714 个独立根因；需按失败签名分组、隔离，不可把它们全部归因于 DEV-1075。
+- 用户本地 `go vet ./...`：exit 0。日志没有本轮 `go build ./...`、race、fuzz、coverage 或 benchmark 结果。
+- 用户本地定向 `go test -run '^TestComposedAffineNestedSVGRegionScopesBackgroundAlpha$' -count=1 -parallel=1 -v -timeout=180s .`：FAIL。`device-raster` 通过；`filterRes-raster` 实际 RGBA=(44,106,0,150)，期望 (128,64,0,192)；`anisotropic-fractional-filterRes` 实际 (117,69,0,186)，期望相同。
+- 同一全量日志中 `TestComposedAffineNestedSVGRegionScopesBackgroundImage` 的两个 filterRes 子用例也失败：8×8 输出 (0,109,129,255)，13×11 输出 (0,71,23,255)，均期望 opaque black；device-raster 控制路径不在该定向 Alpha 命令中执行。
+- 代码路径复核：`svgFilterSourceCanRenderDirectly` 在 `budget.background != nil` 时明确禁用 SourceGraphic 的 filterRes 直接栅格化，回退 device scratch 再采样；BackgroundImage/Alpha 也从 device snapshot 转换到 filterRes。仅开放 SourceGraphic direct path 并不能修复 Background 输入，且可能破坏活动 Background scope 的坐标语义。需要设计能保留历史 backdrop、scope/clip、opacity、Pattern、mask、嵌套 scope 与 surface budget 的 raster-space 快照方案；当前没有足够证据直接改该保护条件。
+- 根因仍未修复，DEV-1075 保持 OPEN / P0。全量测试的广泛失败另立分组排查，不能与 DEV-1075 混为单一问题；不修改期望值、blend 公式或 Background 半开区域语义。
+- 下一步：先分别隔离 BackgroundImage 的 filterRes 子用例，并对全量失败按首个稳定失败签名聚类；在形成可验证的历史 backdrop raster-space 设计前，不做冒险的 production path 切换。
