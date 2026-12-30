@@ -7628,3 +7628,12 @@ A new test-only independent geometry oracle was committed in `background_test.go
 - Added bounded, test-local activation of the existing `GO_SVG_BACKGROUND_TRACE` diagnostics only in the filterRes subtests of `TestComposedAffineNestedSVGRegionScopesBackgroundAlpha` and `TestComposedAffineNestedSVGRegionScopesBackgroundImage`. The trace reports the raster-to-device mapping, region-local sample coordinates, each bilinear tap's region membership and RGBA value, and the reconstructed result around device sample (4.5,1.5). No expected values or rendering assertions changed.
 - Commit: `91c11d99cec9ff2913f83e88f1c3a4c29d1786c2` (focused trace activation). The new trace has not yet been executed. The normalization change in `filter.go` remains present but unverified and must be reassessed from the next trace before further production edits.
 - Next: run only the two composed-affine Background tests and inspect the new `[background-resample]` records. Keep DEV-1075 OPEN / P0. Full-suite failure families, race, fuzz, coverage, benchmark, and independent-renderer checks remain unresolved/unverified.
+
+
+### DEV-1075 — affine Background filterRes output restoration
+
+- Latest user test log: root `debug.log`, blob `6687ea65ea8df4a98081d1de6d15dc4f57f9082f` (557,529 bytes). The full `go test ./... -timeout=300s` run failed after 107.789s; `go vet ./...` passed and `cmd/pngdiff` passed.
+- Focused traces showed Background input resampling itself returned the expected uniform in-scope sample, but final device restoration blended that valid raster sample with neighboring out-of-scope raster samples. The raster compositor accepted the active `backgroundFrame` but did not forward it to `resampleFilterSurfaceToDeviceWithinFloatRegion`, silently selecting ordinary bilinear reconstruction.
+- Fix: forward the scoped frame during restoration. For output sample centers inside the Background scope, reconstruction now excludes out-of-scope taps and normalizes the remaining weights. For centers outside the scope, it retains ordinary reconstruction so valid SourceGraphic/non-backdrop output is not discarded.
+- Removed temporary test-local trace activation after capturing the evidence. The existing affine BackgroundAlpha and BackgroundImage regression cases remain the acceptance tests; this change is not yet verified by a Go test run.
+- DEV-1075 remains OPEN pending user execution of the focused regression command and then the bounded full suite. Do not mark coverage complete based on this source change alone.
