@@ -8707,7 +8707,7 @@ func resampleBackgroundFilterSurfaceToRaster(dst, src *image.RGBA, space svgFilt
 				return fmt.Errorf("non-finite SVG background filter raster sample")
 			}
 			traceBackgroundSample := os.Getenv("GO_SVG_BACKGROUND_TRACE") != "" &&
-				math.Abs(ux-4.5) <= 0.6 && math.Abs(uy-1.5) <= 0.6
+				x >= 1 && x <= 2 && y >= 1 && y <= 2
 			if traceBackgroundSample {
 				fmt.Fprintf(os.Stderr, "[background-resample] mapping rasterToUser=%+v userToRaster=%+v rasterBounds=%v userBounds=%v\n", space.rasterToUser, space.userToRaster, space.rasterBounds, space.userBounds)
 				localX, localY, localOK := frame.regionInverse.point(frame.regionTransform, ux, uy)
@@ -8809,7 +8809,7 @@ func resampleFilterSurfaceToRaster(dst, src *image.RGBA, space svgFilterRasterSp
 			sampleX := math.Max(float64(src.Bounds().Min.X), math.Min(float64(src.Bounds().Max.X-1), ux-0.5))
 			sampleY := math.Max(float64(src.Bounds().Min.Y), math.Min(float64(src.Bounds().Max.Y-1), uy-0.5))
 			traceSourceGraphicSample := os.Getenv("GO_SVG_BACKGROUND_TRACE") != "" &&
-				math.Abs(ux-4.5) <= 0.6 && math.Abs(uy-1.5) <= 0.6
+				x >= 1 && x <= 2 && y >= 1 && y <= 2
 			if traceSourceGraphicSample {
 				fmt.Fprintf(os.Stderr, "[sourcegraphic-resample] raster=(%d,%d) device=(%.6f,%.6f) sourceBounds=%v sample=(%.6f,%.6f)\n",
 					x, y, ux, uy, src.Bounds(), sampleX, sampleY)
