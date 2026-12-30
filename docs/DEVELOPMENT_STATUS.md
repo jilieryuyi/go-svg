@@ -5598,3 +5598,10 @@ go test -run '^(TestUserSpacePatternPercentagesIsolateMultipleUseNestedViewports
 - 输出恢复是独立路径。8×8 Alpha 输出样本的四个 taps 都在 Background region 内，其中一个已经因为 primitive raster 输入为空而透明；13×11 则有两个输出 taps 位于 Background region 外而被排除。这不能归因为 primitiveRegion mask 本身；Background scope tap predicate 与 primitive-region inclusion 是不同判定。
 - `filter.go` 中最终输出重建使用单独的 Background-scope-aware 分支。继续分别测试 Background 输入重建、SourceGraphic 几何 coverage 和输出重建。
 - 本轮没有生产代码或测试修改，编辑环境没有执行 Go 测试。DEV-1075 仍 OPEN/P0。build/vet PASS、定向测试 FAIL 均仅来自用户日志；全量、race、fuzz、coverage、benchmark、独立渲染器验证仍未完成。
+
+
+### DEV-1075 — 2026-12-30 log verification checkpoint
+
+- Latest root `debug.log` is 531 bytes (blob `56f8cf31f765cbe4effb745f9967869eb6d50ea0`) at main HEAD `16aed653b5cf1850000f0beacd807b65b8ee7069`. The corresponding commit modifies only the log file.
+- The log shows successful checkout, a documentation-only fast-forward pull, `go build` PASS and `go vet` PASS. It contains no test command/output, so there is no new test evidence. Keep the previously recorded focused BackgroundAlpha failures as the latest known test status; do not describe this run as a test pass.
+- No production/test source changes are present in this commit. DEV-1075 remains OPEN/P0; conformance/coverage status unchanged.
