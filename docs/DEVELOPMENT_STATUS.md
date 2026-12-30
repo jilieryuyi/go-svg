@@ -5565,3 +5565,14 @@ go test -run '^(TestUserSpacePatternPercentagesIsolateMultipleUseNestedViewports
 - 新增的 `background-output` trace 证明最终输出恢复也存在同类现象：device pixel (4,1) 的输出采样中心在 primitive region 内，但四个 taps 中 raster (2,2) 被 region mask 拒绝；其余三个有效 tap alpha 为 0x80、0x80、0x79，输出成为 RGBA(0x75,0,0,0x75)。13×11 情况两个 taps 被排除，weightSum=0.791667，输出 RGBA(0x7f,0,0,0x7f)。所以 center-inside 与 tap-mask 不一致不仅发生在 Background 输入恢复，也发生在最终输出恢复。
 - 不能据此直接移除输出区域裁剪或对剩余权重重新归一化；必须先确定 SVG filter primitive region 在重建采样中的正确语义。分别建立 Background 输入、最终输出恢复两个不变量，并把 SourceGraphic coverage 作为第三条独立路径。不得改 blend、放宽像素期望或绕过区域裁剪来制造通过。
 - 本轮未修改源码和测试。DEV-1075 继续 OPEN / P0；build/vet 根据用户日志通过，核心定向测试失败。全量、race、fuzz、coverage、benchmark、独立渲染器比对仍未验证。
+
+
+## DEV-1075 — 2026-12-30 最新复测：核心 filterRes 失败未变化
+
+- 最新根目录 `debug.log` 为 31,979 bytes，blob `923608ecd0e75b7eef45b512ca2e59d6eb33df3c`。日志提交 `8c885f2bb3b1917071c338b85809d0a71ea4710b` 只改 `debug.log`（13 additions、13 deletions），没有源码或测试文件变化。
+- 用户执行的命令为 `go test -run '^(TestComposedAffineNestedSVGRegionScopesBackground(Alpha|Image)|TestBackgroundAlphaFilterResMatchesBackgroundImageAcrossAffineRegionEdges)$' -count=1 -parallel=1 -timeout=180s .`，exit 1。Alpha、Image 的 filterRes-raster 和 anisotropic-fractional-filterRes 均失败；device-raster 子测试没有失败记录；独立 edge-matching control 没有失败记录。日志中的 `go build`、`go vet` 均 exit 0。
+- Alpha 最终像素仍为 8×8 RGBA(0x75,0x45,0,0xba)、13×11 RGBA(0x7f,0x40,0,0xbf)，期望 RGBA(0x80,0x40,0,0xc0)。Image 仍为 RGBA(0,0x15,0x05,0xff)、RGBA(0,0,0x0f,0xff)，期望 opaque black。
+- 8×8 Background 输入 trace 再次确认 raster (2,2) 的中心 device=(3.25,3.5)、scope-local=(1.75,1.75)，位于 scope 内，但正权重 taps (2,3)、(3,3) 均在 scope mask 外；同一 raster 样本的 SourceGraphic taps 完全不透明。因此这个样本缺失 Background 不是 SourceGraphic 几何边缘造成的。
+- 最终输出恢复也继续执行 primitive region tap 限制。13×11 Image 的 device pixel (4,1) 中心在区域内，但 taps (2,1)、(3,1) 被拒绝；保留的 taps 蓝色值为 0x3d 和 0，weightSum=0.791667，最终蓝色分量为 0x0f。这证明输出恢复存在第二处区域采样边界，但尚不能单凭此 trace 判断 tap 拒绝本身还是上游栅格值错误。
+- multiply 中间 trace 仍包含 SourceGraphic 几何边缘贡献（例如 raster (1,2) 的 alpha=0x8f），且最终恢复前已有非黑色中间结果。继续将 Background scope 采样、SourceGraphic 几何 coverage、输出恢复分开验证。不得修改 blend 公式、半开 scope 规则、期望像素或盲目归一化剩余 tap 权重。
+- 本轮没有源码/测试修改。DEV-1075 仍 OPEN/P0。build/vet 根据用户日志通过，定向测试失败；全量、race、fuzz、coverage、benchmark、独立渲染器验证均未完成。
