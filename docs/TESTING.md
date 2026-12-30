@@ -1481,3 +1481,12 @@ go test -run '^TestComposedAffineNestedSVGRegionScopesBackgroundAlpha$/(filterRe
 - **Next diagnostic:** isolate SourceGraphic alone with the exact same transformed geometry and filterRes values, using a direct high-resolution/analytical coverage reference. Then compare (a) direct rendering at filterRes resolution, (b) current device-raster-then-bilinear materialization, and (c) Background-only sampling. Add stage-specific assertions only after the expected coverage is derived. Do not patch either resampler or weaken the current exact-pixel assertions on this evidence alone.
 - **Safety note for the local test harness:** the log's initial `git checkout .` reported zero updated paths, so it did not discard tracked changes in this run. Avoid using this reset command in future test scripts because it can erase tracked uncommitted work.
 - **Execution boundary:** all build/vet/test outcomes above are read from the user's log. No Go command was executed in the remote editing environment; no production/test code changed in this checkpoint.
+
+
+## 2026-12-30 — Latest checkpoint contains build/vet only
+
+- **Latest user log:** root `debug.log`, blob `e72e6e4486bd5ed31ab259200fb827ae71d07419` (533 bytes; 25 lines), committed in `839eef00e2f0632372eae3dbcd523f784be56540` on `main`.
+- The log pulls documentation through `6a8aa1e44d8dd2a5be84dd02078aad5a38a95a03`. It runs `go build` (exit 0) and `go vet` (exit 0). It contains no `go test` invocation, test output, PASS/FAIL test summary, race, fuzz, or benchmark run.
+- Therefore this checkpoint does **not** verify DEV-1075 or change the prior focused-test status. The latest test evidence remains the preceding log: the composed-affine pair passes device-raster subtests but fails filterRes 8×8 and 13×11 variants; broad root tests failed.
+- The initial `git checkout .` reports `Updated 0 paths from the index`, so no tracked files were reset in this run. Still remove this destructive command from future harness scripts to protect any tracked uncommitted work.
+- **Status:** DEV-1075 remains OPEN/P0. No source or test changes are recorded in this checkpoint. Build/vet PASS only; tests NOT RUN / NOT PRESENT IN LOG. No local Go execution was performed in the remote editing environment.
