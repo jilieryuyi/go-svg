@@ -5554,3 +5554,14 @@ go test -run '^(TestUserSpacePatternPercentagesIsolateMultipleUseNestedViewports
 - 输出恢复阶段仍会混合 primitive raster 中透明、部分覆盖和不透明的样本，需要独立合成已知 raster 的测试；现有 trace 不足以断言它是唯一根因。
 - 本轮没有修改生产代码和测试源码；不修改 blend 公式、半开 scope 语义、期望像素或 SourceGraphic alpha 归一化。DEV-1075 继续 OPEN / P0。build/vet 有日志通过证据，核心回归失败；全量、race、fuzz、coverage、benchmark、独立渲染器比对尚未验证。
 - 下一步分别建立 Background sample-center/mask、SourceGraphic 几何 coverage、输出恢复三个最小独立不变量测试，再根据测试确定生产修复。
+
+
+## DEV-1075 — 2026-12-30 复测补充：输出恢复路径也出现内部样本 tap 被 mask 排除
+
+- 最新根目录 `debug.log` 为 31,981 bytes，blob `dcb4ee2a3a06feddaf5ca54d05bbdfbd0884a445`。文档更新前 main HEAD 为 `9b6c3b4c62d9f1c636aa03d4f6a635780a1c1a60`，该提交只改日志。用户日志显示 `go build`、`go vet` 均 exit 0。
+- 本轮命令同时运行 Alpha、Image 核心用例和 `TestBackgroundAlphaFilterResMatchesBackgroundImageAcrossAffineRegionEdges`。总 exit 1，失败仍来自 Alpha、Image 的 filterRes-raster 与 anisotropic-fractional-filterRes；device-raster controls 通过。日志没有记录独立 edge-matching control 的失败。
+- Alpha 像素仍为 8×8 RGBA(0x75,0x45,0,0xba)、13×11 RGBA(0x7f,0x40,0,0xbf)，期望 RGBA(0x80,0x40,0,0xc0)。Image 仍为 RGBA(0,0x15,0x05,0xff)、RGBA(0,0,0x0f,0xff)，期望 opaque black。
+- 8×8 Background 输入阶段再次确认：filterRes raster (2,2) 中心 device=(3.25,3.5)、regionLocal=(1.75,1.75)，位于 primitive region 内，但两个正权重 taps 都被 `inRegion` 拒绝，Background 变透明；同一 raster 样本的 SourceGraphic 两个正权重 taps 则完全不透明。因此该点的缺失背景不是 SourceGraphic coverage 导致。
+- 新增的 `background-output` trace 证明最终输出恢复也存在同类现象：device pixel (4,1) 的输出采样中心在 primitive region 内，但四个 taps 中 raster (2,2) 被 region mask 拒绝；其余三个有效 tap alpha 为 0x80、0x80、0x79，输出成为 RGBA(0x75,0,0,0x75)。13×11 情况两个 taps 被排除，weightSum=0.791667，输出 RGBA(0x7f,0,0,0x7f)。所以 center-inside 与 tap-mask 不一致不仅发生在 Background 输入恢复，也发生在最终输出恢复。
+- 不能据此直接移除输出区域裁剪或对剩余权重重新归一化；必须先确定 SVG filter primitive region 在重建采样中的正确语义。分别建立 Background 输入、最终输出恢复两个不变量，并把 SourceGraphic coverage 作为第三条独立路径。不得改 blend、放宽像素期望或绕过区域裁剪来制造通过。
+- 本轮未修改源码和测试。DEV-1075 继续 OPEN / P0；build/vet 根据用户日志通过，核心定向测试失败。全量、race、fuzz、coverage、benchmark、独立渲染器比对仍未验证。
