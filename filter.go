@@ -4680,6 +4680,17 @@ func renderFeImageFragment(out *image.RGBA, region image.Rectangle, useStack map
 			release()
 		}
 	}()
+	var budget *temporarySurfaceBudget
+	if len(budgets) > 0 {
+		budget = budgets[0]
+	}
+	// feImage is a document reference just like <use>, Marker, ClipPath,
+	// Mask, and Filter. Check the shared budget before acquiring its scope;
+	// otherwise this final edge can exceed the limit by one frame.
+	if budget != nil && (useStack == nil || !useStack[stackKey]) &&
+		activeSVGReferenceDepth(useStack, nil, budget) >= maxSVGReferenceDepth {
+		return ErrDocumentTooComplex
+	}
 	if err := renderWithSVGReferenceStack(useStack, stackKey, func() error {
 		// Rendering a same-document feImage fragment is an isolated image
 		// read. Its nested filters and referenced containers may accumulate
@@ -4687,9 +4698,7 @@ func renderFeImageFragment(out *image.RGBA, region image.Rectangle, useStack map
 		// into the caller's BackgroundImage/BackgroundAlpha frame.
 		var snapshotFrame *backgroundContext
 		snapshotPushed := false
-		var budget *temporarySurfaceBudget
-		if len(budgets) > 0 && budgets[0] != nil {
-			budget = budgets[0]
+		if budget != nil {
 			previousFrame := budget.background
 			traceBackgroundStack("feimage-enter", budget, previousFrame, previousFrame)
 			owner := nearestBackgroundNewFrame(budget)
