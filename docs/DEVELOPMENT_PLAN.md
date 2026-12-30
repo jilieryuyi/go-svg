@@ -7954,3 +7954,15 @@ A new test-only independent geometry oracle was committed in `background_test.go
 - Full suite exits 1 after 47.810s with 717 fail records (including nested subtests). Pattern/Marker-context failures and DEV-1075 filterRes failures remain distinct workstreams.
 - Next actions: (1) make the Mask output sample unambiguously interior/full coverage, preserving the opaque-red assertion; (2) instrument or otherwise prove live scope counts across Mask/ClipPath/Use/Filter entry and exit, then fix the missing count or incorrect fixture; (3) isolate the Mask retry-to-transparent defect; (4) continue DEV-1075 separately. Do not raise the depth limit or weaken tests.
 - Verification is from the user's committed log only; no Go commands were executed in the remote GitHub editing environment.
+
+
+### DEV-1076 — latest root log: Mask depth and retry failures unchanged (2026-12-30)
+
+- Latest root `debug.log`: blob `cf3e3ea3ef8bba816f2da39135a3f0ca113aaebc` (565,382 characters; 4,709 lines). The pull in the log contains documentation only; no new production-source fix was tested.
+- `go build ./...` and `go vet ./...` both exit 0. Full `go test ./... -timeout=300s` exits 1 after 47.280s; 714 FAIL records include parent/subtest records.
+- The Mask mixed-chain remains unresolved: output at nominal depths 255 and 256 has alpha 0xdf, nominal 257 returns nil rather than `ErrDocumentTooComplex`, and the same-budget failure/retry test does not observe the expected first-render error. The independent descendant-repair retry remains transparent.
+- This run contains no focused Mask rerun. Do not treat the full-suite output as validation of a Mask change.
+- Fixture review: the test builder nests 126 Mask definitions / 125 Use edges, with two ClipPaths and a tail Marker→Filter→feImage path; the optional extra Mask is attached to the Marker child rect. The arithmetic in the comment describes intended simultaneous scopes, but actual live overlap must be confirmed from runtime traces before deciding whether production accounting is wrong or fixture scopes are not nested as assumed.
+- Next: run focused Mask tests, trace each reference-scope acquire/release (kind, before/after count, nesting identity) using temporary test-only instrumentation, and prove the maximum simultaneous count. Independently isolate Mask offscreen compositing and retry state. Preserve all boundary and opaque-pixel assertions; do not raise the global limit.
+- The full log also contains broad Mask semantic failures and extensive Pattern/Marker-context failures; maintain separate workstreams. Verbose `[background-resample]` diagnostic lines also appear and should be gated/removed when the related investigation ends.
+- No Go commands ran in the remote GitHub editing environment; all results come from the user's committed log.
