@@ -1359,3 +1359,12 @@ Next step: run the new oracle alongside the existing focused affine tests. If th
 ```bash
 go test -run '^TestComposedAffineNestedSVGRegionScopesBackgroundAlpha$/(filterRes-raster|anisotropic-fractional-filterRes)$' -count=1 -parallel=1 -timeout=180s .
 ```
+
+
+### DEV-1075 — 2026-12-30 detailed BackgroundAlpha trace (log commit ee6a94c)
+
+- Root `debug.log` blob `752079527b513f65c4f27bac2ecae79f89c5a679`, 14,959 bytes; user-run `go build` PASS, `go vet` PASS, full focused BackgroundAlpha test FAIL. Device-raster passes; filterRes-raster and anisotropic-fractional-filterRes fail with actual RGBA(0x75,0x45,0,0xba) and RGBA(0x7f,0x40,0,0xbf), expected RGBA(0x80,0x40,0,0xc0).
+- 8×8 input sampler: Background filterRes sample (2,2) has center device=(3.25,3.5), local=(1.75,1.75), inside scope; both positive taps (2,3)/(3,3) lie outside the pixel-center scope mask (weights 0.25/0.75), leaving the Background sample transparent. SourceGraphic's corresponding two taps are fully opaque.
+- 8×8 output sampler: all four reconstruction taps for device pixel (4,1) are inside the Background region. One tap is transparent because its filterRes input was already transparent. This rules out output tap rejection as the source of the 8×8 attenuation.
+- 13×11 input sampler at raster (2,2) accepts three taps and returns RGBA(0,128,0,128), weightSum=0.894310. Its final output reconstruction separately rejects taps (2,1)/(3,1), accepts (2,2)/(3,2), and has weightSum=0.791667. SourceGraphic at the same filterRes sample includes a partially covered tap with alpha 0x8f. Treat these as separate input, output-boundary and geometric-coverage effects.
+- No source/test changes and no Go execution by the editing environment. Broad suite/race/fuzz/coverage/benchmark/independent-renderer results are not present. Do not alter region masks, normalization, compositing or expected pixels without a standards-backed invariant.
