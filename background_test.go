@@ -7152,6 +7152,7 @@ func TestMultilevelNestedFeImageRetainsSharedStaticPattern(t *testing.T) {
 // Source: background_nested_test.go
 // Source: background_nested_alpha_composed_rotation_shear_publication_test.go
 func TestNestedBackgroundAlphaPublicationUsesComposedRotationShearRegion(t *testing.T) {
+	t.Setenv("GO_SVG_BACKGROUND_TRACE", "1")
 	svg := `<svg xmlns="http://www.w3.org/2000/svg" width="6" height="3">
 		<defs>
 			<filter id="read-background-alpha">
