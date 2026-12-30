@@ -6,11 +6,12 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-svg
-   e69ea7c48..1eef2b02b  main       -> origin/main
-Updating e69ea7c48..1eef2b02b
+   244f8128f..baab043ad  main       -> origin/main
+Updating 244f8128f..baab043ad
 Fast-forward
- docs/DEVELOPMENT_PLAN.md | 8 ++++++++
- 1 file changed, 8 insertions(+)
+ docs/DEVELOPMENT_PLAN.md | 9 +++++++++
+ filter.go                | 4 ++--
+ 2 files changed, 11 insertions(+), 2 deletions(-)
 
 ===== exit 0 =====
 
@@ -39,8 +40,12 @@ Fast-forward
 [sourcegraphic-resample] tap=(5,2) weight=0.125000 inBounds=true rgba=color.RGBA{R:0x0, G:0xff, B:0x0, A:0xff}
 [background-blend] input mode=multiply raster=(1,1) source=color.RGBA{R:0x0, G:0xff, B:0x0, A:0xff} backdrop=color.RGBA{R:0x0, G:0x0, B:0xff, A:0xff}
 [background-blend] input mode=multiply raster=(2,1) source=color.RGBA{R:0x0, G:0xff, B:0x0, A:0xff} backdrop=color.RGBA{R:0x0, G:0x0, B:0xff, A:0xff}
+[background-blend] input mode=multiply raster=(1,2) source=color.RGBA{R:0x0, G:0xf1, B:0x0, A:0xf1} backdrop=color.RGBA{R:0x0, G:0x0, B:0xff, A:0xff}
+[background-blend] input mode=multiply raster=(2,2) source=color.RGBA{R:0x0, G:0xff, B:0x0, A:0xff} backdrop=color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0}
 [background-blend] output mode=multiply raster=(1,1) rgba=color.RGBA{R:0x0, G:0x0, B:0x0, A:0xff}
 [background-blend] output mode=multiply raster=(2,1) rgba=color.RGBA{R:0x0, G:0x0, B:0x0, A:0xff}
+[background-blend] output mode=multiply raster=(1,2) rgba=color.RGBA{R:0x0, G:0x0, B:0xe, A:0xff}
+[background-blend] output mode=multiply raster=(2,2) rgba=color.RGBA{R:0x0, G:0xff, B:0x0, A:0xff}
 [background-output] mapping rasterToUser={a:0 b:1.5 c:-1.5 d:1.5 e:7 f:-4} userToRaster={a:0.6666666666666666 b:-0.6666666666666666 c:0.6666666666666666 d:0 e:-1.9999999999999996 f:4.666666666666666} rasterBounds=(0,0)-(8,8) userBounds=(0,0)-(7,8)
 [background-output] device=(4,1) raster=(2.000000,1.666667) primitiveRegion={minX:0 minY:0 maxX:8 maxY:5 valid:true} sample=(1.500000,1.166667) centerInside=true
 [background-output] tap=(1,1) device=(4.750000,0.500000) regionLocal=(0.250000,0.250000) localOK=true inRegion=true rgba=color.RGBA{R:0x0, G:0x0, B:0x0, A:0xff}
@@ -52,7 +57,7 @@ Fast-forward
 --- FAIL: TestComposedAffineNestedSVGRegionScopesBackgroundImage (0.00s)
     --- FAIL: TestComposedAffineNestedSVGRegionScopesBackgroundImage/filterRes-raster (0.00s)
 FAIL
-FAIL	github.com/jilieryuyi/go-svg	0.057s
+FAIL	github.com/jilieryuyi/go-svg	8.230s
 FAIL
 
 ===== exit 1 =====
