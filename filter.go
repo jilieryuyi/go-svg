@@ -1107,7 +1107,11 @@ func compositeSVGFilterRasterSurface(dst, raster, deviceScratch *image.RGBA, con
 		raster.Bounds() != context.rasterBounds() {
 		return fmt.Errorf("SVG filter raster compositor bounds mismatch")
 	}
-	if err := resampleFilterSurfaceToDeviceWithinFloatRegion(deviceScratch, raster, context.rasterSpace, primitiveRegion, backgroundFrame); err != nil {
+	// Background scope limits the captured BackgroundImage input, not the
+	// filter primitive's output. Restore the completed raster using only the
+	// primitive subregion; reapplying Background scope here would discard valid
+	// output taps and renormalize the reconstruction at transformed boundaries.
+	if err := resampleFilterSurfaceToDeviceWithinFloatRegion(deviceScratch, raster, context.rasterSpace, primitiveRegion); err != nil {
 		return err
 	}
 	if opaqueOutput {
