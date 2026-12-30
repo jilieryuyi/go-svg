@@ -1749,3 +1749,18 @@ go test -run '^TestComposedAffineNestedSVGRegionScopesBackgroundAlpha$/(filterRe
 - **Execution boundary:** the command and pixel values above are transcribed from the user-committed log. No Go command was executed by the remote GitHub editing environment. Full suite, race, coverage and vet were not run in this latest log.
 - **Next diagnostic:** compare the three stages independently for the same anisotropic fixture: captured device-space BackgroundAlpha/SourceGraphic pixels, rasterized primitive inputs immediately before `feComposite`, and device-space output after `resampleFilterSurfaceToDevice`. Add only bounded diagnostics or a targeted assertion that distinguishes these stages; retain the correct premultiplied expected pixel. Record the exact HEAD and Go version and remove the destructive checkout command from the local harness.
 - **Next command:** `go test -run '^TestComposedAffineNestedSVGRegionScopesBackgroundAlpha/anisotropic-fractional-filterRes$' -count=1 -parallel=1 -v -timeout=180s .`.
+
+
+### DEV-1075 — feComposite 与 filterRes 输出恢复分段诊断（2026-12-31）
+
+- 在 `filter.go` 新增受 `GO_SVG_BACKGROUND_TRACE` 控制的有界只读 trace：
+  - `feComposite` 的 raster (1,1)、(2,1)、(1,2)、(2,2) 两输入及结果像素；
+  - 最终设备像素 (4,1) 的 filterRes 输出恢复坐标、四个双线性 tap、权重、tap 像素和恢复结果；
+  - 输出恢复后的 device scratch 像素。
+- 提交：诊断 `23feb7bf241a18a1095f1bdd0fc5c88fba403a36`；修正 trace 换行 `4c7ad23169d5e9524131599b086d04cdff6be96c`。
+- 仅增加环境变量启用时的诊断读取，不改变采样、合成或像素写入逻辑。**当前尚未由本地 Go 1.26 环境执行 gofmt、编译或测试**；不能标记为已验证。
+- 下一步先执行 `gofmt -w filter.go`，再运行下方定向测试；检查 composite 输入/输出是否已正确，及最终输出重建是否首次偏离。保留现有像素期望，不改采样算法，直到日志确定首个分歧阶段。
+
+```bash
+go test -run '^TestComposedAffineNestedSVGRegionScopesBackgroundAlpha/anisotropic-fractional-filterRes$' -count=1 -parallel=1 -v -timeout=180s .
+```
