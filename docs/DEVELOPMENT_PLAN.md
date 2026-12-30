@@ -7411,3 +7411,15 @@ This is evidence of a sampling-phase/resolution interaction with actual antialia
 - 新证据确认两种输入使用一致的采样网格映射；因此不能把根因归结为 Background 与 SourceGraphic 的坐标变换不一致。更值得验证的是：当前架构先在 device-resolution surface 上栅格化 SVG 内容，再双线性重建到 filterRes；仿射嵌套 viewport 的边缘覆盖率可能因此被重复滤波。此项是待验证的架构假设，不是已证明的修复结论。
 - 不得直接改变 Background 半开区域规则、输出 tap 归一化、blend 公式或测试期望。下一步应建立一个同一矢量几何在 device-raster 与 filterRes 空间的独立 coverage 对照测试，并记录未经 filterRes 重采样的几何覆盖率基准；若证实重复滤波，再沿 SourceGraphic 与 Background 的共同输入构造路径设计 filterRes 原生栅格化，确保 Background region 仍按其独立语义裁切。
 - 本轮未改生产算法、测试断言或覆盖率统计。DEV-1075 保持 OPEN / P0。
+
+
+### DEV-1075 — 本轮采样 trace 复核：device 像素混合污染 filterRes sample（2026-12-30）
+
+最新根目录 `debug.log` 记录：`go build ./...`、`go vet ./...` 均 exit 0；Alpha/Image 的 device-raster 子测试通过，8×8 与 13×11 filterRes 子测试仍失败。
+
+- 8×8 filterRes raster cell (1,1) 的目标 sample 映射为 device=(4,2)，在 Background 区域局部坐标中恰为 (1,1)。但当前输入路径把该位置转成 device surface 的双线性样本坐标 (3.5,1.5)，混合 device pixel centers (3.5,1.5)、(4.5,1.5)、(3.5,2.5)、(4.5,2.5)。
+- 对 BackgroundAlpha，这四个 tap 的 alpha 为 80/128/128/0，平均结果为 84；第四个 tap 的局部 x=2 正好位于 Background 区域右侧半开边界之外。对 SourceGraphic，同一组 tap 的 alpha 为 159/255/255/255，平均结果约为 223。
+- 这组证据将问题从笼统的“可能重复滤波”进一步收敛为：**filterRes sample center 本身处于目标几何/区域内部，但从 device-resolution surface 重建时，插值邻域跨越了 viewport 或 Background 区域边界。** 因而 device 像素覆盖率被带入本应在 filterRes 网格上求值的 sample。
+- 这支持 direct filterRes rasterization 的验证方向，但尚未证明所有 SourceGraphic 与 Background 绘制路径都能安全地在目标栅格中重放。下一步应建立仅针对一个不含滤镜原语的矩形/区域输入的对照测试：分别从 device surface 重建与直接在 filterRes sample center 求覆盖率，验证内部 sample 是否应为 full coverage；再扩展到仿射 nested viewport，并确认 Background 区域边界仍保持 pixel-center + half-open 语义。
+- 不得通过把第四个 tap 强行纳入 Background、改变半开边界、取消输入插值或调整期望像素来修复。应从共同的 SourceGraphic/Background rasterization 入口实现目标栅格评估，并保留 device-raster 路径作为控制组。
+- 本轮没有生产代码或测试改动；DEV-1075 仍 OPEN / P0，运行时测试数据以本轮 debug.log 为准。
