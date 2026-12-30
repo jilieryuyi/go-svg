@@ -6,13 +6,13 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-svg
-   8f5d617df..8f8ddda81  main       -> origin/main
-Updating 8f5d617df..8f8ddda81
+   0070f511f..b31df4152  main       -> origin/main
+Updating 0070f511f..b31df4152
 Fast-forward
  docs/DEVELOPMENT_PLAN.md |  8 ++++++++
  docs/TESTING.md          | 12 ++++++++++++
- mask_test.go             |  5 +++--
- 3 files changed, 23 insertions(+), 2 deletions(-)
+ mask_test.go             | 22 ++++++++++++----------
+ 3 files changed, 32 insertions(+), 10 deletions(-)
 
 ===== exit 0 =====
 
@@ -30,20 +30,20 @@ Fast-forward
 === RUN   TestMixedMaskClipUseFilterReferenceDepthBoundary/exact_limit
 [reference-depth-trace] stage=active depth=254 limit=256 use=126 clip=1 masks=126 filters=1 patterns=0 active=254
 === RUN   TestMixedMaskClipUseFilterReferenceDepthBoundary/one_over
-[reference-depth-trace] stage=active depth=254 limit=256 use=126 clip=1 masks=127 filters=0 patterns=0 active=254
-[reference-depth-trace] stage=active depth=254 limit=256 use=126 clip=1 masks=127 filters=0 patterns=0 active=254
-[reference-depth-trace] stage=active depth=255 limit=256 use=126 clip=1 masks=127 filters=1 patterns=0 active=255
-    mask_test.go:1537: Render() at mixed reference depth 257 error = <nil>, want ErrDocumentTooComplex
---- FAIL: TestMixedMaskClipUseFilterReferenceDepthBoundary (0.35s)
-    --- PASS: TestMixedMaskClipUseFilterReferenceDepthBoundary/one_below (0.12s)
+[reference-depth-trace] stage=active depth=254 limit=256 use=127 clip=0 masks=127 filters=0 patterns=0 active=254
+[reference-depth-trace] stage=active depth=255 limit=256 use=127 clip=1 masks=127 filters=0 patterns=0 active=255
+[reference-depth-trace] stage=active depth=255 limit=256 use=127 clip=1 masks=127 filters=0 patterns=0 active=255
+[reference-depth-trace] stage=active depth=256 limit=256 use=127 clip=1 masks=127 filters=1 patterns=0 active=256
+--- PASS: TestMixedMaskClipUseFilterReferenceDepthBoundary (0.38s)
+    --- PASS: TestMixedMaskClipUseFilterReferenceDepthBoundary/one_below (0.13s)
     --- PASS: TestMixedMaskClipUseFilterReferenceDepthBoundary/exact_limit (0.12s)
-    --- FAIL: TestMixedMaskClipUseFilterReferenceDepthBoundary/one_over (0.12s)
+    --- PASS: TestMixedMaskClipUseFilterReferenceDepthBoundary/one_over (0.13s)
 === RUN   TestMixedMaskClipUseFilterReferenceFailureAllowsSameBudgetRetry
-[reference-depth-trace] stage=active depth=254 limit=256 use=126 clip=1 masks=127 filters=0 patterns=0 active=254
-[reference-depth-trace] stage=active depth=254 limit=256 use=126 clip=1 masks=127 filters=0 patterns=0 active=254
-[reference-depth-trace] stage=active depth=255 limit=256 use=126 clip=1 masks=127 filters=1 patterns=0 active=255
-    mask_test.go:1567: first renderTreeWithBudget() error = <nil>, want ErrDocumentTooComplex
---- FAIL: TestMixedMaskClipUseFilterReferenceFailureAllowsSameBudgetRetry (0.11s)
+[reference-depth-trace] stage=active depth=254 limit=256 use=127 clip=0 masks=127 filters=0 patterns=0 active=254
+[reference-depth-trace] stage=active depth=255 limit=256 use=127 clip=1 masks=127 filters=0 patterns=0 active=255
+[reference-depth-trace] stage=active depth=255 limit=256 use=127 clip=1 masks=127 filters=0 patterns=0 active=255
+[reference-depth-trace] stage=active depth=256 limit=256 use=127 clip=1 masks=127 filters=1 patterns=0 active=256
+--- PASS: TestMixedMaskClipUseFilterReferenceFailureAllowsSameBudgetRetry (0.24s)
 === RUN   TestMaskDescendantFailureReleasesScopeAndAllowsRetry
 [mask-retry-trace] stage=rect-before x=0 y=0 w=4 h=4 fill=color.RGBA{R:0xff, G:0x0, B:0x0, A:0xff} fillRef="" opacity=1 transform={a:1 b:0 c:0 d:1 e:0 f:0} pixel=color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0}
 [mask-retry-trace] stage=rect-after pixel=color.RGBA{R:0xff, G:0x0, B:0x0, A:0xff}
@@ -56,11 +56,10 @@ Fast-forward
 [mask-retry-trace] stage=mask-content bounds=(0,0)-(4,4) sample=(2,2) pixel=color.RGBA{R:0xff, G:0xff, B:0xff, A:0xff} maskType="luminance" matrix={a:1 b:0 c:0 d:1 e:0 f:0}
 [mask-retry-trace] stage=published sample=(2,2) dst=color.RGBA{R:0xff, G:0x0, B:0x0, A:0xff}
 --- PASS: TestMaskDescendantFailureReleasesScopeAndAllowsRetry (0.00s)
-FAIL
-FAIL	github.com/jilieryuyi/go-svg	4.398s
-FAIL
+PASS
+ok  	github.com/jilieryuyi/go-svg	3.807s
 
-===== exit 1 =====
+===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go version =====
 go version go1.26.5 windows/amd64
