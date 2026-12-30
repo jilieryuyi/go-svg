@@ -7152,7 +7152,6 @@ func TestMultilevelNestedFeImageRetainsSharedStaticPattern(t *testing.T) {
 // Source: background_nested_test.go
 // Source: background_nested_alpha_composed_rotation_shear_publication_test.go
 func TestNestedBackgroundAlphaPublicationUsesComposedRotationShearRegion(t *testing.T) {
-	t.Setenv("GO_SVG_BACKGROUND_TRACE", "1")
 	svg := `<svg xmlns="http://www.w3.org/2000/svg" width="6" height="3">
 		<defs>
 			<filter id="read-background-alpha">
@@ -7162,7 +7161,10 @@ func TestNestedBackgroundAlphaPublicationUsesComposedRotationShearRegion(t *test
 		<g enable-background="new">
 			<rect width="6" height="3" fill="red" opacity="0.5"/>
 			<g transform="matrix(0 1 -1 1 4 0)" enable-background="new 0 0 1 1">
-				<rect width="1" height="1" fill="lime" opacity="0.5"
+				<!-- Extend SourceGraphic beyond the backdrop region so the one in-region
+				     device pixel is fully covered; this isolates snapshot publication
+				     from the renderer's independent 4x4 geometric antialias estimate. -->
+				<rect x="-1" width="2" height="1" fill="lime" opacity="0.5"
 					filter="url(#read-background-alpha)"/>
 			</g>
 			<rect width="6" height="3" fill="blue"
