@@ -5467,3 +5467,13 @@ go test -run '^(TestUserSpacePatternPercentagesIsolateMultipleUseNestedViewports
 - 下一步：隔离并打印 SourceGraphic `resampleFilterSurfaceToRaster` 四个源 tap 与 Background 输入同点的对应关系，确认 filterRes 像素中心语义后再修复。DEV-1075 状态：诊断中。
 
 - 已增加 SourceGraphic `resampleFilterSurfaceToRaster` tap 诊断（提交 `28a8fd66`，换行修正 `557df395`），仅输出采样映射和四个 tap，不改变算法。尚未执行验证；下一轮需运行 Alpha/Image 两组定向测试，检查诊断输出并确认编译。
+
+
+## DEV-1075 — 同点采样 trace 复核（2026-12-30）
+
+- 最新根目录 `debug.log`：两组 composed-affine Background 定向测试仍 FAIL；device-raster 子测试 PASS；filterRes 8×8 与 13×11 子测试 FAIL。
+- `go build ./...`、`go vet ./...` 均 exit 0。仅代表本轮构建和静态检查通过，不代表全量测试通过。
+- 8×8 raster cell (1,1) 的 SourceGraphic 与 Background 输入都映射到 device=(4,2)，四个 tap 的坐标和权重完全一致；Background 的第四 tap 位于区域外。输入路径坐标不一致假设不成立。
+- 8×8 输出像素 (4,1)：Alpha 结果 RGBA(44,106,0,150)，期望 RGBA(128,64,0,192)；Image 结果 RGBA(0,109,129,255)，期望 opaque black。13×11 同样失败。
+- 当前主要待验证假设：先生成 device-resolution surface、再重采样到 filterRes，可能重复滤波嵌套仿射 viewport 的边缘 coverage。不能据此直接修改生产算法；需要先建立 device-raster 与 filterRes 的独立 coverage 对照测试。
+- 本轮只更新诊断记录，不改生产代码、测试断言或覆盖率数字。DEV-1075 仍为 OPEN / P0。
