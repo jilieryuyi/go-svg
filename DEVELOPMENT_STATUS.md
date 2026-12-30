@@ -2363,3 +2363,10 @@ go test -run '^(TestMixedNewAccumulateScopesRestoreAfterNestedFeImageOuterFailur
 - Experimental change: preserve pixels inside the integer `regionDeviceBounds` envelope in background accumulation, synchronization, and nested-scope seeding; keep the destination sample-center region gate in the filterRes resampler.
 - Commits: `fc905e5c` (engine.go), `8a39bb68` (background_filter_inputs.go), followed by the development-log update.
 - Verification pending: no Go build/test was run in the GitHub editing environment. Must run focused BackgroundAlpha/Image and nested Background isolation regressions before accepting. DEV-1075 remains OPEN / P0.
+
+
+### DEV-1075 — boundary-tap experiment reverted (2026-12-30)
+
+- Latest user log: `go vet ./...` passed, but all three targeted tests failed. The half-open edge regression showed pixels outside the Background region being contaminated after boundary pixels were retained. BackgroundAlpha/Image device-raster and both filterRes variants also failed.
+- Reverted the experimental region-pixel bypass in `engine.go` and `background_filter_inputs.go`, restoring the original per-pixel half-open region isolation. Commits: `ce30cbce5d73511dd3aca655c27449d0c49b2f90`, `26af9eef5648fc82c37c26a19af7231ee10d4678`.
+- No expected pixels, sampler weights, or blend equations were changed. Go tests were not run in the GitHub editing environment; post-revert verification is pending. DEV-1075 remains OPEN / P0.
