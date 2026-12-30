@@ -249,7 +249,7 @@ func TestComposedAffineNestedSVGRegionScopesBackgroundAlpha(t *testing.T) {
 				transform="matrix(0 1 -1 1 5 0)" overflow="visible"
 				enable-background="new 0 0 2 2">
 				<rect x="-1" y="-1" width="10" height="10" fill="lime" opacity="0.5"/>
-				<rect x="0" y="0" width="8" height="8" fill="red" filter="url(#mask)"/>
+				<rect x="-1" y="-1" width="10" height="10" fill="red" filter="url(#mask)"/>
 			</svg>
 			</svg>`
 
@@ -2948,9 +2948,6 @@ func TestComposedAffineNestedSVGRegionScopesBackgroundImage(t *testing.T) {
 		{name: "anisotropic-fractional-filterRes", filterRes: ` filterRes="13 11"`},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			if tc.filterRes != "" {
-				t.Setenv("GO_SVG_BACKGROUND_TRACE", "1")
-			}
 			svg := `<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8">
 			<defs>
 				<filter id="observe"` + tc.filterRes + `><feBlend in="SourceGraphic" in2="BackgroundImage" mode="multiply"/></filter>
@@ -2959,7 +2956,7 @@ func TestComposedAffineNestedSVGRegionScopesBackgroundImage(t *testing.T) {
 				transform="matrix(0 1 -1 1 5 0)" overflow="visible"
 				enable-background="new 0 0 2 2">
 				<rect x="-1" y="-1" width="10" height="10" fill="blue"/>
-				<rect x="0" y="0" width="8" height="8" fill="lime" filter="url(#observe)"/>
+				<rect x="-1" y="-1" width="10" height="10" fill="lime" filter="url(#observe)"/>
 			</svg>
 			</svg>`
 
