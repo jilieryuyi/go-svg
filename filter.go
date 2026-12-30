@@ -261,7 +261,6 @@ func filterImageHref(attrs map[string]string) string {
 	return strings.TrimSpace(attrs["xlink:href"])
 }
 
-
 // svgFilterFeImageTargetIsNonRenderable reports fragment targets that define
 // reusable resources or metadata rather than graphics to be painted by
 // feImage. SVG permits an feImage fragment to identify a non-graphics
@@ -331,9 +330,9 @@ func isSVGDescriptiveElement(name string) bool {
 // propagation.
 type svgFilterDependency struct {
 	PrimitiveIndex int
-	SourceIndex int
-	InputName string
-	InputSlot string
+	SourceIndex    int
+	InputName      string
+	InputSlot      string
 }
 
 // svgFilterDependencyPlan resolves filter input references using the same
@@ -592,7 +591,9 @@ func svgFilterRequiredPrimitiveInputRegions(filter *svgNode, outputPrimitive int
 // This remains analysis-only; it does not allocate or crop renderer surfaces.
 func svgFilterRequiredPrimitiveInputRegionsClipped(viewport, requested image.Rectangle, target, filter *svgNode, outputPrimitive int, transform matrix, ids map[string]*svgNode, viewportWidth, viewportHeight float64, budgets ...*temporarySurfaceBudget) (map[int]image.Rectangle, bool, error) {
 	var budget *temporarySurfaceBudget
-	if len(budgets) > 0 { budget = budgets[0] }
+	if len(budgets) > 0 {
+		budget = budgets[0]
+	}
 	if filter == nil {
 		return nil, false, fmt.Errorf("SVG filter region analysis requires a filter node")
 	}
@@ -746,11 +747,15 @@ func svgFilterRequiredPrimitiveInputRegionsWithSubregionsAndTransform(filter *sv
 				}
 			case primitive.name == "feDisplacementMap" && dependency.InputSlot != "in2":
 				input, ok, err = filterPrimitiveRequiredInputBounds(primitive, requested, transform)
-				if err != nil { return nil, false, err }
+				if err != nil {
+					return nil, false, err
+				}
 			case dependency.InputSlot == "in2":
 				if primitive.name == "feDisplacementMap" {
 					input, ok, err = filterPrimitiveSecondaryInputBounds(primitive, requested)
-					if err != nil { return nil, false, err }
+					if err != nil {
+						return nil, false, err
+					}
 				} else if primitive.name == "feBlend" || primitive.name == "feComposite" {
 					input, ok = requested, true
 				}
@@ -758,7 +763,9 @@ func svgFilterRequiredPrimitiveInputRegionsWithSubregionsAndTransform(filter *sv
 				input, ok = requested, true
 			default:
 				input, ok, err = filterPrimitiveRequiredInputBounds(primitive, requested, transform)
-				if err != nil { return nil, false, err }
+				if err != nil {
+					return nil, false, err
+				}
 			}
 			if !ok {
 				return nil, false, nil
@@ -1117,7 +1124,9 @@ func compositeSVGFilterRasterSurface(dst, raster, deviceScratch *image.RGBA, con
 	if os.Getenv("GO_SVG_BACKGROUND_TRACE") != "" {
 		point := image.Pt(4, 1)
 		var restored color.RGBA
-		if point.In(deviceScratch.Bounds()) { restored = deviceScratch.RGBAAt(point.X, point.Y) }
+		if point.In(deviceScratch.Bounds()) {
+			restored = deviceScratch.RGBAAt(point.X, point.Y)
+		}
 		fmt.Fprintf(os.Stderr, "[background-output] device=%v restored=%#v rasterBounds=%v primitiveRegion=%+v\n",
 			point, restored, raster.Bounds(), primitiveRegion)
 	}
@@ -1157,8 +1166,12 @@ func compositeSVGFilterDeviceSurface(dst, current *image.RGBA, region image.Rect
 	if os.Getenv("GO_SVG_PATTERN_TRACE_ID") != "" {
 		for _, point := range []image.Point{{0, 0}, {1, 1}, {2, 2}, {6, 2}, {2, 6}, {6, 6}} {
 			var before, output color.RGBA
-			if point.In(dst.Bounds()) { before = dst.RGBAAt(point.X, point.Y) }
-			if point.In(current.Bounds()) { output = current.RGBAAt(point.X, point.Y) }
+			if point.In(dst.Bounds()) {
+				before = dst.RGBAAt(point.X, point.Y)
+			}
+			if point.In(current.Bounds()) {
+				output = current.RGBAAt(point.X, point.Y)
+			}
 			fmt.Fprintf(os.Stderr, "[pattern-trace] composite-enter point=%v dstBounds=%v currentBounds=%v dst=%#v output=%#v region=%v opacity=%g replaceBackdrop=%t\n", point, dst.Bounds(), current.Bounds(), before, output, region, opacity, replaceBackdrop)
 		}
 	}
@@ -1192,7 +1205,9 @@ func compositeSVGFilterDeviceSurface(dst, current *image.RGBA, region image.Rect
 	if os.Getenv("GO_SVG_PATTERN_TRACE_ID") != "" {
 		for _, point := range []image.Point{{0, 0}, {1, 1}, {2, 2}, {6, 2}, {2, 6}, {6, 6}} {
 			var after color.RGBA
-			if point.In(dst.Bounds()) { after = dst.RGBAAt(point.X, point.Y) }
+			if point.In(dst.Bounds()) {
+				after = dst.RGBAAt(point.X, point.Y)
+			}
 			fmt.Fprintf(os.Stderr, "[pattern-trace] composite-exit point=%v dst=%#v\n", point, after)
 		}
 	}
@@ -1311,7 +1326,6 @@ func svgPatternSubtreeHasActiveLocalUse(pattern *svgNode, ids map[string]*svgNod
 	return false
 }
 
-
 // svgFilterSourceCanRenderDirectly reports whether rendering SourceGraphic in
 // the invocation raster can preserve the active Background coordinate plane.
 // A live enable-background:new owner stores device-space surfaces, and a
@@ -1360,26 +1374,33 @@ func svgFilterSourceCanRenderDirectly(n *svgNode, budget *temporarySurfaceBudget
 	return visit(n)
 }
 
-
 func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, gradients map[string]*svgGradient, patterns map[string]*svgPattern, ids map[string]*svgNode, useStack, clipStack map[string]bool, budget *temporarySurfaceBudget, ref string, sourceParentTransforms ...matrix) error {
 	// Temporary Pattern Background diagnostic: when a Pattern ID is selected,
 	// report the inherited rendering context at every Filter invocation. This
 	// distinguishes lost style context from unavailable backdrop snapshots.
 	if traceID := strings.TrimSpace(os.Getenv("GO_SVG_PATTERN_TRACE_ID")); traceID != "" {
 		var frame *backgroundContext
-		if budget != nil { frame = budget.background }
+		if budget != nil {
+			frame = budget.background
+		}
 		frameAvailable, frameGeneration := false, uint64(0)
-		if frame != nil { frameAvailable, frameGeneration = frame.available, frame.generation }
+		if frame != nil {
+			frameAvailable, frameGeneration = frame.available, frame.generation
+		}
 		fmt.Fprintf(os.Stderr, "[pattern-trace] filter-entry trace=%s node=%s nodeID=%s filter=%s patternContext=%t sampleTransformSet=%t sampleTransform=%+v frame=%p available=%t generation=%d dst=%v\n",
 			traceID, n.name, n.attrs["id"], ref, parent.patternContentContext,
 			parent.paintUserSampleTransformSet, parent.paintUserSampleTransform,
 			frame, frameAvailable, frameGeneration, dst.Bounds())
 	}
-	filter:=ids[ref]
-	if filter==nil||filter.name!="filter" {return fmt.Errorf("%w: filter reference",ErrUnsupportedElement)}
+	filter := ids[ref]
+	if filter == nil || filter.name != "filter" {
+		return fmt.Errorf("%w: filter reference", ErrUnsupportedElement)
+	}
 	var inheritErr error
 	filter, inheritErr = resolveSVGFilterInheritance(filter, ids)
-	if inheritErr != nil { return inheritErr }
+	if inheritErr != nil {
+		return inheritErr
+	}
 	filterResX, filterResY, hasFilterRes, filterResErr := parseSVGFilterRes(filter.attrs["filterRes"])
 	if filterResErr != nil {
 		return filterResErr
@@ -1432,9 +1453,15 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 	}
 	filter = &activeFilter
 	inheritedInterpolation := inheritedSVGStyleForNode(filter.parent).colorInterpolationFilters
-	if budget.filterStack==nil {budget.filterStack=make(map[string]bool)}
-	if budget.filterStack[ref] {return fmt.Errorf("cyclic SVG filter reference %q",ref)}
-	if activeSVGReferenceDepth(useStack, clipStack, budget)>=maxSVGReferenceDepth {return ErrDocumentTooComplex}
+	if budget.filterStack == nil {
+		budget.filterStack = make(map[string]bool)
+	}
+	if budget.filterStack[ref] {
+		return fmt.Errorf("cyclic SVG filter reference %q", ref)
+	}
+	if activeSVGReferenceDepth(useStack, clipStack, budget) >= maxSVGReferenceDepth {
+		return ErrDocumentTooComplex
+	}
 	leaveFilterReference := enterSVGReferenceStackWithBudget(budget.filterStack, ref, budget)
 	defer leaveFilterReference()
 	// A filter allocates its invocation raster before it renders SourceGraphic.
@@ -1443,7 +1470,9 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 	// prerequisite raster allocation fail first and mask the structural
 	// ErrDocumentTooComplex that the nested Pattern edge must produce.
 	activeDepth := activeSVGReferenceDepth(useStack, clipStack, budget)
-	if activeDepth >= maxSVGReferenceDepth { return ErrDocumentTooComplex }
+	if activeDepth >= maxSVGReferenceDepth {
+		return ErrDocumentTooComplex
+	}
 	// The filter owns one reference frame now. At max-1, a contextual Pattern
 	// can still be entered, but a <use> inside that Pattern would be the
 	// first forbidden frame. Detect that continuation before allocateSource()
@@ -1477,7 +1506,9 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 		clipWidth, clipHeight = physicalWidth, physicalHeight
 		clipX, clipY = nestedSVGViewportOrigin(n, parentWidth, parentHeight, parent.fontSize, rootComputedFontSize(n))
 		_, _, _, _, _, viewBoxErr := parseViewBox(n.attrs["viewBox"])
-		if viewBoxErr != nil { return viewBoxErr }
+		if viewBoxErr != nil {
+			return viewBoxErr
+		}
 		// A nested SVG establishes a viewport even when only one (or neither)
 		// dimension is explicit. Keep the filter-specialized path aligned with
 		// ordinary rendering's computed overflow semantics: initial, unset,
@@ -1490,7 +1521,9 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 		// primitives, then apply these clips to the final filter result.
 		nestedViewportClip = physicalWidth > 0 && physicalHeight > 0 && nestedSVGViewportClipsOverflow(n)
 		_, _, viewBoxWidth, viewBoxHeight, hasViewBox, viewBoxErr := parseViewBox(n.attrs["viewBox"])
-		if viewBoxErr != nil { return viewBoxErr }
+		if viewBoxErr != nil {
+			return viewBoxErr
+		}
 		if hasViewBox {
 			viewportWidth, viewportHeight = viewBoxWidth, viewBoxHeight
 		}
@@ -1501,10 +1534,14 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 		// origin before the post-filter overflow clip.
 		groupStyle = styleForWithBudget(n, parent, budget)
 		groupXHeight, styleErr := svgComputedFontXHeight(groupStyle, budget)
-		if styleErr != nil { return styleErr }
+		if styleErr != nil {
+			return styleErr
+		}
 		groupStyle.xHeight = groupXHeight
 		viewBoxX, viewBoxY, viewBoxWidth, viewBoxHeight, hasViewBox, viewBoxErr := parseViewBox(n.attrs["viewBox"])
-		if viewBoxErr != nil { return viewBoxErr }
+		if viewBoxErr != nil {
+			return viewBoxErr
+		}
 		var transformViewBox floatBounds
 		if hasViewBox {
 			transformViewBox = floatBounds{minX: viewBoxX, minY: viewBoxY,
@@ -1513,23 +1550,35 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 		localTransform, transformErr := nodeTransformWithContext(n, ids, useStack,
 			parentWidth, parentHeight, groupStyle.fontSize, rootComputedFontSizeWithBudget(n, budget),
 			budget, groupStyle, transformViewBox, hasViewBox)
-		if transformErr != nil { return fmt.Errorf("%w: %v", ErrUnsupportedTransform, transformErr) }
+		if transformErr != nil {
+			return fmt.Errorf("%w: %v", ErrUnsupportedTransform, transformErr)
+		}
 		filterMatrix, transformErr = multiplyFiniteMatrices(filterMatrix, localTransform)
-		if transformErr != nil { return fmt.Errorf("%w: %v", ErrUnsupportedTransform, transformErr) }
+		if transformErr != nil {
+			return fmt.Errorf("%w: %v", ErrUnsupportedTransform, transformErr)
+		}
 		clipTransform = m
 		clipTransform, transformErr = multiplyFiniteMatrices(clipTransform, localTransform)
-		if transformErr != nil { return fmt.Errorf("%w: %v", ErrUnsupportedTransform, transformErr) }
+		if transformErr != nil {
+			return fmt.Errorf("%w: %v", ErrUnsupportedTransform, transformErr)
+		}
 		if legacyClipPresent && legacyClipBounds.valid {
 			userTransform, _, mapErr := nestedSVGViewportMatrix(n, clipTransform, physicalWidth, physicalHeight,
 				parentWidth, parentHeight, legacyClipFontSize, rootComputedFontSize(n))
-			if mapErr != nil { return mapErr }
+			if mapErr != nil {
+				return mapErr
+			}
 			legacyClipTransform = userTransform
 			legacyClipInverse, legacyClipInverseOK = newAffineInverse(userTransform)
 		}
 		var visible bool
 		filterMatrix, visible, transformErr = nestedSVGViewportMatrix(n, filterMatrix, physicalWidth, physicalHeight, parentWidth, parentHeight, parent.fontSize, rootComputedFontSize(n))
-		if transformErr != nil { return transformErr }
-		if !visible { return nil }
+		if transformErr != nil {
+			return transformErr
+		}
+		if !visible {
+			return nil
+		}
 	}
 	// Resolve the primary tree before semantic preflight. Content-model checks
 	// still cover every child, but parameter parsing and resource validation
@@ -1587,18 +1636,26 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 		switch primitive.name {
 		case "feDiffuseLighting", "feSpecularLighting":
 			if !isPrimary {
-				if err := validateSVGFilterLightingStructure(primitive); err != nil { return err }
+				if err := validateSVGFilterLightingStructure(primitive); err != nil {
+					return err
+				}
 				break
 			}
-			if _, err := parseSVGFilterLighting(primitive); err != nil { return err }
-			if _, err := filterColorInterpolation(primitive, filter, inheritedInterpolation); err != nil { return err }
+			if _, err := parseSVGFilterLighting(primitive); err != nil {
+				return err
+			}
+			if _, err := filterColorInterpolation(primitive, filter, inheritedInterpolation); err != nil {
+				return err
+			}
 		case "feGaussianBlur":
 			if _, _, err := parseFilterDeviationAttribute(primitive, "stdDeviation"); err != nil {
 				return err
 			}
 			if primitive.name == "feGaussianBlur" {
 				edgeMode, enumErr := parseFilterEnumAttribute(primitive, "edgeMode", "none")
-				if enumErr != nil { return enumErr }
+				if enumErr != nil {
+					return enumErr
+				}
 				if edgeMode != "duplicate" && edgeMode != "wrap" && edgeMode != "none" &&
 					!(edgeMode == "mirror" && budget.svgVersion != SVGVersion11) {
 					return fmt.Errorf("unsupported SVG feGaussianBlur edgeMode %q for SVG version", edgeMode)
@@ -1609,7 +1666,9 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 			}
 		case "feColorMatrix":
 			mode, enumErr := parseFilterEnumAttribute(primitive, "type", "matrix")
-			if enumErr != nil { return enumErr }
+			if enumErr != nil {
+				return enumErr
+			}
 			valuesRaw, valuesSpecified := primitive.attrs["values"]
 			if _, err := parseColorMatrixValuesWithPresence(mode, valuesRaw, valuesSpecified); err != nil {
 				return err
@@ -1633,7 +1692,9 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 				return err
 			}
 			if columns != 0 {
-				if _, _, _, err := parseConvolveKernelUnitLength(primitive); err != nil { return err }
+				if _, _, _, err := parseConvolveKernelUnitLength(primitive); err != nil {
+					return err
+				}
 			}
 			if _, err := filterColorInterpolation(primitive, filter, inheritedInterpolation); err != nil {
 				return err
@@ -1647,7 +1708,9 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 			}
 		case "feComponentTransfer":
 			if !isPrimary {
-				if err := validateSVGFilterComponentTransferStructure(primitive); err != nil { return err }
+				if err := validateSVGFilterComponentTransferStructure(primitive); err != nil {
+					return err
+				}
 				break
 			}
 			if _, err := parseComponentTransfer(primitive); err != nil {
@@ -1665,37 +1728,51 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 			if trimSVGWhitespace(primitive.attrs["in2"]) == "" {
 				return fmt.Errorf("SVG feBlend requires in2")
 			}
-			mode, err := parseFilterEnumAttribute(primitive,"mode","normal")
-			if err != nil { return err }
+			mode, err := parseFilterEnumAttribute(primitive, "mode", "normal")
+			if err != nil {
+				return err
+			}
 			if mode != "normal" && mode != "multiply" && mode != "screen" && mode != "darken" && mode != "lighten" &&
 				mode != "color-dodge" && mode != "color-burn" && mode != "hard-light" && mode != "soft-light" &&
 				mode != "difference" && mode != "exclusion" && mode != "overlay" &&
 				mode != "hue" && mode != "saturation" && mode != "color" && mode != "luminosity" {
 				return fmt.Errorf("unsupported SVG feBlend mode %q", mode)
 			}
-			if _, err := filterColorInterpolation(primitive, filter, inheritedInterpolation); err != nil { return err }
+			if _, err := filterColorInterpolation(primitive, filter, inheritedInterpolation); err != nil {
+				return err
+			}
 		case "feComposite":
 			if trimSVGWhitespace(primitive.attrs["in2"]) == "" {
 				return fmt.Errorf("SVG feComposite requires in2")
 			}
 			operator, enumErr := parseFilterEnumAttribute(primitive, "operator", "over")
-			if enumErr != nil { return enumErr }
+			if enumErr != nil {
+				return enumErr
+			}
 			if operator != "over" && operator != "in" && operator != "out" && operator != "atop" && operator != "xor" && operator != "lighter" && operator != "arithmetic" {
 				return fmt.Errorf("unsupported SVG feComposite operator %q", operator)
 			}
 			if operator == "arithmetic" {
 				for _, key := range []string{"k1", "k2", "k3", "k4"} {
-					_, err := parseCompositeCoefficientAttribute(primitive,key)
-					if err != nil { return err }
+					_, err := parseCompositeCoefficientAttribute(primitive, key)
+					if err != nil {
+						return err
+					}
 				}
 			}
-			if _, err := filterColorInterpolation(primitive, filter, inheritedInterpolation); err != nil { return err }
+			if _, err := filterColorInterpolation(primitive, filter, inheritedInterpolation); err != nil {
+				return err
+			}
 		case "feMorphology":
 			rx, ry, err := parseFilterMorphologyRadiusAttribute(primitive, budget.svgVersion)
-			if err != nil { return err }
+			if err != nil {
+				return err
+			}
 			if rx > 0 && ry > 0 {
 				primitiveUnitsTransform, unitErr := convolvePrimitiveUnitMatrix(n, filter, filterMatrix, ids, budget)
-				if unitErr != nil { return unitErr }
+				if unitErr != nil {
+					return unitErr
+				}
 				// Validate the primitive-space kernel here, but enforce the
 				// raster-pixel work limit only after filterRes has been composed
 				// into the execution matrix below. filterRes can either enlarge
@@ -1706,17 +1783,29 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 			}
 			// Even when the radius disables the primitive, malformed operator
 			// and color-interpolation values remain invalid attributes.
-			operator, err := parseFilterEnumAttribute(primitive,"operator","erode")
-			if err != nil { return err }
-			if operator != "erode" && operator != "dilate" { return fmt.Errorf("unsupported SVG feMorphology operator %q", operator) }
-			if _, err := filterColorInterpolation(primitive, filter, inheritedInterpolation); err != nil { return err }
+			operator, err := parseFilterEnumAttribute(primitive, "operator", "erode")
+			if err != nil {
+				return err
+			}
+			if operator != "erode" && operator != "dilate" {
+				return fmt.Errorf("unsupported SVG feMorphology operator %q", operator)
+			}
+			if _, err := filterColorInterpolation(primitive, filter, inheritedInterpolation); err != nil {
+				return err
+			}
 		case "feDropShadow":
-			dx, err := parseFilterNumberAttribute(primitive,"dx",2)
-			if err != nil { return err }
-			dy, err := parseFilterNumberAttribute(primitive,"dy",2)
-			if err != nil { return err }
+			dx, err := parseFilterNumberAttribute(primitive, "dx", 2)
+			if err != nil {
+				return err
+			}
+			dy, err := parseFilterNumberAttribute(primitive, "dy", 2)
+			if err != nil {
+				return err
+			}
 			primitiveUnitsTransform, unitErr := convolvePrimitiveUnitMatrix(n, filter, filterMatrix, ids, budget)
-			if unitErr != nil { return unitErr }
+			if unitErr != nil {
+				return unitErr
+			}
 			deviceDX := primitiveUnitsTransform.a*dx + primitiveUnitsTransform.c*dy
 			deviceDY := primitiveUnitsTransform.b*dx + primitiveUnitsTransform.d*dy
 			if !finiteMatrixValue(deviceDX) || !finiteMatrixValue(deviceDY) ||
@@ -1724,22 +1813,36 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 				return fmt.Errorf("SVG feDropShadow offset exceeds viewport limit")
 			}
 			sx, sy, err := parseFilterDeviationAttributeDefault(primitive, "stdDeviation", 2)
-			if err != nil { return err }
+			if err != nil {
+				return err
+			}
 			sx, sy, err = filterPrimitiveDeviceRadii(primitiveUnitsTransform, sx, sy, true)
-			if err != nil { return err }
-			if sx > 64 || sy > 64 { return fmt.Errorf("SVG feDropShadow blur deviation exceeds limit") }
+			if err != nil {
+				return err
+			}
+			if sx > 64 || sy > 64 {
+				return fmt.Errorf("SVG feDropShadow blur deviation exceeds limit")
+			}
 			// The flood properties are CSS declarations: invalid values
 			// fall back through the cascade and computed flood-opacity is
 			// already clamped by computedSVGFilterFloodOpacity.
 			_, _ = computedSVGFilterFloodOpacity(primitive)
-			if _, err := filterColorInterpolation(primitive, filter, inheritedInterpolation); err != nil { return err }
+			if _, err := filterColorInterpolation(primitive, filter, inheritedInterpolation); err != nil {
+				return err
+			}
 		case "feOffset":
-			dx, err := parseFilterNumberAttribute(primitive,"dx",0)
-			if err != nil { return err }
-			dy, err := parseFilterNumberAttribute(primitive,"dy",0)
-			if err != nil { return err }
+			dx, err := parseFilterNumberAttribute(primitive, "dx", 0)
+			if err != nil {
+				return err
+			}
+			dy, err := parseFilterNumberAttribute(primitive, "dy", 0)
+			if err != nil {
+				return err
+			}
 			primitiveUnitsTransform, unitErr := convolvePrimitiveUnitMatrix(n, filter, filterMatrix, ids, budget)
-			if unitErr != nil { return unitErr }
+			if unitErr != nil {
+				return unitErr
+			}
 			deviceDX := primitiveUnitsTransform.a*dx + primitiveUnitsTransform.c*dy
 			deviceDY := primitiveUnitsTransform.b*dx + primitiveUnitsTransform.d*dy
 			if !finiteMatrixValue(deviceDX) || !finiteMatrixValue(deviceDY) ||
@@ -1798,10 +1901,10 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 				}
 			}
 		}
-        // Any non-keyword input string is a result reference. Forward and
-        // unresolved references are not fatal: Filter Effects treats them
-        // as if no result were specified, so execution falls back to the
-        // primitive's default input.
+		// Any non-keyword input string is a result reference. Forward and
+		// unresolved references are not fatal: Filter Effects treats them
+		// as if no result were specified, so execution falls back to the
+		// primitive's default input.
 	}
 	// feImage reference-cycle validation follows the same primary-tree
 	// boundary as primitive evaluation. A disconnected tree cannot contribute
@@ -1821,7 +1924,9 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 		}
 		primaryIndex++
 	}
-	if err := validateFilterImageReferenceCycles(&primaryFilter, ids); err != nil { return err }
+	if err := validateFilterImageReferenceCycles(&primaryFilter, ids); err != nil {
+		return err
+	}
 	// Filter Effects Level 1 §9.3: a Filter with no effective primitive tree
 	// does not render its target. Perform this check after structural preflight
 	// so an invalid direct child cannot be hidden by an otherwise empty graph.
@@ -1849,7 +1954,9 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 	}
 	var rasterGeometry svgFilterRasterGeometry
 	region, filterRegionClip, err := svgFilterRegionWithClipAndGeometry(dst.Bounds(), n, filter, filterMatrix, ids, viewportWidth, viewportHeight, &rasterGeometry, budget)
-	if err != nil { return err }
+	if err != nil {
+		return err
+	}
 	if region.Empty() {
 		// Preserve strict validation for invisible filters: compressed image
 		// payloads in the primary tree must still decode even when no pixels
@@ -1999,16 +2106,24 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 		invocationRegion := region
 		if needsSource {
 			targetBounds, boundsErr := nodeGeometryBounds(n, ids, make(map[string]bool), budget)
-			if boundsErr != nil { return boundsErr }
+			if boundsErr != nil {
+				return boundsErr
+			}
 			if targetBounds.valid && targetBounds.usable() {
 				targetMatrix, matrixErr := svgFilterUserSpaceTargetMatrix(n, filterMatrix, viewportWidth, viewportHeight, budget)
-				if matrixErr != nil { return matrixErr }
+				if matrixErr != nil {
+					return matrixErr
+				}
 				sourceBounds, valid := transformedFilterBounds(targetMatrix,
 					targetBounds.minX, targetBounds.minY,
 					targetBounds.maxX-targetBounds.minX, targetBounds.maxY-targetBounds.minY)
-				if !valid { return fmt.Errorf("non-finite SVG SourceGraphic bounds") }
+				if !valid {
+					return fmt.Errorf("non-finite SVG SourceGraphic bounds")
+				}
 				sourceRegion := floatBoundsOutwardRectUnclipped(sourceBounds)
-				if sourceRegion.Empty() { return fmt.Errorf("empty SVG SourceGraphic bounds") }
+				if sourceRegion.Empty() {
+					return fmt.Errorf("empty SVG SourceGraphic bounds")
+				}
 				invocationRegion = invocationRegion.Union(sourceRegion)
 			}
 		}
@@ -2018,9 +2133,13 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 		}
 		surfaceContext, contextErr = newSVGFilterSurfaceContext(invocationRegion, identitySpace)
 	}
-	if contextErr != nil { return contextErr }
+	if contextErr != nil {
+		return contextErr
+	}
 	invocation, invocationErr := newSVGFilterRasterInvocation(surfaceContext, nil, budget)
-	if invocationErr != nil { return invocationErr }
+	if invocationErr != nil {
+		return invocationErr
+	}
 	defer invocation.Close()
 	// Resolve the active frame and materialize only the required Background
 	// inputs now, before SourceGraphic can traverse nested content. Reusing the
@@ -2035,7 +2154,12 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 				if backgroundSurface != nil && !backgroundSurface.Bounds().Empty() {
 					pixel = backgroundSurface.RGBAAt(backgroundSurface.Bounds().Min.X, backgroundSurface.Bounds().Min.Y)
 				}
-				fmt.Fprintf(os.Stderr, "[pattern-trace] filter-background node=%s frame=%p available=%t generation=%d surface=%v pixel00=%#v\n", n.attrs["id"], frame, frame.available, frame.generation, func() image.Rectangle { if backgroundSurface != nil { return backgroundSurface.Bounds() }; return image.Rectangle{} }(), pixel)
+				fmt.Fprintf(os.Stderr, "[pattern-trace] filter-background node=%s frame=%p available=%t generation=%d surface=%v pixel00=%#v\n", n.attrs["id"], frame, frame.available, frame.generation, func() image.Rectangle {
+					if backgroundSurface != nil {
+						return backgroundSurface.Bounds()
+					}
+					return image.Rectangle{}
+				}(), pixel)
 			}
 			if backgroundSurface != nil {
 				// Pattern content is rasterized in a private tile-pixel space.
@@ -2077,7 +2201,9 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 					// BackgroundImage and BackgroundAlpha share the invocation's
 					// device-space bounds.
 					extended, releaseExtended, allocErr := budget.allocate(invocation.context.deviceBounds)
-					if allocErr != nil { return allocErr }
+					if allocErr != nil {
+						return allocErr
+					}
 					copyFilterSurface(extended, backgroundSurface)
 					if ownErr := invocation.ownSurface(extended, releaseExtended); ownErr != nil {
 						releaseExtended()
@@ -2143,22 +2269,38 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 	// Element/group opacity is composited after the filter, not baked into
 	// SourceGraphic. This matters for primitives such as feFlood that do not
 	// consume SourceGraphic at all.
-	opacity:=styleFor(n,parent).opacity
-	opacity=math.Max(0,math.Min(1,opacity))
-	clone:=*n;clone.attrs=make(map[string]string,len(n.attrs))
-	if n.name=="svg" { clone.deferNestedSVGViewportClip=true }
-	for k,v:=range n.attrs {if k!="filter" && k!="opacity" && !(n.name=="svg" && k=="clip"){clone.attrs[k]=v}}
-	if raw,ok:=clone.attrs["style"];ok {
-		decls:=cssDeclarations(raw)
-		delete(decls,"filter");delete(decls,"opacity")
-		if n.name=="svg" { decls["clip"]="auto"; decls["overflow"]="visible" }
-		var kept []string;for k,v:=range decls{kept=append(kept,k+":"+v)}
-		clone.attrs["style"]=strings.Join(kept,";")
-	} else if n.name=="svg" {
-		clone.attrs["style"]="clip:auto;overflow:visible"
+	opacity := styleFor(n, parent).opacity
+	opacity = math.Max(0, math.Min(1, opacity))
+	clone := *n
+	clone.attrs = make(map[string]string, len(n.attrs))
+	if n.name == "svg" {
+		clone.deferNestedSVGViewportClip = true
+	}
+	for k, v := range n.attrs {
+		if k != "filter" && k != "opacity" && !(n.name == "svg" && k == "clip") {
+			clone.attrs[k] = v
+		}
+	}
+	if raw, ok := clone.attrs["style"]; ok {
+		decls := cssDeclarations(raw)
+		delete(decls, "filter")
+		delete(decls, "opacity")
+		if n.name == "svg" {
+			decls["clip"] = "auto"
+			decls["overflow"] = "visible"
+		}
+		var kept []string
+		for k, v := range decls {
+			kept = append(kept, k+":"+v)
+		}
+		clone.attrs["style"] = strings.Join(kept, ";")
+	} else if n.name == "svg" {
+		clone.attrs["style"] = "clip:auto;overflow:visible"
 	}
 	sourceParentTransform := m
-	if len(sourceParentTransforms) > 0 { sourceParentTransform = sourceParentTransforms[0] }
+	if len(sourceParentTransforms) > 0 {
+		sourceParentTransform = sourceParentTransforms[0]
+	}
 	if needsSource {
 		if !hasFilterRes {
 			// Without filterRes the invocation raster is the device-space
@@ -2168,7 +2310,9 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 			// redundant work, this keeps the temporary-pixel peak to the actual
 			// live filter inputs and outputs.
 			source, allocErr := invocation.allocateSource()
-			if allocErr != nil { return allocErr }
+			if allocErr != nil {
+				return allocErr
+			}
 			if renderErr := renderNode(source, &clone, parent, sourceParentTransform, gradients, patterns, ids, useStack, clipStack, budget); renderErr != nil {
 				return renderErr
 			}
@@ -2183,7 +2327,9 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 			// filterRes grid. Compose it with the target's parent transform:
 			// renderNode applies the target node's own transform itself.
 			source, allocErr := invocation.allocateSource()
-			if allocErr != nil { return allocErr }
+			if allocErr != nil {
+				return allocErr
+			}
 			sourceTransform, transformErr := multiplyFiniteMatrices(
 				surfaceContext.rasterSpace.userToRaster, sourceParentTransform)
 			if transformErr != nil {
@@ -2199,7 +2345,9 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 			// capture path for those trees until their snapshot surfaces can be
 			// evaluated directly in filterRes coordinates.
 			sourceDevice, releaseSourceDevice, allocErr := budget.allocate(surfaceContext.deviceBounds)
-			if allocErr != nil { return allocErr }
+			if allocErr != nil {
+				return allocErr
+			}
 			if renderErr := renderNode(sourceDevice, &clone, parent, sourceParentTransform, gradients, patterns, ids, useStack, clipStack, budget); renderErr != nil {
 				releaseSourceDevice()
 				return renderErr
@@ -2207,7 +2355,9 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 			clipFilterSurface(sourceDevice, region)
 			_, err = invocation.setSourceDeviceInput(sourceDevice)
 			releaseSourceDevice()
-			if err != nil { return err }
+			if err != nil {
+				return err
+			}
 		}
 		invocation.currentRegion = surfaceContext.deviceRectToRaster(region)
 		invocation.currentTileRegion = invocation.currentRegion
@@ -2229,7 +2379,10 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 		if allocErr != nil {
 			return nil, allocErr
 		}
-		if ownErr := invocation.ownSurface(emptyBackground, release); ownErr != nil { release(); return nil, ownErr }
+		if ownErr := invocation.ownSurface(emptyBackground, release); ownErr != nil {
+			release()
+			return nil, ownErr
+		}
 		return emptyBackground, nil
 	}
 	materializePaint := func(name string) (*image.RGBA, error) {
@@ -2317,13 +2470,17 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 	// nested feImage render may temporarily push another background context;
 	// it must not cause later primitives in the caller's filter to switch
 	// backdrop frames.
-	lookup:=func(name string)(*image.RGBA,error){
-		name=trimSVGWhitespace(name)
-		if name==""||name=="SourceGraphic"{return invocation.lookup(name)}
-		if name=="SourceAlpha" {
+	lookup := func(name string) (*image.RGBA, error) {
+		name = trimSVGWhitespace(name)
+		if name == "" || name == "SourceGraphic" {
 			return invocation.lookup(name)
 		}
-		if name == "FillPaint" || name == "StrokePaint" { return materializePaint(name) }
+		if name == "SourceAlpha" {
+			return invocation.lookup(name)
+		}
+		if name == "FillPaint" || name == "StrokePaint" {
+			return materializePaint(name)
+		}
 		if name == "BackgroundImage" || name == "BackgroundAlpha" {
 			if backgroundSurface == nil {
 				return transparentBackground()
@@ -2334,7 +2491,17 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 					if backgroundSurface != nil && !backgroundSurface.Bounds().Empty() {
 						pixel = backgroundSurface.RGBAAt(backgroundSurface.Bounds().Min.X, backgroundSurface.Bounds().Min.Y)
 					}
-					fmt.Fprintf(os.Stderr, "[pattern-trace] filter-lookup-background frame=%p generation=%d surface=%v pixel00=%#v\n", backgroundFrame, func() uint64 { if backgroundFrame != nil { return backgroundFrame.generation }; return 0 }(), func() image.Rectangle { if backgroundSurface != nil { return backgroundSurface.Bounds() }; return image.Rectangle{} }(), pixel)
+					fmt.Fprintf(os.Stderr, "[pattern-trace] filter-lookup-background frame=%p generation=%d surface=%v pixel00=%#v\n", backgroundFrame, func() uint64 {
+						if backgroundFrame != nil {
+							return backgroundFrame.generation
+						}
+						return 0
+					}(), func() image.Rectangle {
+						if backgroundSurface != nil {
+							return backgroundSurface.Bounds()
+						}
+						return image.Rectangle{}
+					}(), pixel)
 				}
 				if backgroundRasterInput == nil {
 					if hasFilterRes {
@@ -2351,9 +2518,18 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 				if os.Getenv("GO_SVG_PATTERN_TRACE_ID") != "" {
 					for _, point := range []image.Point{{0, 0}, {2, 2}} {
 						var surfacePixel, rasterPixel color.RGBA
-						if backgroundSurface != nil && point.In(backgroundSurface.Bounds()) { surfacePixel = backgroundSurface.RGBAAt(point.X, point.Y) }
-						if backgroundRasterInput != nil && point.In(backgroundRasterInput.Bounds()) { rasterPixel = backgroundRasterInput.RGBAAt(point.X, point.Y) }
-						fmt.Fprintf(os.Stderr, "[pattern-trace] filter-lookup-value point=%v surface=%#v raster=%#v rasterBounds=%v\n", point, surfacePixel, rasterPixel, func() image.Rectangle { if backgroundRasterInput != nil { return backgroundRasterInput.Bounds() }; return image.Rectangle{} }())
+						if backgroundSurface != nil && point.In(backgroundSurface.Bounds()) {
+							surfacePixel = backgroundSurface.RGBAAt(point.X, point.Y)
+						}
+						if backgroundRasterInput != nil && point.In(backgroundRasterInput.Bounds()) {
+							rasterPixel = backgroundRasterInput.RGBAAt(point.X, point.Y)
+						}
+						fmt.Fprintf(os.Stderr, "[pattern-trace] filter-lookup-value point=%v surface=%#v raster=%#v rasterBounds=%v\n", point, surfacePixel, rasterPixel, func() image.Rectangle {
+							if backgroundRasterInput != nil {
+								return backgroundRasterInput.Bounds()
+							}
+							return image.Rectangle{}
+						}())
 					}
 				}
 				// Keep BackgroundImage independent: BackgroundAlpha is allocated
@@ -2391,11 +2567,15 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 			}
 			return backgroundAlphaInput, nil
 		}
-		if img, lookupErr := invocation.lookup(name); lookupErr != nil { return nil, lookupErr } else if img != nil { return img, nil }
+		if img, lookupErr := invocation.lookup(name); lookupErr != nil {
+			return nil, lookupErr
+		} else if img != nil {
+			return img, nil
+		}
 		// A missing result (including a forward reference) is treated as
 		// though no input were specified. At this point current is the
 		// preceding primitive result, or SourceGraphic for the first one.
-		return invocation.current,nil
+		return invocation.current, nil
 	}
 	// SVG 1.1 requires in2 on feBlend, feComposite and feDisplacementMap.
 	// Preflight validation normally catches an absent value; keep this guard
@@ -2407,11 +2587,15 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 		return lookup(raw)
 	}
 	executionPrimitiveIndex := 0
-	for _,p:=range filter.children {
-		if p.name=="title"||p.name=="desc"||p.name=="metadata"{continue}
+	for _, p := range filter.children {
+		if p.name == "title" || p.name == "desc" || p.name == "metadata" {
+			continue
+		}
 		// display:none removes a renderable filter primitive from the rendering tree;
 		// it contributes no result and leaves the preceding filter input unchanged.
-		if filterPrimitiveDisplayNone(p, filter) { continue }
+		if filterPrimitiveDisplayNone(p, filter) {
+			continue
+		}
 		primitiveExecutionIndex := executionPrimitiveIndex
 		if !primaryPrimitives[executionPrimitiveIndex] {
 			if os.Getenv("GO_SVG_TEMP_PIXEL_TRACE") == "1" {
@@ -2433,7 +2617,11 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 		primitiveDiffuseOpaque := false
 		primitiveErr := func() error {
 			var pendingRelease func()
-			defer func() { if pendingRelease != nil { pendingRelease() } }()
+			defer func() {
+				if pendingRelease != nil {
+					pendingRelease()
+				}
+			}()
 			var auxiliaryReleases []func()
 			defer func() { releaseFilterPrimitiveAuxiliarySurfaces(auxiliaryReleases) }()
 			allocateAuxiliarySurface := func() (*image.RGBA, func(), error) {
@@ -2441,31 +2629,39 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 			}
 			allocatePrimitiveSurface := func() (*image.RGBA, func(), error) {
 				surface, releaseSurface, allocErr := invocation.allocateSurface()
-				if allocErr == nil { pendingRelease = releaseSurface }
+				if allocErr == nil {
+					pendingRelease = releaseSurface
+				}
 				return surface, releaseSurface, allocErr
 			}
 
-			if invocation.primitiveCount>=32{return ErrDocumentTooComplex}
+			if invocation.primitiveCount >= 32 {
+				return ErrDocumentTooComplex
+			}
 			var in1 *image.RGBA
-		if filterPrimitiveUsesPrimaryInput(p) {
-			if trimSVGWhitespace(p.attrs["in"]) == "" {
-				in1 = invocation.current
-			} else {
-				in1, err = lookup(p.attrs["in"])
-				if err != nil {
-					return err
+			if filterPrimitiveUsesPrimaryInput(p) {
+				if trimSVGWhitespace(p.attrs["in"]) == "" {
+					in1 = invocation.current
+				} else {
+					in1, err = lookup(p.attrs["in"])
+					if err != nil {
+						return err
+					}
 				}
 			}
-		}
-		filterFloatRegion := floatBoundsFromRect(invocation.context.deviceRectToRaster(region))
-		defaultPrimitiveFloatRegion := filterPrimitiveInputFloatRegion(p, invocation.currentTileFloatRegion, filterFloatRegion, invocation.resultTileFloatRegions)
-		primitiveFloatRegion, regionErr := svgFilterRasterPrimitiveFloatRegion(invocation.context, defaultPrimitiveFloatRegion, n, filter, p, m, ids, viewportWidth, viewportHeight, budget)
-		if regionErr != nil { return regionErr }
-		declaredPrimitiveFloatRegion, declaredRegionErr := svgFilterRasterPrimitiveDeclaredFloatRegion(invocation.context, defaultPrimitiveFloatRegion, n, filter, p, m, ids, viewportWidth, viewportHeight, budget)
-		if declaredRegionErr != nil { return declaredRegionErr }
-		primitiveRegion := floatBoundsOutwardRect(primitiveFloatRegion, invocation.context.rasterBounds())
-		var out *image.RGBA
-		var release func()
+			filterFloatRegion := floatBoundsFromRect(invocation.context.deviceRectToRaster(region))
+			defaultPrimitiveFloatRegion := filterPrimitiveInputFloatRegion(p, invocation.currentTileFloatRegion, filterFloatRegion, invocation.resultTileFloatRegions)
+			primitiveFloatRegion, regionErr := svgFilterRasterPrimitiveFloatRegion(invocation.context, defaultPrimitiveFloatRegion, n, filter, p, m, ids, viewportWidth, viewportHeight, budget)
+			if regionErr != nil {
+				return regionErr
+			}
+			declaredPrimitiveFloatRegion, declaredRegionErr := svgFilterRasterPrimitiveDeclaredFloatRegion(invocation.context, defaultPrimitiveFloatRegion, n, filter, p, m, ids, viewportWidth, viewportHeight, budget)
+			if declaredRegionErr != nil {
+				return declaredRegionErr
+			}
+			primitiveRegion := floatBoundsOutwardRect(primitiveFloatRegion, invocation.context.rasterBounds())
+			var out *image.RGBA
+			var release func()
 			renderLightingLattice := func(parameters svgFilterLightingParameters, transform matrix, colorSpace string, specular bool) error {
 				var allocErr error
 				out, release, allocErr = allocatePrimitiveSurface()
@@ -2494,792 +2690,1076 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 				}
 				return renderSVGFilterLightingLatticeInternal(out, in1, parameters, transform, colorSpace, specular, lattice, heightMap, latticeOutput)
 			}
-		switch p.name {
-		case "feGaussianBlur":
-			edgeMode, enumErr := parseFilterEnumAttribute(p, "edgeMode", "none")
-			if enumErr != nil { return enumErr }
-			if edgeMode != "duplicate" && edgeMode != "wrap" && edgeMode != "mirror" && edgeMode != "none" {
-				return fmt.Errorf("unsupported SVG feGaussianBlur edgeMode %q", edgeMode)
-			}
-			sx, sy, e := parseFilterDeviationAttribute(p, "stdDeviation")
-			if e != nil { return e }
-			primitiveUnitsTransform, unitErr := convolvePrimitiveUnitMatrix(n, filter, filterMatrix, ids, budget)
-			if unitErr != nil { return unitErr }
-			sx, sy, e = svgFilterRasterPrimitiveRadii(invocation.context, primitiveUnitsTransform, sx, sy, true)
-			if e != nil { return e }
-			if sx > 64 || sy > 64 { return fmt.Errorf("SVG filter blur deviation exceeds limit") }
-			colorSpace, e := filterColorInterpolation(p, filter, inheritedInterpolation)
-			if e != nil { return e }
-			blurInput := in1
-			var releaseLinearInput func()
-			if colorSpace == "linearRGB" && (sx != 0 || sy != 0) {
-				blurInput, releaseLinearInput, e = allocateAuxiliarySurface()
-				if e != nil { return e }
-				convertFilterSurfaceColorSpace(blurInput, in1, true)
-			}
-			out, release, err = allocatePrimitiveSurface()
-			if err != nil {
-				if releaseLinearInput != nil { releaseLinearInput() }
-				return err
-			}
-			if sx == 0 && sy == 0 {
-				copyFilterSurface(out, in1)
-			} else if sx == 0 || sy == 0 {
-				gaussianBlurRGBAWithEdgeMode(out, nil, blurInput, sx, sy, edgeMode)
-			} else {
-				tmp, releaseTmp, e := allocateAuxiliarySurface()
+			switch p.name {
+			case "feGaussianBlur":
+				edgeMode, enumErr := parseFilterEnumAttribute(p, "edgeMode", "none")
+				if enumErr != nil {
+					return enumErr
+				}
+				if edgeMode != "duplicate" && edgeMode != "wrap" && edgeMode != "mirror" && edgeMode != "none" {
+					return fmt.Errorf("unsupported SVG feGaussianBlur edgeMode %q", edgeMode)
+				}
+				sx, sy, e := parseFilterDeviationAttribute(p, "stdDeviation")
 				if e != nil {
-					release()
-					if releaseLinearInput != nil { releaseLinearInput() }
 					return e
 				}
-				gaussianBlurRGBAWithEdgeMode(out, tmp, blurInput, sx, sy, edgeMode)
-				releaseTmp()
-			}
-			if releaseLinearInput != nil {
-				releaseLinearInput()
-				convertFilterSurfaceColorSpace(out, out, false)
-			}
-
-		case "feColorMatrix":
-			mode, enumErr := parseFilterEnumAttribute(p, "type", "matrix")
-			if enumErr != nil { return enumErr }
-			valuesRaw, valuesSpecified := p.attrs["values"]
-			values, e := parseColorMatrixValuesWithPresence(mode, valuesRaw, valuesSpecified)
-			if e != nil { return e }
-			colorSpace, e := filterColorInterpolation(p, filter, inheritedInterpolation)
-			if e != nil { return e }
-			out, release, err = allocatePrimitiveSurface()
-			if err != nil { return err }
-			applyColorMatrixInColorSpace(out, in1, mode, values, colorSpace == "linearRGB")
-		case "feComponentTransfer":
-			functions, e := parseComponentTransfer(p)
-			if e != nil { return e }
-			colorSpace, e := filterColorInterpolation(p, filter, inheritedInterpolation)
-			if e != nil { return e }
-			out, release, err = allocatePrimitiveSurface()
-			if err != nil { return err }
-			applyComponentTransferInColorSpace(out, in1, functions, colorSpace == "linearRGB")
-		case "feImage":
-			// opacity is a non-inherited compositing property on the feImage
-			// primitive. Keep it off the referenced subtree and apply it once
-			// to the completed primitive surface below.
-			primitiveOpacity := computedSVGFilterPrimitiveOpacity(p, filter)
-			href := filterImageHref(p.attrs)
-			if isSVGDataURI(href) {
-				// The preflight above fully validates and renders embedded SVG
-				// data URIs. An empty primitive region has no pixels to draw, so
-				// avoid rasterizing the same document a second time here.
-				if !primitiveRegion.Empty() {
-					decoded, releaseDecoded, decodeErr := decodeFilterImageDataURIForRegion(href, budget, primitiveRegion.Dx(), primitiveRegion.Dy())
-					if decodeErr != nil { return decodeErr }
-					out, release, err = allocatePrimitiveSurface()
-					if err != nil { releaseDecoded(); return err }
-					if err = drawFilterRaster(out, decoded, primitiveRegion, p.attrs["preserveAspectRatio"]); err != nil {
+				primitiveUnitsTransform, unitErr := convolvePrimitiveUnitMatrix(n, filter, filterMatrix, ids, budget)
+				if unitErr != nil {
+					return unitErr
+				}
+				sx, sy, e = svgFilterRasterPrimitiveRadii(invocation.context, primitiveUnitsTransform, sx, sy, true)
+				if e != nil {
+					return e
+				}
+				if sx > 64 || sy > 64 {
+					return fmt.Errorf("SVG filter blur deviation exceeds limit")
+				}
+				colorSpace, e := filterColorInterpolation(p, filter, inheritedInterpolation)
+				if e != nil {
+					return e
+				}
+				blurInput := in1
+				var releaseLinearInput func()
+				if colorSpace == "linearRGB" && (sx != 0 || sy != 0) {
+					blurInput, releaseLinearInput, e = allocateAuxiliarySurface()
+					if e != nil {
+						return e
+					}
+					convertFilterSurfaceColorSpace(blurInput, in1, true)
+				}
+				out, release, err = allocatePrimitiveSurface()
+				if err != nil {
+					if releaseLinearInput != nil {
+						releaseLinearInput()
+					}
+					return err
+				}
+				if sx == 0 && sy == 0 {
+					copyFilterSurface(out, in1)
+				} else if sx == 0 || sy == 0 {
+					gaussianBlurRGBAWithEdgeMode(out, nil, blurInput, sx, sy, edgeMode)
+				} else {
+					tmp, releaseTmp, e := allocateAuxiliarySurface()
+					if e != nil {
 						release()
+						if releaseLinearInput != nil {
+							releaseLinearInput()
+						}
+						return e
+					}
+					gaussianBlurRGBAWithEdgeMode(out, tmp, blurInput, sx, sy, edgeMode)
+					releaseTmp()
+				}
+				if releaseLinearInput != nil {
+					releaseLinearInput()
+					convertFilterSurfaceColorSpace(out, out, false)
+				}
+
+			case "feColorMatrix":
+				mode, enumErr := parseFilterEnumAttribute(p, "type", "matrix")
+				if enumErr != nil {
+					return enumErr
+				}
+				valuesRaw, valuesSpecified := p.attrs["values"]
+				values, e := parseColorMatrixValuesWithPresence(mode, valuesRaw, valuesSpecified)
+				if e != nil {
+					return e
+				}
+				colorSpace, e := filterColorInterpolation(p, filter, inheritedInterpolation)
+				if e != nil {
+					return e
+				}
+				out, release, err = allocatePrimitiveSurface()
+				if err != nil {
+					return err
+				}
+				applyColorMatrixInColorSpace(out, in1, mode, values, colorSpace == "linearRGB")
+			case "feComponentTransfer":
+				functions, e := parseComponentTransfer(p)
+				if e != nil {
+					return e
+				}
+				colorSpace, e := filterColorInterpolation(p, filter, inheritedInterpolation)
+				if e != nil {
+					return e
+				}
+				out, release, err = allocatePrimitiveSurface()
+				if err != nil {
+					return err
+				}
+				applyComponentTransferInColorSpace(out, in1, functions, colorSpace == "linearRGB")
+			case "feImage":
+				// opacity is a non-inherited compositing property on the feImage
+				// primitive. Keep it off the referenced subtree and apply it once
+				// to the completed primitive surface below.
+				primitiveOpacity := computedSVGFilterPrimitiveOpacity(p, filter)
+				href := filterImageHref(p.attrs)
+				if isSVGDataURI(href) {
+					// The preflight above fully validates and renders embedded SVG
+					// data URIs. An empty primitive region has no pixels to draw, so
+					// avoid rasterizing the same document a second time here.
+					if !primitiveRegion.Empty() {
+						decoded, releaseDecoded, decodeErr := decodeFilterImageDataURIForRegion(href, budget, primitiveRegion.Dx(), primitiveRegion.Dy())
+						if decodeErr != nil {
+							return decodeErr
+						}
+						out, release, err = allocatePrimitiveSurface()
+						if err != nil {
+							releaseDecoded()
+							return err
+						}
+						if err = drawFilterRaster(out, decoded, primitiveRegion, p.attrs["preserveAspectRatio"]); err != nil {
+							release()
+							releaseDecoded()
+							return err
+						}
 						releaseDecoded()
+					} else {
+						out, release, err = allocatePrimitiveSurface()
+						if err != nil {
+							return err
+						}
+					}
+				} else {
+					id := svgNodeLocalFragmentReference(p, href)
+					if id == "" {
+						return fmt.Errorf("SVG feImage requires a valid internal fragment or supported image data URI")
+					}
+					target := ids[id]
+					if target == nil {
+						return fmt.Errorf("unresolved SVG feImage reference %q", href)
+					}
+					if svgFilterFeImageTargetIsNonRenderable(target) {
+						// Resource-definition elements (for example gradients and
+						// clipPaths) do not paint when referenced as feImage content.
+						// Publish a transparent primitive result without descending
+						// into their resource children.
+						out, release, err = allocatePrimitiveSurface()
+						if err != nil {
+							return err
+						}
+						break
+					}
+					if useStack == nil {
+						useStack = make(map[string]bool)
+					}
+					stackKey := "feImage:" + id
+					if useStack[stackKey] {
+						// SVG reference cycles are non-rendering at the recursive
+						// edge. Publish a transparent feImage result and unwind the
+						// current filter normally instead of aborting the whole render.
+						out, release, err = allocatePrimitiveSurface()
+						if err != nil {
+							return err
+						}
+						break
+					}
+					if activeSVGReferenceDepth(useStack, clipStack, budget) >= maxSVGReferenceDepth {
+						return ErrDocumentTooComplex
+					}
+					out, release, err = allocatePrimitiveSurface()
+					if err != nil {
 						return err
 					}
-					releaseDecoded()
-				} else {
-					out, release, err = allocatePrimitiveSurface()
-					if err != nil { return err }
+					// feImage references content with use-element inheritance semantics.
+					// Detach the referenced root from its original DOM parent: styles and
+					// custom properties from that unrelated ancestry must not leak into
+					// the instance. The host context is supplied explicitly below through
+					// customPropertyFallback, while descendants retain their template
+					// ancestry and stop at targetRoot during custom-property lookup.
+					clone := cloneSVGFilterReferenceSubtree(target, nil, make(map[*svgNode]*svgNode))
+					clone.selectorName = target.name
+					attachSVGFilterReferenceSelectorContext(clone, target)
+					if target.name == "symbol" {
+						clone.name = "svg"
+					}
+					if clone.attrs == nil {
+						clone.attrs = make(map[string]string, 4)
+					}
+					for _, key := range []string{"x", "y", "width", "height"} {
+						if value, ok := p.attrs[key]; ok {
+							clone.attrs[key] = value
+						}
+					}
+					// An explicit feImage preserveAspectRatio overrides the referenced
+					// viewport's alignment. When omitted, retain the referenced SVG
+					// or symbol root's own value; deleting it here would silently
+					// replace preserveAspectRatio="none" with the default meet fit.
+					if value, ok := p.attrs["preserveAspectRatio"]; ok {
+						clone.attrs["preserveAspectRatio"] = value
+					}
+					instance := clone
+					if !primitiveRegion.Empty() {
+						rasterImageTransform, transformErr := svgFilterRasterMatrix(invocation.context.rasterSpace, m)
+						if transformErr != nil {
+							return transformErr
+						}
+						renderErr := renderFeImageFragment(out, primitiveRegion, useStack, stackKey, release, func() error {
+							// A same-document feImage reference is rendered with use-element semantics:
+							// referenced content inherits presentation properties from the feImage host,
+							// not from the referenced element's original DOM parent. opacity is not
+							// inherited; it is composited once on the resulting feImage surface.
+							// A filter primitive inherits presentation properties from
+							// its filter resource ancestry, not from the filtered target.
+							// In particular, currentColor on <filter> must reach <feImage>
+							// and then the referenced symbol instance.
+							filterParentStyle := inheritedSVGStyleForNode(filter.parent)
+							filterStyle := styleForWithBudget(filter, filterParentStyle, budget)
+							fragmentStyle := styleForWithBudget(p, filterStyle, budget)
+							// Resolve var() in the referenced instance against the feImage
+							// host chain after local declarations inside the referenced root.
+							// Its unrelated original-DOM ancestors must not override the host.
+							scope := cssCustomPropertyScope{host: p, targetRoot: instance, instanceRoot: instance}
+							if len(fragmentStyle.customPropertyFallback) > 0 {
+								scope.hostBoundary = fragmentStyle.customPropertyFallback[0].targetRoot
+							}
+							fragmentStyle.customPropertyFallback = append([]cssCustomPropertyScope{scope}, fragmentStyle.customPropertyFallback...)
+							fragmentStyle.opacity = 1
+							// A referenced <svg> or <symbol> is an image viewport, not
+							// the outermost document viewport. Keep it nested under a
+							// neutral container so its feImage x/y and percentage
+							// width/height resolve against the active document viewport.
+							// Rendering the detached instance as the root SVG instead
+							// makes root-viewport handling discard its placement and
+							// changes the percentage coordinate reference.
+							renderRoot := instance
+							if target.name == "svg" || target.name == "symbol" {
+								wrapper := &svgNode{name: "g", children: []*svgNode{instance}}
+								instance.parent = wrapper
+								renderRoot = wrapper
+							}
+							// renderFeImageFragment already owns the isolated backdrop snapshot
+							// for this same-document reference. Do not push a second snapshot
+							// here: the extra new-scope frame changes the nearest Background
+							// owner seen by nested enable-background:new instances, so two
+							// identical feImage reads can observe different scope ancestry.
+							return renderNode(out, renderRoot, fragmentStyle, rasterImageTransform, gradients, patterns, ids, useStack, clipStack, budget)
+						}, budget)
+						if renderErr != nil {
+							return renderErr
+						}
+					}
 				}
-			} else {
-				id := svgNodeLocalFragmentReference(p, href)
-				if id == "" { return fmt.Errorf("SVG feImage requires a valid internal fragment or supported image data URI") }
-				target := ids[id]
-				if target == nil { return fmt.Errorf("unresolved SVG feImage reference %q", href) }
-				if svgFilterFeImageTargetIsNonRenderable(target) {
-					// Resource-definition elements (for example gradients and
-					// clipPaths) do not paint when referenced as feImage content.
-					// Publish a transparent primitive result without descending
-					// into their resource children.
-					out, release, err = allocatePrimitiveSurface()
-					if err != nil { return err }
-					break
+				if primitiveOpacity < 1 {
+					if primitiveOpacity < 0 {
+						primitiveOpacity = 0
+					}
+					for i := 0; i < len(out.Pix); i += 4 {
+						out.Pix[i] = uint8(math.Round(float64(out.Pix[i]) * primitiveOpacity))
+						out.Pix[i+1] = uint8(math.Round(float64(out.Pix[i+1]) * primitiveOpacity))
+						out.Pix[i+2] = uint8(math.Round(float64(out.Pix[i+2]) * primitiveOpacity))
+						out.Pix[i+3] = uint8(math.Round(float64(out.Pix[i+3]) * primitiveOpacity))
+					}
 				}
-				if useStack == nil { useStack = make(map[string]bool) }
-				stackKey := "feImage:" + id
-				if useStack[stackKey] {
-					// SVG reference cycles are non-rendering at the recursive
-					// edge. Publish a transparent feImage result and unwind the
-					// current filter normally instead of aborting the whole render.
-					out, release, err = allocatePrimitiveSurface()
-					if err != nil { return err }
-					break
-				}
-				if activeSVGReferenceDepth(useStack, clipStack, budget) >= maxSVGReferenceDepth {
-					return ErrDocumentTooComplex
-				}
+			case "feTile":
 				out, release, err = allocatePrimitiveSurface()
 				if err != nil {
 					return err
 				}
-				// feImage references content with use-element inheritance semantics.
-				// Detach the referenced root from its original DOM parent: styles and
-				// custom properties from that unrelated ancestry must not leak into
-				// the instance. The host context is supplied explicitly below through
-				// customPropertyFallback, while descendants retain their template
-				// ancestry and stop at targetRoot during custom-property lookup.
-				clone := cloneSVGFilterReferenceSubtree(target, nil, make(map[*svgNode]*svgNode))
-				clone.selectorName = target.name
-				attachSVGFilterReferenceSelectorContext(clone, target)
-				if target.name == "symbol" {
-					clone.name = "svg"
+				tileInputRegion := svgFilterRasterTileInputRegion(invocation.context, p.attrs["in"], invocation.currentTileRegion, region, invocation.resultTileRegions)
+				tileFilterSurface(out, in1, tileInputRegion)
+			case "feDisplacementMap":
+				in2, inputErr := lookupSecondaryInput(p.attrs["in2"])
+				if inputErr != nil {
+					return inputErr
 				}
-				if clone.attrs == nil {
-					clone.attrs = make(map[string]string, 4)
+				scale, xChannel, yChannel, e := parseDisplacementMap(p, invocation.context.rasterBounds())
+				if e != nil {
+					return e
 				}
-				for _, key := range []string{"x", "y", "width", "height"} {
-					if value, ok := p.attrs[key]; ok {
-						clone.attrs[key] = value
-					}
+				primitiveUnitsTransform, unitErr := convolvePrimitiveUnitMatrix(n, filter, filterMatrix, ids, budget)
+				if unitErr != nil {
+					return unitErr
 				}
-				// An explicit feImage preserveAspectRatio overrides the referenced
-				// viewport's alignment. When omitted, retain the referenced SVG
-				// or symbol root's own value; deleting it here would silently
-				// replace preserveAspectRatio="none" with the default meet fit.
-				if value, ok := p.attrs["preserveAspectRatio"]; ok {
-					clone.attrs["preserveAspectRatio"] = value
-				}
-				instance := clone
-				if !primitiveRegion.Empty() {
-					rasterImageTransform, transformErr := svgFilterRasterMatrix(invocation.context.rasterSpace, m)
-					if transformErr != nil { return transformErr }
-					renderErr := renderFeImageFragment(out, primitiveRegion, useStack, stackKey, release, func() error {
-						// A same-document feImage reference is rendered with use-element semantics:
-						// referenced content inherits presentation properties from the feImage host,
-						// not from the referenced element's original DOM parent. opacity is not
-						// inherited; it is composited once on the resulting feImage surface.
-						// A filter primitive inherits presentation properties from
-						// its filter resource ancestry, not from the filtered target.
-						// In particular, currentColor on <filter> must reach <feImage>
-						// and then the referenced symbol instance.
-						filterParentStyle := inheritedSVGStyleForNode(filter.parent)
-						filterStyle := styleForWithBudget(filter, filterParentStyle, budget)
-						fragmentStyle := styleForWithBudget(p, filterStyle, budget)
-						// Resolve var() in the referenced instance against the feImage
-						// host chain after local declarations inside the referenced root.
-						// Its unrelated original-DOM ancestors must not override the host.
-						scope := cssCustomPropertyScope{host: p, targetRoot: instance, instanceRoot: instance}
-						if len(fragmentStyle.customPropertyFallback) > 0 {
-							scope.hostBoundary = fragmentStyle.customPropertyFallback[0].targetRoot
-						}
-						fragmentStyle.customPropertyFallback = append([]cssCustomPropertyScope{scope}, fragmentStyle.customPropertyFallback...)
-						fragmentStyle.opacity = 1
-						// A referenced <svg> or <symbol> is an image viewport, not
-						// the outermost document viewport. Keep it nested under a
-						// neutral container so its feImage x/y and percentage
-						// width/height resolve against the active document viewport.
-						// Rendering the detached instance as the root SVG instead
-						// makes root-viewport handling discard its placement and
-						// changes the percentage coordinate reference.
-						renderRoot := instance
-						if target.name == "svg" || target.name == "symbol" {
-							wrapper := &svgNode{name: "g", children: []*svgNode{instance}}
-							instance.parent = wrapper
-							renderRoot = wrapper
-						}
-						// renderFeImageFragment already owns the isolated backdrop snapshot
-						// for this same-document reference. Do not push a second snapshot
-						// here: the extra new-scope frame changes the nearest Background
-						// owner seen by nested enable-background:new instances, so two
-						// identical feImage reads can observe different scope ancestry.
-						return renderNode(out, renderRoot, fragmentStyle, rasterImageTransform, gradients, patterns, ids, useStack, clipStack, budget)
-					}, budget)
-					if renderErr != nil {
-						return renderErr
-					}
-				}
-			}
-			if primitiveOpacity < 1 {
-				if primitiveOpacity < 0 { primitiveOpacity = 0 }
-				for i := 0; i < len(out.Pix); i += 4 {
-					out.Pix[i] = uint8(math.Round(float64(out.Pix[i]) * primitiveOpacity))
-					out.Pix[i+1] = uint8(math.Round(float64(out.Pix[i+1]) * primitiveOpacity))
-					out.Pix[i+2] = uint8(math.Round(float64(out.Pix[i+2]) * primitiveOpacity))
-					out.Pix[i+3] = uint8(math.Round(float64(out.Pix[i+3]) * primitiveOpacity))
-				}
-			}
-		case "feTile":
-			out, release, err = allocatePrimitiveSurface()
-			if err != nil {
-				return err
-			}
-			tileInputRegion := svgFilterRasterTileInputRegion(invocation.context, p.attrs["in"], invocation.currentTileRegion, region, invocation.resultTileRegions)
-			tileFilterSurface(out, in1, tileInputRegion)
-		case "feDisplacementMap":
-			in2, inputErr := lookupSecondaryInput(p.attrs["in2"])
-			if inputErr != nil { return inputErr }
-			scale, xChannel, yChannel, e := parseDisplacementMap(p, invocation.context.rasterBounds())
-			if e != nil { return e }
-			primitiveUnitsTransform, unitErr := convolvePrimitiveUnitMatrix(n, filter, filterMatrix, ids, budget)
-			if unitErr != nil { return unitErr }
-			rasterTransform, rasterErr := svgFilterRasterMatrix(invocation.context.rasterSpace, primitiveUnitsTransform)
-			if rasterErr != nil { return rasterErr }
-			maxDX := math.Abs(scale) * (math.Abs(rasterTransform.a)+math.Abs(rasterTransform.c)) / 2
-			maxDY := math.Abs(scale) * (math.Abs(rasterTransform.b)+math.Abs(rasterTransform.d)) / 2
-			if !rasterTransform.finite() || !finiteMatrixValue(maxDX) || !finiteMatrixValue(maxDY) ||
-				maxDX > float64(invocation.context.rasterBounds().Dx())*4 || maxDY > float64(invocation.context.rasterBounds().Dy())*4 {
-				return fmt.Errorf("SVG feDisplacementMap scale exceeds raster limit")
-			}
-			colorSpace, e := filterColorInterpolation(p, filter, inheritedInterpolation)
-			if e != nil { return e }
-			displacementMap := in2
-			var releaseMap func()
-			if colorSpace == "linearRGB" {
-				// SVG 1.1 §15.20: color-interpolation-filters applies only
-				// to the displacement map (in2). The displaced source image
-				// (in1) must remain in its existing color space.
-				displacementMap, releaseMap, e = allocateAuxiliarySurface()
-				if e != nil { return e }
-				convertFilterSurfaceColorSpace(displacementMap, in2, true)
-			}
-			out, release, err = allocatePrimitiveSurface()
-			if err != nil {
-				if releaseMap != nil { releaseMap() }
-				return err
-			}
-			displacementMapRGBAWithTransform(out, in1, displacementMap, scale, rasterTransform, xChannel, yChannel)
-			if releaseMap != nil { releaseMap() }
-		case "feDropShadow":
-			dx, e := parseFilterNumberAttribute(p,"dx",2)
-			if e != nil { return e }
-			dy, e := parseFilterNumberAttribute(p,"dy",2)
-			if e != nil { return e }
-			primitiveUnitsTransform, unitErr := convolvePrimitiveUnitMatrix(n, filter, filterMatrix, ids, budget)
-			if unitErr != nil { return unitErr }
-			deviceDX := primitiveUnitsTransform.a*dx + primitiveUnitsTransform.c*dy
-			deviceDY := primitiveUnitsTransform.b*dx + primitiveUnitsTransform.d*dy
-			if !finiteMatrixValue(deviceDX) || !finiteMatrixValue(deviceDY) ||
-				math.Abs(deviceDX) > float64(dst.Bounds().Dx())*4 || math.Abs(deviceDY) > float64(dst.Bounds().Dy())*4 {
-				return fmt.Errorf("SVG feDropShadow offset exceeds viewport limit")
-			}
-			dx, dy, e = svgFilterRasterPrimitiveVector(invocation.context, primitiveUnitsTransform, dx, dy)
-			if e != nil { return e }
-			sx, sy, e := parseFilterDeviationAttributeDefault(p, "stdDeviation", 2)
-			if e != nil { return e }
-			sx, sy, e = svgFilterRasterPrimitiveRadii(invocation.context, primitiveUnitsTransform, sx, sy, true)
-			if e != nil { return e }
-			if sx > 64 || sy > 64 { return fmt.Errorf("SVG feDropShadow blur deviation exceeds limit") }
-			parsedColor := computedSVGFilterFloodColor(p)
-			floodOpacity, e := computedSVGFilterFloodOpacity(p)
-			if e != nil { return e }
-			shadowColor := color.NRGBAModel.Convert(parsedColor).(color.NRGBA)
-			shadowColor.A = filterByte(float64(shadowColor.A) * floodOpacity)
-			out, release, err = allocatePrimitiveSurface()
-			if err != nil { return err }
-			alphaReleaseIndex := len(auxiliaryReleases)
-			alphaSurface, releaseAlpha, e := allocateAuxiliarySurface()
-			if e != nil { release(); return e }
-			for y := in1.Bounds().Min.Y; y < in1.Bounds().Max.Y; y++ {
-				for x := in1.Bounds().Min.X; x < in1.Bounds().Max.X; x++ {
-					si, di := in1.PixOffset(x, y), alphaSurface.PixOffset(x, y)
-					alphaSurface.Pix[di+3] = in1.Pix[si+3]
-				}
-			}
-			if sx == 0 && sy == 0 {
-				copyFilterSurface(out, alphaSurface)
-			} else if sx == 0 || sy == 0 {
-				gaussianBlurRGBAOneAxis(out, alphaSurface, sx, sy)
-			} else {
-				blurTmp, releaseBlurTmp, blurErr := allocateAuxiliarySurface()
-				if blurErr != nil { releaseAlpha(); release(); return blurErr }
-				gaussianBlurRGBA(out, blurTmp, alphaSurface, sx, sy)
-				releaseBlurTmp()
-			}
-			// offsetRGBAFloat writes all destination pixels, including transparent
-			// samples, so clearing this full surface first is redundant.
-			offsetRGBAFloat(alphaSurface, out, dx, dy)
-			// The blurred surface is no longer needed after offsetting. Promote
-			// the offset surface to the primitive output instead of copying every
-			// pixel back into the original allocation.
-			oldRelease := release
-			out, release = alphaSurface, releaseAlpha
-			// The auxiliary alpha surface becomes the primitive output. Remove
-			// its callback from the auxiliary cleanup list and transfer ownership
-			// to the primitive's pending/output release path.
-			auxiliaryReleases = append(auxiliaryReleases[:alphaReleaseIndex], auxiliaryReleases[alphaReleaseIndex+1:]...)
-			pendingRelease = releaseAlpha
-			oldRelease()
-			for y := out.Bounds().Min.Y; y < out.Bounds().Max.Y; y++ {
-				for x := out.Bounds().Min.X; x < out.Bounds().Max.X; x++ {
-					i := out.PixOffset(x, y)
-					a := float64(out.Pix[i+3]) / 255 * float64(shadowColor.A) / 255
-					out.Pix[i] = filterByte(float64(shadowColor.R) * a)
-					out.Pix[i+1] = filterByte(float64(shadowColor.G) * a)
-					out.Pix[i+2] = filterByte(float64(shadowColor.B) * a)
-					out.Pix[i+3] = filterByte(a * 255)
-				}
-			}
-			colorSpace, e := filterColorInterpolation(p, filter, inheritedInterpolation)
-			if e != nil { release(); return e }
-			if colorSpace == "linearRGB" {
-				// Drop-shadow compositing is performed in the primitive's filter
-				// color space, just like the other color-sensitive filter ops.
-				sourceLinear, releaseSourceLinear, linearErr := allocateAuxiliarySurface()
-				if linearErr != nil { release(); return linearErr }
-				convertFilterSurfaceColorSpace(out, out, true)
-				convertFilterSurfaceColorSpace(sourceLinear, in1, true)
-				mergeFilterSurface(out, sourceLinear)
-				convertFilterSurfaceColorSpace(out, out, false)
-				releaseSourceLinear()
-			} else {
-				mergeFilterSurface(out, in1)
-			}
-		case "feTurbulence":
-			cfg, e := parseTurbulence(p, dst.Bounds())
-			if e != nil { return e }
-			cfg.stitch = strings.TrimSpace(p.attrs["stitchTiles"]) == "stitch"
-			primitiveToDevice, transformErr := svgFilterTurbulencePrimitiveToDevice(n, filter, filterMatrix, ids, budget)
-			if transformErr != nil { return transformErr }
-			cfg.sampleTransform, transformErr = svgFilterTurbulenceRasterToPrimitive(
-				primitiveToDevice, invocation.context.rasterSpace.rasterToUser)
-			if transformErr != nil { return transformErr }
-			cfg.useSampleTransform = true
-			if cfg.stitch {
-				var exactTile bool
-				// feTurbulence has no input nodes, so omitted primitive-subregion
-				// components default to the complete filter region. Keep its exact
-				// pre-raster float bounds for Stitch frequency quantization.
-				inheritedTile, tileErr := svgFilterTurbulenceDefaultPrimitiveTileBounds(rasterGeometry, primitiveToDevice)
-				if tileErr != nil { return tileErr }
-				cfg.primitiveTile, exactTile, transformErr = svgFilterTurbulenceExplicitPrimitiveTile(
-					p, filter, primitiveToDevice, viewportWidth, viewportHeight, budget, inheritedTile,
-				)
-				if transformErr != nil { return transformErr }
-				if !exactTile {
-					return fmt.Errorf("SVG feTurbulence stitch tile could not be resolved")
-				}
-				cfg.hasPrimitiveTile = true
-			}
-			if !svgFilterTurbulenceSampleCoordinatesFit(cfg, invocation.context.rasterBounds()) {
-				return fmt.Errorf("SVG feTurbulence baseFrequency exceeds safe transformed coordinate range")
-			}
-			colorSpace, e := filterColorInterpolation(p, filter, inheritedInterpolation)
-			if e != nil { return e }
-			out, release, err = allocatePrimitiveSurface()
-			if err != nil {
-				return err
-			}
-			renderTurbulence(out, cfg)
-			if colorSpace == "linearRGB" {
-				// Turbulence channel values are generated in the primitive's
-				// interpolation space; convert linearRGB output to the renderer's
-				// sRGB storage representation before exposing the result.
-				convertFilterSurfaceColorSpace(out, out, false)
-			}
-		case "feConvolveMatrix":
-			kernel, columns, rows, divisor, bias, targetX, targetY, edgeMode, preserveAlpha, e := parseConvolveMatrix(p, budget.svgVersion)
-			if e != nil { return e }
-			if columns == 0 {
-				// Materialize the pass-through result in this primitive's own
-				// region so standard subregion clipping and result naming apply.
-				out, release, err = allocatePrimitiveSurface()
-				if err != nil { return err }
-				copyFilterSurface(out, in1)
-				break
-			}
-			// convolveMatrixRGBA applies the SVG-required 180-degree kernel
-			// rotation while indexing the source-attribute-order coefficient list.
-			// Charge the implicit one-pixel raster before allocating any
-			// convolution intermediates. A hostile large kernel must fail before
-			// color conversion or output-surface work begins.
-			unitX, unitY, hasUnitLength, unitErr := parseConvolveKernelUnitLength(p)
-			if unitErr != nil { return unitErr }
-			if !hasUnitLength {
-				if err := budget.reserveFilterConvolutionOperations(in1.Bounds(), len(kernel)); err != nil {
-					return err
-				}
-			}
-			colorSpace, e := filterColorInterpolation(p, filter, inheritedInterpolation)
-			if e != nil { return e }
-			convolveInput := in1
-			var releaseInput func()
-			if colorSpace == "linearRGB" {
-				convolveInput, releaseInput, e = allocateAuxiliarySurface()
-				if e != nil { return e }
-				convertFilterSurfaceColorSpace(convolveInput, in1, true)
-			}
-			out, release, err = allocatePrimitiveSurface()
-			if err != nil {
-				if releaseInput != nil { releaseInput() }
-				return err
-			}
-			if hasUnitLength {
-				// An explicit kernelUnitLength defines an independent affine
-				// sampling lattice in primitiveUnits. Resample the input onto
-				// that lattice, convolve there, then restore the original
-				// filterRes raster as required by SVG 1.1 §15.13.
-				unitMatrix, matrixErr := convolvePrimitiveUnitMatrix(n, filter, m, ids, budget)
-				if matrixErr != nil {
-					release()
-					if releaseInput != nil { releaseInput() }
-					return matrixErr
-				}
-				rasterUnitMatrix, rasterErr := svgFilterRasterMatrix(invocation.context.rasterSpace, unitMatrix)
+				rasterTransform, rasterErr := svgFilterRasterMatrix(invocation.context.rasterSpace, primitiveUnitsTransform)
 				if rasterErr != nil {
-					release()
-					if releaseInput != nil { releaseInput() }
 					return rasterErr
 				}
-				effectiveLattice := matrix{
-					a: rasterUnitMatrix.a * unitX,
-					b: rasterUnitMatrix.b * unitX,
-					c: rasterUnitMatrix.c * unitY,
-					d: rasterUnitMatrix.d * unitY,
+				maxDX := math.Abs(scale) * (math.Abs(rasterTransform.a) + math.Abs(rasterTransform.c)) / 2
+				maxDY := math.Abs(scale) * (math.Abs(rasterTransform.b) + math.Abs(rasterTransform.d)) / 2
+				if !rasterTransform.finite() || !finiteMatrixValue(maxDX) || !finiteMatrixValue(maxDY) ||
+					maxDX > float64(invocation.context.rasterBounds().Dx())*4 || maxDY > float64(invocation.context.rasterBounds().Dy())*4 {
+					return fmt.Errorf("SVG feDisplacementMap scale exceeds raster limit")
 				}
-				const latticeIdentityEpsilon = 1e-12
-				identityRasterLattice :=
-					math.Abs(effectiveLattice.a-1) <= latticeIdentityEpsilon &&
-					math.Abs(effectiveLattice.b) <= latticeIdentityEpsilon &&
-					math.Abs(effectiveLattice.c) <= latticeIdentityEpsilon &&
-					math.Abs(effectiveLattice.d-1) <= latticeIdentityEpsilon &&
-					math.Abs(rasterUnitMatrix.e-math.Round(rasterUnitMatrix.e)) <= latticeIdentityEpsilon &&
-					math.Abs(rasterUnitMatrix.f-math.Round(rasterUnitMatrix.f)) <= latticeIdentityEpsilon
-				if identityRasterLattice {
-					// This explicit KUL is exactly one filter-raster pixel
-					// along both axes. It is semantically the same grid as
-					// the implicit KUL path, so do not round-trip through two
-					// bilinear resamplers: doing so can dilute alpha at the
-					// filterRes boundary despite an identity coordinate map.
-					convolveMatrixRGBA(out, convolveInput, kernel, columns, rows,
-						divisor, bias, targetX, targetY, edgeMode, preserveAlpha)
-				} else {
-					// For a genuinely distinct KUL grid, anchor its first
-					// sample at the device pixel center. This keeps affine and
-					// anisotropic primitive-space steps tied to device sampling.
-					anchorX, anchorY := invocation.context.rasterSpace.userToRaster.point(0.5, 0.5)
-					if !finiteMatrixValue(anchorX) || !finiteMatrixValue(anchorY) {
-						release()
-						if releaseInput != nil { releaseInput() }
-						return fmt.Errorf("non-finite SVG feConvolveMatrix lattice anchor")
+				colorSpace, e := filterColorInterpolation(p, filter, inheritedInterpolation)
+				if e != nil {
+					return e
+				}
+				displacementMap := in2
+				var releaseMap func()
+				if colorSpace == "linearRGB" {
+					// SVG 1.1 §15.20: color-interpolation-filters applies only
+					// to the displacement map (in2). The displaced source image
+					// (in1) must remain in its existing color space.
+					displacementMap, releaseMap, e = allocateAuxiliarySurface()
+					if e != nil {
+						return e
 					}
-					lattice, latticeErr := newSVGFilterSamplingLatticeAtAnchor(
-						convolveInput.Bounds(), rasterUnitMatrix, unitX, unitY, anchorX, anchorY,
-					)
-					if latticeErr != nil {
-						release()
-						if releaseInput != nil { releaseInput() }
-						return latticeErr
-					}
-				// The lattice dimensions are now known. Reject excessive cumulative
-				// work before allocating either lattice surface or resampling input.
-				if err := budget.reserveFilterConvolutionOperations(lattice.bounds, len(kernel)); err != nil {
-					release()
-					if releaseInput != nil { releaseInput() }
-					return err
+					convertFilterSurfaceColorSpace(displacementMap, in2, true)
 				}
-				latticeInput, _, allocErr := allocateFilterPrimitiveAuxiliarySurface(budget, lattice.bounds, &auxiliaryReleases)
-				if allocErr != nil {
-					release()
-					if releaseInput != nil { releaseInput() }
-					return allocErr
-				}
-				latticeOutput, _, allocErr := allocateFilterPrimitiveAuxiliarySurface(budget, lattice.bounds, &auxiliaryReleases)
-				if allocErr != nil {
-					release()
-					if releaseInput != nil { releaseInput() }
-					return allocErr
-				}
-				if err := resampleSVGFilterConvolveInput(latticeInput, convolveInput, lattice); err != nil {
-					release()
-					if releaseInput != nil { releaseInput() }
-					return err
-				}
-				convolveMatrixRGBA(latticeOutput, latticeInput, kernel, columns, rows, divisor, bias, targetX, targetY, edgeMode, preserveAlpha)
-				if err := resampleSVGFilterConvolveOutput(out, latticeOutput, lattice); err != nil {
-					release()
-					if releaseInput != nil { releaseInput() }
-					return err
-				}
-				}
-			} else {
-				// Without an explicit kernelUnitLength, the implicit grid is
-				// exactly one pixel in the offscreen bitmap, including when
-				// filterRes is specified.
-				convolveMatrixRGBA(out, convolveInput, kernel, columns, rows, divisor, bias, targetX, targetY, edgeMode, preserveAlpha)
-			}
-			if releaseInput != nil {
-				releaseInput()
-				convertFilterSurfaceColorSpace(out, out, false)
-			}
-		case "feMorphology":
-			radiusX, radiusY, e := parseFilterMorphologyRadiusAttribute(p, budget.svgVersion)
-			if e != nil { return e }
-			if radiusX <= 0 || radiusY <= 0 {
 				out, release, err = allocatePrimitiveSurface()
-				if err != nil { return err }
-				if budget.svgVersion == SVGVersion11 {
-					// SVG 1.1 §15.20: zero disables the primitive to transparent black.
-					clear(out.Pix)
+				if err != nil {
+					if releaseMap != nil {
+						releaseMap()
+					}
+					return err
+				}
+				displacementMapRGBAWithTransform(out, in1, displacementMap, scale, rasterTransform, xChannel, yChannel)
+				if releaseMap != nil {
+					releaseMap()
+				}
+			case "feDropShadow":
+				dx, e := parseFilterNumberAttribute(p, "dx", 2)
+				if e != nil {
+					return e
+				}
+				dy, e := parseFilterNumberAttribute(p, "dy", 2)
+				if e != nil {
+					return e
+				}
+				primitiveUnitsTransform, unitErr := convolvePrimitiveUnitMatrix(n, filter, filterMatrix, ids, budget)
+				if unitErr != nil {
+					return unitErr
+				}
+				deviceDX := primitiveUnitsTransform.a*dx + primitiveUnitsTransform.c*dy
+				deviceDY := primitiveUnitsTransform.b*dx + primitiveUnitsTransform.d*dy
+				if !finiteMatrixValue(deviceDX) || !finiteMatrixValue(deviceDY) ||
+					math.Abs(deviceDX) > float64(dst.Bounds().Dx())*4 || math.Abs(deviceDY) > float64(dst.Bounds().Dy())*4 {
+					return fmt.Errorf("SVG feDropShadow offset exceeds viewport limit")
+				}
+				dx, dy, e = svgFilterRasterPrimitiveVector(invocation.context, primitiveUnitsTransform, dx, dy)
+				if e != nil {
+					return e
+				}
+				sx, sy, e := parseFilterDeviationAttributeDefault(p, "stdDeviation", 2)
+				if e != nil {
+					return e
+				}
+				sx, sy, e = svgFilterRasterPrimitiveRadii(invocation.context, primitiveUnitsTransform, sx, sy, true)
+				if e != nil {
+					return e
+				}
+				if sx > 64 || sy > 64 {
+					return fmt.Errorf("SVG feDropShadow blur deviation exceeds limit")
+				}
+				parsedColor := computedSVGFilterFloodColor(p)
+				floodOpacity, e := computedSVGFilterFloodOpacity(p)
+				if e != nil {
+					return e
+				}
+				shadowColor := color.NRGBAModel.Convert(parsedColor).(color.NRGBA)
+				shadowColor.A = filterByte(float64(shadowColor.A) * floodOpacity)
+				out, release, err = allocatePrimitiveSurface()
+				if err != nil {
+					return err
+				}
+				alphaReleaseIndex := len(auxiliaryReleases)
+				alphaSurface, releaseAlpha, e := allocateAuxiliarySurface()
+				if e != nil {
+					release()
+					return e
+				}
+				for y := in1.Bounds().Min.Y; y < in1.Bounds().Max.Y; y++ {
+					for x := in1.Bounds().Min.X; x < in1.Bounds().Max.X; x++ {
+						si, di := in1.PixOffset(x, y), alphaSurface.PixOffset(x, y)
+						alphaSurface.Pix[di+3] = in1.Pix[si+3]
+					}
+				}
+				if sx == 0 && sy == 0 {
+					copyFilterSurface(out, alphaSurface)
+				} else if sx == 0 || sy == 0 {
+					gaussianBlurRGBAOneAxis(out, alphaSurface, sx, sy)
 				} else {
-					// Filter Effects Level 1: non-positive radius passes the input through.
-					copyFilterSurface(out, in1)
+					blurTmp, releaseBlurTmp, blurErr := allocateAuxiliarySurface()
+					if blurErr != nil {
+						releaseAlpha()
+						release()
+						return blurErr
+					}
+					gaussianBlurRGBA(out, blurTmp, alphaSurface, sx, sy)
+					releaseBlurTmp()
 				}
-				break
-			}
-			primitiveUnitsTransform, unitErr := convolvePrimitiveUnitMatrix(n, filter, filterMatrix, ids, budget)
-			if unitErr != nil { return unitErr }
-			rasterMatrix, matrixErr := svgFilterRasterMatrix(invocation.context.rasterSpace, primitiveUnitsTransform)
-			if matrixErr != nil { return matrixErr }
-			extentX, extentY, extentErr := filterPrimitiveMorphologyExtents(rasterMatrix, radiusX, radiusY)
-			if extentErr != nil { return extentErr }
-			if math.Ceil(extentX) > 32 || math.Ceil(extentY) > 32 {
-				return fmt.Errorf("SVG filter morphology radius exceeds limit")
-			}
-			axisAligned := filterPrimitiveAxisAligned(rasterMatrix)
-			var radiusDeviceX, radiusDeviceY float64
-			if axisAligned {
-				radiusDeviceX, radiusDeviceY, e = filterPrimitiveDeviceRadii(rasterMatrix, radiusX, radiusY, false)
-				if e != nil { return e }
-			}
-			operator, e := parseFilterEnumAttribute(p,"operator","erode")
-			if e != nil { return e }
-			if operator != "erode" && operator != "dilate" { return fmt.Errorf("unsupported SVG feMorphology operator %q", operator) }
-			colorSpace, e := filterColorInterpolation(p, filter, inheritedInterpolation)
-			if e != nil { return e }
-			// Axis-aligned kernels retain the linear-time separable implementation.
-			// General affine kernels sample the transformed primitive-space rectangle.
-			rx, ry := int(math.Round(extentX)), int(math.Round(extentY))
-			morphologyInput := in1
-			var releaseInput func()
-			if colorSpace == "linearRGB" && (rx != 0 || ry != 0) {
-				morphologyInput, releaseInput, e = allocateAuxiliarySurface()
-				if e != nil { return e }
-				convertFilterSurfaceColorSpace(morphologyInput, in1, true)
-			}
-			out, release, err = allocatePrimitiveSurface()
-			if err != nil {
-				if releaseInput != nil { releaseInput() }
-				return err
-			}
-			if solidColor, solid := solidPaintColors[trimSVGWhitespace(p.attrs["in"])]; solid {
-				// Solid FillPaint and StrokePaint are infinite constant fields.
-				// Reconstruct the output from the computed paint value rather than
-				// copying a finite raster: the latter can lose the constant field
-				// at a filterRes boundary or during device-to-raster materialization.
-				// Morphology of a constant field is the same constant field.
-				solidPixel := image.NewRGBA(image.Rect(0, 0, 1, 1))
-				solidPixel.Set(0, 0, solidColor)
-				if releaseInput != nil {
-					convertFilterSurfaceColorSpace(solidPixel, solidPixel, true)
-				}
+				// offsetRGBAFloat writes all destination pixels, including transparent
+				// samples, so clearing this full surface first is redundant.
+				offsetRGBAFloat(alphaSurface, out, dx, dy)
+				// The blurred surface is no longer needed after offsetting. Promote
+				// the offset surface to the primitive output instead of copying every
+				// pixel back into the original allocation.
+				oldRelease := release
+				out, release = alphaSurface, releaseAlpha
+				// The auxiliary alpha surface becomes the primitive output. Remove
+				// its callback from the auxiliary cleanup list and transfer ownership
+				// to the primitive's pending/output release path.
+				auxiliaryReleases = append(auxiliaryReleases[:alphaReleaseIndex], auxiliaryReleases[alphaReleaseIndex+1:]...)
+				pendingRelease = releaseAlpha
+				oldRelease()
 				for y := out.Bounds().Min.Y; y < out.Bounds().Max.Y; y++ {
 					for x := out.Bounds().Min.X; x < out.Bounds().Max.X; x++ {
-						offset := out.PixOffset(x, y)
-						copy(out.Pix[offset:offset+4], solidPixel.Pix[:4])
+						i := out.PixOffset(x, y)
+						a := float64(out.Pix[i+3]) / 255 * float64(shadowColor.A) / 255
+						out.Pix[i] = filterByte(float64(shadowColor.R) * a)
+						out.Pix[i+1] = filterByte(float64(shadowColor.G) * a)
+						out.Pix[i+2] = filterByte(float64(shadowColor.B) * a)
+						out.Pix[i+3] = filterByte(a * 255)
 					}
 				}
-			} else if axisAligned {
-				tmp, releaseTmp, allocErr := allocateAuxiliarySurface()
-				if allocErr != nil {
+				colorSpace, e := filterColorInterpolation(p, filter, inheritedInterpolation)
+				if e != nil {
 					release()
-					if releaseInput != nil { releaseInput() }
-					return allocErr
+					return e
 				}
-				morphologyRGBA(out, tmp, morphologyInput, int(math.Round(radiusDeviceX)), int(math.Round(radiusDeviceY)), operator == "dilate")
-				releaseTmp()
-			} else {
-				morphologyRGBAAffine(out, morphologyInput, rasterMatrix, radiusX, radiusY, operator == "dilate")
-			}
-			if releaseInput != nil {
-				releaseInput()
-				convertFilterSurfaceColorSpace(out, out, false)
-			}
-		case "feOffset":
-			dx, e := parseFilterNumberAttribute(p,"dx",0)
-			if e != nil { return e }
-			dy, e := parseFilterNumberAttribute(p,"dy",0)
-			if e != nil { return e }
-			unitTransform, unitErr := convolvePrimitiveUnitMatrix(n, filter, filterMatrix, ids, budget)
-			if unitErr != nil { return unitErr }
-			deviceDX := unitTransform.a*dx + unitTransform.c*dy
-			deviceDY := unitTransform.b*dx + unitTransform.d*dy
-			if !finiteMatrixValue(deviceDX) || !finiteMatrixValue(deviceDY) ||
-				math.Abs(deviceDX) > float64(dst.Bounds().Dx())*4 || math.Abs(deviceDY) > float64(dst.Bounds().Dy())*4 {
-				return fmt.Errorf("SVG filter offset exceeds viewport limit")
-			}
-			// Filter Effects 1 §10: color-interpolation-filters has no effect on
-			// feOffset. Validate the declaration but keep the input surface in
-			// its existing color space while resampling it.
-			if _, colorErr := filterColorInterpolation(p, filter, inheritedInterpolation); colorErr != nil { return colorErr }
-			rasterDX, rasterDY, rasterErr := svgFilterDeviceVectorToRaster(invocation.context, unitTransform, deviceDX, deviceDY)
-			if rasterErr != nil { return rasterErr }
-			out, release, err = allocatePrimitiveSurface()
-			if err != nil { return err }
-			offsetRGBAFloat(out, in1, rasterDX, rasterDY)
-		case "feFlood":
-			col:=computedSVGFilterFloodColor(p)
-			alpha,e:=computedSVGFilterFloodOpacity(p);if e!=nil{return e}
-			out,release,err=allocatePrimitiveSurface();if err!=nil{return err}
-			nrgba:=color.NRGBAModel.Convert(col).(color.NRGBA);nrgba.A=uint8(math.Round(float64(nrgba.A)*alpha))
-			for y:=out.Bounds().Min.Y;y<out.Bounds().Max.Y;y++{for x:=out.Bounds().Min.X;x<out.Bounds().Max.X;x++{blend(out,x,y,nrgba)}}
-		case "feBlend":
-			in2, inputErr := lookupSecondaryInput(p.attrs["in2"])
-			if inputErr != nil { return inputErr }
-			mode, e := parseFilterEnumAttribute(p,"mode","normal")
-			if e != nil { return e }
-			if mode != "normal" && mode != "multiply" && mode != "screen" && mode != "darken" && mode != "lighten" &&
-				mode != "color-dodge" && mode != "color-burn" && mode != "hard-light" && mode != "soft-light" &&
-				mode != "difference" && mode != "exclusion" && mode != "overlay" && mode != "hue" && mode != "saturation" &&
-				mode != "color" && mode != "luminosity" {
-				return fmt.Errorf("unsupported SVG feBlend mode %q", mode)			}
-			colorSpace, e := filterColorInterpolation(p, filter, inheritedInterpolation)
-			if e != nil { return e }
-			blendA, blendB := in1, in2
-			var releaseA, releaseB func()
-			if colorSpace == "linearRGB" {
-				blendA, releaseA, e = allocateAuxiliarySurface()
-				if e != nil { return e }
-				blendB, releaseB, e = allocateAuxiliarySurface()
-				if e != nil { releaseA(); return e }
-				convertFilterSurfaceColorSpace(blendA, in1, true)
-				convertFilterSurfaceColorSpace(blendB, in2, true)
-			}
-			out, release, err = allocatePrimitiveSurface()
-			if err != nil {
-				if releaseA != nil { releaseA() }
-				if releaseB != nil { releaseB() }
-				return err
-			}
-			if os.Getenv("GO_SVG_PATTERN_TRACE_ID") != "" {
-				for _, point := range []image.Point{{0, 0}, {1, 1}} {
-					var aPixel, bPixel color.RGBA
-					if point.In(blendA.Bounds()) { aPixel = blendA.RGBAAt(point.X, point.Y) }
-					if point.In(blendB.Bounds()) { bPixel = blendB.RGBAAt(point.X, point.Y) }
-					fmt.Fprintf(os.Stderr, "[pattern-trace] blend-input mode=%s point=%v in1=%#v in2=%#v bounds1=%v bounds2=%v noComposite=%q\n", mode, point, aPixel, bPixel, blendA.Bounds(), blendB.Bounds(), p.attrs["no-composite"])
+				if colorSpace == "linearRGB" {
+					// Drop-shadow compositing is performed in the primitive's filter
+					// color space, just like the other color-sensitive filter ops.
+					sourceLinear, releaseSourceLinear, linearErr := allocateAuxiliarySurface()
+					if linearErr != nil {
+						release()
+						return linearErr
+					}
+					convertFilterSurfaceColorSpace(out, out, true)
+					convertFilterSurfaceColorSpace(sourceLinear, in1, true)
+					mergeFilterSurface(out, sourceLinear)
+					convertFilterSurfaceColorSpace(out, out, false)
+					releaseSourceLinear()
+				} else {
+					mergeFilterSurface(out, in1)
 				}
-			}
-			traceBackgroundBlend := os.Getenv("GO_SVG_BACKGROUND_TRACE") != ""
-			if traceBackgroundBlend {
-				for _, point := range []image.Point{{1, 1}, {2, 1}, {1, 2}, {2, 2}} {
-					var sourcePixel, backdropPixel color.RGBA
-					if point.In(blendA.Bounds()) { sourcePixel = blendA.RGBAAt(point.X, point.Y) }
-					if point.In(blendB.Bounds()) { backdropPixel = blendB.RGBAAt(point.X, point.Y) }
-					fmt.Fprintf(os.Stderr, "[background-blend] input mode=%s raster=%v source=%#v backdrop=%#v\n",
-						mode, point, sourcePixel, backdropPixel)
+			case "feTurbulence":
+				cfg, e := parseTurbulence(p, dst.Bounds())
+				if e != nil {
+					return e
 				}
-			}
-			if p.attrs["no-composite"] == "no-composite" {
-				blendFilterSurfacesNoComposite(out, blendA, blendB, mode)
-			} else {
-				blendFilterSurfaces(out, blendA, blendB, mode)
-			}
-			if traceBackgroundBlend {
-				for _, point := range []image.Point{{1, 1}, {2, 1}, {1, 2}, {2, 2}} {
-					var resultPixel color.RGBA
-					if point.In(out.Bounds()) { resultPixel = out.RGBAAt(point.X, point.Y) }
-					fmt.Fprintf(os.Stderr, "[background-blend] output mode=%s raster=%v rgba=%#v\n",
-						mode, point, resultPixel)
+				cfg.stitch = strings.TrimSpace(p.attrs["stitchTiles"]) == "stitch"
+				primitiveToDevice, transformErr := svgFilterTurbulencePrimitiveToDevice(n, filter, filterMatrix, ids, budget)
+				if transformErr != nil {
+					return transformErr
 				}
-			}
-			if os.Getenv("GO_SVG_PATTERN_TRACE_ID") != "" {
-				for _, point := range []image.Point{{0, 0}, {1, 1}} {
-					var pixel color.RGBA
-					if point.In(out.Bounds()) { pixel = out.RGBAAt(point.X, point.Y) }
-					fmt.Fprintf(os.Stderr, "[pattern-trace] blend-output mode=%s point=%v pixel=%#v bounds=%v\n", mode, point, pixel, out.Bounds())
+				cfg.sampleTransform, transformErr = svgFilterTurbulenceRasterToPrimitive(
+					primitiveToDevice, invocation.context.rasterSpace.rasterToUser)
+				if transformErr != nil {
+					return transformErr
 				}
-			}
-			if releaseA != nil {
-				releaseA()
-				releaseB()
-				convertFilterSurfaceColorSpace(out, out, false)
-			}
-		case "feComposite":
-			in2, inputErr := lookupSecondaryInput(p.attrs["in2"])
-			if inputErr != nil { return inputErr }
-			op, enumErr := parseFilterEnumAttribute(p, "operator", "over")
-			if enumErr != nil { return enumErr }
-			if op!="over"&&op!="in"&&op!="out"&&op!="atop"&&op!="xor"&&op!="lighter"&&op!="arithmetic"{return fmt.Errorf("unsupported SVG feComposite operator %q",op)}
-			ks:=[4]float64{}
-			if op=="arithmetic"{for i,key:=range []string{"k1","k2","k3","k4"}{coefficient,parseErr:=parseCompositeCoefficientAttribute(p,key);if parseErr!=nil{return parseErr};ks[i]=coefficient}}
-			colorSpace,e:=filterColorInterpolation(p, filter, inheritedInterpolation);if e!=nil{return e}
-			out,release,err=allocatePrimitiveSurface()
-			if err!=nil { return err }
-			traceBackgroundComposite := os.Getenv("GO_SVG_BACKGROUND_TRACE") != ""
-			if traceBackgroundComposite {
-				for _, point := range []image.Point{{1, 1}, {2, 1}, {1, 2}, {2, 2}} {
-					var sourcePixel, backdropPixel color.RGBA
-					if point.In(in1.Bounds()) { sourcePixel = in1.RGBAAt(point.X, point.Y) }
-					if point.In(in2.Bounds()) { backdropPixel = in2.RGBAAt(point.X, point.Y) }
-					fmt.Fprintf(os.Stderr, "[background-composite] input operator=%s raster=%v in1=%#v in2=%#v colorSpace=%s\n",
-						op, point, sourcePixel, backdropPixel, colorSpace)
+				cfg.useSampleTransform = true
+				if cfg.stitch {
+					var exactTile bool
+					// feTurbulence has no input nodes, so omitted primitive-subregion
+					// components default to the complete filter region. Keep its exact
+					// pre-raster float bounds for Stitch frequency quantization.
+					inheritedTile, tileErr := svgFilterTurbulenceDefaultPrimitiveTileBounds(rasterGeometry, primitiveToDevice)
+					if tileErr != nil {
+						return tileErr
+					}
+					cfg.primitiveTile, exactTile, transformErr = svgFilterTurbulenceExplicitPrimitiveTile(
+						p, filter, primitiveToDevice, viewportWidth, viewportHeight, budget, inheritedTile,
+					)
+					if transformErr != nil {
+						return transformErr
+					}
+					if !exactTile {
+						return fmt.Errorf("SVG feTurbulence stitch tile could not be resolved")
+					}
+					cfg.hasPrimitiveTile = true
 				}
-			}
-			if colorSpace == "linearRGB" {
-				compositeFilterSurfacesLinearRGB(out, in1, in2, op, ks)
-			} else {
-				compositeFilterSurfaces(out, in1, in2, op, ks)
-			}
-			if traceBackgroundComposite {
-				for _, point := range []image.Point{{1, 1}, {2, 1}, {1, 2}, {2, 2}} {
-					var resultPixel color.RGBA
-					if point.In(out.Bounds()) { resultPixel = out.RGBAAt(point.X, point.Y) }
-					fmt.Fprintf(os.Stderr, "[background-composite] output operator=%s raster=%v rgba=%#v\n", op, point, resultPixel)
+				if !svgFilterTurbulenceSampleCoordinatesFit(cfg, invocation.context.rasterBounds()) {
+					return fmt.Errorf("SVG feTurbulence baseFrequency exceeds safe transformed coordinate range")
 				}
-			}
-		case "feSpecularLighting":
-			parameters, parseErr := parseSVGFilterLighting(p)
-			if parseErr != nil { return parseErr }
-			if colorErr := resolveSVGFilterLightingColor(p, &parameters); colorErr != nil { return colorErr }
-			colorSpace, colorErr := filterColorInterpolation(p, filter, inheritedInterpolation)
-			if colorErr != nil { return colorErr }
-			primitiveUnitsTransform, unitErr := convolvePrimitiveUnitMatrix(n, filter, filterMatrix, ids, budget)
-			if unitErr != nil { return unitErr }
-			rasterPrimitiveUnitsTransform, rasterErr := svgFilterRasterMatrix(invocation.context.rasterSpace, primitiveUnitsTransform)
-			if rasterErr != nil { return rasterErr }
-			if err = renderLightingLattice(parameters, rasterPrimitiveUnitsTransform, colorSpace, true); err != nil {
-				return err
-			}
-		case "feDiffuseLighting":
-			parameters, parseErr := parseSVGFilterLighting(p)
-			if parseErr != nil { return parseErr }
-			if colorErr := resolveSVGFilterLightingColor(p, &parameters); colorErr != nil { return colorErr }
-			colorSpace, colorErr := filterColorInterpolation(p, filter, inheritedInterpolation)
-			if colorErr != nil { return colorErr }
-			primitiveUnitsTransform, unitErr := convolvePrimitiveUnitMatrix(n, filter, filterMatrix, ids, budget)
-			if unitErr != nil { return unitErr }
-			rasterPrimitiveUnitsTransform, rasterErr := svgFilterRasterMatrix(invocation.context.rasterSpace, primitiveUnitsTransform)
-			if rasterErr != nil { return rasterErr }
-			if err = renderLightingLattice(parameters, rasterPrimitiveUnitsTransform, colorSpace, false); err != nil {
-				return err
-			}
-			primitiveDiffuseOpaque = true
-		case "feMerge":
-			colorSpace, colorErr := filterColorInterpolation(p, filter, inheritedInterpolation)
-			if colorErr != nil { return colorErr }
-			out,release,err=allocatePrimitiveSurface();if err!=nil{return err}
-			var mergeInputScratch *image.RGBA
-			if colorSpace == "linearRGB" {
-				mergeInputScratch, _, err = allocateAuxiliarySurface()
+				colorSpace, e := filterColorInterpolation(p, filter, inheritedInterpolation)
+				if e != nil {
+					return e
+				}
+				out, release, err = allocatePrimitiveSurface()
 				if err != nil {
-					release()
 					return err
 				}
-			}
-			mergeNodes:=0
-			for _,child:=range p.children {
-				if isSVGFilterInertChildElement(child.name) { continue }
-				if child.name!="feMergeNode"{release();return fmt.Errorf("%w: feMerge child %s",ErrUnsupportedElement,child.name)}
-				mergeNodes++;if mergeNodes>32{release();return ErrDocumentTooComplex}
-				input:=invocation.current
-				if trimSVGWhitespace(child.attrs["in"])!="" {input,err=lookup(child.attrs["in"]);if err!=nil{release();return err}}
-				if mergeInputScratch != nil {
-					convertFilterSurfaceColorSpace(mergeInputScratch, input, true)
-					input = mergeInputScratch
+				renderTurbulence(out, cfg)
+				if colorSpace == "linearRGB" {
+					// Turbulence channel values are generated in the primitive's
+					// interpolation space; convert linearRGB output to the renderer's
+					// sRGB storage representation before exposing the result.
+					convertFilterSurfaceColorSpace(out, out, false)
 				}
-				mergeFilterSurface(out,input)
+			case "feConvolveMatrix":
+				kernel, columns, rows, divisor, bias, targetX, targetY, edgeMode, preserveAlpha, e := parseConvolveMatrix(p, budget.svgVersion)
+				if e != nil {
+					return e
+				}
+				if columns == 0 {
+					// Materialize the pass-through result in this primitive's own
+					// region so standard subregion clipping and result naming apply.
+					out, release, err = allocatePrimitiveSurface()
+					if err != nil {
+						return err
+					}
+					copyFilterSurface(out, in1)
+					break
+				}
+				// convolveMatrixRGBA applies the SVG-required 180-degree kernel
+				// rotation while indexing the source-attribute-order coefficient list.
+				// Charge the implicit one-pixel raster before allocating any
+				// convolution intermediates. A hostile large kernel must fail before
+				// color conversion or output-surface work begins.
+				unitX, unitY, hasUnitLength, unitErr := parseConvolveKernelUnitLength(p)
+				if unitErr != nil {
+					return unitErr
+				}
+				if !hasUnitLength {
+					if err := budget.reserveFilterConvolutionOperations(in1.Bounds(), len(kernel)); err != nil {
+						return err
+					}
+				}
+				colorSpace, e := filterColorInterpolation(p, filter, inheritedInterpolation)
+				if e != nil {
+					return e
+				}
+				convolveInput := in1
+				var releaseInput func()
+				if colorSpace == "linearRGB" {
+					convolveInput, releaseInput, e = allocateAuxiliarySurface()
+					if e != nil {
+						return e
+					}
+					convertFilterSurfaceColorSpace(convolveInput, in1, true)
+				}
+				out, release, err = allocatePrimitiveSurface()
+				if err != nil {
+					if releaseInput != nil {
+						releaseInput()
+					}
+					return err
+				}
+				if hasUnitLength {
+					// An explicit kernelUnitLength defines an independent affine
+					// sampling lattice in primitiveUnits. Resample the input onto
+					// that lattice, convolve there, then restore the original
+					// filterRes raster as required by SVG 1.1 §15.13.
+					unitMatrix, matrixErr := convolvePrimitiveUnitMatrix(n, filter, m, ids, budget)
+					if matrixErr != nil {
+						release()
+						if releaseInput != nil {
+							releaseInput()
+						}
+						return matrixErr
+					}
+					rasterUnitMatrix, rasterErr := svgFilterRasterMatrix(invocation.context.rasterSpace, unitMatrix)
+					if rasterErr != nil {
+						release()
+						if releaseInput != nil {
+							releaseInput()
+						}
+						return rasterErr
+					}
+					effectiveLattice := matrix{
+						a: rasterUnitMatrix.a * unitX,
+						b: rasterUnitMatrix.b * unitX,
+						c: rasterUnitMatrix.c * unitY,
+						d: rasterUnitMatrix.d * unitY,
+					}
+					const latticeIdentityEpsilon = 1e-12
+					identityRasterLattice :=
+						math.Abs(effectiveLattice.a-1) <= latticeIdentityEpsilon &&
+							math.Abs(effectiveLattice.b) <= latticeIdentityEpsilon &&
+							math.Abs(effectiveLattice.c) <= latticeIdentityEpsilon &&
+							math.Abs(effectiveLattice.d-1) <= latticeIdentityEpsilon &&
+							math.Abs(rasterUnitMatrix.e-math.Round(rasterUnitMatrix.e)) <= latticeIdentityEpsilon &&
+							math.Abs(rasterUnitMatrix.f-math.Round(rasterUnitMatrix.f)) <= latticeIdentityEpsilon
+					if identityRasterLattice {
+						// This explicit KUL is exactly one filter-raster pixel
+						// along both axes. It is semantically the same grid as
+						// the implicit KUL path, so do not round-trip through two
+						// bilinear resamplers: doing so can dilute alpha at the
+						// filterRes boundary despite an identity coordinate map.
+						convolveMatrixRGBA(out, convolveInput, kernel, columns, rows,
+							divisor, bias, targetX, targetY, edgeMode, preserveAlpha)
+					} else {
+						// For a genuinely distinct KUL grid, anchor its first
+						// sample at the device pixel center. This keeps affine and
+						// anisotropic primitive-space steps tied to device sampling.
+						anchorX, anchorY := invocation.context.rasterSpace.userToRaster.point(0.5, 0.5)
+						if !finiteMatrixValue(anchorX) || !finiteMatrixValue(anchorY) {
+							release()
+							if releaseInput != nil {
+								releaseInput()
+							}
+							return fmt.Errorf("non-finite SVG feConvolveMatrix lattice anchor")
+						}
+						lattice, latticeErr := newSVGFilterSamplingLatticeAtAnchor(
+							convolveInput.Bounds(), rasterUnitMatrix, unitX, unitY, anchorX, anchorY,
+						)
+						if latticeErr != nil {
+							release()
+							if releaseInput != nil {
+								releaseInput()
+							}
+							return latticeErr
+						}
+						// The lattice dimensions are now known. Reject excessive cumulative
+						// work before allocating either lattice surface or resampling input.
+						if err := budget.reserveFilterConvolutionOperations(lattice.bounds, len(kernel)); err != nil {
+							release()
+							if releaseInput != nil {
+								releaseInput()
+							}
+							return err
+						}
+						latticeInput, _, allocErr := allocateFilterPrimitiveAuxiliarySurface(budget, lattice.bounds, &auxiliaryReleases)
+						if allocErr != nil {
+							release()
+							if releaseInput != nil {
+								releaseInput()
+							}
+							return allocErr
+						}
+						latticeOutput, _, allocErr := allocateFilterPrimitiveAuxiliarySurface(budget, lattice.bounds, &auxiliaryReleases)
+						if allocErr != nil {
+							release()
+							if releaseInput != nil {
+								releaseInput()
+							}
+							return allocErr
+						}
+						if err := resampleSVGFilterConvolveInput(latticeInput, convolveInput, lattice); err != nil {
+							release()
+							if releaseInput != nil {
+								releaseInput()
+							}
+							return err
+						}
+						convolveMatrixRGBA(latticeOutput, latticeInput, kernel, columns, rows, divisor, bias, targetX, targetY, edgeMode, preserveAlpha)
+						if err := resampleSVGFilterConvolveOutput(out, latticeOutput, lattice); err != nil {
+							release()
+							if releaseInput != nil {
+								releaseInput()
+							}
+							return err
+						}
+					}
+				} else {
+					// Without an explicit kernelUnitLength, the implicit grid is
+					// exactly one pixel in the offscreen bitmap, including when
+					// filterRes is specified.
+					convolveMatrixRGBA(out, convolveInput, kernel, columns, rows, divisor, bias, targetX, targetY, edgeMode, preserveAlpha)
+				}
+				if releaseInput != nil {
+					releaseInput()
+					convertFilterSurfaceColorSpace(out, out, false)
+				}
+			case "feMorphology":
+				radiusX, radiusY, e := parseFilterMorphologyRadiusAttribute(p, budget.svgVersion)
+				if e != nil {
+					return e
+				}
+				if radiusX <= 0 || radiusY <= 0 {
+					out, release, err = allocatePrimitiveSurface()
+					if err != nil {
+						return err
+					}
+					if budget.svgVersion == SVGVersion11 {
+						// SVG 1.1 §15.20: zero disables the primitive to transparent black.
+						clear(out.Pix)
+					} else {
+						// Filter Effects Level 1: non-positive radius passes the input through.
+						copyFilterSurface(out, in1)
+					}
+					break
+				}
+				primitiveUnitsTransform, unitErr := convolvePrimitiveUnitMatrix(n, filter, filterMatrix, ids, budget)
+				if unitErr != nil {
+					return unitErr
+				}
+				rasterMatrix, matrixErr := svgFilterRasterMatrix(invocation.context.rasterSpace, primitiveUnitsTransform)
+				if matrixErr != nil {
+					return matrixErr
+				}
+				extentX, extentY, extentErr := filterPrimitiveMorphologyExtents(rasterMatrix, radiusX, radiusY)
+				if extentErr != nil {
+					return extentErr
+				}
+				if math.Ceil(extentX) > 32 || math.Ceil(extentY) > 32 {
+					return fmt.Errorf("SVG filter morphology radius exceeds limit")
+				}
+				axisAligned := filterPrimitiveAxisAligned(rasterMatrix)
+				var radiusDeviceX, radiusDeviceY float64
+				if axisAligned {
+					radiusDeviceX, radiusDeviceY, e = filterPrimitiveDeviceRadii(rasterMatrix, radiusX, radiusY, false)
+					if e != nil {
+						return e
+					}
+				}
+				operator, e := parseFilterEnumAttribute(p, "operator", "erode")
+				if e != nil {
+					return e
+				}
+				if operator != "erode" && operator != "dilate" {
+					return fmt.Errorf("unsupported SVG feMorphology operator %q", operator)
+				}
+				colorSpace, e := filterColorInterpolation(p, filter, inheritedInterpolation)
+				if e != nil {
+					return e
+				}
+				// Axis-aligned kernels retain the linear-time separable implementation.
+				// General affine kernels sample the transformed primitive-space rectangle.
+				rx, ry := int(math.Round(extentX)), int(math.Round(extentY))
+				morphologyInput := in1
+				var releaseInput func()
+				if colorSpace == "linearRGB" && (rx != 0 || ry != 0) {
+					morphologyInput, releaseInput, e = allocateAuxiliarySurface()
+					if e != nil {
+						return e
+					}
+					convertFilterSurfaceColorSpace(morphologyInput, in1, true)
+				}
+				out, release, err = allocatePrimitiveSurface()
+				if err != nil {
+					if releaseInput != nil {
+						releaseInput()
+					}
+					return err
+				}
+				if solidColor, solid := solidPaintColors[trimSVGWhitespace(p.attrs["in"])]; solid {
+					// Solid FillPaint and StrokePaint are infinite constant fields.
+					// Reconstruct the output from the computed paint value rather than
+					// copying a finite raster: the latter can lose the constant field
+					// at a filterRes boundary or during device-to-raster materialization.
+					// Morphology of a constant field is the same constant field.
+					solidPixel := image.NewRGBA(image.Rect(0, 0, 1, 1))
+					solidPixel.Set(0, 0, solidColor)
+					if releaseInput != nil {
+						convertFilterSurfaceColorSpace(solidPixel, solidPixel, true)
+					}
+					for y := out.Bounds().Min.Y; y < out.Bounds().Max.Y; y++ {
+						for x := out.Bounds().Min.X; x < out.Bounds().Max.X; x++ {
+							offset := out.PixOffset(x, y)
+							copy(out.Pix[offset:offset+4], solidPixel.Pix[:4])
+						}
+					}
+				} else if axisAligned {
+					tmp, releaseTmp, allocErr := allocateAuxiliarySurface()
+					if allocErr != nil {
+						release()
+						if releaseInput != nil {
+							releaseInput()
+						}
+						return allocErr
+					}
+					morphologyRGBA(out, tmp, morphologyInput, int(math.Round(radiusDeviceX)), int(math.Round(radiusDeviceY)), operator == "dilate")
+					releaseTmp()
+				} else {
+					morphologyRGBAAffine(out, morphologyInput, rasterMatrix, radiusX, radiusY, operator == "dilate")
+				}
+				if releaseInput != nil {
+					releaseInput()
+					convertFilterSurfaceColorSpace(out, out, false)
+				}
+			case "feOffset":
+				dx, e := parseFilterNumberAttribute(p, "dx", 0)
+				if e != nil {
+					return e
+				}
+				dy, e := parseFilterNumberAttribute(p, "dy", 0)
+				if e != nil {
+					return e
+				}
+				unitTransform, unitErr := convolvePrimitiveUnitMatrix(n, filter, filterMatrix, ids, budget)
+				if unitErr != nil {
+					return unitErr
+				}
+				deviceDX := unitTransform.a*dx + unitTransform.c*dy
+				deviceDY := unitTransform.b*dx + unitTransform.d*dy
+				if !finiteMatrixValue(deviceDX) || !finiteMatrixValue(deviceDY) ||
+					math.Abs(deviceDX) > float64(dst.Bounds().Dx())*4 || math.Abs(deviceDY) > float64(dst.Bounds().Dy())*4 {
+					return fmt.Errorf("SVG filter offset exceeds viewport limit")
+				}
+				// Filter Effects 1 §10: color-interpolation-filters has no effect on
+				// feOffset. Validate the declaration but keep the input surface in
+				// its existing color space while resampling it.
+				if _, colorErr := filterColorInterpolation(p, filter, inheritedInterpolation); colorErr != nil {
+					return colorErr
+				}
+				rasterDX, rasterDY, rasterErr := svgFilterDeviceVectorToRaster(invocation.context, unitTransform, deviceDX, deviceDY)
+				if rasterErr != nil {
+					return rasterErr
+				}
+				out, release, err = allocatePrimitiveSurface()
+				if err != nil {
+					return err
+				}
+				offsetRGBAFloat(out, in1, rasterDX, rasterDY)
+			case "feFlood":
+				col := computedSVGFilterFloodColor(p)
+				alpha, e := computedSVGFilterFloodOpacity(p)
+				if e != nil {
+					return e
+				}
+				out, release, err = allocatePrimitiveSurface()
+				if err != nil {
+					return err
+				}
+				nrgba := color.NRGBAModel.Convert(col).(color.NRGBA)
+				nrgba.A = uint8(math.Round(float64(nrgba.A) * alpha))
+				for y := out.Bounds().Min.Y; y < out.Bounds().Max.Y; y++ {
+					for x := out.Bounds().Min.X; x < out.Bounds().Max.X; x++ {
+						blend(out, x, y, nrgba)
+					}
+				}
+			case "feBlend":
+				in2, inputErr := lookupSecondaryInput(p.attrs["in2"])
+				if inputErr != nil {
+					return inputErr
+				}
+				mode, e := parseFilterEnumAttribute(p, "mode", "normal")
+				if e != nil {
+					return e
+				}
+				if mode != "normal" && mode != "multiply" && mode != "screen" && mode != "darken" && mode != "lighten" &&
+					mode != "color-dodge" && mode != "color-burn" && mode != "hard-light" && mode != "soft-light" &&
+					mode != "difference" && mode != "exclusion" && mode != "overlay" && mode != "hue" && mode != "saturation" &&
+					mode != "color" && mode != "luminosity" {
+					return fmt.Errorf("unsupported SVG feBlend mode %q", mode)
+				}
+				colorSpace, e := filterColorInterpolation(p, filter, inheritedInterpolation)
+				if e != nil {
+					return e
+				}
+				blendA, blendB := in1, in2
+				var releaseA, releaseB func()
+				if colorSpace == "linearRGB" {
+					blendA, releaseA, e = allocateAuxiliarySurface()
+					if e != nil {
+						return e
+					}
+					blendB, releaseB, e = allocateAuxiliarySurface()
+					if e != nil {
+						releaseA()
+						return e
+					}
+					convertFilterSurfaceColorSpace(blendA, in1, true)
+					convertFilterSurfaceColorSpace(blendB, in2, true)
+				}
+				out, release, err = allocatePrimitiveSurface()
+				if err != nil {
+					if releaseA != nil {
+						releaseA()
+					}
+					if releaseB != nil {
+						releaseB()
+					}
+					return err
+				}
+				if os.Getenv("GO_SVG_PATTERN_TRACE_ID") != "" {
+					for _, point := range []image.Point{{0, 0}, {1, 1}} {
+						var aPixel, bPixel color.RGBA
+						if point.In(blendA.Bounds()) {
+							aPixel = blendA.RGBAAt(point.X, point.Y)
+						}
+						if point.In(blendB.Bounds()) {
+							bPixel = blendB.RGBAAt(point.X, point.Y)
+						}
+						fmt.Fprintf(os.Stderr, "[pattern-trace] blend-input mode=%s point=%v in1=%#v in2=%#v bounds1=%v bounds2=%v noComposite=%q\n", mode, point, aPixel, bPixel, blendA.Bounds(), blendB.Bounds(), p.attrs["no-composite"])
+					}
+				}
+				traceBackgroundBlend := os.Getenv("GO_SVG_BACKGROUND_TRACE") != ""
+				if traceBackgroundBlend {
+					for _, point := range []image.Point{{1, 1}, {2, 1}, {1, 2}, {2, 2}} {
+						var sourcePixel, backdropPixel color.RGBA
+						if point.In(blendA.Bounds()) {
+							sourcePixel = blendA.RGBAAt(point.X, point.Y)
+						}
+						if point.In(blendB.Bounds()) {
+							backdropPixel = blendB.RGBAAt(point.X, point.Y)
+						}
+						fmt.Fprintf(os.Stderr, "[background-blend] input mode=%s raster=%v source=%#v backdrop=%#v\n",
+							mode, point, sourcePixel, backdropPixel)
+					}
+				}
+				if p.attrs["no-composite"] == "no-composite" {
+					blendFilterSurfacesNoComposite(out, blendA, blendB, mode)
+				} else {
+					blendFilterSurfaces(out, blendA, blendB, mode)
+				}
+				if traceBackgroundBlend {
+					for _, point := range []image.Point{{1, 1}, {2, 1}, {1, 2}, {2, 2}} {
+						var resultPixel color.RGBA
+						if point.In(out.Bounds()) {
+							resultPixel = out.RGBAAt(point.X, point.Y)
+						}
+						fmt.Fprintf(os.Stderr, "[background-blend] output mode=%s raster=%v rgba=%#v\n",
+							mode, point, resultPixel)
+					}
+				}
+				if os.Getenv("GO_SVG_PATTERN_TRACE_ID") != "" {
+					for _, point := range []image.Point{{0, 0}, {1, 1}} {
+						var pixel color.RGBA
+						if point.In(out.Bounds()) {
+							pixel = out.RGBAAt(point.X, point.Y)
+						}
+						fmt.Fprintf(os.Stderr, "[pattern-trace] blend-output mode=%s point=%v pixel=%#v bounds=%v\n", mode, point, pixel, out.Bounds())
+					}
+				}
+				if releaseA != nil {
+					releaseA()
+					releaseB()
+					convertFilterSurfaceColorSpace(out, out, false)
+				}
+			case "feComposite":
+				in2, inputErr := lookupSecondaryInput(p.attrs["in2"])
+				if inputErr != nil {
+					return inputErr
+				}
+				op, enumErr := parseFilterEnumAttribute(p, "operator", "over")
+				if enumErr != nil {
+					return enumErr
+				}
+				if op != "over" && op != "in" && op != "out" && op != "atop" && op != "xor" && op != "lighter" && op != "arithmetic" {
+					return fmt.Errorf("unsupported SVG feComposite operator %q", op)
+				}
+				ks := [4]float64{}
+				if op == "arithmetic" {
+					for i, key := range []string{"k1", "k2", "k3", "k4"} {
+						coefficient, parseErr := parseCompositeCoefficientAttribute(p, key)
+						if parseErr != nil {
+							return parseErr
+						}
+						ks[i] = coefficient
+					}
+				}
+				colorSpace, e := filterColorInterpolation(p, filter, inheritedInterpolation)
+				if e != nil {
+					return e
+				}
+				out, release, err = allocatePrimitiveSurface()
+				if err != nil {
+					return err
+				}
+				traceBackgroundComposite := os.Getenv("GO_SVG_BACKGROUND_TRACE") != ""
+				if traceBackgroundComposite {
+					for _, point := range []image.Point{{1, 1}, {2, 1}, {1, 2}, {2, 2}} {
+						var sourcePixel, backdropPixel color.RGBA
+						if point.In(in1.Bounds()) {
+							sourcePixel = in1.RGBAAt(point.X, point.Y)
+						}
+						if point.In(in2.Bounds()) {
+							backdropPixel = in2.RGBAAt(point.X, point.Y)
+						}
+						fmt.Fprintf(os.Stderr, "[background-composite] input operator=%s raster=%v in1=%#v in2=%#v colorSpace=%s\n",
+							op, point, sourcePixel, backdropPixel, colorSpace)
+					}
+				}
+				if colorSpace == "linearRGB" {
+					compositeFilterSurfacesLinearRGB(out, in1, in2, op, ks)
+				} else {
+					compositeFilterSurfaces(out, in1, in2, op, ks)
+				}
+				if traceBackgroundComposite {
+					for _, point := range []image.Point{{1, 1}, {2, 1}, {1, 2}, {2, 2}} {
+						var resultPixel color.RGBA
+						if point.In(out.Bounds()) {
+							resultPixel = out.RGBAAt(point.X, point.Y)
+						}
+						fmt.Fprintf(os.Stderr, "[background-composite] output operator=%s raster=%v rgba=%#v\n", op, point, resultPixel)
+					}
+				}
+			case "feSpecularLighting":
+				parameters, parseErr := parseSVGFilterLighting(p)
+				if parseErr != nil {
+					return parseErr
+				}
+				if colorErr := resolveSVGFilterLightingColor(p, &parameters); colorErr != nil {
+					return colorErr
+				}
+				colorSpace, colorErr := filterColorInterpolation(p, filter, inheritedInterpolation)
+				if colorErr != nil {
+					return colorErr
+				}
+				primitiveUnitsTransform, unitErr := convolvePrimitiveUnitMatrix(n, filter, filterMatrix, ids, budget)
+				if unitErr != nil {
+					return unitErr
+				}
+				rasterPrimitiveUnitsTransform, rasterErr := svgFilterRasterMatrix(invocation.context.rasterSpace, primitiveUnitsTransform)
+				if rasterErr != nil {
+					return rasterErr
+				}
+				if err = renderLightingLattice(parameters, rasterPrimitiveUnitsTransform, colorSpace, true); err != nil {
+					return err
+				}
+			case "feDiffuseLighting":
+				parameters, parseErr := parseSVGFilterLighting(p)
+				if parseErr != nil {
+					return parseErr
+				}
+				if colorErr := resolveSVGFilterLightingColor(p, &parameters); colorErr != nil {
+					return colorErr
+				}
+				colorSpace, colorErr := filterColorInterpolation(p, filter, inheritedInterpolation)
+				if colorErr != nil {
+					return colorErr
+				}
+				primitiveUnitsTransform, unitErr := convolvePrimitiveUnitMatrix(n, filter, filterMatrix, ids, budget)
+				if unitErr != nil {
+					return unitErr
+				}
+				rasterPrimitiveUnitsTransform, rasterErr := svgFilterRasterMatrix(invocation.context.rasterSpace, primitiveUnitsTransform)
+				if rasterErr != nil {
+					return rasterErr
+				}
+				if err = renderLightingLattice(parameters, rasterPrimitiveUnitsTransform, colorSpace, false); err != nil {
+					return err
+				}
+				primitiveDiffuseOpaque = true
+			case "feMerge":
+				colorSpace, colorErr := filterColorInterpolation(p, filter, inheritedInterpolation)
+				if colorErr != nil {
+					return colorErr
+				}
+				out, release, err = allocatePrimitiveSurface()
+				if err != nil {
+					return err
+				}
+				var mergeInputScratch *image.RGBA
+				if colorSpace == "linearRGB" {
+					mergeInputScratch, _, err = allocateAuxiliarySurface()
+					if err != nil {
+						release()
+						return err
+					}
+				}
+				mergeNodes := 0
+				for _, child := range p.children {
+					if isSVGFilterInertChildElement(child.name) {
+						continue
+					}
+					if child.name != "feMergeNode" {
+						release()
+						return fmt.Errorf("%w: feMerge child %s", ErrUnsupportedElement, child.name)
+					}
+					mergeNodes++
+					if mergeNodes > 32 {
+						release()
+						return ErrDocumentTooComplex
+					}
+					input := invocation.current
+					if trimSVGWhitespace(child.attrs["in"]) != "" {
+						input, err = lookup(child.attrs["in"])
+						if err != nil {
+							release()
+							return err
+						}
+					}
+					if mergeInputScratch != nil {
+						convertFilterSurfaceColorSpace(mergeInputScratch, input, true)
+						input = mergeInputScratch
+					}
+					mergeFilterSurface(out, input)
+				}
+				if mergeInputScratch != nil {
+					convertFilterSurfaceColorSpace(out, out, false)
+				}
+			default:
+				return fmt.Errorf("%w: filter primitive %s", ErrUnsupportedElement, p.name)
 			}
-			if mergeInputScratch != nil {
-				convertFilterSurfaceColorSpace(out, out, false)
-			}
-		default:
-			return fmt.Errorf("%w: filter primitive %s",ErrUnsupportedElement,p.name)
-		}
 			resultName := trimSVGWhitespace(p.attrs["result"])
-			if commitErr := invocation.commitPrimitiveWithFloatDeclaredRegion(out, primitiveRegion, declaredPrimitiveFloatRegion, resultName, release); commitErr != nil { return commitErr }
+			if commitErr := invocation.commitPrimitiveWithFloatDeclaredRegion(out, primitiveRegion, declaredPrimitiveFloatRegion, resultName, release); commitErr != nil {
+				return commitErr
+			}
 			invocation.currentDiffuseOpaque = primitiveDiffuseOpaque
 			pendingRelease = nil
 			return nil
@@ -3292,7 +3772,9 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 			fmt.Fprintf(os.Stderr, "[temporary-pixel-trace] primitive-exit filter=%s index=%d name=%s err=%v used=%d\n",
 				ref, primitiveExecutionIndex, p.name, primitiveErr, used)
 		}
-		if primitiveErr != nil { return primitiveErr }
+		if primitiveErr != nil {
+			return primitiveErr
+		}
 		if lastSourceGraphicUse == executionPrimitiveIndex-1 {
 			invocation.releaseSourceGraphic()
 		}
@@ -3334,9 +3816,16 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 		// surface before applying the ordinary device-coordinate clip/opacity
 		// compositor. The scratch is released on both success and failure.
 		deviceScratch, releaseScratch, scratchErr := budget.allocate(dst.Bounds())
-		if scratchErr != nil { return scratchErr }
+		if scratchErr != nil {
+			return scratchErr
+		}
 		defer releaseScratch()
-		if compositeErr := compositeSVGFilterRasterSurface(dst, invocation.current, deviceScratch, invocation.context, region, invocation.currentTileFloatRegion, opacity, deviceClip, invocation.currentDiffuseOpaque, func() *backgroundContext { if (usesBackgroundImage || usesBackgroundAlpha) && svgFilterOutputUsesScopedBackgroundInput(filter) { return backgroundFrame }; return nil }(), replaceBackdrop); compositeErr != nil {
+		if compositeErr := compositeSVGFilterRasterSurface(dst, invocation.current, deviceScratch, invocation.context, region, invocation.currentTileFloatRegion, opacity, deviceClip, invocation.currentDiffuseOpaque, func() *backgroundContext {
+			if (usesBackgroundImage || usesBackgroundAlpha) && svgFilterOutputUsesScopedBackgroundInput(filter) {
+				return backgroundFrame
+			}
+			return nil
+		}(), replaceBackdrop); compositeErr != nil {
 			return compositeErr
 		}
 	} else {
@@ -3345,10 +3834,11 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 	return nil
 }
 
-
 func nestedSVGViewportContains(transform matrix, x, y, width, height, px, py float64) bool {
 	inverse, ok := newAffineInverse(transform)
-	if !ok { return false }
+	if !ok {
+		return false
+	}
 	ux, uy, ok := inverse.point(transform, px, py)
 	return ok && ux >= x && ux < x+width && uy >= y && uy < y+height
 }
@@ -3597,7 +4087,6 @@ func transformedFilterBounds(base matrix, x, y, width, height float64) (floatBou
 	return bounds, bounds.valid
 }
 
-
 // filterPrimitiveInputRegion returns the default subregion for a primitive
 // from the subregions of its inputs. Standard inputs and input-independent
 // primitives use the complete filter region. feTile is a special case: its
@@ -3693,7 +4182,6 @@ func filterPrimitiveInputRegion(primitive *svgNode, current image.Rectangle, fil
 	return union.Intersect(filterRegion)
 }
 
-
 // floatBoundsFromRect converts a raster rectangle to exact edge coordinates.
 func floatBoundsFromRect(region image.Rectangle) floatBounds {
 	if region.Empty() {
@@ -3718,7 +4206,6 @@ func unionFloatBounds(a, b floatBounds) floatBounds {
 	}
 }
 
-
 // floatBoundsOutwardRect converts exact float geometry into a conservative
 // integer raster clip. It is intentionally the final quantization boundary.
 func floatBoundsOutwardRectUnclipped(bounds floatBounds) image.Rectangle {
@@ -3733,8 +4220,12 @@ func floatBoundsOutwardRectUnclipped(bounds floatBounds) image.Rectangle {
 	maxX, maxY := int(math.Ceil(bounds.maxX)), int(math.Ceil(bounds.maxY))
 	// Zero-width/height declared subregions retain their location because
 	// feTile uses that degenerate rectangle as named-result metadata.
-	if bounds.maxX == bounds.minX { maxX = minX }
-	if bounds.maxY == bounds.minY { maxY = minY }
+	if bounds.maxX == bounds.minX {
+		maxX = minX
+	}
+	if bounds.maxY == bounds.minY {
+		maxY = minY
+	}
 	return image.Rect(minX, minY, maxX, maxY)
 }
 
@@ -3887,8 +4378,10 @@ func svgFilterPrimitiveDeclaredRegion(viewport, filterRegion, defaultRegion imag
 }
 
 func svgFilterPrimitiveRegionMode(viewport, filterRegion, defaultRegion image.Rectangle, target, filter, primitive *svgNode, m matrix, ids map[string]*svgNode, viewportWidth, viewportHeight float64, clipToFilter bool, budgets ...*temporarySurfaceBudget) (image.Rectangle, error) {
- var budget *temporarySurfaceBudget
- if len(budgets)>0 { budget=budgets[0] }
+	var budget *temporarySurfaceBudget
+	if len(budgets) > 0 {
+		budget = budgets[0]
+	}
 	if target == nil {
 		return image.Rectangle{}, fmt.Errorf("SVG filter primitive region requires a target node")
 	}
@@ -3900,7 +4393,9 @@ func svgFilterPrimitiveRegionMode(viewport, filterRegion, defaultRegion image.Re
 	}
 	// Validate filter-level units even when clipping leaves no pixels to draw.
 	units, unitsErr := parseFilterEnumAttribute(filter, "primitiveUnits", "userSpaceOnUse")
-	if unitsErr != nil { return image.Rectangle{}, unitsErr }
+	if unitsErr != nil {
+		return image.Rectangle{}, unitsErr
+	}
 	if units != "userSpaceOnUse" && units != "objectBoundingBox" {
 		return image.Rectangle{}, fmt.Errorf("unsupported primitiveUnits %q", units)
 	}
@@ -3937,20 +4432,30 @@ func svgFilterPrimitiveRegionMode(viewport, filterRegion, defaultRegion image.Re
 		return defaultRegion, nil
 	}
 	bounds, err := nodeGeometryBounds(target, ids, make(map[string]bool), budget)
-	if err != nil { return image.Rectangle{}, err }
-	if !bounds.valid || bounds.maxX <= bounds.minX || bounds.maxY <= bounds.minY { return image.Rectangle{}, nil }
+	if err != nil {
+		return image.Rectangle{}, err
+	}
+	if !bounds.valid || bounds.maxX <= bounds.minX || bounds.maxY <= bounds.minY {
+		return image.Rectangle{}, nil
+	}
 	var base matrix
 	if units == "userSpaceOnUse" {
 		base, err = svgFilterUserSpaceTargetMatrix(target, m, viewportWidth, viewportHeight, budget)
-		if err != nil { return image.Rectangle{}, err }
+		if err != nil {
+			return image.Rectangle{}, err
+		}
 	} else {
 		// The caller matrix may already contain a nested SVG viewport mapping.
 		// Resolve the target transform through the shared context-aware helper
 		// before applying the object-bounding-box coordinate mapping.
 		base, err = svgFilterUserSpaceTargetMatrix(target, m, viewportWidth, viewportHeight, budget)
-		if err != nil { return image.Rectangle{}, err }
-		base, err = multiplyFiniteMatrices(base, matrix{a: bounds.maxX-bounds.minX, d: bounds.maxY-bounds.minY, e: bounds.minX, f: bounds.minY})
-		if err != nil { return image.Rectangle{}, fmt.Errorf("%w: %v", ErrUnsupportedTransform, err) }
+		if err != nil {
+			return image.Rectangle{}, err
+		}
+		base, err = multiplyFiniteMatrices(base, matrix{a: bounds.maxX - bounds.minX, d: bounds.maxY - bounds.minY, e: bounds.minX, f: bounds.minY})
+		if err != nil {
+			return image.Rectangle{}, fmt.Errorf("%w: %v", ErrUnsupportedTransform, err)
+		}
 	}
 	width, height := bounds.maxX-bounds.minX, bounds.maxY-bounds.minY
 	percentWidth, percentHeight := width, height
@@ -3958,19 +4463,31 @@ func svgFilterPrimitiveRegionMode(viewport, filterRegion, defaultRegion image.Re
 		percentWidth, percentHeight = viewportWidth, viewportHeight
 	}
 	originX, originY := 0.0, 0.0
-	if budget != nil { originX, originY = budget.viewportOriginX, budget.viewportOriginY }
+	if budget != nil {
+		originX, originY = budget.viewportOriginX, budget.viewportOriginY
+	}
 	value := func(key string, fallback, axis float64) (float64, error) {
 		raw := trimSVGWhitespace(primitive.attrs[key])
-		if raw == "" { return fallback, nil }
+		if raw == "" {
+			return fallback, nil
+		}
 		if strings.HasSuffix(raw, "%") {
 			v, e := parseFilterNumber(trimSVGWhitespace(strings.TrimSuffix(raw, "%")), 0)
-			if e != nil { return 0, e }
-			if units == "objectBoundingBox" { return v / 100, nil }
+			if e != nil {
+				return 0, e
+			}
+			if units == "objectBoundingBox" {
+				return v / 100, nil
+			}
 			// Percentage coordinates start at the active viewport origin;
 			// percentage lengths use only its extent.
 			resolved := v * axis / 100
 			if units == "userSpaceOnUse" && (key == "x" || key == "y") {
-				if key == "x" { resolved += originX } else { resolved += originY }
+				if key == "x" {
+					resolved += originX
+				} else {
+					resolved += originY
+				}
 			}
 			return resolved, nil
 		}
@@ -4003,13 +4520,29 @@ func svgFilterPrimitiveRegionMode(viewport, filterRegion, defaultRegion image.Re
 	// these inverse-mapped defaults are normalized coordinates in that mode.
 	xFallback, yFallback := defaultBounds.minX, defaultBounds.minY
 	wFallback, hFallback := defaultBounds.maxX-defaultBounds.minX, defaultBounds.maxY-defaultBounds.minY
-	x, e := value("x", xFallback, percentWidth); if e != nil { return image.Rectangle{}, e }
-	y, e := value("y", yFallback, percentHeight); if e != nil { return image.Rectangle{}, e }
-	w, e := value("width", wFallback, percentWidth); if e != nil { return image.Rectangle{}, e }
-	h, e := value("height", hFallback, percentHeight); if e != nil { return image.Rectangle{}, e }
-	if w <= 0 || h <= 0 { return image.Rectangle{}, nil }
+	x, e := value("x", xFallback, percentWidth)
+	if e != nil {
+		return image.Rectangle{}, e
+	}
+	y, e := value("y", yFallback, percentHeight)
+	if e != nil {
+		return image.Rectangle{}, e
+	}
+	w, e := value("width", wFallback, percentWidth)
+	if e != nil {
+		return image.Rectangle{}, e
+	}
+	h, e := value("height", hFallback, percentHeight)
+	if e != nil {
+		return image.Rectangle{}, e
+	}
+	if w <= 0 || h <= 0 {
+		return image.Rectangle{}, nil
+	}
 	b, valid := transformedFilterBounds(base, x, y, w, h)
-	if !valid { return image.Rectangle{}, fmt.Errorf("non-finite SVG filter primitive region") }
+	if !valid {
+		return image.Rectangle{}, fmt.Errorf("non-finite SVG filter primitive region")
+	}
 	minX, minY, maxX, maxY := b.minX, b.minY, b.maxX, b.maxY
 	if clipToFilter {
 		minX = math.Max(float64(clippedFilterRegion.Min.X), minX)
@@ -4017,7 +4550,9 @@ func svgFilterPrimitiveRegionMode(viewport, filterRegion, defaultRegion image.Re
 		maxX = math.Min(float64(clippedFilterRegion.Max.X), maxX)
 		maxY = math.Min(float64(clippedFilterRegion.Max.Y), maxY)
 	}
-	if maxX <= minX || maxY <= minY { return image.Rectangle{}, nil }
+	if maxX <= minX || maxY <= minY {
+		return image.Rectangle{}, nil
+	}
 	limit := float64(int(^uint(0) >> 1))
 	if minX < -limit || minY < -limit || maxX > limit || maxY > limit {
 		return image.Rectangle{}, fmt.Errorf("SVG filter primitive region exceeds integer bounds")
@@ -4029,10 +4564,11 @@ func svgFilterPrimitiveRegionMode(viewport, filterRegion, defaultRegion image.Re
 	return rasterBounds, nil
 }
 
-
 func svgFilterPrimitiveFloatRegionMode(viewport, filterRegion, defaultRegion floatBounds, target, filter, primitive *svgNode, m matrix, ids map[string]*svgNode, viewportWidth, viewportHeight float64, clipToFilter bool, budgets ...*temporarySurfaceBudget) (floatBounds, error) {
- var budget *temporarySurfaceBudget
- if len(budgets)>0 { budget=budgets[0] }
+	var budget *temporarySurfaceBudget
+	if len(budgets) > 0 {
+		budget = budgets[0]
+	}
 	if target == nil {
 		return floatBounds{}, fmt.Errorf("SVG filter primitive region requires a target node")
 	}
@@ -4044,7 +4580,9 @@ func svgFilterPrimitiveFloatRegionMode(viewport, filterRegion, defaultRegion flo
 	}
 	// Validate filter-level units even when clipping leaves no pixels to draw.
 	units, unitsErr := parseFilterEnumAttribute(filter, "primitiveUnits", "userSpaceOnUse")
-	if unitsErr != nil { return floatBounds{}, unitsErr }
+	if unitsErr != nil {
+		return floatBounds{}, unitsErr
+	}
 	if units != "userSpaceOnUse" && units != "objectBoundingBox" {
 		return floatBounds{}, fmt.Errorf("unsupported primitiveUnits %q", units)
 	}
@@ -4080,17 +4618,23 @@ func svgFilterPrimitiveFloatRegionMode(viewport, filterRegion, defaultRegion flo
 		// before offsetRGBAFloat can interpolate it (for example dx=0.5).
 		if primitive.name == "feOffset" {
 			dx, offsetErr := parseFilterNumberAttribute(primitive, "dx", 0)
-			if offsetErr != nil { return floatBounds{}, offsetErr }
+			if offsetErr != nil {
+				return floatBounds{}, offsetErr
+			}
 			dy, offsetErr := parseFilterNumberAttribute(primitive, "dy", 0)
-			if offsetErr != nil { return floatBounds{}, offsetErr }
+			if offsetErr != nil {
+				return floatBounds{}, offsetErr
+			}
 			dx, dy = m.a*dx+m.c*dy, m.b*dx+m.d*dy
 			if !finiteMatrixValue(dx) || !finiteMatrixValue(dy) {
 				return floatBounds{}, fmt.Errorf("non-finite SVG feOffset primitive region")
 			}
 			shifted := defaultRegion
 			if shifted.valid {
-				shifted.minX += dx; shifted.maxX += dx
-				shifted.minY += dy; shifted.maxY += dy
+				shifted.minX += dx
+				shifted.maxX += dx
+				shifted.minY += dy
+				shifted.maxY += dy
 			}
 			if clipToFilter {
 				return intersectFloatBounds(shifted, clippedFilterRegion), nil
@@ -4103,8 +4647,12 @@ func svgFilterPrimitiveFloatRegionMode(viewport, filterRegion, defaultRegion flo
 		return defaultRegion, nil
 	}
 	bounds, err := nodeGeometryBounds(target, ids, make(map[string]bool), budget)
-	if err != nil { return floatBounds{}, err }
-	if !bounds.valid || bounds.maxX <= bounds.minX || bounds.maxY <= bounds.minY { return floatBounds{}, nil }
+	if err != nil {
+		return floatBounds{}, err
+	}
+	if !bounds.valid || bounds.maxX <= bounds.minX || bounds.maxY <= bounds.minY {
+		return floatBounds{}, nil
+	}
 	var base matrix
 	if units == "userSpaceOnUse" {
 		// Keep the float resolver aligned with the integer production path:
@@ -4118,9 +4666,13 @@ func svgFilterPrimitiveFloatRegionMode(viewport, filterRegion, defaultRegion flo
 	} else {
 		// Match the integer resolver and renderer transform contract.
 		base, err = svgFilterUserSpaceTargetMatrix(target, m, viewportWidth, viewportHeight, budget)
-		if err != nil { return floatBounds{}, err }
-		base, err = multiplyFiniteMatrices(base, matrix{a: bounds.maxX-bounds.minX, d: bounds.maxY-bounds.minY, e: bounds.minX, f: bounds.minY})
-		if err != nil { return floatBounds{}, fmt.Errorf("%w: %v", ErrUnsupportedTransform, err) }
+		if err != nil {
+			return floatBounds{}, err
+		}
+		base, err = multiplyFiniteMatrices(base, matrix{a: bounds.maxX - bounds.minX, d: bounds.maxY - bounds.minY, e: bounds.minX, f: bounds.minY})
+		if err != nil {
+			return floatBounds{}, fmt.Errorf("%w: %v", ErrUnsupportedTransform, err)
+		}
 	}
 	width, height := bounds.maxX-bounds.minX, bounds.maxY-bounds.minY
 	percentWidth, percentHeight := width, height
@@ -4128,19 +4680,31 @@ func svgFilterPrimitiveFloatRegionMode(viewport, filterRegion, defaultRegion flo
 		percentWidth, percentHeight = viewportWidth, viewportHeight
 	}
 	originX, originY := 0.0, 0.0
-	if budget != nil { originX, originY = budget.viewportOriginX, budget.viewportOriginY }
+	if budget != nil {
+		originX, originY = budget.viewportOriginX, budget.viewportOriginY
+	}
 	value := func(key string, fallback, axis float64) (float64, error) {
 		raw := trimSVGWhitespace(primitive.attrs[key])
-		if raw == "" { return fallback, nil }
+		if raw == "" {
+			return fallback, nil
+		}
 		if strings.HasSuffix(raw, "%") {
 			v, e := parseFilterNumber(trimSVGWhitespace(strings.TrimSuffix(raw, "%")), 0)
-			if e != nil { return 0, e }
-			if units == "objectBoundingBox" { return v / 100, nil }
+			if e != nil {
+				return 0, e
+			}
+			if units == "objectBoundingBox" {
+				return v / 100, nil
+			}
 			// Percentage coordinates start at the active viewport origin;
 			// percentage lengths use only its extent.
 			resolved := v * axis / 100
 			if units == "userSpaceOnUse" && (key == "x" || key == "y") {
-				if key == "x" { resolved += originX } else { resolved += originY }
+				if key == "x" {
+					resolved += originX
+				} else {
+					resolved += originY
+				}
 			}
 			return resolved, nil
 		}
@@ -4173,13 +4737,29 @@ func svgFilterPrimitiveFloatRegionMode(viewport, filterRegion, defaultRegion flo
 	// these inverse-mapped defaults are normalized coordinates in that mode.
 	xFallback, yFallback := defaultBounds.minX, defaultBounds.minY
 	wFallback, hFallback := defaultBounds.maxX-defaultBounds.minX, defaultBounds.maxY-defaultBounds.minY
-	x, e := value("x", xFallback, percentWidth); if e != nil { return floatBounds{}, e }
-	y, e := value("y", yFallback, percentHeight); if e != nil { return floatBounds{}, e }
-	w, e := value("width", wFallback, percentWidth); if e != nil { return floatBounds{}, e }
-	h, e := value("height", hFallback, percentHeight); if e != nil { return floatBounds{}, e }
-	if w <= 0 || h <= 0 { return floatBounds{}, nil }
+	x, e := value("x", xFallback, percentWidth)
+	if e != nil {
+		return floatBounds{}, e
+	}
+	y, e := value("y", yFallback, percentHeight)
+	if e != nil {
+		return floatBounds{}, e
+	}
+	w, e := value("width", wFallback, percentWidth)
+	if e != nil {
+		return floatBounds{}, e
+	}
+	h, e := value("height", hFallback, percentHeight)
+	if e != nil {
+		return floatBounds{}, e
+	}
+	if w <= 0 || h <= 0 {
+		return floatBounds{}, nil
+	}
 	b, valid := transformedFilterBounds(base, x, y, w, h)
-	if !valid { return floatBounds{}, fmt.Errorf("non-finite SVG filter primitive region") }
+	if !valid {
+		return floatBounds{}, fmt.Errorf("non-finite SVG filter primitive region")
+	}
 	minX, minY, maxX, maxY := b.minX, b.minY, b.maxX, b.maxY
 	if clipToFilter {
 		minX = math.Max(clippedFilterRegion.minX, minX)
@@ -4187,7 +4767,9 @@ func svgFilterPrimitiveFloatRegionMode(viewport, filterRegion, defaultRegion flo
 		maxX = math.Min(clippedFilterRegion.maxX, maxX)
 		maxY = math.Min(clippedFilterRegion.maxY, maxY)
 	}
-	if maxX <= minX || maxY <= minY { return floatBounds{}, nil }
+	if maxX <= minX || maxY <= minY {
+		return floatBounds{}, nil
+	}
 	result := floatBounds{minX: minX, minY: minY, maxX: maxX, maxY: maxY, valid: true}
 	if !result.usable() {
 		return floatBounds{}, fmt.Errorf("invalid SVG filter primitive float region")
@@ -4198,11 +4780,11 @@ func svgFilterPrimitiveFloatRegionMode(viewport, filterRegion, defaultRegion flo
 	return result, nil
 }
 
-
-
 func svgFilterRasterPrimitiveFloatRegionMode(context svgFilterSurfaceContext, defaultRegion floatBounds, target, filter, primitive *svgNode, userToDevice matrix, ids map[string]*svgNode, viewportWidth, viewportHeight float64, clipToFilter bool, budget *temporarySurfaceBudget) (floatBounds, error) {
 	rasterMatrix, err := svgFilterRasterMatrix(context.rasterSpace, userToDevice)
-	if err != nil { return floatBounds{}, err }
+	if err != nil {
+		return floatBounds{}, err
+	}
 	viewport := floatBoundsFromRect(context.rasterBounds())
 	return svgFilterPrimitiveFloatRegionMode(viewport, viewport, defaultRegion, target, filter, primitive, rasterMatrix, ids, viewportWidth, viewportHeight, clipToFilter, budget)
 }
@@ -4214,7 +4796,6 @@ func svgFilterRasterPrimitiveFloatRegion(context svgFilterSurfaceContext, defaul
 func svgFilterRasterPrimitiveDeclaredFloatRegion(context svgFilterSurfaceContext, defaultRegion floatBounds, target, filter, primitive *svgNode, userToDevice matrix, ids map[string]*svgNode, viewportWidth, viewportHeight float64, budget *temporarySurfaceBudget) (floatBounds, error) {
 	return svgFilterRasterPrimitiveFloatRegionMode(context, defaultRegion, target, filter, primitive, userToDevice, ids, viewportWidth, viewportHeight, false, budget)
 }
-
 
 // drawFilterRaster places an embedded raster image into the filter primitive
 // subregion. The default preserveAspectRatio behavior is xMidYMid meet.
@@ -4230,7 +4811,9 @@ func rgbaPixelStorageOverlaps(a, b *image.RGBA) bool {
 }
 
 func drawFilterRaster(dst *image.RGBA, src image.Image, region image.Rectangle, preserveAspectRatio string) error {
-	if dst == nil || src == nil { return fmt.Errorf("SVG feImage requires a raster source and destination") }
+	if dst == nil || src == nil {
+		return fmt.Errorf("SVG feImage requires a raster source and destination")
+	}
 	region = region.Intersect(dst.Bounds())
 	bounds := src.Bounds()
 
@@ -4243,19 +4826,31 @@ func drawFilterRaster(dst *image.RGBA, src image.Image, region image.Rectangle, 
 		}
 	}
 	align, mode := "xMidYMid", "meet"
-	if len(fields) > 0 { align = fields[0] }
-	if len(fields) > 1 { mode = fields[1] }
-	if len(fields) > 2 { return fmt.Errorf("invalid SVG feImage preserveAspectRatio") }
+	if len(fields) > 0 {
+		align = fields[0]
+	}
+	if len(fields) > 1 {
+		mode = fields[1]
+	}
+	if len(fields) > 2 {
+		return fmt.Errorf("invalid SVG feImage preserveAspectRatio")
+	}
 	if align != "none" && align != "xMinYMin" && align != "xMidYMin" && align != "xMaxYMin" &&
 		align != "xMinYMid" && align != "xMidYMid" && align != "xMaxYMid" &&
-		align != "xMinYMax" && align != "xMidYMax" && align != "xMaxYMax" { return fmt.Errorf("invalid SVG feImage preserveAspectRatio alignment %q", align) }
-	if mode != "meet" && mode != "slice" { return fmt.Errorf("invalid SVG feImage preserveAspectRatio mode %q", mode) }
+		align != "xMinYMax" && align != "xMidYMax" && align != "xMaxYMax" {
+		return fmt.Errorf("invalid SVG feImage preserveAspectRatio alignment %q", align)
+	}
+	if mode != "meet" && mode != "slice" {
+		return fmt.Errorf("invalid SVG feImage preserveAspectRatio mode %q", mode)
+	}
 	// The optional meetOrSlice token is ignored when align is none.
 
 	// Invalid presentation attributes must be rejected even when there is
 	// nothing to paint. Avoid alias-copy work and scale calculations for
 	// empty inputs only after validating the attribute.
-	if region.Empty() { return nil }
+	if region.Empty() {
+		return nil
+	}
 
 	// The destination is cleared before drawing. Preserve the source when
 	// the two RGBA images share any backing pixels, including distinct
@@ -4278,7 +4873,9 @@ func drawFilterRaster(dst *image.RGBA, src image.Image, region image.Rectangle, 
 	}
 	// An empty raster source has no samples; its already-cleared primitive
 	// subregion is therefore the transparent feImage result.
-	if bounds.Empty() { return nil }
+	if bounds.Empty() {
+		return nil
+	}
 
 	regionW, regionH := float64(region.Dx()), float64(region.Dy())
 	sourceW, sourceH := float64(bounds.Dx()), float64(bounds.Dy())
@@ -4286,17 +4883,29 @@ func drawFilterRaster(dst *image.RGBA, src image.Image, region image.Rectangle, 
 	left, top := float64(region.Min.X), float64(region.Min.Y)
 	if align != "none" {
 		scale := math.Min(scaleX, scaleY)
-		if mode == "slice" { scale = math.Max(scaleX, scaleY) }
+		if mode == "slice" {
+			scale = math.Max(scaleX, scaleY)
+		}
 		scaleX, scaleY = scale, scale
 		contentW, contentH := sourceW*scale, sourceH*scale
-		if strings.Contains(align, "xMid") { left += (regionW-contentW)/2 } else if strings.Contains(align, "xMax") { left += regionW-contentW }
-		if strings.Contains(align, "YMid") { top += (regionH-contentH)/2 } else if strings.Contains(align, "YMax") { top += regionH-contentH }
+		if strings.Contains(align, "xMid") {
+			left += (regionW - contentW) / 2
+		} else if strings.Contains(align, "xMax") {
+			left += regionW - contentW
+		}
+		if strings.Contains(align, "YMid") {
+			top += (regionH - contentH) / 2
+		} else if strings.Contains(align, "YMax") {
+			top += regionH - contentH
+		}
 	}
 	contentRight := left + sourceW*scaleX
 	contentBottom := top + sourceH*scaleY
 	for y := region.Min.Y; y < region.Max.Y; y++ {
 		cy := float64(y) + 0.5
-		if cy < top || cy >= contentBottom { continue }
+		if cy < top || cy >= contentBottom {
+			continue
+		}
 		sy := bounds.Min.Y + int((cy-top)/scaleY)
 		if sy < bounds.Min.Y {
 			sy = bounds.Min.Y
@@ -4306,7 +4915,9 @@ func drawFilterRaster(dst *image.RGBA, src image.Image, region image.Rectangle, 
 		}
 		for x := region.Min.X; x < region.Max.X; x++ {
 			cx := float64(x) + 0.5
-			if cx < left || cx >= contentRight { continue }
+			if cx < left || cx >= contentRight {
+				continue
+			}
 			sx := bounds.Min.X + int((cx-left)/scaleX)
 			if sx < bounds.Min.X {
 				sx = bounds.Min.X
@@ -4377,11 +4988,6 @@ func clipFilterSurface(surface *image.RGBA, region image.Rectangle) {
 	}
 }
 
-
-
-
-
-
 type turbulenceTileBounds struct {
 	minX, minY, maxX, maxY float64
 }
@@ -4399,11 +5005,8 @@ type turbulenceConfig struct {
 	useSampleTransform     bool
 }
 
-
-
 const maxFilterImageDataBytes = 8 << 20
 const maxFilterImagePixels = 16 << 20
-
 
 // filterImageReferenceFragmentID resolves the URI-escaped bytes in a local
 // fragment before looking up the referenced SVG element. Fragment identifiers
@@ -4435,13 +5038,21 @@ func validateFilterImageReferenceCycles(filter *svgNode, ids map[string]*svgNode
 			// intact so the non-cyclic remainder is still validated.
 			return nil
 		}
-		if visited[id] { return nil }
-		if len(visiting)+len(activeUse) >= maxSVGReferenceDepth { return ErrDocumentTooComplex }
+		if visited[id] {
+			return nil
+		}
+		if len(visiting)+len(activeUse) >= maxSVGReferenceDepth {
+			return ErrDocumentTooComplex
+		}
 		target := ids[id]
-		if target == nil { return fmt.Errorf("unresolved SVG feImage reference %q", "#"+id) }
+		if target == nil {
+			return fmt.Errorf("unresolved SVG feImage reference %q", "#"+id)
+		}
 		visiting[id] = true
 		defer delete(visiting, id)
-		if err := scan(target); err != nil { return err }
+		if err := scan(target); err != nil {
+			return err
+		}
 		visited[id] = true
 		return nil
 	}
@@ -4464,27 +5075,34 @@ func validateFilterImageReferenceCycles(filter *svgNode, ids map[string]*svgNode
 			href := filterImageHref(node.attrs)
 			if id := filterImageReferenceFragmentID(node, href); id != "" {
 				if node.name == "feImage" {
-					if err := visitID(id); err != nil { return err }
+					if err := visitID(id); err != nil {
+						return err
+					}
 				} else if target := ids[id]; target != nil && !activeUse[id] {
-					if len(visiting)+len(activeUse) >= maxSVGReferenceDepth { return ErrDocumentTooComplex }
+					if len(visiting)+len(activeUse) >= maxSVGReferenceDepth {
+						return ErrDocumentTooComplex
+					}
 					activeUse[id] = true
 					defer delete(activeUse, id)
-					if err := scan(target); err != nil { return err }
+					if err := scan(target); err != nil {
+						return err
+					}
 				}
 			}
 		}
 		for _, child := range node.children {
-			if err := scan(child); err != nil { return err }
+			if err := scan(child); err != nil {
+				return err
+			}
 		}
 		return nil
 	}
 	return scan(filter)
 }
 
-
- // decodeSVGFilterPercentEncodedBytes decodes a data-URI payload directly into
- // its final byte slice. Unlike url.PathUnescape it avoids an intermediate
- // string allocation and preserves arbitrary binary octets without UTF-8 rules.
+// decodeSVGFilterPercentEncodedBytes decodes a data-URI payload directly into
+// its final byte slice. Unlike url.PathUnescape it avoids an intermediate
+// string allocation and preserves arbitrary binary octets without UTF-8 rules.
 func decodeSVGFilterPercentEncodedBytes(payload string, maxDecodedBytes int) ([]byte, error) {
 	if maxDecodedBytes < 0 {
 		return nil, fmt.Errorf("invalid SVG feImage decoded byte limit")
@@ -4620,11 +5238,17 @@ func decodeFilterImageDataURIForRegion(uri string, budget *temporarySurfaceBudge
 	if budget == nil {
 		return nil, nil, fmt.Errorf("nil temporary surface budget for SVG feImage")
 	}
-	if regionWidth <= 0 { regionWidth = 1 }
-	if regionHeight <= 0 { regionHeight = 1 }
+	if regionWidth <= 0 {
+		regionWidth = 1
+	}
+	if regionHeight <= 0 {
+		regionHeight = 1
+	}
 	if mediaType, _, _, headerErr := parseSVGDataURIHeader(uri); headerErr == nil && mediaType == "image/svg+xml" {
 		img, release, decodeErr := decodeEmbeddedSVGImage(uri, budget, float64(regionWidth), float64(regionHeight))
-		if decodeErr != nil { return nil, nil, fmt.Errorf("decode SVG feImage document: %w", decodeErr) }
+		if decodeErr != nil {
+			return nil, nil, fmt.Errorf("decode SVG feImage document: %w", decodeErr)
+		}
 		return img, release, nil
 	}
 	data, cfg, err := inspectFilterImageDataURI(uri)
@@ -4642,6 +5266,7 @@ func decodeFilterImageDataURIForRegion(uri string, budget *temporarySurfaceBudge
 	}
 	return img, release, nil
 }
+
 // renderFeImageFragment scopes a same-document feImage reference-stack entry
 // to the nested render. The allocated surface is retained only on success;
 // errors and panics both unwind the reference key and release the surface.
@@ -4971,8 +5596,16 @@ func sampleFilterBilinear(dst *image.RGBA, destX, destY int, src *image.RGBA, x,
 				continue
 			}
 			weight := 1.0
-			if ox == 0 { weight *= 1 - fx } else { weight *= fx }
-			if oy == 0 { weight *= 1 - fy } else { weight *= fy }
+			if ox == 0 {
+				weight *= 1 - fx
+			} else {
+				weight *= fx
+			}
+			if oy == 0 {
+				weight *= 1 - fy
+			} else {
+				weight *= fy
+			}
 			si := src.PixOffset(sx, sy)
 			alpha := float64(src.Pix[si+3])
 			for channel := 0; channel < 3; channel++ {
@@ -4980,7 +5613,9 @@ func sampleFilterBilinear(dst *image.RGBA, destX, destY int, src *image.RGBA, x,
 				// image.RGBA is premultiplied, but callers can populate its
 				// byte buffer with non-canonical transparent RGB. Such hidden
 				// color must not leak into interpolation.
-				if alpha == 0 { component = 0 }
+				if alpha == 0 {
+					component = 0
+				}
 				sums[channel] += component * weight
 			}
 			sums[3] += alpha * weight
@@ -5059,8 +5694,6 @@ func mapSVGFilterTurbulenceToRaster(cfg turbulenceConfig, space svgFilterRasterS
 	return cfg, nil
 }
 
-
-
 // svgFilterTurbulencePrimitiveFloatTileBounds maps an exact raster-space
 // declared subregion into primitive coordinates. Unlike the image.Rectangle
 // adapter, this path does not quantize fractional edges before Stitch uses
@@ -5088,7 +5721,7 @@ func svgFilterTurbulencePrimitiveFloatTileBounds(rasterToPrimitive matrix, raste
 	if maxX <= minX || maxY <= minY {
 		return turbulenceTileBounds{}, fmt.Errorf("empty SVG feTurbulence float stitch tile")
 	}
-	return turbulenceTileBounds{minX:minX,minY:minY,maxX:maxX,maxY:maxY}, nil
+	return turbulenceTileBounds{minX: minX, minY: minY, maxX: maxX, maxY: maxY}, nil
 }
 
 // svgFilterTurbulenceDefaultPrimitiveTileBounds maps the exact filter
@@ -5180,7 +5813,9 @@ func svgFilterTurbulenceExplicitPrimitiveTile(primitive, filter *svgNode, primit
 	for i, key := range []string{"x", "y", "width", "height"} {
 		raw := trimSVGWhitespace(primitive.attrs[key])
 		if raw == "" {
-			if len(inherited) > 0 { continue }
+			if len(inherited) > 0 {
+				continue
+			}
 			return turbulenceTileBounds{}, false, nil
 		}
 		if strings.HasSuffix(raw, "%") {
@@ -5221,7 +5856,7 @@ func svgFilterTurbulenceExplicitPrimitiveTile(primitive, filter *svgNode, primit
 		!finiteMatrixValue(maxX) || !finiteMatrixValue(maxY) {
 		return turbulenceTileBounds{}, false, fmt.Errorf("%w: feTurbulence primitive tile is non-finite", ErrUnsupportedTransform)
 	}
-	return turbulenceTileBounds{minX:x, minY:y, maxX:maxX, maxY:maxY}, true, nil
+	return turbulenceTileBounds{minX: x, minY: y, maxX: maxX, maxY: maxY}, true, nil
 }
 
 func svgFilterTurbulenceDeclaredPrimitiveTile(primitive *svgNode) (image.Rectangle, bool, error) {
@@ -5260,8 +5895,6 @@ func svgFilterTurbulenceDeclaredPrimitiveTile(primitive *svgNode) (image.Rectang
 	return tile, true, nil
 }
 
-
- 
 // svgFilterTurbulencePrimitiveTileBounds maps the raster primitive subregion
 // back into primitive coordinates without rounding its affine-transformed
 // corners to integer pixels. This preserves fractional tile periods for
@@ -5444,7 +6077,9 @@ func svgFilterTurbulenceRasterToPrimitive(primitiveToDevice, rasterToDevice matr
 
 func parseTurbulence(node *svgNode, bounds image.Rectangle) (turbulenceConfig, error) {
 	baseFrequency, baseFrequencySpecified := node.attrs["baseFrequency"]
-	if baseFrequencySpecified && trimSVGWhitespace(baseFrequency) == "" { return turbulenceConfig{}, fmt.Errorf("invalid empty SVG feTurbulence baseFrequency") }
+	if baseFrequencySpecified && trimSVGWhitespace(baseFrequency) == "" {
+		return turbulenceConfig{}, fmt.Errorf("invalid empty SVG feTurbulence baseFrequency")
+	}
 	fx, fy, err := parseTurbulenceBaseFrequency(baseFrequency)
 	if err != nil {
 		return turbulenceConfig{}, err
@@ -5458,7 +6093,9 @@ func parseTurbulence(node *svgNode, bounds image.Rectangle) (turbulenceConfig, e
 	octaves := 1
 	if raw, specified := node.attrs["numOctaves"]; specified {
 		raw = trimSVGWhitespace(raw)
-		if raw == "" { return turbulenceConfig{}, fmt.Errorf("invalid empty SVG feTurbulence numOctaves") }
+		if raw == "" {
+			return turbulenceConfig{}, fmt.Errorf("invalid empty SVG feTurbulence numOctaves")
+		}
 		// Filter Effects permits positive integer octave counts and explicitly
 		// allows user agents to clamp them to 9 for 8-bit channel output.
 		// Parse with big.Int so oversized but syntactically valid integers are
@@ -5476,7 +6113,9 @@ func parseTurbulence(node *svgNode, bounds image.Rectangle) (turbulenceConfig, e
 	seed := float64(0)
 	if raw, specified := node.attrs["seed"]; specified {
 		raw = trimSVGWhitespace(raw)
-		if raw == "" { return turbulenceConfig{}, fmt.Errorf("invalid empty SVG feTurbulence seed") }
+		if raw == "" {
+			return turbulenceConfig{}, fmt.Errorf("invalid empty SVG feTurbulence seed")
+		}
 		var end int
 		seed, end, err = parseSVGNumberAt(raw, 0)
 		if err != nil || end != len(raw) || math.IsNaN(seed) || math.IsInf(seed, 0) {
@@ -5485,14 +6124,20 @@ func parseTurbulence(node *svgNode, bounds image.Rectangle) (turbulenceConfig, e
 	}
 	typeRaw, typeSpecified := node.attrs["type"]
 	typeName := trimSVGWhitespace(typeRaw)
-	if !typeSpecified { typeName = "turbulence" }
-	if typeName == "" { return turbulenceConfig{}, fmt.Errorf("invalid empty SVG feTurbulence type") }
+	if !typeSpecified {
+		typeName = "turbulence"
+	}
+	if typeName == "" {
+		return turbulenceConfig{}, fmt.Errorf("invalid empty SVG feTurbulence type")
+	}
 	if typeName != "turbulence" && typeName != "fractalNoise" {
 		return turbulenceConfig{}, fmt.Errorf("unsupported SVG feTurbulence type %q", typeName)
 	}
 	stitchRaw, stitchSpecified := node.attrs["stitchTiles"]
 	stitch := trimSVGWhitespace(stitchRaw)
-	if stitchSpecified && stitch == "" { return turbulenceConfig{}, fmt.Errorf("invalid empty SVG feTurbulence stitchTiles") }
+	if stitchSpecified && stitch == "" {
+		return turbulenceConfig{}, fmt.Errorf("invalid empty SVG feTurbulence stitchTiles")
+	}
 	if stitch != "" && stitch != "stitch" && stitch != "noStitch" {
 		return turbulenceConfig{}, fmt.Errorf("invalid SVG feTurbulence stitchTiles")
 	}
@@ -5511,6 +6156,7 @@ func parseTurbulence(node *svgNode, bounds image.Rectangle) (turbulenceConfig, e
 		fractal:    typeName == "fractalNoise",
 	}, nil
 }
+
 // turbulenceFrequencyFitsCoordinates prevents float-to-int overflow and
 // negative lattice coordinates in the noise lookup. The raster offset is part
 // of the sampled coordinate, so it must participate in the range check too.
@@ -5552,8 +6198,8 @@ func normalizeTurbulenceSeed(seed float64) int64 {
 }
 
 const (
-	turbulenceRandomModulus int64 = 2147483647
-	turbulenceRandomQuotient int64 = 127773
+	turbulenceRandomModulus   int64 = 2147483647
+	turbulenceRandomQuotient  int64 = 127773
 	turbulenceRandomRemainder int64 = 2836
 )
 
@@ -5736,6 +6382,7 @@ func stitchedTurbulenceFrequency(frequency float64, extent int) float64 {
 	}
 	return cycles / float64(extent)
 }
+
 // turbulenceColorValue applies the SVG feTurbulence output mapping after
 // octave accumulation. The octave sum is intentionally not normalized by the
 // sum of amplitudes; SVG maps fractal noise from its signed sum and clamps only
@@ -5783,8 +6430,8 @@ func renderTurbulence(dst *image.RGBA, cfg turbulenceConfig) {
 	type octaveConfig struct {
 		frequencyX float64
 		frequencyY float64
-		stitch      turbulenceStitchInfo
-		amplitude   float64
+		stitch     turbulenceStitchInfo
+		amplitude  float64
 	}
 	var octaveConfigs [9]octaveConfig
 	amplitude := 1.0
@@ -5884,8 +6531,12 @@ func parseConvolveMatrixNumber(raw string, fallback float64) (float64, error) {
 
 func parseConvolveMatrixNumberAttribute(node *svgNode, key string, fallback float64) (float64, error) {
 	raw, specified := node.attrs[key]
-	if !specified { return fallback, nil }
-	if trimSVGWhitespace(raw) == "" { return 0, fmt.Errorf("invalid empty SVG feConvolveMatrix %s", key) }
+	if !specified {
+		return fallback, nil
+	}
+	if trimSVGWhitespace(raw) == "" {
+		return 0, fmt.Errorf("invalid empty SVG feConvolveMatrix %s", key)
+	}
 	return parseConvolveMatrixNumber(raw, fallback)
 }
 
@@ -5894,7 +6545,9 @@ func parseConvolveMatrix(node *svgNode, versions ...SVGVersion) ([]float64, int,
 		return nil, 0, 0, 0, 0, 0, 0, "", false, fmt.Errorf("missing SVG feConvolveMatrix node")
 	}
 	version := SVGVersion2
-	if len(versions) > 0 { version = versions[0] }
+	if len(versions) > 0 {
+		version = versions[0]
+	}
 	maxInt := int(^uint(0) >> 1)
 	parseOrder := func() (int, int, error) {
 		raw, specified := node.attrs["order"]
@@ -6075,20 +6728,53 @@ func parseConvolveMatrix(node *svgNode, versions ...SVGVersion) ([]float64, int,
 		divisorValue = defaultDivisor
 	}
 	divisor := divisorValue
-	bias,err:=parseConvolveMatrixNumberAttribute(node,"bias",0);if err!=nil{return nil,0,0,0,0,0,0,"",false,err}
-	parseTarget:=func(key string,fallback,limit int)(int,error){raw,specified:=node.attrs[key];if !specified{return fallback,nil};raw=trimSVGWhitespace(raw);if raw==""{return 0,fmt.Errorf("invalid empty SVG feConvolveMatrix %s",key)};v,e:=strconv.Atoi(raw);if e!=nil||v<0||v>=limit{return 0,fmt.Errorf("invalid SVG feConvolveMatrix %s",key)};return v,nil}
-	targetX,err:=parseTarget("targetX",columns/2,columns);if err!=nil{return nil,0,0,0,0,0,0,"",false,err}
-	targetY,err:=parseTarget("targetY",rows/2,rows);if err!=nil{return nil,0,0,0,0,0,0,"",false,err}
-	edgeRaw,edgeSpecified:=node.attrs["edgeMode"];edge:=trimSVGWhitespace(edgeRaw);if !edgeSpecified{edge="duplicate"};if edge!="duplicate"&&edge!="wrap"&&edge!="none"&&(edge!="mirror"||version==SVGVersion11){return nil,0,0,0,0,0,0,"",false,fmt.Errorf("unsupported SVG feConvolveMatrix edgeMode %q for selected SVG version",edge)}
-	preserveRaw,preserveSpecified:=node.attrs["preserveAlpha"];preserve:=trimSVGWhitespace(preserveRaw);if preserveSpecified&&preserve!="true"&&preserve!="false"{return nil,0,0,0,0,0,0,"",false,fmt.Errorf("invalid SVG feConvolveMatrix preserveAlpha")}
+	bias, err := parseConvolveMatrixNumberAttribute(node, "bias", 0)
+	if err != nil {
+		return nil, 0, 0, 0, 0, 0, 0, "", false, err
+	}
+	parseTarget := func(key string, fallback, limit int) (int, error) {
+		raw, specified := node.attrs[key]
+		if !specified {
+			return fallback, nil
+		}
+		raw = trimSVGWhitespace(raw)
+		if raw == "" {
+			return 0, fmt.Errorf("invalid empty SVG feConvolveMatrix %s", key)
+		}
+		v, e := strconv.Atoi(raw)
+		if e != nil || v < 0 || v >= limit {
+			return 0, fmt.Errorf("invalid SVG feConvolveMatrix %s", key)
+		}
+		return v, nil
+	}
+	targetX, err := parseTarget("targetX", columns/2, columns)
+	if err != nil {
+		return nil, 0, 0, 0, 0, 0, 0, "", false, err
+	}
+	targetY, err := parseTarget("targetY", rows/2, rows)
+	if err != nil {
+		return nil, 0, 0, 0, 0, 0, 0, "", false, err
+	}
+	edgeRaw, edgeSpecified := node.attrs["edgeMode"]
+	edge := trimSVGWhitespace(edgeRaw)
+	if !edgeSpecified {
+		edge = "duplicate"
+	}
+	if edge != "duplicate" && edge != "wrap" && edge != "none" && (edge != "mirror" || version == SVGVersion11) {
+		return nil, 0, 0, 0, 0, 0, 0, "", false, fmt.Errorf("unsupported SVG feConvolveMatrix edgeMode %q for selected SVG version", edge)
+	}
+	preserveRaw, preserveSpecified := node.attrs["preserveAlpha"]
+	preserve := trimSVGWhitespace(preserveRaw)
+	if preserveSpecified && preserve != "true" && preserve != "false" {
+		return nil, 0, 0, 0, 0, 0, 0, "", false, fmt.Errorf("invalid SVG feConvolveMatrix preserveAlpha")
+	}
 	if kernelValueCount != expectedKernelValues {
 		// Filter Effects Level 1 §9.9 makes the primitive a pass-through,
 		// after the remaining attributes have been parsed and validated.
 		return nil, 0, 0, 0, 0, 0, 0, "", false, nil
 	}
-	return kernel,columns,rows,divisor,bias,targetX,targetY,edge,preserve=="true",nil
+	return kernel, columns, rows, divisor, bias, targetX, targetY, edge, preserve == "true", nil
 }
-
 
 func parseConvolveKernelUnitLength(node *svgNode) (float64, float64, bool, error) {
 	if node == nil {
@@ -6164,10 +6850,16 @@ func convolveSampleRGBA(src *image.RGBA, x, y float64, edgeMode string, preserve
 					continue
 				}
 			}
-			weight := (1-fx)*(1-fy)
-			if ox == 1 { weight = fx*(1-fy) }
+			weight := (1 - fx) * (1 - fy)
+			if ox == 1 {
+				weight = fx * (1 - fy)
+			}
 			if oy == 1 {
-				if ox == 0 { weight = (1-fx)*fy } else { weight = fx*fy }
+				if ox == 0 {
+					weight = (1 - fx) * fy
+				} else {
+					weight = fx * fy
+				}
 			}
 			offset := src.PixOffset(sx, sy)
 			alpha := float64(src.Pix[offset+3])
@@ -6473,8 +7165,12 @@ func morphologyRGBAAffine(dst, src *image.RGBA, primitiveToRaster matrix, radius
 			primitiveX := invA*float64(dx) + invC*float64(dy)
 			primitiveY := invB*float64(dx) + invD*float64(dy)
 			if math.Abs(primitiveX) <= radiusX+epsilon && math.Abs(primitiveY) <= radiusY+epsilon {
-				if dx < minDX { minDX = dx }
-				if dx > maxDX { maxDX = dx }
+				if dx < minDX {
+					minDX = dx
+				}
+				if dx > maxDX {
+					maxDX = dx
+				}
 			}
 		}
 		if minDX <= maxDX {
@@ -6483,7 +7179,9 @@ func morphologyRGBAAffine(dst, src *image.RGBA, primitiveToRaster matrix, radius
 	}
 
 	initial := uint8(0)
-	if !dilate { initial = 255 }
+	if !dilate {
+		initial = 255
+	}
 	for i := range dst.Pix {
 		dst.Pix[i] = initial
 	}
@@ -6509,7 +7207,9 @@ func morphologyRGBAAffine(dst, src *image.RGBA, primitiveToRaster matrix, radius
 					index := destinationRow + x*4 + channel
 					value := lineOut[x]
 					if dilate {
-						if value > dst.Pix[index] { dst.Pix[index] = value }
+						if value > dst.Pix[index] {
+							dst.Pix[index] = value
+						}
 					} else if value < dst.Pix[index] {
 						dst.Pix[index] = value
 					}
@@ -6531,13 +7231,13 @@ func filterPrimitiveDeviceRadii(m matrix, x, y float64, allowIsotropicRotation b
 	if nearZero(m.a) && nearZero(m.d) {
 		return y * math.Abs(m.c), x * math.Abs(m.b), nil
 	}
-	if allowIsotropicRotation && math.Abs(x-y) <= epsilon*math.Max(1, math.Max(x,y)) {
-		columnX, columnY := math.Hypot(m.a,m.b), math.Hypot(m.c,m.d)
+	if allowIsotropicRotation && math.Abs(x-y) <= epsilon*math.Max(1, math.Max(x, y)) {
+		columnX, columnY := math.Hypot(m.a, m.b), math.Hypot(m.c, m.d)
 		dot := m.a*m.c + m.b*m.d
-		if math.Abs(dot) <= epsilon*math.Max(1,columnX*columnY) &&
-			math.Abs(columnX-columnY) <= epsilon*math.Max(1,math.Max(columnX,columnY)) {
-			scale := (columnX+columnY)/2
-			return x*scale, y*scale, nil
+		if math.Abs(dot) <= epsilon*math.Max(1, columnX*columnY) &&
+			math.Abs(columnX-columnY) <= epsilon*math.Max(1, math.Max(columnX, columnY)) {
+			scale := (columnX + columnY) / 2
+			return x * scale, y * scale, nil
 		}
 	}
 	return 0, 0, fmt.Errorf("%w: filter primitive kernel is rotated or sheared relative to the raster axes", ErrUnsupportedTransform)
@@ -6545,9 +7245,13 @@ func filterPrimitiveDeviceRadii(m matrix, x, y float64, allowIsotropicRotation b
 
 func convolvePrimitiveUnitMatrix(target, filter *svgNode, m matrix, ids map[string]*svgNode, budgets ...*temporarySurfaceBudget) (matrix, error) {
 	units, unitsErr := parseFilterEnumAttribute(filter, "primitiveUnits", "userSpaceOnUse")
-	if unitsErr != nil { return matrix{}, unitsErr }
+	if unitsErr != nil {
+		return matrix{}, unitsErr
+	}
 	var budget *temporarySurfaceBudget
-	if len(budgets) > 0 { budget = budgets[0] }
+	if len(budgets) > 0 {
+		budget = budgets[0]
+	}
 	if units == "userSpaceOnUse" {
 		// User-space primitive lengths are measured in the coordinate system
 		// established by the referencing element. Include its transform and,
@@ -6562,7 +7266,9 @@ func convolvePrimitiveUnitMatrix(target, filter *svgNode, m matrix, ids map[stri
 		return matrix{}, fmt.Errorf("unsupported SVG primitiveUnits %q", units)
 	}
 	bounds, err := nodeGeometryBounds(target, ids, make(map[string]bool), budget)
-	if err != nil { return matrix{}, err }
+	if err != nil {
+		return matrix{}, err
+	}
 	if !bounds.valid || bounds.maxX <= bounds.minX || bounds.maxY <= bounds.minY {
 		return matrix{}, fmt.Errorf("SVG filter target has empty or degenerate bounds for objectBoundingBox primitiveUnits")
 	}
@@ -6574,40 +7280,70 @@ func convolvePrimitiveUnitMatrix(target, filter *svgNode, m matrix, ids map[stri
 	targetTransform := identity()
 	if target.name != "svg" {
 		targetTransform, err = nodeTransform(target)
-		if err != nil { return matrix{}, fmt.Errorf("%w: %v", ErrUnsupportedTransform, err) }
+		if err != nil {
+			return matrix{}, fmt.Errorf("%w: %v", ErrUnsupportedTransform, err)
+		}
 	}
 	base, err := multiplyFiniteMatrices(m, targetTransform)
-	if err != nil { return matrix{}, fmt.Errorf("%w: %v", ErrUnsupportedTransform, err) }
+	if err != nil {
+		return matrix{}, fmt.Errorf("%w: %v", ErrUnsupportedTransform, err)
+	}
 	return multiplyFiniteMatrices(base, matrix{
-		a: bounds.maxX-bounds.minX, d: bounds.maxY-bounds.minY,
+		a: bounds.maxX - bounds.minX, d: bounds.maxY - bounds.minY,
 		e: bounds.minX, f: bounds.minY,
 	})
 }
 
-func convolveMatrixRGBA(dst,src *image.RGBA,kernel []float64,columns,rows int,divisor,bias float64,targetX,targetY int,edgeMode string,preserveAlpha bool) {
-	bounds:=src.Bounds()
-	weightScale:=0.0
-	for _,weight:=range kernel { weightScale=math.Max(weightScale,math.Abs(weight)) }
-	scaledDivisor:=divisor
-	if weightScale>0 { scaledDivisor=divisor/weightScale }
-	for y:=bounds.Min.Y;y<bounds.Max.Y;y++ { for x:=bounds.Min.X;x<bounds.Max.X;x++ {
-		var sums [4]float64
-		for ky:=0;ky<rows;ky++ { for kx:=0;kx<columns;kx++ {
-			sx,sy:=x+kx-targetX,y+ky-targetY
-			if edgeMode=="wrap" { sx=bounds.Min.X+((sx-bounds.Min.X)%bounds.Dx()+bounds.Dx())%bounds.Dx();sy=bounds.Min.Y+((sy-bounds.Min.Y)%bounds.Dy()+bounds.Dy())%bounds.Dy() } else if edgeMode=="mirror" { sx=mirrorConvolveIndex(sx,bounds.Min.X,bounds.Max.X);sy=mirrorConvolveIndex(sy,bounds.Min.Y,bounds.Max.Y) } else if edgeMode=="duplicate" { sx=max(bounds.Min.X,min(bounds.Max.X-1,sx));sy=max(bounds.Min.Y,min(bounds.Max.Y-1,sy)) } else if !image.Pt(sx,sy).In(bounds) { continue }
-			si:=src.PixOffset(sx,sy);weight:=kernel[(rows-1-ky)*columns+(columns-1-kx)]
-			if weightScale>0 { weight/=weightScale }
-			alpha:=float64(src.Pix[si+3])
-			for ch:=0;ch<4;ch++ {
-				value:=float64(src.Pix[si+ch])
-				if preserveAlpha && ch<3 {
-					if alpha==0 { value=0 } else { value=value*255/alpha }
+func convolveMatrixRGBA(dst, src *image.RGBA, kernel []float64, columns, rows int, divisor, bias float64, targetX, targetY int, edgeMode string, preserveAlpha bool) {
+	bounds := src.Bounds()
+	weightScale := 0.0
+	for _, weight := range kernel {
+		weightScale = math.Max(weightScale, math.Abs(weight))
+	}
+	scaledDivisor := divisor
+	if weightScale > 0 {
+		scaledDivisor = divisor / weightScale
+	}
+	for y := bounds.Min.Y; y < bounds.Max.Y; y++ {
+		for x := bounds.Min.X; x < bounds.Max.X; x++ {
+			var sums [4]float64
+			for ky := 0; ky < rows; ky++ {
+				for kx := 0; kx < columns; kx++ {
+					sx, sy := x+kx-targetX, y+ky-targetY
+					if edgeMode == "wrap" {
+						sx = bounds.Min.X + ((sx-bounds.Min.X)%bounds.Dx()+bounds.Dx())%bounds.Dx()
+						sy = bounds.Min.Y + ((sy-bounds.Min.Y)%bounds.Dy()+bounds.Dy())%bounds.Dy()
+					} else if edgeMode == "mirror" {
+						sx = mirrorConvolveIndex(sx, bounds.Min.X, bounds.Max.X)
+						sy = mirrorConvolveIndex(sy, bounds.Min.Y, bounds.Max.Y)
+					} else if edgeMode == "duplicate" {
+						sx = max(bounds.Min.X, min(bounds.Max.X-1, sx))
+						sy = max(bounds.Min.Y, min(bounds.Max.Y-1, sy))
+					} else if !image.Pt(sx, sy).In(bounds) {
+						continue
+					}
+					si := src.PixOffset(sx, sy)
+					weight := kernel[(rows-1-ky)*columns+(columns-1-kx)]
+					if weightScale > 0 {
+						weight /= weightScale
+					}
+					alpha := float64(src.Pix[si+3])
+					for ch := 0; ch < 4; ch++ {
+						value := float64(src.Pix[si+ch])
+						if preserveAlpha && ch < 3 {
+							if alpha == 0 {
+								value = 0
+							} else {
+								value = value * 255 / alpha
+							}
+						}
+						sums[ch] += value * weight
+					}
 				}
-				sums[ch]+=value*weight
 			}
-		} }
-		writeConvolvePixel(dst, src, x, y, sums, scaledDivisor, bias, preserveAlpha)
-	} }
+			writeConvolvePixel(dst, src, x, y, sums, scaledDivisor, bias, preserveAlpha)
+		}
+	}
 }
 
 // morphologyLine applies a sliding minimum or maximum with a monotonic
@@ -6718,41 +7454,53 @@ func morphologyRGBA(dst, tmp, src *image.RGBA, radiusX, radiusY int, dilate bool
 	deque := make([]int, max(width, height))
 	for y := bounds.Min.Y; y < bounds.Max.Y; y++ {
 		for ch := 0; ch < 4; ch++ {
-			for x := 0; x < width; x++ { lineIn[x] = src.Pix[src.PixOffset(bounds.Min.X+x, y)+ch] }
+			for x := 0; x < width; x++ {
+				lineIn[x] = src.Pix[src.PixOffset(bounds.Min.X+x, y)+ch]
+			}
 			morphologyLineWithDeque(lineOut[:width], lineIn[:width], radiusX, dilate, deque)
-			for x := 0; x < width; x++ { tmp.Pix[tmp.PixOffset(bounds.Min.X+x, y)+ch] = lineOut[x] }
+			for x := 0; x < width; x++ {
+				tmp.Pix[tmp.PixOffset(bounds.Min.X+x, y)+ch] = lineOut[x]
+			}
 		}
 	}
 	for x := bounds.Min.X; x < bounds.Max.X; x++ {
 		for ch := 0; ch < 4; ch++ {
-			for y := 0; y < height; y++ { lineIn[y] = tmp.Pix[tmp.PixOffset(x, bounds.Min.Y+y)+ch] }
+			for y := 0; y < height; y++ {
+				lineIn[y] = tmp.Pix[tmp.PixOffset(x, bounds.Min.Y+y)+ch]
+			}
 			morphologyLineWithDeque(lineOut[:height], lineIn[:height], radiusY, dilate, deque)
-			for y := 0; y < height; y++ { dst.Pix[dst.PixOffset(x, bounds.Min.Y+y)+ch] = lineOut[y] }
+			for y := 0; y < height; y++ {
+				dst.Pix[dst.PixOffset(x, bounds.Min.Y+y)+ch] = lineOut[y]
+			}
 		}
 	}
 }
 
 type componentTransferFunction struct {
-	kind string
-	values []float64
+	kind                                          string
+	values                                        []float64
 	slope, intercept, amplitude, exponent, offset float64
 }
 
 func parseComponentTransfer(primitive *svgNode) ([4]componentTransferFunction, error) {
 	var functions [4]componentTransferFunction
-	indexes := map[string]int{"feFuncR":0, "feFuncG":1, "feFuncB":2, "feFuncA":3}
+	indexes := map[string]int{"feFuncR": 0, "feFuncG": 1, "feFuncB": 2, "feFuncA": 3}
 	for _, child := range primitive.children {
 		if isSVGFilterInertChildElement(child.name) {
 			continue
 		}
 		index, ok := indexes[child.name]
-		if !ok { return functions, fmt.Errorf("%w: component transfer child %s", ErrUnsupportedElement, child.name) }
+		if !ok {
+			return functions, fmt.Errorf("%w: component transfer child %s", ErrUnsupportedElement, child.name)
+		}
 		// Filter Effects specifies that the last transfer function of a
 		// given channel wins when the same feFunc* element occurs more than
 		// once. Parse every occurrence in document order and overwrite the
 		// prior channel function.
 		fn, err := parseComponentTransferFunction(child)
-		if err != nil { return functions, fmt.Errorf("%s: %w", child.name, err) }
+		if err != nil {
+			return functions, fmt.Errorf("%s: %w", child.name, err)
+		}
 		functions[index] = fn
 	}
 	return functions, nil
@@ -6765,8 +7513,10 @@ func parseComponentTransferFunction(node *svgNode) (componentTransferFunction, e
 		}
 	}
 	kind, enumErr := parseFilterEnumAttribute(node, "type", "identity")
- if enumErr != nil { return componentTransferFunction{}, enumErr }
- fn := componentTransferFunction{kind: kind, slope:1, amplitude:1, exponent:1}
+	if enumErr != nil {
+		return componentTransferFunction{}, enumErr
+	}
+	fn := componentTransferFunction{kind: kind, slope: 1, amplitude: 1, exponent: 1}
 	switch fn.kind {
 	case "identity":
 	case "table", "discrete":
@@ -6783,13 +7533,28 @@ func parseComponentTransferFunction(node *svgNode) (componentTransferFunction, e
 		fn.values = values
 	case "linear":
 		var err error
-		fn.slope, err = parseFilterNumberAttribute(node,"slope",1); if err != nil { return fn, err }
-		fn.intercept, err = parseFilterNumberAttribute(node,"intercept",0); if err != nil { return fn, err }
+		fn.slope, err = parseFilterNumberAttribute(node, "slope", 1)
+		if err != nil {
+			return fn, err
+		}
+		fn.intercept, err = parseFilterNumberAttribute(node, "intercept", 0)
+		if err != nil {
+			return fn, err
+		}
 	case "gamma":
 		var err error
-		fn.amplitude, err = parseFilterNumberAttribute(node,"amplitude",1); if err != nil { return fn, err }
-		fn.exponent, err = parseFilterNumberAttribute(node,"exponent",1); if err != nil { return fn, err }
-		fn.offset, err = parseFilterNumberAttribute(node,"offset",0); if err != nil { return fn, err }
+		fn.amplitude, err = parseFilterNumberAttribute(node, "amplitude", 1)
+		if err != nil {
+			return fn, err
+		}
+		fn.exponent, err = parseFilterNumberAttribute(node, "exponent", 1)
+		if err != nil {
+			return fn, err
+		}
+		fn.offset, err = parseFilterNumberAttribute(node, "offset", 0)
+		if err != nil {
+			return fn, err
+		}
 		// Bound the exponent before evaluation. Besides rejecting negative
 		// powers (which are undefined at zero), the upper limit prevents
 		// pathological transfer curves from amplifying floating-point work
@@ -6891,17 +7656,27 @@ func parseSVGFilterNumberList(raw string, maxCount int) ([]float64, error) {
 func (fn componentTransferFunction) apply(v float64) float64 {
 	switch fn.kind {
 	case "table":
-		if len(fn.values) == 0 { return v }
-		if len(fn.values) == 1 { return fn.values[0] }
+		if len(fn.values) == 0 {
+			return v
+		}
+		if len(fn.values) == 1 {
+			return fn.values[0]
+		}
 		position := v * float64(len(fn.values)-1)
 		index := int(math.Floor(position))
-		if index >= len(fn.values)-1 { return fn.values[len(fn.values)-1] }
+		if index >= len(fn.values)-1 {
+			return fn.values[len(fn.values)-1]
+		}
 		fraction := position - float64(index)
 		return fn.values[index]*(1-fraction) + fn.values[index+1]*fraction
 	case "discrete":
-		if len(fn.values) == 0 { return v }
+		if len(fn.values) == 0 {
+			return v
+		}
 		index := int(math.Floor(v * float64(len(fn.values))))
-		if index >= len(fn.values) { index = len(fn.values)-1 }
+		if index >= len(fn.values) {
+			index = len(fn.values) - 1
+		}
 		return fn.values[index]
 	case "linear":
 		return fn.slope*v + fn.intercept
@@ -7015,24 +7790,32 @@ func parseColorMatrixValuesWithPresence(mode, raw string, specified bool) ([]flo
 	switch mode {
 	case "matrix":
 		if len(values) == 0 {
-			values = []float64{1,0,0,0,0, 0,1,0,0,0, 0,0,1,0,0, 0,0,0,1,0}
+			values = []float64{1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0}
 		} else if len(values) != 20 {
 			return nil, fmt.Errorf("SVG feColorMatrix type=matrix requires 20 values")
 		}
 	case "saturate", "hueRotate":
-		if len(values) == 0 { values = []float64{1}; if mode == "hueRotate" { values[0] = 0 } }
-		if len(values) != 1 { return nil, fmt.Errorf("SVG feColorMatrix type=%s requires one value", mode) }
+		if len(values) == 0 {
+			values = []float64{1}
+			if mode == "hueRotate" {
+				values[0] = 0
+			}
+		}
+		if len(values) != 1 {
+			return nil, fmt.Errorf("SVG feColorMatrix type=%s requires one value", mode)
+		}
 		if mode == "saturate" && (values[0] < 0 || values[0] > 1) {
 			return nil, fmt.Errorf("SVG 1.1 feColorMatrix saturate value must be between 0 and 1")
 		}
 	case "luminanceToAlpha":
-		if len(values) != 0 { return nil, fmt.Errorf("SVG feColorMatrix type=luminanceToAlpha does not accept values") }
+		if len(values) != 0 {
+			return nil, fmt.Errorf("SVG feColorMatrix type=luminanceToAlpha does not accept values")
+		}
 	default:
 		return nil, fmt.Errorf("unsupported SVG feColorMatrix type %q", mode)
 	}
 	return values, nil
 }
-
 
 // applyColorMatrixRow evaluates a five-term matrix row. For ordinary SVG
 // coefficients the direct path is both faster and sufficiently precise. Very
@@ -7154,11 +7937,15 @@ func applyColorMatrixInColorSpace(dst, src *image.RGBA, mode string, values []fl
 	}
 }
 
-func parseCompositeCoefficientAttribute(node *svgNode,key string) (float64,error) {
- raw,specified:=node.attrs[key]
- if !specified { return 0,nil }
- if trimSVGWhitespace(raw)=="" { return 0,fmt.Errorf("invalid empty SVG feComposite %s",key) }
- return parseCompositeCoefficient(raw)
+func parseCompositeCoefficientAttribute(node *svgNode, key string) (float64, error) {
+	raw, specified := node.attrs[key]
+	if !specified {
+		return 0, nil
+	}
+	if trimSVGWhitespace(raw) == "" {
+		return 0, fmt.Errorf("invalid empty SVG feComposite %s", key)
+	}
+	return parseCompositeCoefficient(raw)
 }
 
 func parseCompositeCoefficient(raw string) (float64, error) {
@@ -7181,12 +7968,11 @@ func parseCompositeCoefficient(raw string) (float64, error) {
 // back into the filterRes grid. With an affine filter transform, these axes
 // remain aligned with the referencing element's user coordinate system.
 type svgFilterRasterSpace struct {
-	userBounds image.Rectangle
+	userBounds   image.Rectangle
 	rasterBounds image.Rectangle
 	userToRaster matrix
 	rasterToUser matrix
 }
-
 
 func (space svgFilterRasterSpace) userRectToRaster(bounds image.Rectangle) image.Rectangle {
 	bounds = bounds.Intersect(space.userBounds)
@@ -7214,7 +8000,6 @@ func (space svgFilterRasterSpace) userRectToRaster(bounds image.Rectangle) image
 	return mapped.Intersect(space.rasterBounds)
 }
 
-
 func newSVGFilterRasterSpace(userBounds image.Rectangle, width, height int) (svgFilterRasterSpace, error) {
 	if userBounds.Empty() || width <= 0 || height <= 0 {
 		return svgFilterRasterSpace{}, ErrTemporaryPixelLimit
@@ -7229,13 +8014,13 @@ func newSVGFilterRasterSpace(userBounds image.Rectangle, width, height int) (svg
 	if !finiteMatrixValue(scaleX) || !finiteMatrixValue(scaleY) || scaleX <= 0 || scaleY <= 0 {
 		return svgFilterRasterSpace{}, fmt.Errorf("invalid SVG filter raster transform")
 	}
-	toRaster := matrix{a: scaleX, d: scaleY, e: -float64(userBounds.Min.X)*scaleX, f: -float64(userBounds.Min.Y)*scaleY}
-	toUser := matrix{a: 1/scaleX, d: 1/scaleY, e: float64(userBounds.Min.X), f: float64(userBounds.Min.Y)}
+	toRaster := matrix{a: scaleX, d: scaleY, e: -float64(userBounds.Min.X) * scaleX, f: -float64(userBounds.Min.Y) * scaleY}
+	toUser := matrix{a: 1 / scaleX, d: 1 / scaleY, e: float64(userBounds.Min.X), f: float64(userBounds.Min.Y)}
 	if !toRaster.finite() || !toUser.finite() {
 		return svgFilterRasterSpace{}, fmt.Errorf("non-finite SVG filter raster transform")
 	}
 	return svgFilterRasterSpace{
-		userBounds: userBounds,
+		userBounds:   userBounds,
 		rasterBounds: image.Rect(0, 0, width, height),
 		userToRaster: toRaster,
 		rasterToUser: toUser,
@@ -7243,9 +8028,9 @@ func newSVGFilterRasterSpace(userBounds image.Rectangle, width, height int) (svg
 }
 
 type svgFilterRasterGeometry struct {
-	filterToDevice matrix
+	filterToDevice      matrix
 	x, y, width, height float64
-	valid bool
+	valid               bool
 }
 
 // invertSVGFilterMatrix converts an affine transform to its inverse while
@@ -7306,7 +8091,7 @@ func newSVGFilterRasterSpaceWithGeometry(deviceBounds image.Rectangle, width, he
 		return svgFilterRasterSpace{}, fmt.Errorf("singular SVG filterRes device transform")
 	}
 	return svgFilterRasterSpace{
-		userBounds: deviceBounds,
+		userBounds:   deviceBounds,
 		rasterBounds: image.Rect(0, 0, width, height),
 		userToRaster: deviceToRaster,
 		rasterToUser: rasterToDevice,
@@ -7376,26 +8161,39 @@ func parseSVGFilterRes(raw string) (int, int, bool, error) {
 	return x, y, true, nil
 }
 
-func parseFilterEnumAttribute(node *svgNode,key,fallback string) (string,error) {
- raw,specified:=node.attrs[key]
- if !specified { return fallback,nil }
- value:=trimSVGWhitespace(raw)
- if value=="" { return "",fmt.Errorf("invalid empty SVG filter %s",key) }
- return value,nil
+func parseFilterEnumAttribute(node *svgNode, key, fallback string) (string, error) {
+	raw, specified := node.attrs[key]
+	if !specified {
+		return fallback, nil
+	}
+	value := trimSVGWhitespace(raw)
+	if value == "" {
+		return "", fmt.Errorf("invalid empty SVG filter %s", key)
+	}
+	return value, nil
 }
 
-func parseFilterNumberAttribute(node *svgNode, key string, fallback float64) (float64,error) {
- raw, specified := node.attrs[key]
- if !specified { return fallback,nil }
- if trimSVGWhitespace(raw)=="" { return 0,fmt.Errorf("invalid empty SVG filter %s",key) }
- return parseFilterNumber(raw,fallback)
+func parseFilterNumberAttribute(node *svgNode, key string, fallback float64) (float64, error) {
+	raw, specified := node.attrs[key]
+	if !specified {
+		return fallback, nil
+	}
+	if trimSVGWhitespace(raw) == "" {
+		return 0, fmt.Errorf("invalid empty SVG filter %s", key)
+	}
+	return parseFilterNumber(raw, fallback)
 }
 
-func parseFilterNumber(raw string,fallback float64)(float64,error){
-	raw=trimSVGWhitespace(raw);if raw==""{return fallback,nil}
-	v,end,err:=parseSVGNumberAt(raw,0)
-	if err!=nil||end!=len(raw)||math.IsNaN(v)||math.IsInf(v,0){return 0,fmt.Errorf("invalid SVG filter number %q",raw)}
-	return v,nil
+func parseFilterNumber(raw string, fallback float64) (float64, error) {
+	raw = trimSVGWhitespace(raw)
+	if raw == "" {
+		return fallback, nil
+	}
+	v, end, err := parseSVGNumberAt(raw, 0)
+	if err != nil || end != len(raw) || math.IsNaN(v) || math.IsInf(v, 0) {
+		return 0, fmt.Errorf("invalid SVG filter number %q", raw)
+	}
+	return v, nil
 }
 
 // parseFilterAlphaValue accepts the number-or-percentage grammar used by
@@ -7403,7 +8201,9 @@ func parseFilterNumber(raw string,fallback float64)(float64,error){
 // the computed value is clamped by the primitive renderer.
 func parseFilterAlphaValue(raw string, fallback float64) (float64, error) {
 	raw = trimSVGWhitespace(raw)
-	if raw == "" { return fallback, nil }
+	if raw == "" {
+		return fallback, nil
+	}
 	if strings.HasSuffix(raw, "%") {
 		// CSS percentage tokens do not permit whitespace between the
 		// numeric component and the percent sign. Outer SVG whitespace
@@ -7431,6 +8231,7 @@ func skipSVGWhitespace(raw string, offset int) int {
 	}
 	return offset
 }
+
 // parseSVGNumberAt parses the SVG decimal-number grammar at offset. Unlike
 // strconv.ParseFloat alone, it deliberately rejects Go-only forms such as
 // hexadecimal floats and non-ASCII whitespace.
@@ -7582,11 +8383,22 @@ func parseFilterMorphologyRadiusAttribute(node *svgNode, svgVersion SVGVersion) 
 	}
 	return rx, ry, nil
 }
-func gaussianKernel(sigma float64)[]float64{
-	if sigma<=0{return []float64{1}}
-	r:=int(math.Ceil(3*sigma));k:=make([]float64,2*r+1);sum:=0.0
-	for i:=-r;i<=r;i++{v:=math.Exp(-float64(i*i)/(2*sigma*sigma));k[i+r]=v;sum+=v}
-	for i:=range k{k[i]/=sum};return k
+func gaussianKernel(sigma float64) []float64 {
+	if sigma <= 0 {
+		return []float64{1}
+	}
+	r := int(math.Ceil(3 * sigma))
+	k := make([]float64, 2*r+1)
+	sum := 0.0
+	for i := -r; i <= r; i++ {
+		v := math.Exp(-float64(i*i) / (2 * sigma * sigma))
+		k[i+r] = v
+		sum += v
+	}
+	for i := range k {
+		k[i] /= sum
+	}
+	return k
 }
 func copyFilterSurface(dst, src *image.RGBA) {
 	bounds := dst.Bounds().Intersect(src.Bounds())
@@ -7719,19 +8531,27 @@ func offsetRGBA(dst, src *image.RGBA, dx, dy int) {
 	maxInt := int(^uint(0) >> 1)
 	minInt := -maxInt - 1
 	for y := dstBounds.Min.Y; y < dstBounds.Max.Y; y++ {
-		if (dy > 0 && y < minInt+dy) || (dy < 0 && y > maxInt+dy) { continue }
+		if (dy > 0 && y < minInt+dy) || (dy < 0 && y > maxInt+dy) {
+			continue
+		}
 		sy := y - dy
-		if sy < srcBounds.Min.Y || sy >= srcBounds.Max.Y { continue }
+		if sy < srcBounds.Min.Y || sy >= srcBounds.Max.Y {
+			continue
+		}
 		for x := dstBounds.Min.X; x < dstBounds.Max.X; x++ {
-			if (dx > 0 && x < minInt+dx) || (dx < 0 && x > maxInt+dx) { continue }
+			if (dx > 0 && x < minInt+dx) || (dx < 0 && x > maxInt+dx) {
+				continue
+			}
 			sx := x - dx
-			if sx < srcBounds.Min.X || sx >= srcBounds.Max.X { continue }
+			if sx < srcBounds.Min.X || sx >= srcBounds.Max.X {
+				continue
+			}
 			si, di := src.PixOffset(sx, sy), dst.PixOffset(x, y)
 			copy(dst.Pix[di:di+4], src.Pix[si:si+4])
 		}
 	}
 }
- 
+
 // offsetRGBAFloat translates a filter surface by a subpixel offset. Samples
 // outside the source bounds are transparent. Interpolation is performed
 // on all four filter components independently so arithmetic intermediates survive.
@@ -7751,7 +8571,8 @@ func offsetRGBAFloat(dst, src *image.RGBA, dx, dy float64) {
 				sx < float64(sourceBounds.Min.X)-1 || sx >= float64(sourceBounds.Max.X) ||
 				sy < float64(sourceBounds.Min.Y)-1 || sy >= float64(sourceBounds.Max.Y) ||
 				sx < float64(minInt)+2048 || sx > float64(maxInt)-2048 ||
-				sy < float64(minInt)+2048 || sy > float64(maxInt)-2048 {				di := dst.PixOffset(x, y)
+				sy < float64(minInt)+2048 || sy > float64(maxInt)-2048 {
+				di := dst.PixOffset(x, y)
 				clear(dst.Pix[di : di+4])
 				continue
 			}
@@ -7761,18 +8582,30 @@ func offsetRGBAFloat(dst, src *image.RGBA, dx, dy float64) {
 			for oy := 0; oy <= 1; oy++ {
 				for ox := 0; ox <= 1; ox++ {
 					px, py := x0+ox, y0+oy
-					if !image.Pt(px, py).In(sourceBounds) { continue }
-					weight := (1-fx)*(1-fy)
-					if ox == 1 { weight = fx*(1-fy) }
+					if !image.Pt(px, py).In(sourceBounds) {
+						continue
+					}
+					weight := (1 - fx) * (1 - fy)
+					if ox == 1 {
+						weight = fx * (1 - fy)
+					}
 					if oy == 1 {
-						if ox == 0 { weight = (1-fx)*fy } else { weight = fx*fy }
+						if ox == 0 {
+							weight = (1 - fx) * fy
+						} else {
+							weight = fx * fy
+						}
 					}
 					si := src.PixOffset(px, py)
-					for ch := 0; ch < 4; ch++ { sums[ch] += float64(src.Pix[si+ch])*weight }
+					for ch := 0; ch < 4; ch++ {
+						sums[ch] += float64(src.Pix[si+ch]) * weight
+					}
 				}
 			}
 			di := dst.PixOffset(x, y)
-			for ch := 0; ch < 4; ch++ { dst.Pix[di+ch] = filterByte(sums[ch]) }
+			for ch := 0; ch < 4; ch++ {
+				dst.Pix[di+ch] = filterByte(sums[ch])
+			}
 			// Interpolate all four filter components independently. Arithmetic
 			// composite intermediates may have RGB greater than alpha; do not
 			// force them back into the ordinary premultiplied pixel invariant.
@@ -7792,6 +8625,7 @@ func filterByte(v float64) uint8 {
 	}
 	return uint8(math.Round(v))
 }
+
 // blendSeparableChannel implements the separable blend functions from
 // Compositing and Blending Level 1. Inputs and output are unpremultiplied
 // channel values normalized to [0,1].
@@ -7799,25 +8633,47 @@ func blendSeparableChannel(backdrop, source float64, mode string) float64 {
 	var result float64
 	switch mode {
 	case "color-dodge":
-		if backdrop == 0 { result = 0 } else if source == 1 { result = 1 } else { result = math.Min(1, backdrop/(1-source)) }
+		if backdrop == 0 {
+			result = 0
+		} else if source == 1 {
+			result = 1
+		} else {
+			result = math.Min(1, backdrop/(1-source))
+		}
 	case "color-burn":
-		if backdrop == 1 { result = 1 } else if source == 0 { result = 0 } else { result = 1-math.Min(1, (1-backdrop)/source) }
+		if backdrop == 1 {
+			result = 1
+		} else if source == 0 {
+			result = 0
+		} else {
+			result = 1 - math.Min(1, (1-backdrop)/source)
+		}
 	case "hard-light":
-		if source <= 0.5 { result = 2*backdrop*source } else { result = 1-(1-backdrop)*(1-(2*source-1)) }
+		if source <= 0.5 {
+			result = 2 * backdrop * source
+		} else {
+			result = 1 - (1-backdrop)*(1-(2*source-1))
+		}
 	case "overlay":
-		if backdrop <= 0.5 { result = 2*backdrop*source } else { result = 1-(1-source)*(1-(2*backdrop-1)) }
+		if backdrop <= 0.5 {
+			result = 2 * backdrop * source
+		} else {
+			result = 1 - (1-source)*(1-(2*backdrop-1))
+		}
 	case "soft-light":
 		if source <= 0.5 {
-			result = backdrop-(1-2*source)*backdrop*(1-backdrop)
+			result = backdrop - (1-2*source)*backdrop*(1-backdrop)
 		} else {
 			d := math.Sqrt(backdrop)
-			if backdrop <= 0.25 { d = ((16*backdrop-12)*backdrop+4)*backdrop }
-			result = backdrop+(2*source-1)*(d-backdrop)
+			if backdrop <= 0.25 {
+				d = ((16*backdrop-12)*backdrop + 4) * backdrop
+			}
+			result = backdrop + (2*source-1)*(d-backdrop)
 		}
 	case "difference":
-		result = math.Abs(backdrop-source)
+		result = math.Abs(backdrop - source)
 	case "exclusion":
-		result = backdrop+source-2*backdrop*source
+		result = backdrop + source - 2*backdrop*source
 	default:
 		result = source
 	}
@@ -7907,7 +8763,7 @@ func setSatBlendColor(c [3]float64, saturation float64) [3]float64 {
 	minimum, middle, maximum := indices[0], indices[1], indices[2]
 	var result [3]float64
 	if c[maximum] > c[minimum] {
-		result[middle] = (c[middle]-c[minimum])*saturation/(c[maximum]-c[minimum])
+		result[middle] = (c[middle] - c[minimum]) * saturation / (c[maximum] - c[minimum])
 		result[maximum] = saturation
 	}
 	return result
@@ -7923,36 +8779,55 @@ func blendFilterSurfaces(dst, a, b *image.RGBA, mode string) {
 	for y := bounds.Min.Y; y < bounds.Max.Y; y++ {
 		for x := bounds.Min.X; x < bounds.Max.X; x++ {
 			var ap, bp [4]uint8 // Pixels outside either input are transparent.
-			if image.Pt(x, y).In(aBounds) { i := a.PixOffset(x, y); copy(ap[:], a.Pix[i:i+4]) }
-			if image.Pt(x, y).In(bBounds) { i := b.PixOffset(x, y); copy(bp[:], b.Pix[i:i+4]) }
+			if image.Pt(x, y).In(aBounds) {
+				i := a.PixOffset(x, y)
+				copy(ap[:], a.Pix[i:i+4])
+			}
+			if image.Pt(x, y).In(bBounds) {
+				i := b.PixOffset(x, y)
+				copy(bp[:], b.Pix[i:i+4])
+			}
 			di := dst.PixOffset(x, y)
 			aa, ba := float64(ap[3])/255, float64(bp[3])/255
 			for ch := 0; ch < 3; ch++ {
 				as, bd := float64(ap[ch])/255, float64(bp[ch])/255
 				var mixed float64
 				switch mode {
-				case "multiply": mixed = as*bd + as*(1-ba) + bd*(1-aa)
-				case "screen": mixed = as*ba + bd*aa - as*bd + as*(1-ba) + bd*(1-aa)
-				case "darken": mixed = math.Min(as*ba, bd*aa) + as*(1-ba) + bd*(1-aa)
-				case "lighten": mixed = math.Max(as*ba, bd*aa) + as*(1-ba) + bd*(1-aa)
+				case "multiply":
+					mixed = as*bd + as*(1-ba) + bd*(1-aa)
+				case "screen":
+					mixed = as*ba + bd*aa - as*bd + as*(1-ba) + bd*(1-aa)
+				case "darken":
+					mixed = math.Min(as*ba, bd*aa) + as*(1-ba) + bd*(1-aa)
+				case "lighten":
+					mixed = math.Max(as*ba, bd*aa) + as*(1-ba) + bd*(1-aa)
 				case "color-dodge", "color-burn", "hard-light", "soft-light", "difference", "exclusion", "overlay":
 					cs, cb := 0.0, 0.0
-					if aa > 0 { cs = as / aa }
-					if ba > 0 { cb = bd / ba }
+					if aa > 0 {
+						cs = as / aa
+					}
+					if ba > 0 {
+						cb = bd / ba
+					}
 					mixed = as*(1-ba) + bd*(1-aa) + aa*ba*blendSeparableChannel(cb, cs, mode)
 				case "hue", "saturation", "color", "luminosity":
 					var sourceColor, backdropColor [3]float64
 					for i := 0; i < 3; i++ {
-						if aa > 0 { sourceColor[i] = float64(ap[i])/255/aa }
-						if ba > 0 { backdropColor[i] = float64(bp[i])/255/ba }
+						if aa > 0 {
+							sourceColor[i] = float64(ap[i]) / 255 / aa
+						}
+						if ba > 0 {
+							backdropColor[i] = float64(bp[i]) / 255 / ba
+						}
 					}
 					mixedColor := blendNonSeparableColor(backdropColor, sourceColor, mode)
 					mixed = as*(1-ba) + bd*(1-aa) + aa*ba*mixedColor[ch]
-				default: mixed = as + bd*(1-aa)
+				default:
+					mixed = as + bd*(1-aa)
 				}
-				dst.Pix[di+ch] = filterByte(mixed*255)
+				dst.Pix[di+ch] = filterByte(mixed * 255)
 			}
-			dst.Pix[di+3] = filterByte((aa+ba-aa*ba)*255)
+			dst.Pix[di+3] = filterByte((aa + ba - aa*ba) * 255)
 			alpha := dst.Pix[di+3]
 			for ch := 0; ch < 3; ch++ {
 				if dst.Pix[di+ch] > alpha {
@@ -8047,6 +8922,7 @@ func blendFilterSurfacesNoComposite(dst, a, b *image.RGBA, mode string) {
 		}
 	}
 }
+
 // compositeFilterSurfacesLinearRGB applies feComposite in linearRGB without
 // allocating two full-size conversion surfaces. The byte quantization at each
 // conversion boundary intentionally matches convertFilterSurfaceColorSpace,
@@ -8154,6 +9030,7 @@ func compositeFilterSurfacesLinearRGB(dst, a, b *image.RGBA, op string, k [4]flo
 		}
 	}
 }
+
 // compositeArithmeticChannel evaluates k1*s*d + k2*s + k3*d + k4
 // without allowing large finite coefficients to overflow intermediate sums.
 // Since the SVG result is clamped to [0,1], the scaled sum can be compared
@@ -8198,17 +9075,28 @@ func compositeFilterSurfaces(dst, a, b *image.RGBA, op string, k [4]float64) {
 	for y := bounds.Min.Y; y < bounds.Max.Y; y++ {
 		for x := bounds.Min.X; x < bounds.Max.X; x++ {
 			var ap, bp [4]uint8
-			if image.Pt(x, y).In(aBounds) { i := a.PixOffset(x, y); copy(ap[:], a.Pix[i:i+4]) }
-			if image.Pt(x, y).In(bBounds) { i := b.PixOffset(x, y); copy(bp[:], b.Pix[i:i+4]) }
+			if image.Pt(x, y).In(aBounds) {
+				i := a.PixOffset(x, y)
+				copy(ap[:], a.Pix[i:i+4])
+			}
+			if image.Pt(x, y).In(bBounds) {
+				i := b.PixOffset(x, y)
+				copy(bp[:], b.Pix[i:i+4])
+			}
 			di := dst.PixOffset(x, y)
 			sa, da := float64(ap[3])/255, float64(bp[3])/255
 			fa, fb := 1.0, 1.0-sa
 			switch op {
-			case "in": fa, fb = da, 0
-			case "out": fa, fb = 1-da, 0
-			case "atop": fa, fb = da, 1-sa
-			case "xor": fa, fb = 1-da, 1-sa
-			case "lighter": fa, fb = 1, 1
+			case "in":
+				fa, fb = da, 0
+			case "out":
+				fa, fb = 1-da, 0
+			case "atop":
+				fa, fb = da, 1-sa
+			case "xor":
+				fa, fb = 1-da, 1-sa
+			case "lighter":
+				fa, fb = 1, 1
 			}
 			for ch := 0; ch < 4; ch++ {
 				s, d := float64(ap[ch])/255, float64(bp[ch])/255
@@ -8228,7 +9116,7 @@ func compositeFilterSurfaces(dst, a, b *image.RGBA, op string, k [4]float64) {
 				} else {
 					value = fa*s + fb*d
 				}
-				dst.Pix[di+ch] = filterByte(value*255)
+				dst.Pix[di+ch] = filterByte(value * 255)
 			}
 			// The arithmetic operator is component-wise and clamps each
 			// RGBA result channel independently. Porter-Duff operators operate
@@ -8250,14 +9138,15 @@ func mergeFilterSurface(dst, src *image.RGBA) {
 	for y := bounds.Min.Y; y < bounds.Max.Y; y++ {
 		for x := bounds.Min.X; x < bounds.Max.X; x++ {
 			si, di := src.PixOffset(x, y), dst.PixOffset(x, y)
-			sa := float64(src.Pix[si+3])/255
-			inv := 1-sa
-			for ch := 0; ch < 3; ch++ { dst.Pix[di+ch] = filterByte(float64(src.Pix[si+ch]) + float64(dst.Pix[di+ch])*inv) }
+			sa := float64(src.Pix[si+3]) / 255
+			inv := 1 - sa
+			for ch := 0; ch < 3; ch++ {
+				dst.Pix[di+ch] = filterByte(float64(src.Pix[si+ch]) + float64(dst.Pix[di+ch])*inv)
+			}
 			dst.Pix[di+3] = filterByte(float64(src.Pix[si+3]) + float64(dst.Pix[di+3])*inv)
 		}
 	}
 }
-
 
 // filterColorInterpolation resolves the inherited color-interpolation-filters
 // setting. Use computed styles rather than nodeProperty: the latter collapses
@@ -8307,12 +9196,16 @@ func filterColorInterpolation(primitive, filter *svgNode, inherited ...string) (
 }
 
 func srgbToLinear(value float64) float64 {
-	if value <= 0.04045 { return value / 12.92 }
+	if value <= 0.04045 {
+		return value / 12.92
+	}
 	return math.Pow((value+0.055)/1.055, 2.4)
 }
 
 func linearToSRGB(value float64) float64 {
-	if value <= 0.0031308 { return value * 12.92 }
+	if value <= 0.0031308 {
+		return value * 12.92
+	}
 	return 1.055*math.Pow(value, 1.0/2.4) - 0.055
 }
 
@@ -8329,17 +9222,24 @@ func convertFilterSurfaceColorSpace(dst, src *image.RGBA, toLinear bool) {
 			// skipping the color-space boundary when opacity happens to be zero.
 			for channel := 0; channel < 3; channel++ {
 				straight := float64(src.Pix[si+channel]) / 255
-				if alpha > 0 { straight /= alpha }
+				if alpha > 0 {
+					straight /= alpha
+				}
 				var converted float64
-				if toLinear { converted = srgbToLinear(straight) } else { converted = linearToSRGB(straight) }
-				if alpha > 0 { converted *= alpha }
+				if toLinear {
+					converted = srgbToLinear(straight)
+				} else {
+					converted = linearToSRGB(straight)
+				}
+				if alpha > 0 {
+					converted *= alpha
+				}
 				dst.Pix[di+channel] = filterByte(converted * 255)
 			}
 			dst.Pix[di+3] = src.Pix[si+3]
 		}
 	}
 }
-
 
 // filterPrimitiveSecondaryInputBounds returns the required secondary input
 // rectangle for primitives with a second input. The displacement map is
@@ -8388,13 +9288,21 @@ func filterPrimitiveRequiredInputBounds(primitive *svgNode, output image.Rectang
 	}
 	switch primitive.name {
 	case "feOffset":
-		dx, err := parseFilterNumberAttribute(primitive,"dx",0)
-		if err != nil { return image.Rectangle{}, false, err }
-		dy, err := parseFilterNumberAttribute(primitive,"dy",0)
-		if err != nil { return image.Rectangle{}, false, err }
-		if math.Abs(dx) > 1e9 || math.Abs(dy) > 1e9 { return image.Rectangle{}, false, fmt.Errorf("SVG filter offset exceeds analysis limit") }
+		dx, err := parseFilterNumberAttribute(primitive, "dx", 0)
+		if err != nil {
+			return image.Rectangle{}, false, err
+		}
+		dy, err := parseFilterNumberAttribute(primitive, "dy", 0)
+		if err != nil {
+			return image.Rectangle{}, false, err
+		}
+		if math.Abs(dx) > 1e9 || math.Abs(dy) > 1e9 {
+			return image.Rectangle{}, false, fmt.Errorf("SVG filter offset exceeds analysis limit")
+		}
 		deviceX, deviceY := transform.a*dx+transform.c*dy, transform.b*dx+transform.d*dy
-		if !finiteMatrixValue(deviceX) || !finiteMatrixValue(deviceY) { return image.Rectangle{}, false, fmt.Errorf("non-finite SVG filter offset") }
+		if !finiteMatrixValue(deviceX) || !finiteMatrixValue(deviceY) {
+			return image.Rectangle{}, false, fmt.Errorf("non-finite SVG filter offset")
+		}
 		minX, minY := math.Floor(float64(output.Min.X)-deviceX), math.Floor(float64(output.Min.Y)-deviceY)
 		maxX, maxY := math.Ceil(float64(output.Max.X)-deviceX), math.Ceil(float64(output.Max.Y)-deviceY)
 		if minX < float64(-int(^uint(0)>>1)) || minY < float64(-int(^uint(0)>>1)) ||
@@ -8404,10 +9312,16 @@ func filterPrimitiveRequiredInputBounds(primitive *svgNode, output image.Rectang
 		return image.Rect(int(minX), int(minY), int(maxX), int(maxY)), true, nil
 	case "feGaussianBlur":
 		sx, sy, err := parseFilterDeviationAttribute(primitive, "stdDeviation")
-		if err != nil { return image.Rectangle{}, false, err }
-		if sx > 64 || sy > 64 { return image.Rectangle{}, false, fmt.Errorf("SVG filter blur deviation exceeds limit") }
+		if err != nil {
+			return image.Rectangle{}, false, err
+		}
+		if sx > 64 || sy > 64 {
+			return image.Rectangle{}, false, fmt.Errorf("SVG filter blur deviation exceeds limit")
+		}
 		edgeMode, enumErr := parseFilterEnumAttribute(primitive, "edgeMode", "none")
-		if enumErr != nil { return image.Rectangle{}, false, enumErr }
+		if enumErr != nil {
+			return image.Rectangle{}, false, enumErr
+		}
 		if edgeMode != "none" && edgeMode != "duplicate" && edgeMode != "wrap" && edgeMode != "mirror" {
 			return image.Rectangle{}, false, fmt.Errorf("unsupported SVG feGaussianBlur edgeMode %q", edgeMode)
 		}
@@ -8424,7 +9338,9 @@ func filterPrimitiveRequiredInputBounds(primitive *svgNode, output image.Rectang
 			math.Abs(transform.b)*rx+math.Abs(transform.d)*ry)
 	case "feMorphology":
 		rx, ry, err := parseFilterMorphologyRadiusAttribute(primitive, SVGVersion2)
-		if err != nil { return image.Rectangle{}, false, err }
+		if err != nil {
+			return image.Rectangle{}, false, err
+		}
 		if rx <= 0 || ry <= 0 {
 			// Disabled morphology either passes input through (SVG 2) or
 			// produces transparent black (SVG 1.1); output bounds are sufficient.
@@ -8441,7 +9357,9 @@ func filterPrimitiveRequiredInputBounds(primitive *svgNode, output image.Rectang
 			math.Abs(transform.b)*rx+math.Abs(transform.d)*ry)
 	case "feConvolveMatrix":
 		_, columns, rows, _, _, targetX, targetY, edgeMode, _, err := parseConvolveMatrix(primitive)
-		if err != nil { return image.Rectangle{}, false, err }
+		if err != nil {
+			return image.Rectangle{}, false, err
+		}
 		if columns == 0 {
 			return output, true, nil
 		}
@@ -8453,15 +9371,19 @@ func filterPrimitiveRequiredInputBounds(primitive *svgNode, output image.Rectang
 		// local support. Duplicate clamps at the edge; mirror reflects samples
 		// into the source extent, so the kernel's maximum displacement is safe.
 		unitX, unitY, _, err := parseConvolveKernelUnitLength(primitive)
-		if err != nil { return image.Rectangle{}, false, err }
+		if err != nil {
+			return image.Rectangle{}, false, err
+		}
 		stepXX, stepXY := transform.a*unitX, transform.b*unitX
 		stepYX, stepYY := transform.c*unitY, transform.d*unitY
 		minX, maxX, minY, maxY := 0.0, 0.0, 0.0, 0.0
-		for _, kx := range []int{0, columns-1} {
-			for _, ky := range []int{0, rows-1} {
+		for _, kx := range []int{0, columns - 1} {
+			for _, ky := range []int{0, rows - 1} {
 				dx := float64(kx-targetX)*stepXX + float64(ky-targetY)*stepYX
 				dy := float64(kx-targetX)*stepXY + float64(ky-targetY)*stepYY
-				if !finiteMatrixValue(dx) || !finiteMatrixValue(dy) { return image.Rectangle{}, false, nil }
+				if !finiteMatrixValue(dx) || !finiteMatrixValue(dy) {
+					return image.Rectangle{}, false, nil
+				}
 				minX, maxX = math.Min(minX, dx), math.Max(maxX, dx)
 				minY, maxY = math.Min(minY, dy), math.Max(maxY, dy)
 			}
@@ -8473,7 +9395,9 @@ func filterPrimitiveRequiredInputBounds(primitive *svgNode, output image.Rectang
 			math.Max(math.Abs(minY), math.Abs(maxY))+1)
 	case "feDiffuseLighting", "feSpecularLighting":
 		parameters, err := parseSVGFilterLighting(primitive)
-		if err != nil { return image.Rectangle{}, false, err }
+		if err != nil {
+			return image.Rectangle{}, false, err
+		}
 		// Sobel normal estimation samples one kernel unit in either direction
 		// along each transformed axis. Include the bilinear interpolation
 		// footprint at the outermost sample locations.
@@ -8485,8 +9409,10 @@ func filterPrimitiveRequiredInputBounds(primitive *svgNode, output image.Rectang
 		// Geometry depends on scale only. Channel selectors are validated by
 		// filter execution; parseDisplacementMap's viewport-relative safety
 		// limit must not be evaluated against this possibly tiny output rect.
-		scale, err := parseFilterNumberAttribute(primitive,"scale",0)
-		if err != nil { return image.Rectangle{}, false, err }
+		scale, err := parseFilterNumberAttribute(primitive, "scale", 0)
+		if err != nil {
+			return image.Rectangle{}, false, err
+		}
 		// Channel values are in [0,255], so displacement is bounded by
 		// +/- scale/2 in primitive user space. Project that square support
 		// through the complete affine linear transform before adding the
@@ -8497,24 +9423,36 @@ func filterPrimitiveRequiredInputBounds(primitive *svgNode, output image.Rectang
 			math.Abs(transform.b)*radius+math.Abs(transform.d)*radius+1,
 		)
 	case "feDropShadow":
-		dx, err := parseFilterNumberAttribute(primitive,"dx",2)
-		if err != nil { return image.Rectangle{}, false, err }
-		dy, err := parseFilterNumberAttribute(primitive,"dy",2)
-		if err != nil { return image.Rectangle{}, false, err }
+		dx, err := parseFilterNumberAttribute(primitive, "dx", 2)
+		if err != nil {
+			return image.Rectangle{}, false, err
+		}
+		dy, err := parseFilterNumberAttribute(primitive, "dy", 2)
+		if err != nil {
+			return image.Rectangle{}, false, err
+		}
 		sx, sy, err := parseFilterDeviationAttributeDefault(primitive, "stdDeviation", 2)
-		if err != nil { return image.Rectangle{}, false, err }
-		if sx > 64 || sy > 64 { return image.Rectangle{}, false, fmt.Errorf("SVG drop shadow blur deviation exceeds limit") }
-		if math.Abs(dx) > 1e9 || math.Abs(dy) > 1e9 { return image.Rectangle{}, false, fmt.Errorf("SVG drop shadow offset exceeds analysis limit") }
+		if err != nil {
+			return image.Rectangle{}, false, err
+		}
+		if sx > 64 || sy > 64 {
+			return image.Rectangle{}, false, fmt.Errorf("SVG drop shadow blur deviation exceeds limit")
+		}
+		if math.Abs(dx) > 1e9 || math.Abs(dy) > 1e9 {
+			return image.Rectangle{}, false, fmt.Errorf("SVG drop shadow offset exceeds analysis limit")
+		}
 		deviceX, deviceY := transform.a*dx+transform.c*dy, transform.b*dx+transform.d*dy
-		if !finiteMatrixValue(deviceX) || !finiteMatrixValue(deviceY) { return image.Rectangle{}, false, nil }
+		if !finiteMatrixValue(deviceX) || !finiteMatrixValue(deviceY) {
+			return image.Rectangle{}, false, nil
+		}
 		rx, ry := math.Ceil(3*sx), math.Ceil(3*sy)
 		blurX := math.Abs(transform.a)*rx + math.Abs(transform.c)*ry
 		blurY := math.Abs(transform.b)*rx + math.Abs(transform.d)*ry
-		minX := math.Floor(float64(output.Min.X)-deviceX-blurX)
-		minY := math.Floor(float64(output.Min.Y)-deviceY-blurY)
-		maxX := math.Ceil(float64(output.Max.X)-deviceX+blurX)
-		maxY := math.Ceil(float64(output.Max.Y)-deviceY+blurY)
-		limit := float64(int(^uint(0)>>1))
+		minX := math.Floor(float64(output.Min.X) - deviceX - blurX)
+		minY := math.Floor(float64(output.Min.Y) - deviceY - blurY)
+		maxX := math.Ceil(float64(output.Max.X) - deviceX + blurX)
+		maxY := math.Ceil(float64(output.Max.Y) - deviceY + blurY)
+		limit := float64(int(^uint(0) >> 1))
 		if !finiteMatrixValue(minX) || !finiteMatrixValue(minY) || !finiteMatrixValue(maxX) || !finiteMatrixValue(maxY) ||
 			minX < -limit || minY < -limit || maxX > limit || maxY > limit {
 			return image.Rectangle{}, false, nil
@@ -8551,7 +9489,9 @@ func blurEdgeIndex(value, minValue, maxValue int, mode string) (int, bool) {
 		return max(minValue, min(maxValue-1, value)), true
 	case "wrap":
 		offset := (value - minValue) % extent
-		if offset < 0 { offset += extent }
+		if offset < 0 {
+			offset += extent
+		}
 		return minValue + offset, true
 	case "mirror":
 		return mirrorConvolveIndex(value, minValue, maxValue), true
@@ -8564,7 +9504,9 @@ func blurEdgeIndex(value, minValue, maxValue int, mode string) (int, bool) {
 // the same boundary extension on each axis. A nil temporary surface is valid
 // for one-axis blur; the existing allocation/budget policy is unchanged.
 func gaussianBlurRGBAWithEdgeMode(dst, tmp, src *image.RGBA, sx, sy float64, edgeMode string) {
-	if edgeMode == "" { edgeMode = "none" }
+	if edgeMode == "" {
+		edgeMode = "none"
+	}
 	if edgeMode != "duplicate" && edgeMode != "wrap" && edgeMode != "mirror" && edgeMode != "none" {
 		return
 	}
@@ -8579,10 +9521,14 @@ func gaussianBlurRGBAWithEdgeMode(dst, tmp, src *image.RGBA, sx, sy float64, edg
 	}
 	bounds := src.Bounds()
 	width, height := bounds.Dx(), bounds.Dy()
-	if width == 0 || height == 0 { return }
+	if width == 0 || height == 0 {
+		return
+	}
 	horizontal := gaussianKernel(sx)
 	vertical := gaussianKernel(sy)
-	if sx > 0 && sy > 0 && tmp == nil { return }
+	if sx > 0 && sy > 0 && tmp == nil {
+		return
+	}
 	firstPass, secondPass := dst, dst
 	if sx > 0 && sy > 0 {
 		firstPass, secondPass = tmp, dst
@@ -8591,24 +9537,32 @@ func gaussianBlurRGBAWithEdgeMode(dst, tmp, src *image.RGBA, sx, sy float64, edg
 	}
 
 	applyAxis := func(target, input *image.RGBA, kernel []float64, horizontalAxis bool) {
-		radius := len(kernel)/2
-		for y:=bounds.Min.Y; y<bounds.Max.Y; y++ {
-			for x:=bounds.Min.X; x<bounds.Max.X; x++ {
+		radius := len(kernel) / 2
+		for y := bounds.Min.Y; y < bounds.Max.Y; y++ {
+			for x := bounds.Min.X; x < bounds.Max.X; x++ {
 				var sums [4]float64
 				for k, weight := range kernel {
 					sx, sy := x, y
-					if horizontalAxis { sx += k-radius } else { sy += k-radius }
+					if horizontalAxis {
+						sx += k - radius
+					} else {
+						sy += k - radius
+					}
 					var ok bool
 					if horizontalAxis {
 						sx, ok = blurEdgeIndex(sx, bounds.Min.X, bounds.Max.X, edgeMode)
 					} else {
 						sy, ok = blurEdgeIndex(sy, bounds.Min.Y, bounds.Max.Y, edgeMode)
 					}
-					if !ok { continue }
-					si := input.PixOffset(sx,sy)
-					for ch:=0; ch<4; ch++ { sums[ch] += float64(input.Pix[si+ch])*weight }
+					if !ok {
+						continue
+					}
+					si := input.PixOffset(sx, sy)
+					for ch := 0; ch < 4; ch++ {
+						sums[ch] += float64(input.Pix[si+ch]) * weight
+					}
 				}
-				writeBlurPixel(target.Pix, target.PixOffset(x,y), sums)
+				writeBlurPixel(target.Pix, target.PixOffset(x, y), sums)
 			}
 		}
 	}
@@ -8617,11 +9571,12 @@ func gaussianBlurRGBAWithEdgeMode(dst, tmp, src *image.RGBA, sx, sy float64, edg
 	}
 	if sy > 0 {
 		input := src
-		if sx > 0 { input = firstPass }
+		if sx > 0 {
+			input = firstPass
+		}
 		applyAxis(secondPass, input, vertical, false)
 	}
 }
-
 
 // svgFilterSurfaceContext is the per-invocation bridge between the renderer's
 // device-space destination and an SVG 1.1 filterRes intermediate raster.
@@ -8679,7 +9634,6 @@ func (context svgFilterSurfaceContext) rasterBounds() image.Rectangle {
 	return context.rasterSpace.rasterBounds
 }
 
-
 // allocateSVGFilterRasterSurface creates the invocation-owned intermediate
 // surface using the render-wide temporary-pixel budget. The returned release
 // callback must be called on every exit path, including primitive failures.
@@ -8697,7 +9651,6 @@ func allocateSVGFilterRasterSurface(context svgFilterSurfaceContext, budget *tem
 	}
 	return surface, release, nil
 }
-
 
 // materializeSVGFilterRasterInput allocates and resamples one device-space
 // filter input into the invocation's explicit filterRes raster. On failure it
@@ -8718,7 +9671,6 @@ func materializeSVGFilterRasterInput(context svgFilterSurfaceContext, source *im
 	return surface, release, nil
 }
 
-
 // resampleBackgroundFilterSurfaceToRaster preserves the enable-background
 // scope while sampling in the filter's affine raster space. The sample center
 // must lie inside the scope; reconstruction taps outside the scope are
@@ -8732,11 +9684,31 @@ func resampleBackgroundFilterSurfaceToRaster(dst, src *image.RGBA, space svgFilt
 	trace := os.Getenv("GO_SVG_PATTERN_TRACE_ID") != ""
 	if trace {
 		fmt.Fprintf(os.Stderr, "[pattern-trace] background-resample begin frame=%p generation=%d src=%v dst=%v userBounds=%v rasterToUser=%+v regionTransform=%+v region=%+v regionBounds=%v mapped=%t empty=%t\n",
-			frame, func() uint64 { if frame != nil { return frame.generation }; return 0 }(),
+			frame, func() uint64 {
+				if frame != nil {
+					return frame.generation
+				}
+				return 0
+			}(),
 			src.Bounds(), dst.Bounds(), space.userBounds, space.rasterToUser,
-			func() matrix { if frame != nil { return frame.regionTransform }; return matrix{} }(),
-			func() enableBackgroundRegion { if frame != nil { return frame.region }; return enableBackgroundRegion{} }(),
-			func() image.Rectangle { if frame != nil { return frame.regionDeviceBounds }; return image.Rectangle{} }(),
+			func() matrix {
+				if frame != nil {
+					return frame.regionTransform
+				}
+				return matrix{}
+			}(),
+			func() enableBackgroundRegion {
+				if frame != nil {
+					return frame.region
+				}
+				return enableBackgroundRegion{}
+			}(),
+			func() image.Rectangle {
+				if frame != nil {
+					return frame.regionDeviceBounds
+				}
+				return image.Rectangle{}
+			}(),
 			frame != nil && frame.regionMapped, frame != nil && frame.regionEmpty)
 	}
 	for y := dst.Bounds().Min.Y; y < dst.Bounds().Max.Y; y++ {
@@ -8758,7 +9730,9 @@ func resampleBackgroundFilterSurfaceToRaster(dst, src *image.RGBA, space svgFilt
 			// filterRes sample centers that are themselves outside the scope.
 			centerInside := backgroundPointInRegion(frame, ux, uy)
 			if !centerInside {
-				if trace { fmt.Fprintf(os.Stderr, "[pattern-trace] background-resample pixel=(%d,%d) deviceCenter=(%.6f,%.6f) centerInside=false\n", x, y, ux, uy) }
+				if trace {
+					fmt.Fprintf(os.Stderr, "[pattern-trace] background-resample pixel=(%d,%d) deviceCenter=(%.6f,%.6f) centerInside=false\n", x, y, ux, uy)
+				}
 				continue
 			}
 			sx := math.Max(float64(src.Bounds().Min.X), math.Min(float64(src.Bounds().Max.X-1), ux-0.5))
@@ -8771,9 +9745,19 @@ func resampleBackgroundFilterSurfaceToRaster(dst, src *image.RGBA, space svgFilt
 				for ox := 0; ox <= 1; ox++ {
 					px, py := x0+ox, y0+oy
 					weight := 1.0
-					if ox == 0 { weight *= 1-fx } else { weight *= fx }
-					if oy == 0 { weight *= 1-fy } else { weight *= fy }
-					if weight == 0 { continue }
+					if ox == 0 {
+						weight *= 1 - fx
+					} else {
+						weight *= fx
+					}
+					if oy == 0 {
+						weight *= 1 - fy
+					} else {
+						weight *= fy
+					}
+					if weight == 0 {
+						continue
+					}
 					inBounds := image.Pt(px, py).In(src.Bounds())
 					inRegion := inBounds && backgroundPixelInRegion(frame, px, py)
 					if traceBackgroundSample {
@@ -8781,7 +9765,12 @@ func resampleBackgroundFilterSurfaceToRaster(dst, src *image.RGBA, space svgFilt
 						fmt.Fprintf(os.Stderr, "[background-resample] tap=(%d,%d) weight=%.6f inBounds=%t inRegion=%t local=(%.6f,%.6f) localOK=%t rgba=%#v\n",
 							px, py, weight, image.Pt(px, py).In(src.Bounds()),
 							backgroundPixelInRegion(frame, px, py), localX, localY, localOK,
-							func() color.RGBA { if image.Pt(px, py).In(src.Bounds()) { return src.RGBAAt(px, py) }; return color.RGBA{} }())
+							func() color.RGBA {
+								if image.Pt(px, py).In(src.Bounds()) {
+									return src.RGBAAt(px, py)
+								}
+								return color.RGBA{}
+							}())
 					}
 					if trace {
 						var tap color.RGBA
@@ -8797,19 +9786,25 @@ func resampleBackgroundFilterSurfaceToRaster(dst, src *image.RGBA, space svgFilt
 					// that region and renormalize the remaining interpolation
 					// weights; otherwise transparent pixels beyond a sheared or
 					// rotated boundary dilute valid BackgroundImage/Alpha samples.
-					if !inRegion { continue }
+					if !inRegion {
+						continue
+					}
 					i := src.PixOffset(px, py)
 					alpha := float64(src.Pix[i+3])
 					for channel := 0; channel < 3; channel++ {
 						component := float64(src.Pix[i+channel])
-						if alpha == 0 { component = 0 }
+						if alpha == 0 {
+							component = 0
+						}
 						sums[channel] += component * weight
 					}
 					sums[3] += alpha * weight
 					weightSum += weight
 				}
 			}
-			if weightSum == 0 { continue }
+			if weightSum == 0 {
+				continue
+			}
 			di := dst.PixOffset(x, y)
 			for channel := range sums {
 				dst.Pix[di+channel] = filterByte(sums[channel] / weightSum)
@@ -8818,7 +9813,9 @@ func resampleBackgroundFilterSurfaceToRaster(dst, src *image.RGBA, space svgFilt
 				fmt.Fprintf(os.Stderr, "[background-resample] raster-result=(%d,%d) rgba=%v weightSum=%.6f sample=(%.6f,%.6f)\n",
 					x, y, dst.Pix[di:di+4], weightSum, sx, sy)
 			}
-			if trace { fmt.Fprintf(os.Stderr, "[pattern-trace] background-resample pixel=(%d,%d) result=%v weightSum=%.6f\n", x, y, dst.Pix[di:di+4], weightSum) }
+			if trace {
+				fmt.Fprintf(os.Stderr, "[pattern-trace] background-resample pixel=(%d,%d) result=%v weightSum=%.6f\n", x, y, dst.Pix[di:di+4], weightSum)
+			}
 		}
 	}
 	return nil
@@ -8964,10 +9961,16 @@ func resampleFilterSurfaceToDeviceWithinFloatRegion(dst, src *image.RGBA, space 
 					for ox := 0; ox <= 1; ox++ {
 						px, py := x0+ox, y0+oy
 						weightX, weightY := sampleX-float64(x0), sampleY-float64(y0)
-						if ox == 0 { weightX = 1-weightX }
-						if oy == 0 { weightY = 1-weightY }
+						if ox == 0 {
+							weightX = 1 - weightX
+						}
+						if oy == 0 {
+							weightY = 1 - weightY
+						}
 						var tap color.RGBA
-						if image.Pt(px, py).In(src.Bounds()) { tap = src.RGBAAt(px, py) }
+						if image.Pt(px, py).In(src.Bounds()) {
+							tap = src.RGBAAt(px, py)
+						}
 						fmt.Fprintf(os.Stderr, "[background-output-resample] tap=(%d,%d) weight=%.6f rgba=%#v\n", px, py, weightX*weightY, tap)
 					}
 				}
@@ -9064,7 +10067,6 @@ func svgFilterDeviceMatrix(space svgFilterRasterSpace, userToRasterMatrix matrix
 	return result, nil
 }
 
-
 // svgFilterRasterPrimitiveRegion evaluates a primitive subregion using the
 // same geometry rules as the device-space path, but with raster-space bounds
 // and the composed user-to-raster transform. viewportWidth/Height and the
@@ -9103,7 +10105,6 @@ func svgFilterRasterPrimitiveInputRegion(context svgFilterSurfaceContext, primit
 // svgFilterRasterTileInputRegion keeps feTile's source subregion in the same
 // intermediate-raster coordinate system as its input and output surfaces.
 
- 
 // svgFilterRasterRectToDevice converts an invocation-raster rectangle back to
 // device coordinates with outward rounding. The raster-to-user transform is
 // the inverse of the invocation's device-to-raster mapping; mapping all four
@@ -9172,29 +10173,28 @@ func svgFilterRasterTileInputRegion(context svgFilterSurfaceContext, inputName s
 	return filterTileInputRegion(inputName, currentRegionRaster, filterRegionRaster, resultRegionsRaster)
 }
 
-
 // svgFilterRasterInvocation owns every surface and region participating in one
 // filterRes execution. Named results remain live until Close because later
 // primitives may reference an earlier result after current has advanced.
 type svgFilterRasterInvocation struct {
-	context       svgFilterSurfaceContext
-	budget        *temporarySurfaceBudget
-	source        *image.RGBA
-	sourceRelease func()
-	sourceInitialized bool
-	sourceAlpha   *image.RGBA
-	current       *image.RGBA
-	currentRegion image.Rectangle
-	currentTileRegion image.Rectangle
+	context                svgFilterSurfaceContext
+	budget                 *temporarySurfaceBudget
+	source                 *image.RGBA
+	sourceRelease          func()
+	sourceInitialized      bool
+	sourceAlpha            *image.RGBA
+	current                *image.RGBA
+	currentRegion          image.Rectangle
+	currentTileRegion      image.Rectangle
 	currentTileFloatRegion floatBounds
-	results       map[string]*image.RGBA
-	resultRegions map[string]image.Rectangle
-	resultTileRegions map[string]image.Rectangle
+	results                map[string]*image.RGBA
+	resultRegions          map[string]image.Rectangle
+	resultTileRegions      map[string]image.Rectangle
 	resultTileFloatRegions map[string]floatBounds
-	releases      []func()
-	primitiveCount int
-	currentDiffuseOpaque bool
-	closed        bool
+	releases               []func()
+	primitiveCount         int
+	currentDiffuseOpaque   bool
+	closed                 bool
 }
 
 func newSVGFilterRasterInvocation(context svgFilterSurfaceContext, sourceDevice *image.RGBA, budget *temporarySurfaceBudget) (*svgFilterRasterInvocation, error) {
@@ -9205,14 +10205,14 @@ func newSVGFilterRasterInvocation(context svgFilterSurfaceContext, sourceDevice 
 		return nil, fmt.Errorf("invalid SVG filter invocation bounds")
 	}
 	invocation := &svgFilterRasterInvocation{
-		context: context,
-		budget: budget,
-		results: make(map[string]*image.RGBA),
-		resultRegions: make(map[string]image.Rectangle),
-		resultTileRegions: make(map[string]image.Rectangle),
+		context:                context,
+		budget:                 budget,
+		results:                make(map[string]*image.RGBA),
+		resultRegions:          make(map[string]image.Rectangle),
+		resultTileRegions:      make(map[string]image.Rectangle),
 		resultTileFloatRegions: make(map[string]floatBounds),
-		currentRegion: context.rasterBounds(),
-		currentTileRegion: context.rasterBounds(),
+		currentRegion:          context.rasterBounds(),
+		currentTileRegion:      context.rasterBounds(),
 		currentTileFloatRegion: floatBoundsFromRect(context.rasterBounds()),
 	}
 	if sourceDevice == nil {
@@ -9407,7 +10407,6 @@ func (invocation *svgFilterRasterInvocation) releaseSourceGraphic() {
 	invocation.source = nil
 }
 
-
 // allocateSource reserves the invocation's SourceGraphic directly in its
 // raster space. The caller renders the referencing element into the returned
 // surface; ownership remains with the invocation until Close.
@@ -9427,17 +10426,24 @@ func (invocation *svgFilterRasterInvocation) allocateSurface() (*image.RGBA, fun
 // using its scope-aware region mask rather than treating the region's
 // transparent exterior as image content.
 func (invocation *svgFilterRasterInvocation) materializeBackgroundDeviceInput(source *image.RGBA, frame *backgroundContext) (*image.RGBA, error) {
-	if invocation == nil || invocation.closed { return nil, fmt.Errorf("SVG filter raster invocation is closed") }
+	if invocation == nil || invocation.closed {
+		return nil, fmt.Errorf("SVG filter raster invocation is closed")
+	}
 	if source == nil || source.Bounds() != invocation.context.deviceBounds {
 		return nil, fmt.Errorf("SVG background filter input bounds do not match invocation")
 	}
 	surface, release, err := allocateSVGFilterRasterSurface(invocation.context, invocation.budget)
-	if err != nil { return nil, err }
+	if err != nil {
+		return nil, err
+	}
 	if err := resampleBackgroundFilterSurfaceToRaster(surface, source, invocation.context.rasterSpace, frame); err != nil {
 		release()
 		return nil, err
 	}
-	if err := invocation.ownSurface(surface, release); err != nil { release(); return nil, err }
+	if err := invocation.ownSurface(surface, release); err != nil {
+		release()
+		return nil, err
+	}
 	return surface, nil
 }
 
