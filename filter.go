@@ -4690,7 +4690,7 @@ func renderFeImageFragment(out *image.RGBA, region image.Rectangle, useStack map
 	if budget != nil && (useStack == nil || !useStack[stackKey]) {
 		depth := activeSVGReferenceDepth(useStack, nil, budget)
 		if os.Getenv("GO_SVG_REFERENCE_DEPTH_TRACE") == "1" && depth >= maxSVGReferenceDepth-2 {
-			fmt.Fprintf(os.Stderr, "[reference-depth-trace] edge=feImage key=%q depth=%d limit=%d use=%d masks=%d filters=%d mirrored=%d\\n",
+			fmt.Fprintf(os.Stderr, "[reference-depth-trace] edge=feImage key=%q depth=%d limit=%d use=%d masks=%d filters=%d mirrored=%d\n",
 				stackKey, depth, maxSVGReferenceDepth, len(useStack), len(budget.maskStack), len(budget.filterStack), budget.activeReferenceScopes)
 		}
 		if depth >= maxSVGReferenceDepth {
