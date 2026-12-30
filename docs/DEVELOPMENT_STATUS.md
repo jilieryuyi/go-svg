@@ -5505,3 +5505,12 @@ go test -run '^(TestUserSpacePatternPercentagesIsolateMultipleUseNestedViewports
 - 纠正此前诊断：当前 `resampleBackgroundFilterSurfaceToRaster` 对区域外 tap 保留透明值及其插值权重，不会只对区域内 tap 重新归一化；日志 `weightSum=1.0`，并先对目标 sample center 执行 `backgroundPointInRegion`。不能把 tap 剔除归一化当作现状。
 - 证据表明输入采样和输出恢复均有偏差；13×11 输入更接近不透明但最终仍偏离期望。下一步应分别为输入和输出建立采样不变量测试，优先审计输出 `primitiveRegion` tap-center 限制及坐标约定。不得改 blend 公式、边界语义或测试期望来掩盖失败。
 - 本轮未改生产代码、测试断言或覆盖率数字。DEV-1075 仍 OPEN / P0。
+
+## DEV-1075 — 最新 trace：中间 filterRes 像素在输出恢复前已偏低（2026-12-30）
+
+- 最新 debug.log（日志提交 0a5a3f5d95f9e5313bf22afac100d0fb1a9a824c）显示 go build ./...、go vet ./... PASS；两组 device-raster 子测试 PASS；Alpha/Image 的 8×8 与 13×11 filterRes 子测试仍 FAIL。该日志提交仅更新日志，没有改源码或测试。
+- 8×8 Alpha 的 filterRes 输入点 (1,1) 映射 device=(4,2)：BackgroundAlpha 输入 alpha=84，SourceGraphic 约223。feComposite operator=in 之后，中间 raster (1,1) 仅红/alpha=76，邻近三个 tap 透明。恢复到 device (4,1) 的 bilinear 结果为红/alpha=44，最终像素 (44,106,0,150)，期望 (128,64,0,192)。因此输出恢复确有衰减，但中间栅格在恢复前已偏低；首要排查应回到输入栅格化。
+- 13×11 Alpha 输入 alpha=121，最终 (117,69,0,186)，误差减小但仍失败。
+- 8×8 Image 输入 BackgroundImage alpha=167、SourceGraphic alpha约231；multiply 后 raster (1,1)=(0,80,16,247)，邻近 raster (2,1) 为不透明绿色；最终 (0,109,129,255)，期望 opaque black。13×11 最终 (0,71,23,255)。这同样说明错误颜色已进入中间 raster，而不是仅在最终恢复阶段产生。
+- 根因假设进一步收敛为 device-resolution 几何 coverage 再重采样至 filterRes 造成边缘 coverage 二次采样；仍需独立 direct-coverage 基准确认。下一步添加最小矩形与仿射 nested viewport 的直接 sample-center coverage 对照测试，再设计 SourceGraphic/Background 共同栅格化入口。
+- 不修改半开边界、blend 公式、输出插值或期望值。本轮无生产代码、测试断言和覆盖率改动。DEV-1075 继续 OPEN / P0。
