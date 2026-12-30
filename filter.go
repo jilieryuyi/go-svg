@@ -8753,12 +8753,12 @@ func resampleBackgroundFilterSurfaceToRaster(dst, src *image.RGBA, space svgFilt
 							x, y, ux, uy, px, py, weight, inBounds, inRegion, tap)
 					}
 					// The Background scope gates the filterRes sample center
-					// above. Once that center is inside the scope, reconstruct it
-					// from the complete in-bounds source footprint. The captured
-					// device surface deliberately retains boundary-crossing pixels
-					// inside the mapped region bounds; filtering taps again by
-					// their centers would discard valid coverage at affine edges.
-					if !inBounds { continue }
+					// above. Its captured backdrop contains only pixels whose
+					// centers belong to the transformed region. Exclude taps outside
+					// that region and renormalize the remaining interpolation
+					// weights; otherwise transparent pixels beyond a sheared or
+					// rotated boundary dilute valid BackgroundImage/Alpha samples.
+					if !inRegion { continue }
 					i := src.PixOffset(px, py)
 					alpha := float64(src.Pix[i+3])
 					for channel := 0; channel < 3; channel++ {
