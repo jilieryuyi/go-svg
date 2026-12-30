@@ -1368,3 +1368,10 @@ go test -run '^TestComposedAffineNestedSVGRegionScopesBackgroundAlpha$/(filterRe
 - 8×8 output sampler: all four reconstruction taps for device pixel (4,1) are inside the Background region. One tap is transparent because its filterRes input was already transparent. This rules out output tap rejection as the source of the 8×8 attenuation.
 - 13×11 input sampler at raster (2,2) accepts three taps and returns RGBA(0,128,0,128), weightSum=0.894310. Its final output reconstruction separately rejects taps (2,1)/(3,1), accepts (2,2)/(3,2), and has weightSum=0.791667. SourceGraphic at the same filterRes sample includes a partially covered tap with alpha 0x8f. Treat these as separate input, output-boundary and geometric-coverage effects.
 - No source/test changes and no Go execution by the editing environment. Broad suite/race/fuzz/coverage/benchmark/independent-renderer results are not present. Do not alter region masks, normalization, compositing or expected pixels without a standards-backed invariant.
+
+
+### DEV-1075 — latest root log is build/vet-only (2026-12-30)
+
+- Latest root `debug.log` blob `56f8cf31f765cbe4effb745f9967869eb6d50ea0` (531 bytes), main HEAD `16aed653b5cf1850000f0beacd807b65b8ee7069`. The commit changes only `debug.log`.
+- Recorded: checkout clean (0 paths), pull of documentation-only commits `ee6a94c33..2f7d2041c`, `go build` exit 0, and `go vet` exit 0. **No `go test` command or test result appears in this log.**
+- The previous detailed focused BackgroundAlpha test failure remains the latest available test evidence; this run neither repeats nor clears it. No source/test code changed and no Go command was executed by the editing environment. Broad suite/race/fuzz/coverage/benchmark status remains unverified.
