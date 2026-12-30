@@ -8131,3 +8131,12 @@ A new test-only independent geometry oracle was committed in `background_test.go
 - 关键细节：8x8 案例 raster cell (2,2) 的 filterRes 采样中心在 primitive 输出范围内，但 BackgroundAlpha 输入重建的两个正权重源 tap (2,3)、(3,3) 都被 enable-background 区域中心门控排除，导致该 raster cell 的 BackgroundAlpha 为透明；输出重建随后正常插值到这个透明结果。13x11 案例也有类似输入 tap 门控与部分有效权重。
 - 因此诊断顺序应回到 BackgroundAlpha 输入重建：用独立 oracle 定义每个 device source pixel 对变换后 enable-background 区域的贡献（中心采样还是像素面积覆盖），同时保留 outside-region 不泄漏断言；不要先修改最终输出重建，也不要改变期望像素。
 - DEV-1075 仍 OPEN/P0；本轮没有生产代码、测试或期望值修改。日志未报告 build/vet/full-suite/race/coverage。Harness 仍执行 `git checkout .`，建议移除并增加 status/HEAD/go version 预检。
+
+
+### DEV-1075 — 2026-12-31 输入区域边界用例复测通过
+
+- 最新日志 blob：`22fefe156d68c49b4bdce1a78f8d97163bfce821`（979 bytes）；测试前 main HEAD：`53931d542639c89d6997aaef566eb0074234cf72`。根目录仅发现 `debug.log`。
+- 用户本轮运行 `go test -run '^(TestBackgroundRegionPreservesHalfOpenPixelCentersAfterAffineTransform|TestBackgroundRegionUsesOffsetDestinationPixelCenters)$' -count=1 -parallel=1 -v -timeout=180s .`，退出码 0；两项测试均 PASS，用时约 0.044s。
+- 这只确认半开区间 affine 像素中心判定和偏移目标像素中心用例通过；没有运行 DEV-1075 的组合 filterRes 回归，也没有新增 BackgroundAlpha 源 tap 面积覆盖/中心归属 oracle。不得把这次 PASS 解释为原 filterRes 失败已修复。
+- 源码复核：`resampleBackgroundFilterSurfaceToRaster`（filter.go 9680 起）对 filterRes 目标中心做区域门控，再对双线性源 taps 按 `backgroundPixelInRegion`（设备像素中心）过滤，并将剩余权重归一化。当前待验证的核心语义仍是：边界穿越设备像素是否应按中心归属，还是按其与变换后区域的面积覆盖贡献；本轮没有证据支持更改该规则。
+- DEV-1075 保持 OPEN/P0。未修改生产代码、测试或期望值；日志未报告 build/vet/full-suite/race/coverage。Harness 仍执行 `git checkout .`，应删除。
