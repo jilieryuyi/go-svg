@@ -7998,3 +7998,11 @@ A new test-only independent geometry oracle was committed in `background_test.go
 - Full suite exits 1 after 45.361s with 717 top-level FAIL records. Build and vet pass. DEV-1075 filterRes failures and the broader Marker/Pattern/CSS/pathLength/nested-viewport clusters remain independent workstreams.
 - No source fix or reference-scope instrumentation appears in the user's log. Do not rerun the same focused command until implementation or fixture code changes. Next inspect scope acquisition/release and Mask surface/composition/publication, then re-run focused tests; separately resolve Marker sample coverage and DEV-1075.
 - Remove `git checkout .` from the test harness to protect tracked local changes. The log still omits worktree status, pre-test HEAD and Go version. Results are user-log evidence; no Go command was executed in the remote editing environment.
+
+
+### DEV-1076 — Mask user-space viewport fallback fix (2026-12-31)
+
+- **Committed:** `e20ebc76fc75387b3b6a75228c025c5f6d56310a` fixes the Mask region resolver to consistently use the resolved parent viewport for default and percentage userSpaceOnUse coordinates. This addresses the zero-sized Mask region observed when a caller supplies a render budget without pre-seeded viewport dimensions.
+- **Status:** implementation committed, local test validation pending. Do not mark complete until `TestMaskDescendantFailureReleasesScopeAndAllowsRetry` passes after the commit is pulled.
+- **Still open:** mixed ClipPath/Mask/Use/Marker/Filter/feImage depth accounting (depth 257 is not rejected) and Marker-edge sample contamination at nominal depths 255/256. These require independent runtime diagnosis; do not change `maxSVGReferenceDepth` or weaken pixel assertions.
+- **Separate workstream:** DEV-1075 composed-affine BackgroundAlpha/filterRes sampling remains open.
