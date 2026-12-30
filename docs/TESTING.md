@@ -1786,3 +1786,13 @@ go test -run '^TestComposedAffineNestedSVGRegionScopesBackgroundAlpha/anisotropi
 - **范围限制：** 当前日志只运行上述单项测试；没有 build、vet、全量测试、race、coverage 或 fuzz 结果。Go 命令由用户本地执行，远程环境没有运行 Go。
 - **结论：** DEV-1075 仍 OPEN/P0。不要改 expected pixel、移除 outside-region guard 或改变 feComposite 公式。下一步建立独立的最小几何/采样 oracle，分别验证输入重建与输出恢复。
 - **Harness 安全：** 删除 `git checkout .`，未来日志应记录测试前的 `git status --short`、HEAD 和 `go version`。
+
+
+## 2026-12-31 — DEV-1075 仿射区域边界测试通过，filterRes 仍失败
+
+- **日志：** main 根目录仅发现 `debug.log`，blob `a7a9fcd04df287d5a00322850c8c37671a0aa5a5`；测试前 `git pull` 将 main 更新至文档提交 `e573442bf`。
+- **回归测试：** `TestComposedAffineNestedSVGRegionScopesBackgroundAlpha` 仍失败。device-raster 子测试通过；filterRes-raster 实际 RGBA(117,69,0,186)，期望 (128,64,0,192)；anisotropic-fractional-filterRes 实际 RGBA(100,77,0,178)，期望 (128,64,0,192)。
+- **边界测试：** `go test -run '^(TestBackgroundRegionPreservesHalfOpenPixelCentersAfterAffineTransform|TestBackgroundRegionUsesOffsetDestinationPixelCenters)$' -count=1 -parallel=1 -v -timeout=180s .` 退出码 0，两项测试均 PASS。
+- **解释范围：** 通过结果只验证现有半开区间像素中心及偏移目标像素中心用例；不证明 affine + filterRes 重采样的输入/输出 tap 归属正确。不能据此放宽区域门控或修改期望像素。
+- **未执行/未报告：** 本轮日志未报告 build、vet、全量测试、race 或 coverage；远程 GitHub 环境未执行 Go。DEV-1075 仍 OPEN/P0。
+- **下一步：** 增加同一 affine 变换下的源像素中心与覆盖区域独立断言，拆分 Background 输入重建和滤镜输出重建；保留区域外不泄漏断言。删除测试 harness 的 `git checkout .`，记录测试前 status、HEAD 和 Go 版本。
