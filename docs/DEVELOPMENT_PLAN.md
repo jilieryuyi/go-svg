@@ -7988,3 +7988,13 @@ A new test-only independent geometry oracle was committed in `background_test.go
 - The log emits 72 background-resample, 80 sourcegraphic-resample and 575 pattern-trace lines. Gate/remove temporary tracing after diagnosis. The harness still executes `git checkout .`; remove it because it can discard tracked uncommitted work.
 - **Next:** run the three focused Mask tests on a precisely recorded HEAD; make the coverage sample independent of Marker antialiasing; add test-only acquire/release tracing for each reference kind and verify maximum simultaneous depth. Investigate the Mask retry and DEV-1075 sampling separately. Do not adjust the global reference limit or weaken assertions.
 - Evidence is user-log-only. The remote GitHub editing environment did not run Go; `git status`, pre-test HEAD and `go version` are absent from the log.
+
+
+
+### DEV-1076 — focused Mask regression confirmed (2026-12-31)
+
+- Latest root `debug.log` blob `f1622c9dee1fbb8454e5391ceb84818c49756df3` (commit `4d84a8618da68a7ed5d176f1012d5b28fc17f7ec`) includes an explicit focused rerun of the three Mask tests.
+- Focused command exits 1 after 0.537s. All three fail: depth 255/256 alpha is 223; depth 257 is accepted; same-budget retry does not fail on first attempt; descendant Mask repair/retry remains transparent. This is focused evidence, unlike the preceding full-suite-only observations.
+- Full suite exits 1 after 45.361s with 717 top-level FAIL records. Build and vet pass. DEV-1075 filterRes failures and the broader Marker/Pattern/CSS/pathLength/nested-viewport clusters remain independent workstreams.
+- No source fix or reference-scope instrumentation appears in the user's log. Do not rerun the same focused command until implementation or fixture code changes. Next inspect scope acquisition/release and Mask surface/composition/publication, then re-run focused tests; separately resolve Marker sample coverage and DEV-1075.
+- Remove `git checkout .` from the test harness to protect tracked local changes. The log still omits worktree status, pre-test HEAD and Go version. Results are user-log evidence; no Go command was executed in the remote editing environment.
