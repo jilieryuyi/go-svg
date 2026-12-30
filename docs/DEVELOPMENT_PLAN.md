@@ -7501,3 +7501,19 @@ This is evidence of a sampling-phase/resolution interaction with actual antialia
 - 当前证据仍不足以判定单一根因，也没有独立几何 coverage / area-sampling oracle。不能通过改 expected、放宽断言、改变 Background 半开边界、强制 tap 归一化或添加全局半像素偏移来消除失败。
 - 本轮没有修改生产代码、测试断言或覆盖率；没有提交修复。DEV-1075 仍 OPEN / P0。
 - 下一步：在现有 `background_test.go` / `filter_test.go` 中建立小型、可独立计算的矩形与仿射映射采样基准，分别核对 device pixel coverage、filterRes sample center 与当前双线性重建；再用相同基准比较 BackgroundImage/BackgroundAlpha 与 SourceGraphic。只有建立可信预期后才修改生产采样实现。
+
+
+### DEV-1075 — affine edge alpha parity and uniform filterRes round-trip verified (2026-12-30)
+
+Latest user-provided root `debug.log` blob SHA: `a00edac1dffe60a5e164675ac3446663b19406d8` (883 bytes). The log records `git checkout .` as `Updated 0 paths from the index`, then a fast-forward pull from `58bd0036c` to `a23d954c3` affecting only `docs/DEVELOPMENT_PLAN.md` and `docs/TESTING.md`. No source/test code changed in that pull.
+
+Actual user-run results:
+- `go build ./...`: exit 0.
+- `go vet ./...`: exit 0.
+- `go test -run '^(TestBackgroundAlphaFilterResMatchesBackgroundImageAcrossAffineRegionEdges|TestFilterResRoundTripPreservesUniformDeviceSurfaceAcrossOffsetRegions)$' -count=1 -parallel=1 -timeout=90s .`: package PASS, exit 0 (`ok github.com/jilieryuyi/go-svg 0.047s`).
+- The first test checks byte-for-byte equality between BackgroundAlpha and BackgroundImage alpha channels across a transformed parallelogram, fractional region edges, and a 19×17 filterRes raster; it also checks temporary pixel accounting.
+- The second checks uniform premultiplied color preservation through device -> filterRes -> device for upscaled/downscaled anisotropic rasters and non-zero device origins.
+- These are useful local invariants, but neither test establishes correct reconstruction of non-uniform edge coverage or fixes the composed-affine Alpha/Image rendering failures. DEV-1075 remains OPEN / P0.
+- No production code or test code changed; no coverage percentage, race, fuzz, full-suite, benchmark, or independent renderer result was produced.
+- CI for the preceding log commit is separate and was still in progress when checked; it must not be represented as passed.
+- Next: add an analytic, non-uniform affine edge-coverage oracle that independently computes the expected rectangle/pixel overlap at filterRes sample centers, then compare the current device-pixel bilinear reconstruction and output restoration separately. Keep existing assertions and region semantics unchanged.
