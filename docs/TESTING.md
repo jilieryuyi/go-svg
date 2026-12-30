@@ -1796,3 +1796,12 @@ go test -run '^TestComposedAffineNestedSVGRegionScopesBackgroundAlpha/anisotropi
 - **解释范围：** 通过结果只验证现有半开区间像素中心及偏移目标像素中心用例；不证明 affine + filterRes 重采样的输入/输出 tap 归属正确。不能据此放宽区域门控或修改期望像素。
 - **未执行/未报告：** 本轮日志未报告 build、vet、全量测试、race 或 coverage；远程 GitHub 环境未执行 Go。DEV-1075 仍 OPEN/P0。
 - **下一步：** 增加同一 affine 变换下的源像素中心与覆盖区域独立断言，拆分 Background 输入重建和滤镜输出重建；保留区域外不泄漏断言。删除测试 harness 的 `git checkout .`，记录测试前 status、HEAD 和 Go 版本。
+
+
+## 2026-12-31 — DEV-1075 重复复测
+
+- 新日志 blob：`0d0ebe845a38450fdbfaf137506e937505cfd6c7`；main 测试前 HEAD：`101f1404d4282df3be23400d3b5037d4f74c3957`。仅有根目录 `debug.log`。
+- `TestComposedAffineNestedSVGRegionScopesBackgroundAlpha` 重复失败，结果与上轮一致：device-raster PASS；filterRes-raster 实际 (117,69,0,186)，期望 (128,64,0,192)；anisotropic-fractional-filterRes 实际 (100,77,0,178)，期望 (128,64,0,192)。本次耗时约 0.047s。
+- `TestBackgroundRegionPreservesHalfOpenPixelCentersAfterAffineTransform` 与 `TestBackgroundRegionUsesOffsetDestinationPixelCenters` 再次 PASS，耗时约 0.044s。
+- 重复结果增强可重复性证据，但不构成新根因证明。DEV-1075 仍 OPEN/P0；没有修改生产代码或测试期望。
+- 日志未报告 build/vet/full-suite/race/coverage；harness 仍执行 `git checkout .`，应删除。
