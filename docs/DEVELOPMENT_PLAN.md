@@ -7693,3 +7693,11 @@ A new test-only independent geometry oracle was committed in `background_test.go
 - Updated only the bounded `GO_SVG_BACKGROUND_TRACE` instrumentation in `filter.go` to report source, backdrop, and blend result for all four positions in that 2x2 footprint. No rendering behavior, filter math, assertions, or expected pixels were changed.
 - Commit: see adjacent `filter.go` instrumentation commit. Not executed by Go tests in this environment. Next, rerun the focused BackgroundImage filterRes subtest to capture the full blend footprint, then run the BackgroundAlpha suite separately.
 - DEV-1075 remains OPEN/P0. Do not claim a renderer fix until runtime evidence identifies the first incorrect stage.
+
+
+### DEV-1075 follow-up — trace source and backdrop resampling across the 2x2 footprint (2026-12-30)
+
+- Latest root `debug.log`, blob `855d31ca0e86d1e6dd9e23a53ed3cc8976d6a195` (5,133 bytes): build and vet pass; focused BackgroundImage `filterRes-raster` still fails with `RGBA(0,21,5,255)` instead of opaque black.
+- The expanded blend trace now shows the first observed non-black blend output at raster (1,2): SourceGraphic is premultiplied green with alpha 241/255, BackgroundImage is opaque blue, and multiply correctly retains 14/255 blue from the uncovered source fraction. At (2,2), backdrop is transparent and the blend output remains green. Thus the blend arithmetic explains the observed residual; it does not yet establish whether the partial SourceGraphic coverage is correct.
+- Updated only the bounded source/backdrop resampling trace predicates in `filter.go` to cover raster positions x=1..2, y=1..2. This will expose the original SourceGraphic resampling taps for the suspect (1,2) pixel, rather than only the earlier (2,1) sample. No rendering behavior or expected values changed.
+- Commit: see adjacent instrumentation commit. Not run through Go tests in this environment. DEV-1075 remains OPEN/P0 pending the next focused log, especially the original SourceGraphic taps at (1,2).
