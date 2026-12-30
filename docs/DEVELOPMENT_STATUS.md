@@ -5532,3 +5532,13 @@ go test -run '^(TestUserSpacePatternPercentagesIsolateMultipleUseNestedViewports
 - 因此撤回“capture layer 非均匀 alpha 表明 capture 阶段存在 coverage 缺陷”的推断。真正待验证的是：filterRes sample center 映射 device=(4,2)、regionLocal=(1,1)，处于矩形内部；现有 device taps 中却混入边界 pixel，双线性重建可能把边缘 coverage 错误地带入内部 filterRes sample。
 - 下一步建立 direct geometry coverage 与 device-surface bilinear reconstruction 对照测试，先矩形再 affine nested viewport；保持现有 device-raster 半覆盖行为、Background 半开区域边界和测试期望不变。
 - 本轮无生产代码、测试断言、覆盖率改动。DEV-1075 仍 OPEN / P0。
+
+
+## DEV-1075 — 2026-12-30 最新 affine filterRes trace 复核
+
+- 最新用户日志位于根目录 `debug.log`，32,045 bytes。main HEAD 为 `1839f126903162425ff810179c6f005b32bd9e11`；该提交只修改日志文件，没有源码或测试文件变更。
+- 六项 Background/filterRes 辅助回归测试通过；核心 `TestComposedAffineNestedSVGRegionScopesBackgroundAlpha` 与 `...BackgroundImage` 均失败，8×8 和 13×11 filterRes 变体均未通过。Alpha 实际像素分别为 RGBA(117,69,0,186)、RGBA(127,64,0,191)，期望 RGBA(128,64,0,192)；Image 分别为 RGBA(0,21,5,255)、RGBA(0,0,15,255)，期望 opaque black。
+- 8×8 Alpha 的 filterRes raster (2,2) 中心映射到 device=(3.25,3.5)，scope local=(1.75,1.75)，位于 2×2 scope 内；但其两个 device 重建 tap (2,3)、(3,3) 均因 pixel-center scope mask 被拒绝，Background 输入变为透明。13×11 对应 raster (2,2) 保留三个 tap，得到不透明 backdrop。说明 device pixel-center mask 与 filterRes sample-center scope membership 在此仿射场景不一致，内部 filterRes 样本可能失去 backdrop。
+- SourceGraphic 是独立问题：8×8 raster (1,2) 混入 alpha=0x8f 的几何边缘 tap，输入 alpha=0xf1，multiply 输出残留蓝色 0x0e；13×11 raster (1,2) 输入 alpha=0xe6，raster (2,2) 的混合输出残留蓝色 0x0c。不得把 SourceGraphic 几何抗锯齿与 Background scope tap 丢失混为单一根因。
+- 输出恢复 trace 也显示 2×2 footprint 包含不同 alpha/颜色的 primitive 栅格像素，但目前不能据此断言 output reconstruction 是唯一根因。下一步分别建立 Background scope mask、SourceGraphic direct coverage、filterRes 输出恢复的不变量测试，再确定符合 SVG 语义的修复方案。
+- 不改 blend 公式、半开边界、像素期望或 SourceGraphic alpha 归一化。本轮未修改生产代码和测试断言；DEV-1075 继续 OPEN / P0。全量测试、race、fuzz、coverage、benchmark、独立渲染器比对均未验证。
