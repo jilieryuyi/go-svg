@@ -7927,3 +7927,11 @@ A new test-only independent geometry oracle was committed in `background_test.go
 - Other broad failures remain in CSS/gradient, embedded image/nested viewport, Marker, Mask, pathLength/dash, Pattern and Pattern-context rendering. DEV-1075 composed-affine filterRes BackgroundAlpha/BackgroundImage failures also remain; do not combine them with reference-depth work.
 - Verification boundary: build/vet/full-suite and focused results are from the user log. No Go command ran in the remote GitHub environment. No production code change is made in this checkpoint.
 - Priority next: correct the feImage test graph's actual live-scope total, then isolate mixed Mask reference accounting and its pixel fixture. After those focused cases pass, run the affected retry/cleanup tests and the full suite. Remove `git checkout .` from the user's Bash harness to protect uncommitted tracked work.
+
+
+### DEV-1076 — public feImage boundary fixture corrected (verification pending, 2026-12-30)
+
+- Commit `05d3bbeea9273b39b3469d18f8f1dd38a30ef03c` replaces the incorrectly counted 384-scope public-render fixture with a parameterized mixed chain. The exact test now has 2 outer Filter/feImage scopes + 84 `<use>` scopes + 85 nested Filter/feImage pairs = 256. A new public-render test adds one more `<use>` scope for 257 and requires `ErrDocumentTooComplex`.
+- The fixture alternates actual `<use>` references with `<rect filter=...>` references whose Filter contains a valid `<feImage>`; all feImage nodes remain in legal filter context.
+- **NOT RUN:** neither the new exact-depth nor one-over test has been executed after this commit. No production code or reference limit changed. Await user log evidence before declaring the accounting boundary correct.
+- Required command: `go test -run '^(TestMixedFeImageUseReferenceChainRendersAtExactDepthLimit|TestMixedFeImageUseReferenceChainRenderRejectsOneOverDepthLimit)$' -count=1 -v -timeout=180s .`. Then rerun the previous mixed Mask/Clip/Use/Filter and Symbol/nested-SVG boundary tests.
