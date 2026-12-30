@@ -1514,6 +1514,7 @@ func buildMixedMaskUseFilterReferenceDepthSVG(maskCount, useCount int, extraMark
 // stack entries: 2 ClipPaths + M Masks + U use instances + 1 Marker +
 // 1 Filter + 1 feImage.
 func TestMixedMaskClipUseFilterReferenceDepthBoundary(t *testing.T) {
+	t.Setenv("GO_SVG_REFERENCE_DEPTH_TRACE", "1")
 	tests := []struct {
 		name      string
 		maskCount int
@@ -1551,6 +1552,7 @@ func TestMixedMaskClipUseFilterReferenceDepthBoundary(t *testing.T) {
 // L601/L630: after a mixed reference-depth failure, the same render budget and
 // parsed document must be reusable once the over-depth edge is repaired.
 func TestMixedMaskClipUseFilterReferenceFailureAllowsSameBudgetRetry(t *testing.T) {
+	t.Setenv("GO_SVG_REFERENCE_DEPTH_TRACE", "1")
 	source := buildMixedMaskUseFilterReferenceDepthSVG(126, 125, true)
 	root, err := parseSVG(bytes.NewReader(source))
 	if err != nil {
