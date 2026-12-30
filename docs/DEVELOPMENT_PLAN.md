@@ -7560,3 +7560,14 @@ A new test-only independent geometry oracle was committed in `background_test.go
 - 代码路径复核：`svgFilterSourceCanRenderDirectly` 在 `budget.background != nil` 时明确禁用 SourceGraphic 的 filterRes 直接栅格化，回退 device scratch 再采样；BackgroundImage/Alpha 也从 device snapshot 转换到 filterRes。仅开放 SourceGraphic direct path 并不能修复 Background 输入，且可能破坏活动 Background scope 的坐标语义。需要设计能保留历史 backdrop、scope/clip、opacity、Pattern、mask、嵌套 scope 与 surface budget 的 raster-space 快照方案；当前没有足够证据直接改该保护条件。
 - 根因仍未修复，DEV-1075 保持 OPEN / P0。全量测试的广泛失败另立分组排查，不能与 DEV-1075 混为单一问题；不修改期望值、blend 公式或 Background 半开区域语义。
 - 下一步：先分别隔离 BackgroundImage 的 filterRes 子用例，并对全量失败按首个稳定失败签名聚类；在形成可验证的历史 backdrop raster-space 设计前，不做冒险的 production path 切换。
+
+
+### DEV-1075 — BackgroundImage filterRes 定向采样 trace（2026-12-30）
+
+- 用户最新根目录 debug.log blob SHA：22acb592543ed1abc339c50ef8af42dba70cf927（10,796 bytes），由 main commit 78cba43f887df34dfe124cf158ba9262be17556b（message: debug test）记录。日志本轮执行 go vet ./... 成功，随后单测 TestComposedAffineNestedSVGRegionScopesBackgroundImage 失败；本轮未执行全量测试。
+- device-raster 子测试通过；filterRes-raster 与 anisotropic-fractional-filterRes 均失败。8×8 最终像素为 (0,109,129,255)，13×11 为 (0,71,23,255)，预期均为 opaque black。
+- Trace 已把问题收敛到 Background snapshot 在 filterRes 重采样前的区域裁剪与 SourceGraphic 采样核不一致：8×8 的目标 filterRes 样本 (1,1) 中心映射到 device (4,2)，逆映射到 enable-background 局部 (1,1)，该采样中心在 [0,2)×[0,2) 区域内。但其双线性核包含 device tap (4,2)，该 tap 中心逆映射 local=(2,0.5)，恰落在 half-open 区域右边界外；此前 compositeSurfaceOverBackground / seedCurrentBackgroundScope / snapshot publication 通过 backgroundPixelInRegion 按 device pixel center 将该 tap 从 backdrop surface 清零。Background resampler 因此得到 (0,0,167,167)，而 SourceGraphic 同位置四个 taps 均参与并得到 (0,231,0,231)，二者不再对应同一 filterRes 采样核，multiply 产生绿色/蓝色残留而不是黑色。
+- 13×11 的对应边界 tap 权重为 0.054743；其余 tap 权重为 0.008589、0.936167、0.000502，说明非整数/各向异性缩放会连续改变误差，不是单一整数像素偏移。Trace 也显示 Background 输出再映回 device 时继续插值，因此存在输入端和输出端的连续重采样链。
+- 现有 resampleBackgroundFilterSurfaceToRaster 注释假设 source surface 已按 scope 裁剪，并明确保留透明 tap 权重、不做 renormalize；这一步本身符合其当前数据契约。问题更可能在 backdrop surface 的过早 device-pixel-center 裁剪：filterRes 采样中心在 region 内时，采样核跨越边界仍需有一致的连续 backdrop 数据。不能简单取消所有 region clipping，因为 scope 的 publication/read isolation 仍需保留；需要区分“历史 backdrop 采样数据”与“region 内可发布/可观察像素”，或采用等价的采样前连续裁剪策略。
+- 这是由 trace 强力支持的实现根因方向，尚未通过新回归用例证明完整修复；未修改生产代码、测试断言或规范预期。DEV-1075 保持 OPEN / P0。
+- 下一步联合复测现有 half-open region 双输入控制用例与 Alpha/Image filterRes 用例，确保任何修复同时保留 device-raster half-open 行为并消除 filterRes 边界采样差异。
