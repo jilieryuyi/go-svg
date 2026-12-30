@@ -7459,3 +7459,15 @@ This is evidence of a sampling-phase/resolution interaction with actual antialia
 - 8×8 BackgroundImage：输入 BackgroundImage alpha=167，SourceGraphic alpha约231；multiply 后 raster (1,1) 为 RGBA(0,80,16,247)，而邻近 raster (2,1) 为绿色不透明。输出恢复后最终 (0,109,129,255)，期望 opaque black。13×11 最终 (0,71,23,255)，同样失败。滤镜中间结果本身已有颜色污染，不能只调整最终输出恢复。
 - 当前证据支持“device-resolution 几何 coverage 再重采样到 filterRes”使边缘 coverage 被二次采样的假设，但尚未形成独立 direct-coverage 基准。下一步应建立最小矩形/仿射 viewport 的 coverage 测试，比较目标 filterRes sample center 的直接几何 coverage 与 device surface 重建结果；同时让 SourceGraphic 和 Background 使用同一采样坐标约定，但 Background 仍需独立遵守 enable-background 区域边界。
 - 不改 Background 区域半开边界、blend 公式、输出插值规则或测试期望。DEV-1075 仍 OPEN / P0；本轮没有生产代码、测试断言或覆盖率修改。
+
+### DEV-1075 — 最新 debug.log：device capture 的 coverage 已在源头呈现非均匀值（2026-12-30）
+
+本轮读取的根目录 debug.log SHA 为 fcb8cc9d5b8921228a96ee90f000367a7d8a50cb（18,826 bytes）。日志执行前 pull 从 0a5a3f5d9 更新到 2b52b530d；该 pull 只包含两份开发文档更新，源码与测试未变。go build ./...、go vet ./... exit 0；Alpha/Image device-raster 子测试 PASS；两组 filterRes-raster 与 anisotropic-fractional-filterRes 子测试 FAIL。
+
+本轮新 trace 将误差来源进一步向 Background frame 的 device capture 收敛：
+- 8×8 Alpha 的 filterRes cell (1,1) 映射 device=(4,2)，其 regionLocal=(1,1) 且 localOK=true；但用于重建的 device taps (3,1)、(4,1)、(3,2)、(4,2) 的 BackgroundAlpha 分别为 80、128、128、0，双线性结果为 84。SourceGraphic 同一组 taps 为 159、255、255、255，结果约223。两路坐标网格相同，但源 device surface 的 coverage 并不均匀。
+- 新增的 capture trace 显示同一绘制节点在 device 点 (3,1) 的 layer alpha=80，在 (4,1) 的 layer alpha=128；这说明差异已经存在于 capture 时的 device-resolution layer/destination compositing，而非仅由后续 filterRes 重采样制造。这里需要区分 device point 的日志坐标与 filterRes sample center 映射，不能把 (4,2) 的 regionLocal=(1,1) 误认为四个 source tap 都应 full coverage。
+- 8×8 Alpha 的 filterRes 中间结果恢复到 device=(4,1) 前，在 raster (1,1) 只有 red/alpha=76；恢复采样只剩该 tap 有效，输出 red/alpha=44，最终像素 (44,106,0,150)，期望 (128,64,0,192)。13×11 最终为 (117,69,0,186)，期望相同。
+- Image 8×8 输入 BackgroundImage alpha=167、SourceGraphic alpha约231；multiply 后 raster (1,1)=(0,80,16,247)，最终 (0,109,129,255)，期望 opaque black。13×11 中间 multiply raster (1,1)=(0,49,49,237)，最终 (0,71,23,255)，仍失败。
+- 因此“device-resolution capture 本身是否符合该几何与 alpha compositing 语义”应先于“filterRes 双重滤波”进行验证。之前的双重滤波假设仍可能成立，但本轮 capture trace 表明不能把根因单独归咎于 resample。下一步应在 capture 的两个 device pixel centers 建立独立 coverage/alpha 预期，检查 nested viewport affine transform、clip 和 layer compositing，再将同一场景的 device 与 filterRes 路径对照。
+- 不改变半开区域边界、blend 公式、测试期望或输出插值。未修改生产代码、测试断言和覆盖率；DEV-1075 仍 OPEN / P0。
