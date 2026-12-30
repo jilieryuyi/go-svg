@@ -1057,7 +1057,7 @@ go test -run '^(TestComposedAffineNestedSVGRegionScopesBackgroundAlpha|TestCompo
 
 The latest user `debug.log` (blob `33f0c5e92007b2af89b6320cce814e23824fa4e9`) records successful `go build ./...` and `go vet ./...`, but both composed-affine Background tests fail. Device-raster controls pass; 8×8 and 13×11 filterRes cases fail.
 
-The trace shows ordinary bilinear sampling for SourceGraphic, while Background input excludes taps outside the enable-background region and renormalizes the remaining weights (0.75 at 8×8; 0.945257 at 13×11). Output restoration applies another region-aware tap filter (weight sums 0.583333 and 0.989583). This establishes differing input tap policies and a second reconstruction stage, but does not prove which individual stage alone violates the required semantics. The direct SourceGraphic path is disabled while a Background frame is active; removing that guard without adapting Background frame/snapshot coordinates would be unsafe.
+The trace shows ordinary bilinear sampling for SourceGraphic. Background input checks whether the target sample center lies inside enable-background, but retains all in-bounds source taps and their original bilinear weights; scope-exterior source pixels are already transparent in the captured surface. The observed input weightSum is 1.0, not 0.75/0.945257, and the source taps are not renormalized by scope membership. Output restoration is constrained by the primitive subregion; the runtime call site does not pass a Background frame to the output resampler. Earlier wording that described scope-filtered/renormalized Background input taps or a second enable-background output mask was inaccurate. The direct SourceGraphic path is disabled while a Background frame is active; removing that guard without adapting Background frame/snapshot coordinates would be unsafe.
 
 Do not relax the half-open region, remove normalization, add a global half-pixel offset, or change expected pixels. Next, add independent sampling invariants before prototyping Background-aware direct filterRes capture.
 
@@ -1066,3 +1066,15 @@ Do not relax the half-open region, remove normalization, add a global half-pixel
 ```bash
 go test -run '^(TestComposedAffineNestedSVGRegionScopesBackgroundAlpha|TestComposedAffineNestedSVGRegionScopesBackgroundImage)$' -count=1 -parallel=1 -timeout=180s .
 ```
+
+
+## DEV-1075 — latest full focused run (2026-12-30)
+
+- Root `debug.log` blob SHA: `5391227ba7b422aee321aed5f24a09a8fbd29ff2`, 18,588 bytes; log-only commit `58bd0036c5eae0110ac60e467961aba3bad0367d`.
+- Actual user-run `go build ./...` and `go vet ./...`: exit 0.
+- Actual user-run focused test command selected both `TestComposedAffineNestedSVGRegionScopesBackgroundAlpha` and `TestComposedAffineNestedSVGRegionScopesBackgroundImage` without subtest filtering. Both `device-raster` controls PASS; both 8×8 `filterRes-raster` cases FAIL; both 13×11 `anisotropic-fractional-filterRes` cases FAIL. Test process exit 1.
+- 8×8 BackgroundAlpha input sample result alpha=84 from source tap alphas 80/128/128/0 with weights 0.25 each; SourceGraphic on the same grid reconstructs to about 223. 13×11 BackgroundAlpha sample result alpha=121; its out-of-scope tap has weight about 0.054743 but is transparent in the captured surface.
+- 8×8 final Alpha pixel RGBA=(44,106,0,150), expected (128,64,0,192); 13×11=(117,69,0,186). BackgroundImage/multiply final pixel is (0,109,129,255) at 8×8 and (0,71,23,255) at 13×11, expected opaque black.
+- Source review: `resampleBackgroundFilterSurfaceToRaster` checks the target sample center against the Background scope, then bilinearly samples all in-bounds taps. It does not remove scope-exterior taps from the interpolation weight sum; the captured source surface supplies transparent pixels outside the scope. The output restore call at `filter.go` around line 1114 passes only `primitiveRegion`, not a Background frame; its tap constraints are primitive-region constraints, not a second enable-background mask.
+- No production or test assertion changes were made in this run. Root cause is not yet isolated; no coverage percentage, race, fuzz, full-suite, benchmark, or independent renderer result is established.
+- Next: add an independent, analytically checkable rectangle/affine sampling baseline in the existing Background/Filter test files, then compare device coverage, filterRes input reconstruction, and primitive-region output restoration separately. Keep DEV-1075 OPEN / P0 until regression tests and post-fix execution pass.
