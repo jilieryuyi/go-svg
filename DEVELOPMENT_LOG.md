@@ -1930,3 +1930,13 @@ go test -run '^TestComposedAffineNestedSVGRegionScopesBackgroundImage$' -count=1
 - **DEV-1075：** composed affine BackgroundAlpha 的 filterRes 输出仍为 RGBA(0x75,0x45,0,0xba)，期望 (0x80,0x40,0,0xc0)；anisotropic 为 (0x7f,0x40,0,0xbf)，期望 (0x80,0x40,0,0xc0)。BackgroundImage filterRes 输出 (0,0x15,0x05,0xff)，anisotropic 输出 (0,0,0x0f,0xff)，均期望 opaque black。维持 OPEN/P0。
 - **本轮结论：** nested feImage 至少呈现两种不同症状：快照/输出隔离被破坏，以及窄 primitive 的 BackgroundAlpha 效果缺失；还存在预算错误未触发和 Mask 内嵌套 Filter 未生效。现有 trace 未直接覆盖这些失败用例的对应路径，不能据 trace 事件数判定恢复正确，也不能将它们归并成单一根因。未改生产代码或测试断言；本环境未运行 Go 测试。
 - **下一步：** 将失败逐项单独运行并在各自测试前后加有针对性的 trace（尤其输出 snapshot surface 的 bounds/像素摘要、owner/snapshot frame 代际、Filter dependency/primitive input 的实际选择、feImage fragment 输出与 caller dst 提交前后像素）。先对比同一用例的 control 与 failing render。优先顺序：CombinedBackgroundInputs、NarrowBackgroundAlpha、RepeatedDualBackdrop；再查 Mask 两例与 late allocation failure。DEV-1075 独立处理，不能用修复 feImage snapshot 来推断 filterRes 采样问题已解决。
+
+
+## 2026-12-30 — Pattern href 超深模板链错误被部分吞掉：修复待定向复测
+
+- **用户测试日志：** 根目录 `debug.log`（blob SHA `77d94187fff0217cd85ec496217be2a34673420b`）记录 `go build ./...` 与 `go vet ./...` 通过；`go test ./... -timeout=300s` 失败，耗时 49.318s。共有 714 条顶层 FAIL、564 条子测试 FAIL 记录；子测试记录不另算独立用例。背景/feImage、ClipPath、CSS、嵌入 SVG、Pattern、Marker 等多个模块仍有失败。
+- **根因定位：** `resolvePatternDefinition` 在当前 Pattern 需要从 href 模板继承缺失内容/几何时，递归调用目标 Pattern resolver，却忽略其 `ok` 返回值。超过最大引用深度的递归目标返回失败后，调用方仍被错误地作为成功解析的 Pattern 返回，导致 `TestPatternHrefReferenceDepthLimit` 的 257 节点链被接受。
+- **修复：** 当当前 Pattern 确实需要模板，且本地 href 目标是 Pattern 时，递归模板解析失败即向上传播 `false`。自包含 Pattern 不进入该分支，因此仍保持“可选的无效/循环 href 不应禁用自身完整内容”的行为。
+- **提交：** `b356f6a4df54fcb0834da57d2afdd354b9abe585`（仅修改 `pattern.go`）。提交后重新读取源码，确认错误传播逻辑已写入 main。
+- **验证状态：** 远程 GitHub 编辑环境不能执行 Go 命令；本修复尚未由用户环境定向复测。请先运行 `go test -run '^TestPatternHrefReferenceDepthLimit$' -count=1 -v .`，再运行 `go test -run '^(TestPatternDefinitionsRespectCountAndAggregateBudgets|TestPatternHrefReferenceDepthLimit)$' -count=1 -v .`。注意本轮日志另有 `TestPatternDefinitionsRespectCountAndAggregateBudgets` 失败（实际收集 70 个，断言期望 64）；该问题未在本次提交中修改，需单独厘清 64 项硬上限与 256 层合法模板链的预算设计。
+- **工作区保护：** 本轮日志脚本仍运行 `git checkout .`（输出 `Updated 0 paths`）。本次远程编辑没有执行该命令；请从本地测试脚本移除它，避免后续丢弃 tracked 未提交改动。
