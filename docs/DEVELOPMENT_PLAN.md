@@ -7471,3 +7471,17 @@ This is evidence of a sampling-phase/resolution interaction with actual antialia
 - Image 8×8 输入 BackgroundImage alpha=167、SourceGraphic alpha约231；multiply 后 raster (1,1)=(0,80,16,247)，最终 (0,109,129,255)，期望 opaque black。13×11 中间 multiply raster (1,1)=(0,49,49,237)，最终 (0,71,23,255)，仍失败。
 - 因此“device-resolution capture 本身是否符合该几何与 alpha compositing 语义”应先于“filterRes 双重滤波”进行验证。之前的双重滤波假设仍可能成立，但本轮 capture trace 表明不能把根因单独归咎于 resample。下一步应在 capture 的两个 device pixel centers 建立独立 coverage/alpha 预期，检查 nested viewport affine transform、clip 和 layer compositing，再将同一场景的 device 与 filterRes 路径对照。
 - 不改变半开区域边界、blend 公式、测试期望或输出插值。未修改生产代码、测试断言和覆盖率；DEV-1075 仍 OPEN / P0。
+
+
+### DEV-1075 — capture trace 的几何语义校正：边界半覆盖属于预期（2026-12-30）
+
+最新根目录 debug.log SHA 为 7dbd19444f14f5dfb33875dc53e054611d07e3d1（18,828 bytes）。日志 pull 从 18e91c387 更新到 c823f95be，只包含两份开发文档变更；本轮源码和测试未变。go build ./...、go vet ./... exit 0；Alpha/Image 的 device-raster 子测试 PASS，filterRes 8×8 与 13×11 子测试仍 FAIL。
+
+重新结合 fixture 的仿射矩阵 matrix(0 1 -1 1 5 0) 与 capture trace 的局部坐标，修正上一条诊断：
+- 日志 point=(3,1) 对应设备像素中心约 (3.5,1.5)，逆变换 local=(0,1.5)，正好落在矩形 x=0 的左边界。该像素 layer alpha=80（约 0.5 × 0.5 opacity）符合边界抗锯齿的半覆盖预期，不构成 capture coverage 错误证据。
+- point=(4,1) 对应像素中心约 (4.5,1.5)，local=(1,0.5)，处于矩形内部；layer alpha=128 符合 0.5 opacity 的完整覆盖预期。
+- 因而 capture trace 的 80/128 差异本身是几何位置不同导致的合理结果，不能把“capture layer 已有非均匀值”表述为缺陷。此前提出先修 capture coverage 的优先级判断应撤回。
+- 但这两个 device pixel centers 正是 filterRes 目标 sample 重建所用的邻域 taps；filterRes sample center 映射到 device=(4,2)，其 regionLocal=(1,1)，处于目标矩形内部。把边界 pixel 与内部 pixel 双线性混合，可能把 device 网格上的边缘覆盖再次引入 filterRes sample。
+- 当前首要假设重新聚焦为 device surface -> filterRes 的输入重采样在仿射变换下跨越几何边界，导致目标网格 sample coverage 被邻域 tap 稀释。仍需独立基准确认，不能仅凭这一 trace 直接改算法。
+- 下一步增加最小对照：同一矩形/仿射 viewport，在 filterRes sample center 直接求几何 coverage，并与现有 device-surface bilinear reconstruction 比较；同时验证 device-raster 现有半覆盖值符合预期。Background region 半开边界仍需独立保留。
+- 本轮未修改生产代码、测试断言或覆盖率统计。DEV-1075 仍 OPEN / P0。
