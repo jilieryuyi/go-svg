@@ -230,7 +230,6 @@ func TestFeMergeUsesLatestNamedResultAndItsSubregion(t *testing.T) {
 
 // Consolidated from background_composed_affine_nested_svg_alpha_integration_test.go
 func TestComposedAffineNestedSVGRegionScopesBackgroundAlpha(t *testing.T) {
-	t.Setenv("GO_SVG_BACKGROUND_TRACE", "1")
 	for _, tc := range []struct {
 		name, filterRes string
 	}{
@@ -2938,7 +2937,6 @@ func TestComposedAffineNestedSVGBackgroundInputsShareHalfOpenRegionEdges(t *test
 
 // Consolidated from background_composed_affine_nested_svg_integration_test.go
 func TestComposedAffineNestedSVGRegionScopesBackgroundImage(t *testing.T) {
-	t.Setenv("GO_SVG_BACKGROUND_TRACE", "1")
 	for _, tc := range []struct {
 		name, filterRes string
 	}{
