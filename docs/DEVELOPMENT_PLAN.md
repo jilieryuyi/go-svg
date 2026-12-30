@@ -7943,3 +7943,14 @@ A new test-only independent geometry oracle was committed in `background_test.go
 - Commit `6cfdd53997afb1f7802a3c816210c7cde84bf790` renames the new helper to `buildMixedFeImageUseReferenceChainWithFilterScopesSVG` consistently. This leaves the existing Use fixture/tests intact.
 - **No runtime test result is available in this checkpoint.** The prior full suite did not run root tests at all; do not interpret its build success or pngdiff subtests as root-package validation.
 - Next: run `go vet ./...`, compile and run both Filter boundary tests plus the three pre-existing Use boundary tests, then resume mixed Mask/Clip/Filter runtime diagnosis.
+
+
+### DEV-1076 — feImage boundary verified; mixed Mask reference chain still open (2026-12-30)
+
+- Latest root `debug.log`: blob `f30f10aea31bd61df4c52e411e5748c396870e78` (567,487 characters; 4,746 lines). Pull advanced `main` from `6676dfa9d` to `7bb479603`.
+- `go build ./...` and `go vet ./...` both exit 0. The duplicate Filter/Use test-helper collision is fixed.
+- The focused feImage/Use boundary command passes all five tests: public Render accepts exactly 256 active scopes and rejects 257; the three pre-existing Use preflight exact/over/one-below cases also pass.
+- The mixed Mask/Clip/Use/Filter focused group still fails: 255/256 output alpha is 0xdf, the 257 case returns nil instead of `ErrDocumentTooComplex`, and the same-budget structural-failure test does not fail on its first attempt. The independent Mask descendant repair/retry test still produces transparent output after retry.
+- Full suite exits 1 after 47.810s with 717 fail records (including nested subtests). Pattern/Marker-context failures and DEV-1075 filterRes failures remain distinct workstreams.
+- Next actions: (1) make the Mask output sample unambiguously interior/full coverage, preserving the opaque-red assertion; (2) instrument or otherwise prove live scope counts across Mask/ClipPath/Use/Filter entry and exit, then fix the missing count or incorrect fixture; (3) isolate the Mask retry-to-transparent defect; (4) continue DEV-1075 separately. Do not raise the depth limit or weaken tests.
+- Verification is from the user's committed log only; no Go commands were executed in the remote GitHub editing environment.
