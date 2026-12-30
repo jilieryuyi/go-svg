@@ -1848,3 +1848,11 @@ go test -run '^TestComposedAffineNestedSVGRegionScopesBackgroundImage$' -count=1
 - 在 `engine.go` 的 `compositeSurfaceOverBackground` 与 `synchronizeBackgroundSurface`、以及 `background_filter_inputs.go` 的 `seedCurrentBackgroundScope` 中，尝试保留 `regionDeviceBounds` 包围范围内的边界穿越像素，供 filterRes 重建使用；目标采样中心的半开区域检查仍由 `resampleBackgroundFilterSurfaceToRaster` 保留。没有改动采样权重、blend 公式或测试期望。
 - 代码提交：`fc905e5cfc9be66aab0393c92f7b13a26026f4d3`（engine.go），`8a39bb68dc46bbdb1783049c24476556ba105940`（background_filter_inputs.go）。
 - **验证状态：** GitHub 编辑环境未运行 Go；上述修改是待用户本地定向测试验证的实验性修复。尚未证明能修复 DEV-1075，也未验证嵌套 Background 隔离、区域外泄漏及全量回归。DEV-1075 仍 OPEN / P0。
+
+
+## 2026-12-30 — DEV-1075：撤回边界采样 tap 实验
+
+- 用户最新根目录 `debug.log`（blob `bf52078f11f14a138f221eb3899fd68414934146`）记录：`go vet ./...` exit 0；三项定向测试均失败。
+- `TestComposedAffineNestedSVGBackgroundInputsShareHalfOpenRegionEdges` 出现区域外像素污染；BackgroundAlpha 与 BackgroundImage 的 device-raster、8×8 filterRes、13×11 anisotropic filterRes 子测试均失败。trace 证明取消像素中心区域筛选后，区域外颜色被复制/累积到 backdrop；filterRes 输入采样也仍未达到目标像素。
+- 因此撤回 `engine.go` 的 `compositeSurfaceOverBackground` / `synchronizeBackgroundSurface` 两处放宽，以及 `background_filter_inputs.go` 的嵌套 ancestor seed 放宽，恢复原有逐像素半开区域隔离。提交：`ce30cbce5d73511dd3aca655c27449d0c49b2f90`、`26af9eef5648fc82c37c26a19af7231ee10d4678`。
+- 没有修改测试期望、采样权重或 blend 公式。GitHub 编辑环境未执行 Go；回滚后的 targeted tests 尚待用户验证。DEV-1075 仍 OPEN / P0。
