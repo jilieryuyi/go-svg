@@ -5495,3 +5495,13 @@ go test -run '^(TestUserSpacePatternPercentagesIsolateMultipleUseNestedViewports
 - BackgroundImage/Alpha 也由活动 Background frame 的 device-space snapshot 重采样到 filterRes。单独开放 SourceGraphic direct path 不会解决 Background 输入采样；不能把 device snapshot 直接按 filterRes 坐标使用。
 - 下一步应评估 Background scope 如何安全提供 filterRes 级别的历史绘制快照，同时保留 scope、clip、opacity、Pattern、mask、嵌套 scope 和 surface budget 语义。可评估绘制命令重放或多分辨率快照，但暂不选定/实现方案。
 - 以上是控制流和数据来源事实；filterRes 是否必须按该方式重建历史 backdrop 仍需独立标准/测试验证。本轮未改生产代码、测试断言或覆盖率数字。DEV-1075 仍 OPEN / P0。
+
+
+## DEV-1075 — 最新日志复核：输入采样与输出恢复均有误差（2026-12-30）
+
+- 最新根目录 `debug.log` 对应测试代码 HEAD `28a92d4e4e2a5624630f6eae537da89d85eb9697`；当前 main 的 `4dbb5b0dd6f2a40c9df969f4a8b261423964527d` 只更新了该日志。日志中 build/vet 均 exit 0；Alpha/Image 两组 device-raster 子测试 PASS，8×8 和 13×11 filterRes 子测试均 FAIL。
+- 8×8 Alpha：Background 输入 alpha=84（tap 80/128/128/0）；SourceGraphic 输入约 223（tap 159/255/255/255）；输出恢复 RGBA=(44,0,0,44)，最终像素 (44,106,0,150)，期望 (128,64,0,192)。
+- 13×11 Alpha：Background 输入 alpha=121；最终 (117,69,0,186)，仍失败。BackgroundImage 最终 8×8=(0,109,129,255)、13×11=(0,71,23,255)，均期望 opaque black。
+- 纠正此前诊断：当前 `resampleBackgroundFilterSurfaceToRaster` 对区域外 tap 保留透明值及其插值权重，不会只对区域内 tap 重新归一化；日志 `weightSum=1.0`，并先对目标 sample center 执行 `backgroundPointInRegion`。不能把 tap 剔除归一化当作现状。
+- 证据表明输入采样和输出恢复均有偏差；13×11 输入更接近不透明但最终仍偏离期望。下一步应分别为输入和输出建立采样不变量测试，优先审计输出 `primitiveRegion` tap-center 限制及坐标约定。不得改 blend 公式、边界语义或测试期望来掩盖失败。
+- 本轮未改生产代码、测试断言或覆盖率数字。DEV-1075 仍 OPEN / P0。
