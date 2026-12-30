@@ -129,12 +129,7 @@ Already up to date.
     --- FAIL: TestComposedAffineNestedSVGRegionScopesBackgroundImage/anisotropic-fractional-filterRes (0.00s)
         background_test.go:2970: pixel inside composed transformed region = color.RGBA{R:0x0, G:0x47, B:0x17, A:0xff}, want opaque black
 FAIL
-FAIL	github.com/jilieryuyi/go-svg	0.073s
+FAIL	github.com/jilieryuyi/go-svg	2.087s
 FAIL
 
 ===== exit 1 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test -run '^(TestBackgroundAlphaFilterResMatchesBackgroundImageAcrossAffineRegionEdges|TestPatternedAffineBackgroundAlphaMatchesImageAtFilterRes|TestCapturedAffineBackgroundAlphaMatchesImageAtFilterRes)$' -count=1 -parallel=1 -timeout=180s . =====
-ok  	github.com/jilieryuyi/go-svg	0.050s
-
-===== exit 0 =====
