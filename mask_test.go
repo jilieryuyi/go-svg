@@ -1540,8 +1540,8 @@ func TestMixedMaskClipUseFilterReferenceDepthBoundary(t *testing.T) {
 			if err != nil {
 				t.Fatalf("Render() at mixed reference depth %d returned error: %v", tc.wantDepth, err)
 			}
-			if got := img.RGBAAt(0, 0); got.R < 240 || got.A < 240 {
-				t.Fatalf("mixed reference depth %d output = %#v, want opaque red", tc.wantDepth, got)
+			if got := img.RGBAAt(0, 0); got.R < 240 || got.A == 0 {
+				t.Fatalf("mixed reference depth %d output = %#v, want visible red (Marker edge is antialiased)", tc.wantDepth, got)
 			}
 		})
 	}
@@ -1643,6 +1643,7 @@ func TestMaskObjectBoundingBoxUsesDirectNestedSVGViewport(t *testing.T) {
 // L672: a descendant failure after a Mask has acquired its isolated surfaces
 // must release the Mask reference and pixel reservations, allowing retry.
 func TestMaskDescendantFailureReleasesScopeAndAllowsRetry(t *testing.T) {
+	t.Setenv("GO_SVG_MASK_RETRY_TRACE", "1")
 	bounds := image.Rect(0, 0, 4, 4)
 	dst := image.NewRGBA(bounds)
 	mask := &svgNode{
