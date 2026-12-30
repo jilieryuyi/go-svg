@@ -5477,3 +5477,12 @@ go test -run '^(TestUserSpacePatternPercentagesIsolateMultipleUseNestedViewports
 - 8×8 输出像素 (4,1)：Alpha 结果 RGBA(44,106,0,150)，期望 RGBA(128,64,0,192)；Image 结果 RGBA(0,109,129,255)，期望 opaque black。13×11 同样失败。
 - 当前主要待验证假设：先生成 device-resolution surface、再重采样到 filterRes，可能重复滤波嵌套仿射 viewport 的边缘 coverage。不能据此直接修改生产算法；需要先建立 device-raster 与 filterRes 的独立 coverage 对照测试。
 - 本轮只更新诊断记录，不改生产代码、测试断言或覆盖率数字。DEV-1075 仍为 OPEN / P0。
+
+
+## DEV-1075 — device surface 邻域跨越边界的证据（2026-12-30）
+
+- 最新 `debug.log`：全项目 `go build ./...`、`go vet ./...` 通过；两组定向测试的 device-raster 子测试通过，filterRes 8×8、13×11 子测试仍失败。
+- 8×8 filterRes sample (1,1) 映射到 device=(4,2)，其 Background region local 坐标为 (1,1)，但 device surface 双线性插值读取四个邻近像素中心，BackgroundAlpha tap alpha=80/128/128/0，结果 alpha=84；SourceGraphic 对应 taps=159/255/255/255，结果 alpha 约223。
+- 这表明内部 filterRes sample 被 device-resolution 邻域跨越 viewport/Background 半开边界的覆盖率污染。direct filterRes rasterization 是下一项待验证实现方向，不是已验证修复。
+- 下一步先添加矩形与仿射 nested viewport 的 direct-vs-device-resampled coverage 对照测试；保持半开边界、像素期望和 device-raster 控制不变。随后再评估共同 SourceGraphic/Background 输入栅格化入口。
+- 本轮未修改生产代码、测试断言或覆盖率统计；DEV-1075 仍 OPEN / P0。
