@@ -5486,3 +5486,12 @@ go test -run '^(TestUserSpacePatternPercentagesIsolateMultipleUseNestedViewports
 - 这表明内部 filterRes sample 被 device-resolution 邻域跨越 viewport/Background 半开边界的覆盖率污染。direct filterRes rasterization 是下一项待验证实现方向，不是已验证修复。
 - 下一步先添加矩形与仿射 nested viewport 的 direct-vs-device-resampled coverage 对照测试；保持半开边界、像素期望和 device-raster 控制不变。随后再评估共同 SourceGraphic/Background 输入栅格化入口。
 - 本轮未修改生产代码、测试断言或覆盖率统计；DEV-1075 仍 OPEN / P0。
+
+
+## DEV-1075 — direct SourceGraphic 路径与 Background snapshot 的限制（2026-12-30）
+
+- 最新 `debug.log`：`go build ./...`、`go vet ./...` PASS；两项 composed-affine Background 测试中 device-raster 子测试 PASS，filterRes 8×8、13×11 FAIL。
+- 源码复核发现 `applySVGFilter` 已有 filterRes direct SourceGraphic rendering：合成 raster transform 后直接 render 到 invocation source surface。但 `svgFilterSourceCanRenderDirectly` 在 `budget.background != nil` 时立即返回 false；本轮 fixture 正处于 `enable-background="new"` scope，因此仍回退 device scratch + bilinear resampling。
+- BackgroundImage/Alpha 也由活动 Background frame 的 device-space snapshot 重采样到 filterRes。单独开放 SourceGraphic direct path 不会解决 Background 输入采样；不能把 device snapshot 直接按 filterRes 坐标使用。
+- 下一步应评估 Background scope 如何安全提供 filterRes 级别的历史绘制快照，同时保留 scope、clip、opacity、Pattern、mask、嵌套 scope 和 surface budget 语义。可评估绘制命令重放或多分辨率快照，但暂不选定/实现方案。
+- 以上是控制流和数据来源事实；filterRes 是否必须按该方式重建历史 backdrop 仍需独立标准/测试验证。本轮未改生产代码、测试断言或覆盖率数字。DEV-1075 仍 OPEN / P0。
