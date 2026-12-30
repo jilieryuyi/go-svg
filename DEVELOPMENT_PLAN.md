@@ -31138,3 +31138,14 @@ Remove-Item Env:GO_SVG_PATTERN_TRACE_ID
 - **结论边界：** trace 证明输入采样策略不同及输出阶段再次筛选 tap，但尚未证明单独改变某一阶段就能满足 SVG 像素语义。不得放宽半开 region、取消归一化、加全局半像素偏移或修改期望值。
 - 本轮无生产代码/测试代码修改；仅更新证据。未运行全量测试、Race、Fuzz、coverage。
 - 下一步：先建立独立采样不变量测试，再设计保留 Background frame/snapshot 坐标、嵌套 scope 和预算生命周期的 Background-aware direct filterRes capture 原型。
+
+## 2026-12-30 — isolated reference-depth rerun: all focused cases pass
+
+- Latest root `debug.log` blob: `e47de343ffa8c64732dfbfb0b645ef5d7b7bacab` (1,462 bytes), recorded on test-source HEAD `d992a94d7c6867f6a371aff6c66e5e3377567563`; commit `54f5ae2f4cb38e2e56423474748a8e571a155734` changes only `debug.log`.
+- `go build` PASS; `go vet` PASS.
+- `go test -run '^(TestUseReferenceDepthAcceptsExactLimit|TestUseReferenceDepthRejectsOneOverLimit)$' -count=1 -parallel=1 -timeout=180s -v .`: both PASS (0.89s each; package 1.840s).
+- `go test -run '^TestUseReferenceDepthLimitWithSymbolAndNestedViewport$' -count=1 -parallel=1 -timeout=180s -v .`: PASS (2.71s; package 2.767s). The Symbol → nested SVG viewport → use fixture that appeared at the timeout point in the prior broad run completes successfully in isolation.
+- Interpretation: there is no reproducible standalone failure or 180-second timeout in these three focused cases. The earlier broad-run timeout/stack is still historical evidence of a possible suite-level interaction, cumulative workload, or environment-sensitive slowdown; it does not establish that this individual test is inherently slow or that repeated CSS rule collection is the sole root cause. DEV-1076 should remain OPEN/P1 as an investigation item, with diagnosis narrowed to reproducing the timeout in a broader run and measuring cumulative cost before changing traversal/CSS code.
+- This log does not contain `go test ./...` or a complete root-package test run, so it does not establish broad test-suite health. No race, coverage, fuzz, benchmark, or conformance result is present. No source or test assertions changed in this checkpoint.
+- DEV-1075 BackgroundAlpha/BackgroundImage filterRes mismatch remains OPEN/P0 and is not addressed by these focused <use> tests.
+- Next: run a bounded broader package test (e.g. `go test -timeout=180s -count=1 -parallel=1 .`) and capture the complete log; if it again times out, retain the full goroutine dump and profile/trace the broad run rather than inferring a standalone test defect. Keep all assertions and reference-depth limits unchanged.
