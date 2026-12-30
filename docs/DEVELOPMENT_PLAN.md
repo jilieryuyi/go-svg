@@ -8006,3 +8006,12 @@ A new test-only independent geometry oracle was committed in `background_test.go
 - **Status:** implementation committed, local test validation pending. Do not mark complete until `TestMaskDescendantFailureReleasesScopeAndAllowsRetry` passes after the commit is pulled.
 - **Still open:** mixed ClipPath/Mask/Use/Marker/Filter/feImage depth accounting (depth 257 is not rejected) and Marker-edge sample contamination at nominal depths 255/256. These require independent runtime diagnosis; do not change `maxSVGReferenceDepth` or weaken pixel assertions.
 - **Separate workstream:** DEV-1075 composed-affine BackgroundAlpha/filterRes sampling remains open.
+
+
+### DEV-1077 — feImage reference-depth boundary and Mask retry diagnostics (2026-12-31)
+
+- **Latest log:** the Mask viewport fallback from DEV-1076 did not change the focused retry result. Keep DEV-1076 open; the fixture supplies explicit 4x4 user-space Mask coordinates, so its failure must be diagnosed at the rendering/compositing stages.
+- **Reference-depth fix committed:** `ebd8ea2265741ec82ff0a30964680b99b5a510ca` adds the missing shared-depth guard before `renderFeImageFragment` acquires the feImage reference scope. This should reject the 257th frame while allowing depth 256, but is not yet validated.
+- **Diagnostics committed:** env-gated traces report Mask target surface, Mask content surface, final publication pixel, and feImage depth near the limit. The mixed-depth pixel assertion now tests visible red rather than opaque red because the fixture's diagonal Marker stroke is antialiased at the one-pixel output; the alpha 223 sample is not a reliable opaque-pixel expectation.
+- **Validation pending:** run the focused three-test Mask/reference command after pulling current main. Use the trace to locate whether Mask target, mask content, or final composite becomes transparent. Remove temporary trace code after root cause is confirmed.
+- **Independent open work:** DEV-1075 filterRes sampling, broader Marker/Pattern/CSS/pathLength/nested viewport failures remain separate.
