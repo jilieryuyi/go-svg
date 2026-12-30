@@ -7398,3 +7398,16 @@ This is evidence of a sampling-phase/resolution interaction with actual antialia
 - 根因二：通用 restore closure 不级联。child scope 退出后应先恢复到 pending snapshot，再由 snapshot owner 显式重试 restore；不能把“直接恢复 owner”当作自动级联契约。已调整 `TestBackgroundCaptureRollbackWaitsForNestedSnapshotUnwind` 验证两阶段 unwind 和 owner rollback。
 - 源码提交：`36794212c9dccfbff8357e4dbbc628c03367a930`（`engine.go`、`background_test.go`）。
 - **验证状态：NOT RUN。** 远程 GitHub 编辑环境无法运行 Go。需要优先运行 unavailable Background success/error/panic、fractional viewport snapshot 和嵌套 snapshot rollback 测试；同时确认此前 DEV-1078 feImage 测试不回归。DEV-1075 affine filterRes 失败仍保持 OPEN。
+
+
+### DEV-1075 — 同点输入重采样证据与双重栅格化风险（2026-12-30）
+
+最新根目录 `debug.log` 记录本轮 Alpha/Image 定向测试仍失败；`go build ./...` 与 `go vet ./...` 均 exit 0。
+
+- 8×8 同一 filterRes raster cell (1,1) 的 SourceGraphic 与 Background 输入均映射到 device=(4,2)，两条输入路径使用相同的四 tap 坐标和 0.25 权重。SourceGraphic tap alpha 为 159/255/255/255；Background tap alpha 为 80/128/128/0，其中最后一个 tap 的中心位于 Background 区域半开右边界之外。
+- 本轮 Background 输入采样结果为 alpha=84；SourceGraphic 输入约为 alpha=223。与此前日志中的 alpha=112/223 不同，说明 fixture/诊断代码已有变化，历史数值不可混用；应以同一轮日志中同一采样点的 trace 为准。
+- 输出到 device pixel (4,1) 时，8×8 filterRes 坐标约为 (1.5,1.083333)，恢复采样位置为 (1,0.583333)。Alpha 路径报告 weightSum=0.583333；最终像素为 RGBA(44,106,0,150)，期望 RGBA(128,64,0,192)。Image 路径最终像素为 RGBA(0,109,129,255)，期望 opaque black。
+- 13×11 Alpha 最终像素为 RGBA(117,69,0,186)；Image 最终像素为 RGBA(0,71,23,255)，仍不符合预期。
+- 新证据确认两种输入使用一致的采样网格映射；因此不能把根因归结为 Background 与 SourceGraphic 的坐标变换不一致。更值得验证的是：当前架构先在 device-resolution surface 上栅格化 SVG 内容，再双线性重建到 filterRes；仿射嵌套 viewport 的边缘覆盖率可能因此被重复滤波。此项是待验证的架构假设，不是已证明的修复结论。
+- 不得直接改变 Background 半开区域规则、输出 tap 归一化、blend 公式或测试期望。下一步应建立一个同一矢量几何在 device-raster 与 filterRes 空间的独立 coverage 对照测试，并记录未经 filterRes 重采样的几何覆盖率基准；若证实重复滤波，再沿 SourceGraphic 与 Background 的共同输入构造路径设计 filterRes 原生栅格化，确保 Background region 仍按其独立语义裁切。
+- 本轮未改生产算法、测试断言或覆盖率统计。DEV-1075 保持 OPEN / P0。
