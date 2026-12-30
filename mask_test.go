@@ -1673,7 +1673,8 @@ func TestMaskDescendantFailureReleasesScopeAndAllowsRetry(t *testing.T) {
 		maskStack: make(map[string]bool), filterStack: make(map[string]bool),
 	}
 
-	err := renderNode(dst, target, svgStyle{}, identity(), nil, nil, ids, useStack, clipStack, budget)
+	initialStyle := inheritedSVGStyleForNode(nil)
+	err := renderNode(dst, target, initialStyle, identity(), nil, nil, ids, useStack, clipStack, budget)
 	if !errors.Is(err, ErrUnsupportedTransform) {
 		t.Fatalf("renderNode() with invalid Mask descendant transform = %v, want ErrUnsupportedTransform", err)
 	}
@@ -1684,7 +1685,7 @@ func TestMaskDescendantFailureReleasesScopeAndAllowsRetry(t *testing.T) {
 	}
 
 	delete(mask.children[0].attrs, "transform")
-	if err := renderNode(dst, target, svgStyle{}, identity(), nil, nil, ids, useStack, clipStack, budget); err != nil {
+	if err := renderNode(dst, target, initialStyle, identity(), nil, nil, ids, useStack, clipStack, budget); err != nil {
 		t.Fatalf("renderNode() retry with the same document and budget: %v", err)
 	}
 	if len(budget.maskStack) != 0 || len(budget.filterStack) != 0 ||
