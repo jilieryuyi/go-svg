@@ -1639,3 +1639,22 @@ go test -run '^TestComposedAffineNestedSVGRegionScopesBackgroundAlpha$/(filterRe
 - **Harness safety:** the log still runs `git checkout .` before pulling. It reports zero paths updated in this run, but the command can discard tracked uncommitted work and should be removed from the user's harness.
 - **Execution boundary:** the log does not record `git status`, the exact pre-test checkout HEAD, or `go version`. All outcomes above are transcribed from this user-provided log; the remote GitHub editing environment did not execute Go commands.
 - **Next:** on a cleanly recorded checkout, run the three focused Mask cases before adding instrumentation. Then isolate the marker diagonal from the full-coverage pixel oracle and trace actual simultaneous Mask/ClipPath/Use/Marker/Filter/feImage scope entry/exit. Separately investigate the transparent retry and DEV-1075 filterRes sampling. Do not change `maxSVGReferenceDepth`, relax assertions, or claim a fix until runtime evidence supports it.
+
+
+
+## 2026-12-31 — focused Mask rerun confirms all three defects persist
+
+- **Log provenance:** root `debug.log` blob `f1622c9dee1fbb8454e5391ceb84818c49756df3`, committed in `4d84a8618da68a7ed5d176f1012d5b28fc17f7ec` (4,701 lines; 562,403 characters). The log pulls `main` from `231a79560` to `534f16b26`; that pull contains documentation changes only.
+- **Build/static checks:** `go build ./...` and `go vet ./...` exit 0.
+- **Full suite:** `go test ./... -timeout=300s` exits 1 after 45.361s. Root package fails; `cmd/pngdiff` passes from cache; `cmd/svg2image` has no test files. There are 717 top-level `--- FAIL:` records (not a unique-defect count; nested failures are additional).
+- **Important new evidence — focused Mask rerun was executed:** `go test -run '^(TestMixedMaskClipUseFilterReferenceDepthBoundary|TestMixedMaskClipUseFilterReferenceFailureAllowsSameBudgetRetry|TestMaskDescendantFailureReleasesScopeAndAllowsRetry)$' -count=1 -v -timeout=180s .` exits 1 after 0.537s. All three tests fail:
+  - Depth 255 and 256 still produce `(R,G,B,A)=(223,0,0,223)`, expected opaque red.
+  - Depth 257 still returns nil instead of `ErrDocumentTooComplex`.
+  - Same-budget retry's first render still returns nil instead of the expected complexity error.
+  - Mask descendant retry still produces a fully transparent pixel.
+  This is now direct focused-test evidence, not merely a full-suite observation. No runtime scope instrumentation or source fix is present in the log.
+- **DEV-1075:** the full-suite failure remains in the composed-affine BackgroundAlpha/filterRes sampling cases; keep this separate from the focused Mask defects.
+- **Other clusters:** Marker geometry/orientation/context paint; Mask semantics; Use context paint; nested SVG transforms; CSS paint and property applicability; pathLength/dashes; Pattern href/contextual paint/cache and periodicity continue to fail.
+- **Harness safety:** `git checkout .` still appears before pull. Remove it; it can discard tracked uncommitted work. The log still omits `git status`, exact pre-test HEAD and `go version`.
+- **Execution boundary:** build, vet, full-suite and focused-test outcomes above are from the user's committed log. The remote GitHub editing environment did not execute Go commands.
+- **Next:** the focused test confirms the three Mask failures and should now be the baseline. Do not rerun the same command without a code/fixture change. Inspect the reference-scope implementation and the Mask failure/retry path, instrument actual acquire/release counts and Mask surface publication, then run the focused command again. Separately resolve the Marker-diagonal pixel coverage ambiguity and DEV-1075 filterRes sampling. Do not alter the global depth limit or weaken assertions.
