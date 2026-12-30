@@ -550,8 +550,9 @@ func (b *temporarySurfaceBudget) synchronizeBackgroundSurface(dst *image.RGBA) {
 	}
 	for y := bounds.Min.Y; y < bounds.Max.Y; y++ {
 		for x := bounds.Min.X; x < bounds.Max.X; x++ {
-			// Preserve boundary-crossing pixels for later filterRes
-			// reconstruction. The region remains enforced at sample centers.
+			if frame.hasRegion && !backgroundPixelInRegion(frame, x, y) {
+				continue
+			}
 			si, di := dst.PixOffset(x, y), frame.surface.PixOffset(x, y)
 			copy(frame.surface.Pix[di:di+4], dst.Pix[si:si+4])
 		}
