@@ -7976,3 +7976,15 @@ A new test-only independent geometry oracle was committed in `background_test.go
 - **Other open clusters in this run:** Marker orientation/viewport/context paint; Mask type/luminance/geometry; Pattern href/context cache/coordinate modes/opacity/periodicity; CSS paint resolution and cascade; pathLength/dash calibration; nested SVG viewport transform. Do not aggregate nested subtest failures as unique defect counts.
 - **Next action:** instrument test-only scope acquire/release boundaries with kind and before/after active counts, plus a fully covered Mask pixel independent of Marker antialiasing. Keep production limits and assertions unchanged until evidence establishes the actual scope count. Then run focused Mask boundary/retry tests, related module tests, full suite, build and vet on the same recorded HEAD.
 - **Temporary diagnostics:** the latest log is dominated by background-resample/sourcegraphic-resample/pattern-trace output. After root-cause isolation, gate or remove temporary tracing and verify it does not alter behavior.
+
+
+
+### DEV-1076 — latest root log confirms no runtime progress (2026-12-31)
+
+- Root `debug.log` blob `6b718eb153e4d507e541ac689709fcb5508d6aa2` (commit `231a79560b51176ee59ce6f3797317a96016cbdc`; 4,677 lines) pulls only the documentation commits from `e6565de` to `f2eed3f`; no production-source change is included in that pull.
+- `go build ./...` and `go vet ./...` pass. `go test ./... -timeout=300s` fails after 44.882s with 714 top-level FAIL records; nested subtest records are not unique-defect counts.
+- The mixed Mask/Clip/Use/Filter depth test still reports alpha 223 at nominal 255/256 and no error at 257. Its same-budget retry companion still does not fail on the first attempt. The Mask descendant failure/retry still ends with a transparent target. No focused Mask command appears in this log; do not call these focused-test results.
+- DEV-1075 remains separate: composed-affine BackgroundAlpha filterRes raster and anisotropic filterRes output mismatches persist. Other broad failure groups include nested feImage/background snapshots, Mask semantics, Pattern/Marker contextual paint, CSS paint/cascade, pathLength/dashes and nested SVG viewport transforms.
+- The log emits 72 background-resample, 80 sourcegraphic-resample and 575 pattern-trace lines. Gate/remove temporary tracing after diagnosis. The harness still executes `git checkout .`; remove it because it can discard tracked uncommitted work.
+- **Next:** run the three focused Mask tests on a precisely recorded HEAD; make the coverage sample independent of Marker antialiasing; add test-only acquire/release tracing for each reference kind and verify maximum simultaneous depth. Investigate the Mask retry and DEV-1075 sampling separately. Do not adjust the global reference limit or weaken assertions.
+- Evidence is user-log-only. The remote GitHub editing environment did not run Go; `git status`, pre-test HEAD and `go version` are absent from the log.
