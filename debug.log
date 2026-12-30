@@ -10,6 +10,11 @@ Already up to date.
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test -run '^TestMixedFeImageUseReferenceDepthAcceptsExactLimit$' -count=1 -parallel=1 -timeout=180s . =====
-ok  	github.com/jilieryuyi/go-svg	14.392s
+ok  	github.com/jilieryuyi/go-svg	14.287s
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test -run '^(TestMixedFeImageUseReferenceDepthAcceptsExactLimit|TestMixedFeImageUseReferenceDepthAcceptsOneBelowLimit|TestMixedFeImageUseReferenceDepthRejectsOneOverLimit)$' -count=1 -parallel=1 -timeout=180s . =====
+ok  	github.com/jilieryuyi/go-svg	43.070s
 
 ===== exit 0 =====
