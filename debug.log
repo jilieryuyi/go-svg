@@ -135,13 +135,13 @@ Already up to date.
 [background-output] tap=(2,2) device=(4.272727,1.034965) regionLocal=(0.307692,0.727273) localOK=true inRegion=true rgba=color.RGBA{R:0x0, G:0x0, B:0x3d, A:0xff}
 [background-output] tap=(3,2) device=(4.272727,1.958042) regionLocal=(1.230769,0.727273) localOK=true inRegion=true rgba=color.RGBA{R:0x0, G:0x0, B:0x0, A:0xff}
 [background-output] result=color.RGBA{R:0x0, G:0x0, B:0xf, A:0xff} weightSum=0.791667
---- FAIL: TestComposedAffineNestedSVGRegionScopesBackgroundImage (0.00s)
+--- FAIL: TestComposedAffineNestedSVGRegionScopesBackgroundImage (0.01s)
     --- FAIL: TestComposedAffineNestedSVGRegionScopesBackgroundImage/filterRes-raster (0.00s)
         background_test.go:2974: pixel inside composed transformed region = color.RGBA{R:0x0, G:0x15, B:0x5, A:0xff}, want opaque black
     --- FAIL: TestComposedAffineNestedSVGRegionScopesBackgroundImage/anisotropic-fractional-filterRes (0.00s)
         background_test.go:2974: pixel inside composed transformed region = color.RGBA{R:0x0, G:0x0, B:0xf, A:0xff}, want opaque black
 FAIL
-FAIL	github.com/jilieryuyi/go-svg	1.028s
+FAIL	github.com/jilieryuyi/go-svg	0.067s
 FAIL
 
 ===== exit 1 =====
