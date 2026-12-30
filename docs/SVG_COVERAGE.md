@@ -53,3 +53,9 @@ When a requirement changes, update the appropriate normative ledger with its exa
 - The user reported PASS for the paired nested-group BackgroundImage publication and BackgroundAlpha/backdrop regression tests.
 - This supports the implementation behavior that a final `feComposite` result consuming BackgroundImage is a foreground contribution rather than a full backdrop replacement. It does not establish a normative SVG clause, independent visual interoperability, full-suite status, or any coverage percentage. No SVG 2 or SVG 1.1 ledger row is upgraded.
 - Nested feImage retry allocation and multi-level dual-backdrop isolation remain open; see `docs/TESTING.md`.
+
+
+## Verification boundary (2026-12-30, DEV-1075)
+
+- The user's latest log confirms both composed-affine BackgroundAlpha/BackgroundImage device-raster cases pass, while the corresponding 8×8 and 13×11 filterRes cases fail in a focused run. This is implementation-level regression evidence for a filterRes sampling defect, not a normative clause pass.
+- SVG 1.1 legacy `enable-background` compatibility remains under investigation. No SVG 2 or SVG 1.1 ledger row is upgraded, no conformance percentage is calculated, and the focused run does not establish independent visual interoperability.
