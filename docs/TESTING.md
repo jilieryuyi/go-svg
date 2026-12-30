@@ -1658,3 +1658,12 @@ go test -run '^TestComposedAffineNestedSVGRegionScopesBackgroundAlpha$/(filterRe
 - **Harness safety:** `git checkout .` still appears before pull. Remove it; it can discard tracked uncommitted work. The log still omits `git status`, exact pre-test HEAD and `go version`.
 - **Execution boundary:** build, vet, full-suite and focused-test outcomes above are from the user's committed log. The remote GitHub editing environment did not execute Go commands.
 - **Next:** the focused test confirms the three Mask failures and should now be the baseline. Do not rerun the same command without a code/fixture change. Inspect the reference-scope implementation and the Mask failure/retry path, instrument actual acquire/release counts and Mask surface publication, then run the focused command again. Separately resolve the Marker-diagonal pixel coverage ambiguity and DEV-1075 filterRes sampling. Do not alter the global depth limit or weaken assertions.
+
+
+## 2026-12-31 — Mask retry viewport fallback fix committed; validation pending
+
+- **Source change:** commit `e20ebc76fc75387b3b6a75228c025c5f6d56310a` updates `engine.go` so userSpaceOnUse Mask default-region dimensions and percentage x/y/width/height resolve against the already-resolved `parentViewportWidth/Height`, not possibly-zero `budget.viewportWidth/Height`.
+- **Root cause:** `renderNode` computes a parent-viewport fallback when a directly supplied render budget has no viewport dimensions, but the Mask region calculation previously ignored that fallback. In `TestMaskDescendantFailureReleasesScopeAndAllowsRetry`, the retry therefore computed a zero-width/height default Mask region and returned without painting.
+- **Validation status:** source-level diagnosis and patch only. No Go test was run by the remote editing environment. The prior user log remains the baseline; this change must be validated locally.
+- **Next command after pulling this commit:** `go test -run '^TestMaskDescendantFailureReleasesScopeAndAllowsRetry$' -count=1 -v -timeout=60s .`. If it passes, run the three-test Mask/reference-depth focused command; the two depth-boundary/retry defects are not addressed by this viewport fix.
+- Do not mark DEV-1076 resolved until the local focused test confirms the retry paints and leaves the budget clean.
