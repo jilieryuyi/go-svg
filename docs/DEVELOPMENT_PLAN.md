@@ -8103,3 +8103,12 @@ A new test-only independent geometry oracle was committed in `background_test.go
 - 本轮没有生产代码修改。该日志没有报告 build/vet/full-suite/race/coverage；远程 GitHub 环境未执行 Go。DEV-1075 继续 OPEN/P0。
 - 下一步新增独立测试：用同一变换矩阵枚举目标采样中心、源像素中心及源像素覆盖区域，验证边界像素贡献规则；再分别测试 Background 输入重建与完成滤镜的输出重建。测试必须同时断言区域内结果与区域外不泄漏。
 - Harness 仍执行 `git checkout .`；应删除该破坏性命令，并记录测试前工作区状态、HEAD 和 Go 版本。
+
+
+### DEV-1075 — 2026-12-31 重复复测确认结果稳定
+
+- 新日志 blob：`0d0ebe845a38450fdbfaf137506e937505cfd6c7`（18,072 bytes）；main 测试前 HEAD 为 `101f1404d4282df3be23400d3b5037d4f74c3957`。根目录仍只有 `debug.log`。
+- 重复运行 `TestComposedAffineNestedSVGRegionScopesBackgroundAlpha`，输出与上一轮一致：device-raster PASS；filterRes-raster FAIL（实际 RGBA 117,69,0,186，期望 128,64,0,192）；anisotropic-fractional-filterRes FAIL（实际 RGBA 100,77,0,178，期望 128,64,0,192）。本轮测试耗时约 0.047s。
+- 两个边界用例再次 PASS：`TestBackgroundRegionPreservesHalfOpenPixelCentersAfterAffineTransform`、`TestBackgroundRegionUsesOffsetDestinationPixelCenters`。本轮用时约 0.044s。
+- 结果与前一轮完全一致，支持失败可重复而非偶发波动；没有增加根因证据，也不足以选择采样算法。保持 DEV-1075 OPEN/P0，不改生产代码和期望像素。
+- 日志仍显示 harness 运行 `git checkout .`（本轮显示 0 paths），应从 harness 删除以免未来覆盖 tracked 未提交修改。日志未提供 build/vet/full-suite/race/coverage 结果。
