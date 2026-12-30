@@ -1805,3 +1805,12 @@ go test -run '^TestComposedAffineNestedSVGRegionScopesBackgroundAlpha/anisotropi
 - `TestBackgroundRegionPreservesHalfOpenPixelCentersAfterAffineTransform` 与 `TestBackgroundRegionUsesOffsetDestinationPixelCenters` 再次 PASS，耗时约 0.044s。
 - 重复结果增强可重复性证据，但不构成新根因证明。DEV-1075 仍 OPEN/P0；没有修改生产代码或测试期望。
 - 日志未报告 build/vet/full-suite/race/coverage；harness 仍执行 `git checkout .`，应删除。
+
+
+## 2026-12-31 — DEV-1075 再次复测
+
+- 日志 blob：`e687f09da57d6f4ba177417029f030fb16815ab5`（17,464 bytes）；测试前 main HEAD：`1e069cfb7fd9f40930bc27b316e26e9e620e886d`。根目录仅有 `debug.log`。
+- `TestComposedAffineNestedSVGRegionScopesBackgroundAlpha`：device-raster PASS；filterRes-raster FAIL，实际 (117,69,0,186)，期望 (128,64,0,192)；anisotropic-fractional-filterRes FAIL，实际 (100,77,0,178)，期望 (128,64,0,192)。耗时约 0.048s。
+- 本轮没有运行独立边界用例，不将之前轮次的 PASS 记成本轮结果。
+- 输出重建 trace 显示 8x8 案例四个 taps 权重为 0.416667/0.416667/0.083333/0.083333，最后一个为透明；13x11 案例前两个透明 taps 权重合计 0.208333，后两个 tap 分别为 0x7a、0x80。此为输出重建阶段的直接观测，不足以证明透明 tap 应当被裁掉。不得更改期望像素或放宽区域保护。
+- 本轮没有生产代码改动；未报告 build/vet/full-suite/race/coverage。DEV-1075 仍 OPEN/P0。
