@@ -1563,3 +1563,10 @@ go test -run '^TestComposedAffineNestedSVGRegionScopesBackgroundAlpha$/(filterRe
 - **Fuzz/quality scope:** ordinary `go test` executes the checked-in Fuzz seed corpus, and the recorded seed cases pass. This is not a time-bounded fuzz campaign. No `-race`, coverage, benchmark, or external SVG conformance-suite command appears in this log.
 - **Execution boundary:** all Go outcomes above are transcribed from the user's root log. The remote GitHub editing environment did not execute Go. No new build/test pass is claimed beyond the commands recorded in the log.
 - **Next focused work:** (1) repair the public feImage exact-depth fixture so its true live-scope total is exactly 256 and add a one-over companion; (2) instrument the mixed Mask chain's actual scope entry/exit and fix the full-pixel marker fixture independently; (3) run the Mask retry case alone; (4) continue DEV-1075 with its existing independent filterRes oracle work. Preserve all production limits and assertions.
+
+
+## 2026-12-30 — corrected public feImage depth fixture committed; runtime verification pending
+
+- Commit `05d3bbeea9273b39b3469d18f8f1dd38a30ef03c` replaces the prior real-render exact-depth fixture with a builder that counts each actual reference scope. The outer Filter+feImage contributes 2; each nested `<use>` contributes 1; each nested Filter+feImage contributes 2.
+- The exact case now constructs 84 `<use>` edges and 85 nested Filter+feImage edges: `2 + 84 + 2×85 = 256`. A new public-Render over-limit case constructs 85 of each: `2 + 85 + 2×85 = 257` and expects `ErrDocumentTooComplex`.
+- This is a test-fixture correction only. No production reference-depth accounting or global limit changed. The GitHub editing environment cannot execute Go, so both new tests are **NOT RUN / pending user-local validation**. Do not mark the boundary fixed until the exact and one-over tests run successfully.
