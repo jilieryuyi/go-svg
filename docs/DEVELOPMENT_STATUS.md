@@ -5542,3 +5542,15 @@ go test -run '^(TestUserSpacePatternPercentagesIsolateMultipleUseNestedViewports
 - SourceGraphic 是独立问题：8×8 raster (1,2) 混入 alpha=0x8f 的几何边缘 tap，输入 alpha=0xf1，multiply 输出残留蓝色 0x0e；13×11 raster (1,2) 输入 alpha=0xe6，raster (2,2) 的混合输出残留蓝色 0x0c。不得把 SourceGraphic 几何抗锯齿与 Background scope tap 丢失混为单一根因。
 - 输出恢复 trace 也显示 2×2 footprint 包含不同 alpha/颜色的 primitive 栅格像素，但目前不能据此断言 output reconstruction 是唯一根因。下一步分别建立 Background scope mask、SourceGraphic direct coverage、filterRes 输出恢复的不变量测试，再确定符合 SVG 语义的修复方案。
 - 不改 blend 公式、半开边界、像素期望或 SourceGraphic alpha 归一化。本轮未修改生产代码和测试断言；DEV-1075 继续 OPEN / P0。全量测试、race、fuzz、coverage、benchmark、独立渲染器比对均未验证。
+
+
+## DEV-1075 — 2026-12-30 最新复测：Background scope mask 与 SourceGraphic edge 分离
+
+- 最新根目录 `debug.log` 为 32,902 bytes，blob `ed3bae475d00308175285124d98c2a03e08d69f2`。main HEAD `8780dd1fecd42f8cf6af68628219d0ed95f7037a` 的提交仅修改日志（16 additions、7 deletions），没有修改渲染器或测试源码。
+- 核心命令 `go test -run '^TestComposedAffineNestedSVGRegionScopesBackground(Alpha|Image)$' -count=1 -parallel=1 -timeout=180s .` exit 1。两组 device-raster controls 通过；filterRes-raster 与 anisotropic-fractional-filterRes 两种子测试在 Alpha、Image 中均失败。日志中的 `go build` 和 `go vet` 均 exit 0。
+- Alpha 最终像素：8×8 为 RGBA(0x75,0x45,0,0xba)，13×11 为 RGBA(0x7f,0x40,0,0xbf)，期望 RGBA(0x80,0x40,0,0xc0)。Image 最终像素分别为 RGBA(0,0x15,0x05,0xff)、RGBA(0,0,0x0f,0xff)，期望 opaque black。
+- 8×8 Background filterRes raster (2,2) 中心映射 device=(3.25,3.5)、scope-local=(1.75,1.75)，确实位于 2×2 scope 内；但 device taps (2,3)、(3,3) 均在 pixel-center region mask 外，故该内部 filterRes 样本的 Background 输入变为透明。13×11 raster (2,2) 则保留三个 tap，得到 RGBA(0,128,0,128)。这是当前最直接的 Background scope 重建不变量缺口。
+- SourceGraphic 是独立问题：8×8 raster (2,2) 的 SourceGraphic taps 全部不透明，但 Background 已透明；因此此点不能归因于 SourceGraphic 几何边缘。另一个 raster (1,2) 混入 alpha=0x8f 的 SourceGraphic 边缘 tap，multiply 输出残留蓝色 0x0e；13×11 对应 source alpha=0xe6，另一个输出样本残留蓝色 0x0c。不得把这两条路径合并成一个未经证明的根因。
+- 输出恢复阶段仍会混合 primitive raster 中透明、部分覆盖和不透明的样本，需要独立合成已知 raster 的测试；现有 trace 不足以断言它是唯一根因。
+- 本轮没有修改生产代码和测试源码；不修改 blend 公式、半开 scope 语义、期望像素或 SourceGraphic alpha 归一化。DEV-1075 继续 OPEN / P0。build/vet 有日志通过证据，核心回归失败；全量、race、fuzz、coverage、benchmark、独立渲染器比对尚未验证。
+- 下一步分别建立 Background sample-center/mask、SourceGraphic 几何 coverage、输出恢复三个最小独立不变量测试，再根据测试确定生产修复。
