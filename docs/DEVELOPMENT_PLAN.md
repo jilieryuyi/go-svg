@@ -7935,3 +7935,11 @@ A new test-only independent geometry oracle was committed in `background_test.go
 - The fixture alternates actual `<use>` references with `<rect filter=...>` references whose Filter contains a valid `<feImage>`; all feImage nodes remain in legal filter context.
 - **NOT RUN:** neither the new exact-depth nor one-over test has been executed after this commit. No production code or reference limit changed. Await user log evidence before declaring the accounting boundary correct.
 - Required command: `go test -run '^(TestMixedFeImageUseReferenceChainRendersAtExactDepthLimit|TestMixedFeImageUseReferenceChainRenderRejectsOneOverDepthLimit)$' -count=1 -v -timeout=180s .`. Then rerun the previous mixed Mask/Clip/Use/Filter and Symbol/nested-SVG boundary tests.
+
+
+### DEV-1076 — test helper collision fixed; runtime verification pending (2026-12-30)
+
+- Latest root `debug.log` (blob `8d750f0c78baec93699f9e0bf03a7f561bdfe672`) shows `go vet ./...` and every root-package test command blocked at compile time by a duplicate helper declaration: `buildMixedFeImageUseReferenceChainSVG` existed in both `use_test.go` and the new `filter_test.go`; the old helper also has a one-argument API.
+- Commit `6cfdd53997afb1f7802a3c816210c7cde84bf790` renames the new helper to `buildMixedFeImageUseReferenceChainWithFilterScopesSVG` consistently. This leaves the existing Use fixture/tests intact.
+- **No runtime test result is available in this checkpoint.** The prior full suite did not run root tests at all; do not interpret its build success or pngdiff subtests as root-package validation.
+- Next: run `go vet ./...`, compile and run both Filter boundary tests plus the three pre-existing Use boundary tests, then resume mixed Mask/Clip/Filter runtime diagnosis.
