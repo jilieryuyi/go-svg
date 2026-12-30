@@ -18821,11 +18821,11 @@ func TestMixedFeImageUseReferenceChainAcceptsExactDepthLimit(t *testing.T) {
 }
 
 
-// buildMixedFeImageUseReferenceChainSVG builds a real-render reference chain
+// buildMixedFeImageUseReferenceChainWithFilterScopesSVG builds a real-render reference chain
 // with explicit Filter scopes around every feImage primitive. The outer
 // Filter+feImage pair is included in the total; a nested Filter+feImage edge
 // therefore contributes two scopes, while a <use> edge contributes one.
-func buildMixedFeImageUseReferenceChainSVG(useEdges, filterEdges int) []byte {
+func buildMixedFeImageUseReferenceChainWithFilterScopesSVG(useEdges, filterEdges int) []byte {
 	var source strings.Builder
 	source.WriteString(`<svg xmlns="http://www.w3.org/2000/svg" width="4" height="4"><defs>`)
 
@@ -18885,7 +18885,7 @@ func TestMixedFeImageUseReferenceChainRendersAtExactDepthLimit(t *testing.T) {
 	if got := 2 + useEdges + 2*filterEdges; got != maxSVGReferenceDepth {
 		t.Fatalf("test fixture scope arithmetic = %d, want %d", got, maxSVGReferenceDepth)
 	}
-	if _, err := Render(buildMixedFeImageUseReferenceChainSVG(useEdges, filterEdges), Options{Width: 4, Height: 4}); err != nil {
+	if _, err := Render(buildMixedFeImageUseReferenceChainWithFilterScopesSVG(useEdges, filterEdges), Options{Width: 4, Height: 4}); err != nil {
 		t.Fatalf("Render() error = %v, want success at exact mixed reference depth %d", err, maxSVGReferenceDepth)
 	}
 }
@@ -18897,7 +18897,7 @@ func TestMixedFeImageUseReferenceChainRenderRejectsOneOverDepthLimit(t *testing.
 	if got := 2 + useEdges + 2*filterEdges; got != maxSVGReferenceDepth+1 {
 		t.Fatalf("test fixture scope arithmetic = %d, want %d", got, maxSVGReferenceDepth+1)
 	}
-	if _, err := Render(buildMixedFeImageUseReferenceChainSVG(useEdges, filterEdges), Options{Width: 4, Height: 4}); !errors.Is(err, ErrDocumentTooComplex) {
+	if _, err := Render(buildMixedFeImageUseReferenceChainWithFilterScopesSVG(useEdges, filterEdges), Options{Width: 4, Height: 4}); !errors.Is(err, ErrDocumentTooComplex) {
 		t.Fatalf("Render() error = %v, want ErrDocumentTooComplex at mixed reference depth %d", err, maxSVGReferenceDepth+1)
 	}
 }
