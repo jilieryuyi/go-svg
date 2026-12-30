@@ -9,14 +9,14 @@ Already up to date.
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test -run '^(TestMixedFeImageUseReferenceDepthAcceptsExactLimit|TestMixedFeImageUseReferenceDepthAcceptsOneBelowLimit|TestMixedFeImageUseReferenceDepthRejectsOneOverLimit)$' -count=1 -parallel=1 -v -timeout=180s . =====
-=== RUN   TestMixedFeImageUseReferenceDepthAcceptsExactLimit
---- PASS: TestMixedFeImageUseReferenceDepthAcceptsExactLimit (14.48s)
-=== RUN   TestMixedFeImageUseReferenceDepthRejectsOneOverLimit
---- PASS: TestMixedFeImageUseReferenceDepthRejectsOneOverLimit (15.29s)
-=== RUN   TestMixedFeImageUseReferenceDepthAcceptsOneBelowLimit
---- PASS: TestMixedFeImageUseReferenceDepthAcceptsOneBelowLimit (14.58s)
+===== C:\Program Files\Git\bin\bash.exe -c go test -run '^(TestRenderFeImageFragmentPanicRestoresBackgroundAndReleasesSurface|TestMultiLevelFeImageBackgroundImageKeepsOuterBackdropSnapshot|TestMultiLevelFeImageBackgroundAlphaKeepsOuterBackdropSnapshot)$' -count=1 -parallel=1 -v -timeout=180s . =====
+=== RUN   TestRenderFeImageFragmentPanicRestoresBackgroundAndReleasesSurface
+--- PASS: TestRenderFeImageFragmentPanicRestoresBackgroundAndReleasesSurface (0.00s)
+=== RUN   TestMultiLevelFeImageBackgroundImageKeepsOuterBackdropSnapshot
+--- PASS: TestMultiLevelFeImageBackgroundImageKeepsOuterBackdropSnapshot (0.01s)
+=== RUN   TestMultiLevelFeImageBackgroundAlphaKeepsOuterBackdropSnapshot
+--- PASS: TestMultiLevelFeImageBackgroundAlphaKeepsOuterBackdropSnapshot (0.00s)
 PASS
-ok  	github.com/jilieryuyi/go-svg	44.387s
+ok  	github.com/jilieryuyi/go-svg	0.057s
 
 ===== exit 0 =====
