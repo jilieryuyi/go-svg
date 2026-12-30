@@ -5,7 +5,13 @@ Updated 0 paths from the index
 ===== exit 0 =====
 
 ===== git pull =====
-Already up to date.
+From https://github.com/jilieryuyi/go-svg
+   962f0e855..e573442bf  main       -> origin/main
+Updating 962f0e855..e573442bf
+Fast-forward
+ docs/DEVELOPMENT_PLAN.md | 12 ++++++++++++
+ docs/TESTING.md          | 11 +++++++++++
+ 2 files changed, 23 insertions(+)
 
 ===== exit 0 =====
 
@@ -135,7 +141,17 @@ Already up to date.
     --- FAIL: TestComposedAffineNestedSVGRegionScopesBackgroundAlpha/filterRes-raster (0.00s)
     --- FAIL: TestComposedAffineNestedSVGRegionScopesBackgroundAlpha/anisotropic-fractional-filterRes (0.00s)
 FAIL
-FAIL	github.com/jilieryuyi/go-svg	0.048s
+FAIL	github.com/jilieryuyi/go-svg	2.797s
 FAIL
 
 ===== exit 1 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test -run '^(TestBackgroundRegionPreservesHalfOpenPixelCentersAfterAffineTransform|TestBackgroundRegionUsesOffsetDestinationPixelCenters)$' -count=1 -parallel=1 -v -timeout=180s . =====
+=== RUN   TestBackgroundRegionPreservesHalfOpenPixelCentersAfterAffineTransform
+--- PASS: TestBackgroundRegionPreservesHalfOpenPixelCentersAfterAffineTransform (0.00s)
+=== RUN   TestBackgroundRegionUsesOffsetDestinationPixelCenters
+--- PASS: TestBackgroundRegionUsesOffsetDestinationPixelCenters (0.00s)
+PASS
+ok  	github.com/jilieryuyi/go-svg	0.962s
+
+===== exit 0 =====
