@@ -10,7 +10,7 @@
 2. 直接在 `main` 上提交；不创建功能分支或 PR。
 3. 同一模块的回归优先追加到已有模块测试文件（例如 Filter Effects 使用 `filter_test.go`）；只有远程编辑限制或文件职责确实不适合时才新增测试文件。
 4. 每个增量先更新本计划/工作状态，再实施代码和测试；逐项记录完成状态、实际验证证据、提交和后续事项。
-5. 按用户要求忽略 CI 的运行结果：不查询、不等待、不解释 CI 状态，也不以 CI 作为开发门槛。代码验证仅记录实际可执行的本地结果；不得虚报测试通过。
+5. 持续检查相关 CI 结果；发现失败时读取具体 job 日志并定位、修复，不把 CI 失败隐藏或简单忽略。CI 结果与本地验证分别记录，不得用 CI 通过替代用户要求的本地 Go 测试，也不得虚报测试通过。
 6. 不得虚报本地执行、全量测试、独立参考渲染器比对或协议覆盖率。当前执行环境无法运行仓库 Go 测试时，明确标记为待具备 Go 1.26 的本地 Bash 环境验证；CI 结果不作为验收依据。
 
 ## 总体阶段
@@ -7485,3 +7485,19 @@ This is evidence of a sampling-phase/resolution interaction with actual antialia
 - 当前首要假设重新聚焦为 device surface -> filterRes 的输入重采样在仿射变换下跨越几何边界，导致目标网格 sample coverage 被邻域 tap 稀释。仍需独立基准确认，不能仅凭这一 trace 直接改算法。
 - 下一步增加最小对照：同一矩形/仿射 viewport，在 filterRes sample center 直接求几何 coverage，并与现有 device-surface bilinear reconstruction 比较；同时验证 device-raster 现有半覆盖值符合预期。Background region 半开边界仍需独立保留。
 - 本轮未修改生产代码、测试断言或覆盖率统计。DEV-1075 仍 OPEN / P0。
+
+
+### DEV-1075 — 完整 filterRes 子场景复测与采样链路校正（2026-12-30）
+
+本轮最新根目录 `debug.log` blob SHA：`5391227ba7b422aee321aed5f24a09a8fbd29ff2`（18,588 bytes）；日志提交为 `58bd0036c5eae0110ac60e467961aba3bad0367d`，仅更新测试日志。当前 main HEAD 为该提交。日志中的 `git checkout .` 明确显示 `Updated 0 paths from the index`，随后 `git pull` 为 up-to-date；这只能说明该次日志命令没有检出文件改动，不能替代对用户本地工作区的全面状态检查。
+
+- 用户实际执行的 `go build ./...`、`go vet ./...` 均 exit 0。
+- 用户实际执行完整定向命令：`go test -run '^(TestComposedAffineNestedSVGRegionScopesBackgroundAlpha|TestComposedAffineNestedSVGRegionScopesBackgroundImage)$' -count=1 -parallel=1 -timeout=180s .`，package exit 1。
+- 两个测试组的 `device-raster` 子测试均通过；两组的 `filterRes-raster`（8×8）与 `anisotropic-fractional-filterRes`（13×11）子测试均失败。故本轮覆盖了六个子场景，其中四个失败、两个通过。
+- 8×8 BackgroundAlpha 输入重采样：目标 raster=(1,1) sample 映射到 device=(4,2)、scope-local=(1,1)。四个 device taps 的 alpha 为 80/128/128/0、权重各 0.25，结果 alpha=84；同坐标 SourceGraphic taps 为 159/255/255/255，结果约 223。13×11 的目标 raster=(2,1) taps 权重约 0.008589/0.936167/0.000502/0.054743，最后一个 tap 的像素中心在 scope 外且其源像素透明，BackgroundAlpha 结果 alpha=121。
+- **源码核对修正此前误述：** `resampleBackgroundFilterSurfaceToRaster` 只对目标 sample center 做 `backgroundPointInRegion` 检查；对源 surface 的所有 in-bounds tap 保留原双线性权重。scope 外 tap 的像素由捕获 surface 的 mask 保持透明；不会因 scope 外而丢弃权重，也不会把 scope 内 tap 重新归一化。trace 的 `weightSum=1.0` 与源码一致。不得把该路径描述成“过滤 scope 外 tap 后归一化”。
+- 输出恢复调用点（`filter.go` 约 1114 行）明确只传入 `primitiveRegion`，没有传入 Background frame；调用点注释也明确 Background scope 限制 captured BackgroundImage input，不限制 primitive output。因此输出阶段 trace 中的无效 tap/插值损失来自 primitive subregion/raster 恢复约束，不能归因于再次套用 enable-background scope。
+- 8×8 Alpha 最终像素为 RGBA=(44,106,0,150)，期望 (128,64,0,192)；13×11 为 (117,69,0,186)，仍失败。BackgroundImage/multiply 的 8×8 最终为 (0,109,129,255)，期望 opaque black；13×11 为 (0,71,23,255)，仍失败。两条链路在 filterRes 输入/中间结果阶段已经出现采样差异，输出恢复也会进一步影响最终像素。
+- 当前证据仍不足以判定单一根因，也没有独立几何 coverage / area-sampling oracle。不能通过改 expected、放宽断言、改变 Background 半开边界、强制 tap 归一化或添加全局半像素偏移来消除失败。
+- 本轮没有修改生产代码、测试断言或覆盖率；没有提交修复。DEV-1075 仍 OPEN / P0。
+- 下一步：在现有 `background_test.go` / `filter_test.go` 中建立小型、可独立计算的矩形与仿射映射采样基准，分别核对 device pixel coverage、filterRes sample center 与当前双线性重建；再用相同基准比较 BackgroundImage/BackgroundAlpha 与 SourceGraphic。只有建立可信预期后才修改生产采样实现。
