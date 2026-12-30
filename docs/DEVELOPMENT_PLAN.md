@@ -7905,3 +7905,14 @@ A new test-only independent geometry oracle was committed in `background_test.go
 - **DEV-1075 unchanged:** BackgroundAlpha filterRes still produces `(0x75,0x45,0,0xba)` instead of `(0x80,0x40,0,0xc0)` in 8×8, and `(0x7f,0x40,0,0xbf)` instead of `(0x80,0x40,0,0xc0)` in anisotropic 13×11. BackgroundImage still has non-black blue/green residue in the same filterRes cases. Keep this P0 investigation separate.
 - **No production change in this checkpoint:** the two depth-boundary fixtures are not yet trustworthy enough to justify changing runtime reference accounting. Preserve all assertions and resource limits while establishing exact active-scope traces. The latest log predates any changes from this checkpoint.
 - **Next work:** trace every increment/decrement of `activeReferenceScopes` and every `filterStack` insertion/removal, then add focused tests for nested feImage/filter scope arithmetic and marker-contained Mask scopes. Separately continue DEV-1075 using the per-stage resampling traces; do not mix the two investigations.
+
+
+## DEV-1076：混合 SVG 引用链深度边界（P0，进行中）
+
+- 模块：`<use>`、Filter/`feImage`、Mask、ClipPath、Marker 的 render-wide reference depth。
+- 最新用户日志证据（2026-12-30，根目录 `debug.log`）：`go build ./...` 与 `go vet ./...` 均退出 0；`go test ./... -count=1 -v -timeout=300s` 退出 1，根包失败（48.221s）。`TestUseReferenceDepthLimitWithSymbolAndNestedViewport` 在同一轮全量测试中通过（0.24s），保留该结果，不再将其记为当前超时。
+- `TestMixedFeImageUseReferenceChainRejectsDepthBeyondLimit` 与 preflight 的 `TestMixedFeImageUseReferenceChainAcceptsExactDepthLimit` 通过；但真实 Render 的 `TestMixedFeImageUseReferenceChainRendersAtExactDepthLimit` 在名义深度 256 返回 `ErrDocumentTooComplex`。该 fixture 已将 feImage 放入真实 filter 并附着于图形元素，不能再用此前“feImage 放在 g 下”的无效 fixture 解释。
+- `TestMixedMaskClipUseFilterReferenceDepthBoundary` 的 one-below/exact-limit 像素均为 `(0xdf,0,0,0xdf)` 而非不透明红；one-over 却未返回 `ErrDocumentTooComplex`。结构深度计数和输出覆盖率必须分开诊断。
+- 下一步：对每个 reference-scope 入口/退出记录类型、进入前后 `activeSVGReferenceDepth`、`activeReferenceScopes`、对应局部 stack 长度及调用链；定位重复计数或漏计数。增加仅测试构建的边界追踪，复用 `filter_test.go` 与 `mask_test.go`，不得改变 `maxSVGReferenceDepth` 或放宽断言。另将 0xdf mask 输出缩减为独立最小像素 fixture，确定其是否为抗锯齿/Mask 内容语义问题。
+- 验证边界：结果来自用户本地 Bash 日志；本远程 GitHub 环境没有运行 Go 命令。不得标记为已修复或通过。
+- 相关记录：`docs/TESTING.md` 的 2026-12-30 最新日志条目。
