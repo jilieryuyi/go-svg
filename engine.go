@@ -16749,15 +16749,14 @@ func renderNodeWithBackgroundCapture(dst *image.RGBA, n *svgNode, parent svgStyl
 		return err
 	}
 	if os.Getenv("GO_SVG_BACKGROUND_TRACE") != "" {
-		for _, point := range []image.Point{{3, 1}, {4, 1}} {
-			var layerPixel, destinationPixel, backdropPixel color.RGBA
-			if point.In(layer.Bounds()) { layerPixel = layer.RGBAAt(point.X, point.Y) }
-			if point.In(dst.Bounds()) { destinationPixel = dst.RGBAAt(point.X, point.Y) }
-			if owner.surface != nil && point.In(owner.surface.Bounds()) { backdropPixel = owner.surface.RGBAAt(point.X, point.Y) }
-			localX, localY, localOK := owner.regionInverse.point(owner.regionTransform, float64(point.X)+0.5, float64(point.Y)+0.5)
-			fmt.Fprintf(os.Stderr, "[background-capture] node=%s id=%q fill=%q point=%v local=(%.6f,%.6f) localOK=%t layer=%#v destination=%#v backdropBefore=%#v\n",
-				n.name, n.attrs["id"], n.attrs["fill"], point, localX, localY, localOK, layerPixel, destinationPixel, backdropPixel)
-		}
+		point := image.Pt(3, 0)
+		var layerPixel, destinationPixel, backdropPixel color.RGBA
+		if point.In(layer.Bounds()) { layerPixel = layer.RGBAAt(point.X, point.Y) }
+		if point.In(dst.Bounds()) { destinationPixel = dst.RGBAAt(point.X, point.Y) }
+		if owner.surface != nil && point.In(owner.surface.Bounds()) { backdropPixel = owner.surface.RGBAAt(point.X, point.Y) }
+		localX, localY, localOK := owner.regionInverse.point(owner.regionTransform, float64(point.X)+0.5, float64(point.Y)+0.5)
+		fmt.Fprintf(os.Stderr, "[background-capture] event=before-commit node=%s id=%q fill=%q point=%v generation=%d hasRegion=%t local=(%.6f,%.6f) localOK=%t layer=%#v destination=%#v backdrop=%#v\n",
+			n.name, n.attrs["id"], n.attrs["fill"], point, owner.generation, owner.hasRegion, localX, localY, localOK, layerPixel, destinationPixel, backdropPixel)
 	}
 	if svgNodeFilterUsesBackgroundImageInput(n, ids, budget) {
 		// This child's filter result already contains the invocation-entry
@@ -16775,6 +16774,14 @@ func renderNodeWithBackgroundCapture(dst *image.RGBA, n *svgNode, parent svgStyl
 	// compositing; BackgroundAlpha for the next sibling must observe precisely
 	// that result.
 	budget.synchronizeBackgroundSurface(dst)
+	if os.Getenv("GO_SVG_BACKGROUND_TRACE") != "" {
+		point := image.Pt(3, 0)
+		var destinationPixel, publishedPixel color.RGBA
+		if point.In(dst.Bounds()) { destinationPixel = dst.RGBAAt(point.X, point.Y) }
+		if owner.surface != nil && point.In(owner.surface.Bounds()) { publishedPixel = owner.surface.RGBAAt(point.X, point.Y) }
+		fmt.Fprintf(os.Stderr, "[background-capture] event=after-publication node=%s id=%q point=%v generation=%d destination=%#v backdrop=%#v\n",
+			n.name, n.attrs["id"], point, owner.generation, destinationPixel, publishedPixel)
+	}
 	committed = true
 	return nil
 }
