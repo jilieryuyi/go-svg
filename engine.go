@@ -13214,6 +13214,15 @@ func activeSVGReferenceDepth(useStack, clipStack map[string]bool, budget *tempor
 			depth = budget.activeReferenceScopes
 		}
 	}
+	if os.Getenv("GO_SVG_REFERENCE_DEPTH_TRACE") == "1" && depth >= maxSVGReferenceDepth-2 {
+		maskCount, filterCount, patternCount, activeScopes := 0, 0, 0, 0
+		if budget != nil {
+			maskCount, filterCount, activeScopes = len(budget.maskStack), len(budget.filterStack), budget.activeReferenceScopes
+			if budget.patternContexts != nil { patternCount = len(budget.patternContexts.buildingDefinitions) }
+		}
+		fmt.Fprintf(os.Stderr, "[reference-depth-trace] stage=active depth=%d limit=%d use=%d clip=%d masks=%d filters=%d patterns=%d active=%d\\n",
+			depth, maxSVGReferenceDepth, len(useStack), len(clipStack), maskCount, filterCount, patternCount, activeScopes)
+	}
 	return depth
 }
 
@@ -15888,6 +15897,11 @@ func renderNodeContent(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradi
 		// SVG rectangles with a zero width or height are non-rendering
 		// geometry; they must not paint stroke or vertex markers.
 		if w == 0 || h == 0 { break }
+		if os.Getenv("GO_SVG_MASK_RETRY_TRACE") == "1" {
+			xp, yp := dst.Bounds().Min.X+dst.Bounds().Dx()/2, dst.Bounds().Min.Y+dst.Bounds().Dy()/2
+			fmt.Fprintf(os.Stderr, "[mask-retry-trace] stage=rect-before x=%.6g y=%.6g w=%.6g h=%.6g fill=%#v fillRef=%q opacity=%.6g transform=%+v pixel=%#v\\n",
+				x, y, w, h, s.fill, s.fillRef, s.opacity, m, dst.RGBAAt(xp,yp))
+		}
 		rawRadiusX := svgGeometryProperty(n, "rx", s.customPropertyFallback)
 		rawRadiusY := svgGeometryProperty(n, "ry", s.customPropertyFallback)
 		radiusX, radiusY := svgRectCornerRadii(rawRadiusX, rawRadiusY,
@@ -15899,6 +15913,10 @@ func renderNodeContent(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradi
 		local, pathErr := roundedRectPath(x,y,w,h,radiusX,radiusY,pathTolerance)
 		if pathErr != nil { return fmt.Errorf("rounded rectangle path: %w", pathErr) }
 		if err := fillShape(dst, [][]pathPoint{local}, s, m, gradients, patterns, floatBounds{minX:x, minY:y, maxX:x+w, maxY:y+h, valid:true}, budget); err != nil { return err }
+		if os.Getenv("GO_SVG_MASK_RETRY_TRACE") == "1" {
+			xp, yp := dst.Bounds().Min.X+dst.Bounds().Dx()/2, dst.Bounds().Min.Y+dst.Bounds().Dy()/2
+			fmt.Fprintf(os.Stderr, "[mask-retry-trace] stage=rect-after pixel=%#v\\n", dst.RGBAAt(xp,yp))
+		}
 		lengthPath := local
 		if _, hasPathLength := svgComputedPathLength(n, s); hasPathLength {
 			// As with path elements, measure pathLength using a tighter
