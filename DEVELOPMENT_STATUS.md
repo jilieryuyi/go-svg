@@ -2354,3 +2354,12 @@ go test -run '^(TestMixedNewAccumulateScopesRestoreAfterNestedFeImageOuterFailur
 - 源码审计确认活动 Background frame 禁用 direct SourceGraphic filterRes rendering，SourceGraphic 与 Background 因而采用不同 device-to-filterRes 采样策略。此证据指向输入覆盖率策略不一致及输出二次重建，但尚未证明单个阶段的独立根因。不得删除 guard、放宽 region、取消归一化或改期望值。
 - 本轮无生产代码改动；全量、Race、Fuzz、coverage 未执行。DEV-1075/1076 保持 OPEN / P0。
 - 下一步：增加采样不变量测试，随后设计保留 Background frame/snapshot 语义的 direct filterRes capture 原型。
+
+
+### DEV-1075 — Background snapshot edge-tap preservation experiment (2026-12-30)
+
+- The latest `debug.log` shows the half-open region edge test and both device-raster baselines PASS; BackgroundAlpha/Image filterRes 8×8 and anisotropic 13×11 cases FAIL.
+- Trace confirms the in-region filterRes sample uses a bilinear tap whose device-pixel center lies outside the region. That tap is cleared in the backdrop snapshot but remains present in SourceGraphic, creating asymmetric reconstruction.
+- Experimental change: preserve pixels inside the integer `regionDeviceBounds` envelope in background accumulation, synchronization, and nested-scope seeding; keep the destination sample-center region gate in the filterRes resampler.
+- Commits: `fc905e5c` (engine.go), `8a39bb68` (background_filter_inputs.go), followed by the development-log update.
+- Verification pending: no Go build/test was run in the GitHub editing environment. Must run focused BackgroundAlpha/Image and nested Background isolation regressions before accepting. DEV-1075 remains OPEN / P0.
