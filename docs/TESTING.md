@@ -1146,3 +1146,15 @@ Next step: run the new oracle alongside the existing focused affine tests. If th
 - Exact-HEAD GitHub Actions push run `52663301186` for `ad3bb438ce368e9e3b182558a8a4efb8295e3eca`: Test job FAILED (package test phase exit 1 after about 75.437s); Vet job SUCCESS. The CI full test run reported failures across composed-affine BackgroundAlpha/Image, nested Background/feImage/Pattern lifecycle, ClipPath, and CSS test groups. This is a real CI failure and is not superseded by the three local focused passes.
 - No local build, vet, full-suite, race, coverage, fuzz, or benchmark result is present in this log. No SVG conformance percentage is updated.
 - Next focused reproduction: `go test -run '^TestComposedAffineNestedSVGRegionScopesBackgroundAlpha$' -count=1 -parallel=1 -v -timeout=180s .`. This isolates the known 8×8 and 13×11 filterRes Alpha failures before any production change.
+
+
+## 2026-12-30 — latest full-suite log and composed-affine filterRes rerun
+
+- Latest user root `debug.log` blob: `95372543a148c891b6212bfee84452cefb8073bd` (560,413 bytes), log commit `e1faf516a1e53c82a5230fc89bdbf0c651610b10`. The commit updates the log only; no production source or test code changed.
+- `go test ./... -timeout=300s`: FAIL after about 110.912s. The log contains 714 top-level `--- FAIL: Test...` entries across Background/feImage/Pattern, Marker, Mask, ClipPath, Use, CSS, Path/Stroke and other areas. This is a failure-entry count, not evidence of 714 independent root causes.
+- `go vet ./...`: PASS (exit 0). No build, race, fuzz, coverage, or benchmark result was recorded in this run.
+- Focused `TestComposedAffineNestedSVGRegionScopesBackgroundAlpha`: FAIL. `device-raster` passes; `filterRes-raster` yields RGBA (44,106,0,150) instead of (128,64,0,192); `anisotropic-fractional-filterRes` yields (117,69,0,186) instead of the same expected pixel.
+- The full-suite log also shows both filterRes cases of `TestComposedAffineNestedSVGRegionScopesBackgroundImage` failing: 8×8 result (0,109,129,255), 13×11 result (0,71,23,255), both expected opaque black.
+- Source review confirms the direct SourceGraphic filterRes path is disabled whenever `budget.background != nil`; it then renders to device scratch and resamples. BackgroundImage/Alpha are also derived from the device-space backdrop snapshot. Removing that guard alone is unsafe because it does not make the backdrop snapshot raster-space aware and could break nested scope/clip semantics.
+- DEV-1075 remains OPEN / P0. Do not change expected pixels, blend equations, or half-open Background region semantics. The broad suite failures must be clustered and isolated separately rather than attributed wholesale to DEV-1075.
+- Next command isolates the corresponding BackgroundImage filterRes path: `go test -run '^TestComposedAffineNestedSVGRegionScopesBackgroundImage$' -count=1 -parallel=1 -v -timeout=180s .`.
