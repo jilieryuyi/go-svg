@@ -1475,9 +1475,11 @@ func TestNestedMaskReferenceDepthRejectsOneOverLimit(t *testing.T) {
 
 
 // buildMixedMaskUseFilterReferenceDepthSVG builds a deliberately mixed
-// reference chain. At the deepest feImage entry, active scopes are:
-// outer ClipPath + inner ClipPath + maskCount Masks + useCount <use>
-// instances + one Marker + one Filter. feImage contributes the final scope.
+// reference chain. The host ClipPath is deferred while its Mask is composed,
+// so it is not simultaneously active with the Marker subtree. At the deepest
+// feImage entry the live scopes include the Marker-child ClipPath, maskCount
+// Mask references (including the optional Marker-child Mask), useCount <use>
+// instances plus the Marker reference, one Filter, and the feImage edge.
 func buildMixedMaskUseFilterReferenceDepthSVG(maskCount, useCount int, extraMarkerMask bool) []byte {
 	var source strings.Builder
 	source.WriteString(`<svg xmlns="http://www.w3.org/2000/svg" width="1" height="1" viewBox="0 0 1 1"><defs>`)
@@ -1510,9 +1512,9 @@ func buildMixedMaskUseFilterReferenceDepthSVG(maskCount, useCount int, extraMark
 }
 
 // L601/L630: exercise the shared reference budget across ClipPath, Mask,
-// <use>, Marker, Filter, and feImage. The triplet is derived from active
-// stack entries: 2 ClipPaths + M Masks + U use instances + 1 Marker +
-// 1 Filter + 1 feImage.
+// <use>, Marker, Filter, and feImage. Count only scopes that are simultaneously
+// active in the render traversal; the host ClipPath is deferred by its Mask,
+// while the Marker-child ClipPath remains active during the feImage path.
 func TestMixedMaskClipUseFilterReferenceDepthBoundary(t *testing.T) {
 	t.Setenv("GO_SVG_REFERENCE_DEPTH_TRACE", "1")
 	tests := []struct {
