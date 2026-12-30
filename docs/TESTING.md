@@ -1570,3 +1570,14 @@ go test -run '^TestComposedAffineNestedSVGRegionScopesBackgroundAlpha$/(filterRe
 - Commit `05d3bbeea9273b39b3469d18f8f1dd38a30ef03c` replaces the prior real-render exact-depth fixture with a builder that counts each actual reference scope. The outer Filter+feImage contributes 2; each nested `<use>` contributes 1; each nested Filter+feImage contributes 2.
 - The exact case now constructs 84 `<use>` edges and 85 nested Filter+feImage edges: `2 + 84 + 2×85 = 256`. A new public-Render over-limit case constructs 85 of each: `2 + 85 + 2×85 = 257` and expects `ErrDocumentTooComplex`.
 - This is a test-fixture correction only. No production reference-depth accounting or global limit changed. The GitHub editing environment cannot execute Go, so both new tests are **NOT RUN / pending user-local validation**. Do not mark the boundary fixed until the exact and one-over tests run successfully.
+
+
+## 2026-12-30 — latest debug.log: test helper name collision blocks validation
+
+- **Log source:** root `debug.log`, blob `8d750f0c78baec93699f9e0bf03a7f561bdfe672` (4,914 bytes; 110 lines). It pulls `main` from `a0d13ecd9` to `c1fa190dd`, including the new Filter test fixture.
+- `go build ./...` exits 0. This does not compile package test files.
+- `go vet ./...` exits 1; the package test source has a duplicate top-level declaration: `buildMixedFeImageUseReferenceChainSVG` in both `use_test.go:2895` and `filter_test.go:18828`. Existing callers in `use_test.go` pass one integer, while the new Filter helper takes two integers.
+- The full `go test ./... -count=1 -v -timeout=300s` and both requested focused commands all fail at test compilation for the same duplicate symbol / wrong-arity errors. Therefore this log contains **no runtime verdict** on the corrected exact-depth fixture, the new one-over case, or the Mask/Clip/Use/Filter cases. The passing `cmd/pngdiff` output does not imply root package tests compile.
+- **Correction:** commit `6cfdd53997afb1f7802a3c816210c7cde84bf790` renames the new Filter-specific builder to `buildMixedFeImageUseReferenceChainWithFilterScopesSVG` in its declaration and all its call sites. The existing Use test helper and its tests remain unchanged.
+- **NOT RUN after correction:** no Go tool is available in the remote GitHub editing environment. The duplicate-symbol fix must be validated by the next user log before any runtime boundary result is accepted.
+- Next commands: `go vet ./...`; `go test -run '^(TestMixedFeImageUseReferenceChainRendersAtExactDepthLimit|TestMixedFeImageUseReferenceChainRenderRejectsOneOverDepthLimit|TestMixedFeImageUseReferenceDepthAcceptsExactLimit|TestMixedFeImageUseReferenceDepthRejectsOneOverLimit|TestMixedFeImageUseReferenceDepthAcceptsOneBelowLimit)$' -count=1 -v -timeout=180s .`; then the Mask retry / mixed boundary group.
