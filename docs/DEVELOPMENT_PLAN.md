@@ -7423,3 +7423,15 @@ This is evidence of a sampling-phase/resolution interaction with actual antialia
 - 这支持 direct filterRes rasterization 的验证方向，但尚未证明所有 SourceGraphic 与 Background 绘制路径都能安全地在目标栅格中重放。下一步应建立仅针对一个不含滤镜原语的矩形/区域输入的对照测试：分别从 device surface 重建与直接在 filterRes sample center 求覆盖率，验证内部 sample 是否应为 full coverage；再扩展到仿射 nested viewport，并确认 Background 区域边界仍保持 pixel-center + half-open 语义。
 - 不得通过把第四个 tap 强行纳入 Background、改变半开边界、取消输入插值或调整期望像素来修复。应从共同的 SourceGraphic/Background rasterization 入口实现目标栅格评估，并保留 device-raster 路径作为控制组。
 - 本轮没有生产代码或测试改动；DEV-1075 仍 OPEN / P0，运行时测试数据以本轮 debug.log 为准。
+
+
+### DEV-1075 — 已有 direct SourceGraphic 路径的适用边界（2026-12-30）
+
+本轮复核 `filter.go` 后，修正上一轮“下一步新增 direct filterRes SourceGraphic 路径”的表述：仓库已经存在该路径，并非从零缺少 direct rendering。
+
+- `applySVGFilter` 在 `hasFilterRes` 且 `svgFilterSourceCanRenderDirectly(&clone, budget)` 为 true 时，会把 `surfaceContext.rasterSpace.userToRaster` 与 SourceGraphic 的 parent transform 合成，直接调用 `renderNode` 绘制到 filterRes-owned source surface，再按 raster-space filter region 裁切。
+- 该优化路径的首个拒绝条件是 `budget.background != nil`。本轮失败 fixture 在嵌套 SVG 的 `enable-background="new 0 0 2 2"` scope 中运行，因此 SourceGraphic 仍走 device-sized scratch -> `setSourceDeviceInput` -> `materializeSVGFilterRasterInput` 的重采样路径。
+- BackgroundImage/BackgroundAlpha 则来自活动 frame 的 device-space `frame.surface`，通过 `materializeBackgroundDeviceInput` / `resampleBackgroundFilterSurfaceToRaster` 进入 filterRes。故仅放开 SourceGraphic 的 direct-render gate 不能解决 BackgroundAlpha 的覆盖率污染；也不能简单把已有 frame.surface 当作 filterRes 坐标绘制。
+- 正确的下一步不是重复实现 SourceGraphic direct rendering，而是查清楚在启用 Background scope 时，如何在不破坏快照语义、子 frame 隔离和 temporary surface budget 的前提下，为 filterRes 生成同一历史绘制状态的 backdrop coverage。候选方向包括保留可重放的背景绘制命令/场景片段，或由 Background scope 维护与 filter invocation 协调的多分辨率快照；两者均需先评估状态、裁切、opacity、Pattern、clip/mask、嵌套 scope 和资源生命周期，当前不选定方案。
+- 目前可以确认：SourceGraphic direct path 被 Background frame guard 排除；Background 输入始终从 device snapshot 重采样。这是已观察到的控制流事实。至于规范是否要求该历史 backdrop 在 filterRes 网格重建，仍需用规范文本和独立测试确认，不能直接将当前像素期望当作算法设计的唯一依据。
+- 本轮不改生产代码和测试断言。DEV-1075 仍 OPEN / P0。
