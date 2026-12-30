@@ -1114,6 +1114,13 @@ func compositeSVGFilterRasterSurface(dst, raster, deviceScratch *image.RGBA, con
 	if err := resampleFilterSurfaceToDeviceWithinFloatRegion(deviceScratch, raster, context.rasterSpace, primitiveRegion, backgroundFrame); err != nil {
 		return err
 	}
+	if os.Getenv("GO_SVG_BACKGROUND_TRACE") != "" {
+		point := image.Pt(4, 1)
+		var restored color.RGBA
+		if point.In(deviceScratch.Bounds()) { restored = deviceScratch.RGBAAt(point.X, point.Y) }
+		fmt.Fprintf(os.Stderr, "[background-output] device=%v restored=%#v rasterBounds=%v primitiveRegion=%+v\\n",
+			point, restored, raster.Bounds(), primitiveRegion)
+	}
 	if opaqueOutput {
 		// Diffuse Lighting is defined to produce an opaque result. Restoring a
 		// filterRes raster uses bilinear interpolation at the primitive edge;
@@ -3191,10 +3198,27 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 			colorSpace,e:=filterColorInterpolation(p, filter, inheritedInterpolation);if e!=nil{return e}
 			out,release,err=allocatePrimitiveSurface()
 			if err!=nil { return err }
+			traceBackgroundComposite := os.Getenv("GO_SVG_BACKGROUND_TRACE") != ""
+			if traceBackgroundComposite {
+				for _, point := range []image.Point{{1, 1}, {2, 1}, {1, 2}, {2, 2}} {
+					var sourcePixel, backdropPixel color.RGBA
+					if point.In(in1.Bounds()) { sourcePixel = in1.RGBAAt(point.X, point.Y) }
+					if point.In(in2.Bounds()) { backdropPixel = in2.RGBAAt(point.X, point.Y) }
+					fmt.Fprintf(os.Stderr, "[background-composite] input operator=%s raster=%v in1=%#v in2=%#v colorSpace=%s\\n",
+						op, point, sourcePixel, backdropPixel, colorSpace)
+				}
+			}
 			if colorSpace == "linearRGB" {
 				compositeFilterSurfacesLinearRGB(out, in1, in2, op, ks)
 			} else {
 				compositeFilterSurfaces(out, in1, in2, op, ks)
+			}
+			if traceBackgroundComposite {
+				for _, point := range []image.Point{{1, 1}, {2, 1}, {1, 2}, {2, 2}} {
+					var resultPixel color.RGBA
+					if point.In(out.Bounds()) { resultPixel = out.RGBAAt(point.X, point.Y) }
+					fmt.Fprintf(os.Stderr, "[background-composite] output operator=%s raster=%v rgba=%#v\\n", op, point, resultPixel)
+				}
 			}
 		case "feSpecularLighting":
 			parameters, parseErr := parseSVGFilterLighting(p)
@@ -8932,7 +8956,26 @@ func resampleFilterSurfaceToDeviceWithinFloatRegion(dst, src *image.RGBA, space 
 			}
 			sampleX := math.Max(minSampleX, math.Min(maxSampleX, rx-0.5))
 			sampleY := math.Max(minSampleY, math.Min(maxSampleY, ry-0.5))
+			traceBackgroundOutputSample := os.Getenv("GO_SVG_BACKGROUND_TRACE") != "" && x == 4 && y == 1
+			if traceBackgroundOutputSample {
+				x0, y0 := int(math.Floor(sampleX)), int(math.Floor(sampleY))
+				fmt.Fprintf(os.Stderr, "[background-output-resample] device=(%d,%d) raster=(%.6f,%.6f) sample=(%.6f,%.6f)\n", x, y, rx, ry, sampleX, sampleY)
+				for oy := 0; oy <= 1; oy++ {
+					for ox := 0; ox <= 1; ox++ {
+						px, py := x0+ox, y0+oy
+						weightX, weightY := sampleX-float64(x0), sampleY-float64(y0)
+						if ox == 0 { weightX = 1-weightX }
+						if oy == 0 { weightY = 1-weightY }
+						var tap color.RGBA
+						if image.Pt(px, py).In(src.Bounds()) { tap = src.RGBAAt(px, py) }
+						fmt.Fprintf(os.Stderr, "[background-output-resample] tap=(%d,%d) weight=%.6f rgba=%#v\\n", px, py, weightX*weightY, tap)
+					}
+				}
+			}
 			sampleFilterBilinear(dst, x, y, src, sampleX, sampleY)
+			if traceBackgroundOutputSample {
+				fmt.Fprintf(os.Stderr, "[background-output-resample] result=%#v\\n", dst.RGBAAt(x, y))
+			}
 		}
 	}
 	return nil
