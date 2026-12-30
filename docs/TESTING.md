@@ -1764,3 +1764,14 @@ go test -run '^TestComposedAffineNestedSVGRegionScopesBackgroundAlpha$/(filterRe
 ```bash
 go test -run '^TestComposedAffineNestedSVGRegionScopesBackgroundAlpha/anisotropic-fractional-filterRes$' -count=1 -parallel=1 -v -timeout=180s .
 ```
+
+## 2026-12-31 — DEV-1075 composite/output trace isolates output reconstruction dilution
+
+- **Latest user log:** root debug.log, blob 7ad9f7558e30efe7d4fb5d670631afa9c98b176a; it pulled main from e2e65a995 to b22b96463, then ran the anisotropic 13×11 focused test. debug2.log and debug3.log are absent.
+- **Result:** focused test still FAILS at background_test.go:262; actual premultiplied pixel (100,77,0,178), expected (128,64,0,192). This log does not report a full-suite run, build, or vet.
+- **New decisive trace:** feComposite operator="in" receives raster (2,2) SourceGraphic RGBA(243,0,0,243) and BackgroundAlpha RGBA(0,0,0,128); it outputs RGBA(122,0,0,122). The operator result is consistent with premultiplied in-compositing and is not the first demonstrated defect.
+- **Output reconstruction:** device pixel (4,1) maps to raster sample (2.75,1.791667). Four output taps have weights 0.052083, 0.156250, 0.197917, 0.593750 and pixels alpha 0, 0, 122, 128. Ordinary bilinear interpolation returns red alpha 100. The top-row transparent taps contribute 0.208333 of the total interpolation weight, diluting the output although the device sample center is inside the transformed Background region.
+- **Implementation note:** resampleFilterSurfaceToDeviceWithinFloatRegion deliberately clips taps to the filter primitive subregion only; its optional Background frame is documented as limiting backdrop input sampling, not completed-filter reconstruction. This makes output-stage boundary handling the next investigation target, but does not alone prove that Background region tap exclusion/renormalization is the correct SVG behavior. Do not change it without a region-membership trace and an adjacent boundary regression.
+- **Next:** add bounded output-tap diagnostics that report each tap's device-space center and membership in the transformed Background region; compare the same sample with/without a Background region and preserve the outside-region assertions. Keep the feComposite formula and expected pixel unchanged until the region semantics are established.
+- **Harness:** log still invokes git checkout .; remove this destructive step. The current log does not provide pre-test git status/HEAD or a Go version line.
+- **Execution boundary:** results are from the user's log; remote GitHub editing did not run Go. Focused test FAIL; build/vet/full suite not reported.
