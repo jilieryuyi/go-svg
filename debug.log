@@ -11,12 +11,12 @@ Already up to date.
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test -run '^(TestMixedFeImageUseReferenceDepthAcceptsExactLimit|TestMixedFeImageUseReferenceDepthAcceptsOneBelowLimit|TestMixedFeImageUseReferenceDepthRejectsOneOverLimit)$' -count=1 -parallel=1 -v -timeout=180s . =====
 === RUN   TestMixedFeImageUseReferenceDepthAcceptsExactLimit
---- PASS: TestMixedFeImageUseReferenceDepthAcceptsExactLimit (25.68s)
+--- PASS: TestMixedFeImageUseReferenceDepthAcceptsExactLimit (14.69s)
 === RUN   TestMixedFeImageUseReferenceDepthRejectsOneOverLimit
---- PASS: TestMixedFeImageUseReferenceDepthRejectsOneOverLimit (14.63s)
+--- PASS: TestMixedFeImageUseReferenceDepthRejectsOneOverLimit (14.59s)
 === RUN   TestMixedFeImageUseReferenceDepthAcceptsOneBelowLimit
---- PASS: TestMixedFeImageUseReferenceDepthAcceptsOneBelowLimit (14.37s)
+--- PASS: TestMixedFeImageUseReferenceDepthAcceptsOneBelowLimit (14.66s)
 PASS
-ok  	github.com/jilieryuyi/go-svg	54.781s
+ok  	github.com/jilieryuyi/go-svg	43.993s
 
 ===== exit 0 =====
