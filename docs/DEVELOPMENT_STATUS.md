@@ -5514,3 +5514,12 @@ go test -run '^(TestUserSpacePatternPercentagesIsolateMultipleUseNestedViewports
 - 8×8 Image 输入 BackgroundImage alpha=167、SourceGraphic alpha约231；multiply 后 raster (1,1)=(0,80,16,247)，邻近 raster (2,1) 为不透明绿色；最终 (0,109,129,255)，期望 opaque black。13×11 最终 (0,71,23,255)。这同样说明错误颜色已进入中间 raster，而不是仅在最终恢复阶段产生。
 - 根因假设进一步收敛为 device-resolution 几何 coverage 再重采样至 filterRes 造成边缘 coverage 二次采样；仍需独立 direct-coverage 基准确认。下一步添加最小矩形与仿射 nested viewport 的直接 sample-center coverage 对照测试，再设计 SourceGraphic/Background 共同栅格化入口。
 - 不修改半开边界、blend 公式、输出插值或期望值。本轮无生产代码、测试断言和覆盖率改动。DEV-1075 继续 OPEN / P0。
+
+## DEV-1075 — 最新 capture trace：先审计 device capture coverage（2026-12-30）
+
+- 根目录 debug.log SHA fcb8cc9d5b8921228a96ee90f000367a7d8a50cb，18,826 bytes。日志 pull 从 0a5a3f5d9 到 2b52b530d，仅包含文档变更；源码和测试未变。build/vet PASS，Alpha/Image device-raster 子测试 PASS，filterRes 8×8 与 13×11 子测试 FAIL。
+- 8×8 Alpha 的 filterRes cell (1,1) 映射 device=(4,2)，regionLocal=(1,1)，localOK=true；BackgroundAlpha 的 device taps alpha=80/128/128/0，结果84；SourceGraphic 对应 taps=159/255/255/255，结果约223。两路采样坐标一致。
+- 新 capture trace：同一绘制节点在 device point (3,1) 的 layer alpha=80，在 (4,1) 的 layer alpha=128。非均匀 coverage 在 capture layer 已存在，故不能仅把问题归因于后续 filterRes 重采样。需要先独立验证 affine nested viewport 下这些 device pixel centers 的几何 coverage、clip 和 layer compositing 预期。
+- Alpha 8×8 中间 raster (1,1) red/alpha=76，恢复后 red/alpha=44，最终 (44,106,0,150)，期望 (128,64,0,192)；13×11 最终 (117,69,0,186)。
+- Image 8×8 multiply 中间 raster (1,1)=(0,80,16,247)，最终 (0,109,129,255)；13×11 中间 raster (1,1)=(0,49,49,237)，最终 (0,71,23,255)，期望均为 opaque black。
+- 下一步先建立 capture device pixel center 的独立 alpha/coverage 测试，再比较同一几何在 device 和 filterRes 网格的结果。保持半开边界、blend 公式、输出插值和期望像素不变。本轮没有生产代码、测试断言或覆盖率修改；DEV-1075 仍 OPEN / P0。
