@@ -238,6 +238,9 @@ func TestComposedAffineNestedSVGRegionScopesBackgroundAlpha(t *testing.T) {
 		{name: "anisotropic-fractional-filterRes", filterRes: ` filterRes="13 11"`},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
+			// Capture only the first relevant filterRes sample through the
+			// renderer's bounded background/source/output resampling trace.
+			t.Setenv("GO_SVG_BACKGROUND_TRACE", "1")
 			svg := `<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8">
 			<defs>
 				<filter id="mask"` + tc.filterRes + `><feComposite in="SourceGraphic" in2="BackgroundAlpha" operator="in"/></filter>
@@ -2945,6 +2948,9 @@ func TestComposedAffineNestedSVGRegionScopesBackgroundImage(t *testing.T) {
 		{name: "anisotropic-fractional-filterRes", filterRes: ` filterRes="13 11"`},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
+			// Capture only the first relevant filterRes sample through the
+			// renderer's bounded background/source/output resampling trace.
+			t.Setenv("GO_SVG_BACKGROUND_TRACE", "1")
 			svg := `<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8">
 			<defs>
 				<filter id="observe"` + tc.filterRes + `><feBlend in="SourceGraphic" in2="BackgroundImage" mode="multiply"/></filter>
