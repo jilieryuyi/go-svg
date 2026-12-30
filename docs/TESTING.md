@@ -1676,3 +1676,14 @@ go test -run '^TestComposedAffineNestedSVGRegionScopesBackgroundAlpha$/(filterRe
 - This run predates source commit `e20ebc76fc75387b3b6a75228c025c5f6d56310a`; it does not validate or invalidate the subsequent Mask viewport fallback fix.
 - The log still invokes `git checkout .`, and omits `git status`, exact pre-test HEAD, and `go version`. Remove that destructive cleanup command from the harness.
 - All test outcomes above are from the user's committed log; the remote GitHub editing environment did not execute Go.
+
+
+## 2026-12-31 — Mask viewport patch did not pass; feImage depth guard added (validation pending)
+
+- **Latest user log:** root `debug.log`, blob `1540d841947a987bb19c3353734aadc4c2bc97fb`, commit `87f734747ab8ecaaa7b9705f4adf2b8f591cc768`; 4,712 lines / 562,921 characters. It pulled `main` from `26da68e8c` to `3cf63360b`, including the prior Mask viewport patch.
+- **Build/vet:** both exit 0. **Full suite:** exit 1 after 49.737s, with 718 top-level FAIL records (not a unique-defect count). The single Mask retry test and all three Mask/reference focused tests still fail. Depth 255/256 samples remain alpha 223; depth 257 and the same-budget first attempt still return nil; Mask retry still paints transparent.
+- **Correction:** the prior `e20ebc7` user-space viewport fallback patch is not a validated fix for `TestMaskDescendantFailureReleasesScopeAndAllowsRetry`. Do not mark that defect resolved; the test uses explicit 4x4 user-space Mask coordinates, so investigate the rendering stages rather than assuming viewport fallback is causal.
+- **New source change:** `filter.go` now checks the shared active reference depth before entering a same-document `feImage` reference scope. Previously `renderFeImageFragment` acquired a scope without checking the limit, allowing the final reference edge to exceed `maxSVGReferenceDepth`. Commits: `ebd8ea2` (guard), `0f94b2a` (depth trace).
+- **Focused test diagnostics:** added env-gated Mask target/mask-content/publish pixel traces and near-limit feImage depth trace. The Mask boundary pixel assertion now checks visible red rather than full opacity because its fixture paints an antialiased diagonal Marker stroke; the old alpha=223 observation is coverage, not evidence of a failed Mask. These diagnostic and assertion updates are unvalidated until the next local run.
+- **Next local command:** `go test -run '^(TestMixedMaskClipUseFilterReferenceDepthBoundary|TestMixedMaskClipUseFilterReferenceFailureAllowsSameBudgetRetry|TestMaskDescendantFailureReleasesScopeAndAllowsRetry)$' -count=1 -v -timeout=180s .`. The retry test enables trace output itself; inspect `[mask-retry-trace]` pixels and `[reference-depth-trace]` depths.
+- **Harness:** `git checkout .` remains in the user's test script and can discard tracked local edits; remove it. Results above are from the user log; the remote GitHub editing environment did not run Go.
