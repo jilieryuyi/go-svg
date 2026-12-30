@@ -8015,3 +8015,13 @@ A new test-only independent geometry oracle was committed in `background_test.go
 - **Diagnostics committed:** env-gated traces report Mask target surface, Mask content surface, final publication pixel, and feImage depth near the limit. The mixed-depth pixel assertion now tests visible red rather than opaque red because the fixture's diagonal Marker stroke is antialiased at the one-pixel output; the alpha 223 sample is not a reliable opaque-pixel expectation.
 - **Validation pending:** run the focused three-test Mask/reference command after pulling current main. Use the trace to locate whether Mask target, mask content, or final composite becomes transparent. Remove temporary trace code after root cause is confirmed.
 - **Independent open work:** DEV-1075 filterRes sampling, broader Marker/Pattern/CSS/pathLength/nested viewport failures remain separate.
+
+
+### DEV-1077 — latest focused rerun and next diagnostic pass (2026-12-31)
+
+- Latest root `debug.log` blob `da87a868f3091c42b3c6b5d056348b3427731dac` tests commit `eea05e4`. Build and vet pass; full suite remains red with 717 top-level FAIL records. The focused run confirms depth 255 and 256 pass after correcting the premultiplied Marker coverage assertion, while depth 257 and same-budget failure detection still fail. Mask retry remains transparent.
+- The Mask trace now establishes that Mask content is opaque white but the target surface is transparent in both attempts. The failure is not caused by an empty Mask content layer. Continue tracing the target clone's rect style, resolved geometry and pre/post-fill pixels.
+- The feImage-only depth trace produced no lines. The 257th reference is therefore not reaching that guard; inspect every reference acquisition along the mixed Mask/Use/Marker/Filter chain rather than assuming feImage is the missing scope.
+- New diagnostic commits after the tested log: `bc2caef` emits active-scope counter snapshots near the limit and Mask target rectangle geometry/style/pixels; `f6cf5cb` and `ec729c3` fix trace line endings. Await user-local validation.
+- **Next focused command:** `go test -run '^(TestMixedMaskClipUseFilterReferenceDepthBoundary|TestMixedMaskClipUseFilterReferenceFailureAllowsSameBudgetRetry|TestMaskDescendantFailureReleasesScopeAndAllowsRetry)$' -count=1 -v -timeout=180s .`.
+- Keep DEV-1076/1077 open. Do not weaken the depth boundary, alter the global limit, or call the runtime defects fixed before the focused tests pass. DEV-1075 filterRes sampling and the broad Marker/Pattern/CSS/pathLength/nested viewport clusters remain separate.
