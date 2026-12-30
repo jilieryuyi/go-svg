@@ -1078,3 +1078,19 @@ go test -run '^(TestComposedAffineNestedSVGRegionScopesBackgroundAlpha|TestCompo
 - Source review: `resampleBackgroundFilterSurfaceToRaster` checks the target sample center against the Background scope, then bilinearly samples all in-bounds taps. It does not remove scope-exterior taps from the interpolation weight sum; the captured source surface supplies transparent pixels outside the scope. The output restore call at `filter.go` around line 1114 passes only `primitiveRegion`, not a Background frame; its tap constraints are primitive-region constraints, not a second enable-background mask.
 - No production or test assertion changes were made in this run. Root cause is not yet isolated; no coverage percentage, race, fuzz, full-suite, benchmark, or independent renderer result is established.
 - Next: add an independent, analytically checkable rectangle/affine sampling baseline in the existing Background/Filter test files, then compare device coverage, filterRes input reconstruction, and primitive-region output restoration separately. Keep DEV-1075 OPEN / P0 until regression tests and post-fix execution pass.
+
+
+## DEV-1075 — affine edge and uniform filterRes invariant tests (2026-12-30)
+
+Latest user root `debug.log` blob SHA: `a00edac1dffe60a5e164675ac3446663b19406d8` (883 bytes).
+
+Actual user-run:
+- `go build ./...`: exit 0.
+- `go vet ./...`: exit 0.
+- `go test -run '^(TestBackgroundAlphaFilterResMatchesBackgroundImageAcrossAffineRegionEdges|TestFilterResRoundTripPreservesUniformDeviceSurfaceAcrossOffsetRegions)$' -count=1 -parallel=1 -timeout=90s .`: PASS, package exit 0 (`ok github.com/jilieryuyi/go-svg 0.047s`).
+
+The affine-edge test confirms BackgroundAlpha is byte-for-byte equal to the alpha-only projection of BackgroundImage over a transformed fractional enable-background region at 19×17 filterRes, and validates temporary pixel accounting. The uniform round-trip test confirms uniform premultiplied pixels survive device/filterRes/device conversion for upscaled and downscaled anisotropic raster sizes and offset device bounds.
+
+These checks do not establish non-uniform edge-coverage correctness and do not resolve DEV-1075's composed-affine output failures. No source/test code changed in this run; no full suite, race, fuzz, coverage, benchmark, or independent renderer result is claimed. Keep DEV-1075 OPEN / P0.
+
+Next verification: add a deterministic analytic rectangle/affine coverage oracle to distinguish direct target-cell coverage from the current device-surface bilinear reconstruction, and isolate output restoration separately.
