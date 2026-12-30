@@ -5576,3 +5576,14 @@ go test -run '^(TestUserSpacePatternPercentagesIsolateMultipleUseNestedViewports
 - 最终输出恢复也继续执行 primitive region tap 限制。13×11 Image 的 device pixel (4,1) 中心在区域内，但 taps (2,1)、(3,1) 被拒绝；保留的 taps 蓝色值为 0x3d 和 0，weightSum=0.791667，最终蓝色分量为 0x0f。这证明输出恢复存在第二处区域采样边界，但尚不能单凭此 trace 判断 tap 拒绝本身还是上游栅格值错误。
 - multiply 中间 trace 仍包含 SourceGraphic 几何边缘贡献（例如 raster (1,2) 的 alpha=0x8f），且最终恢复前已有非黑色中间结果。继续将 Background scope 采样、SourceGraphic 几何 coverage、输出恢复分开验证。不得修改 blend 公式、半开 scope 规则、期望像素或盲目归一化剩余 tap 权重。
 - 本轮没有源码/测试修改。DEV-1075 仍 OPEN/P0。build/vet 根据用户日志通过，定向测试失败；全量、race、fuzz、coverage、benchmark、独立渲染器验证均未完成。
+
+
+## DEV-1075 — 2026-12-30 最新 trace：区分输出 mask 与上游透明 tap
+
+- 最新根目录 `debug.log` 为 31,979 bytes，blob `14e8ff93bad90dca7a63f771286ff9a5102fbbc5`。日志采集时 main HEAD 为 `12d066e6b679bc0c3339430e7bab58a7cf80a42b`（提交标题 `debug test`）。日志记录 `go build`、`go vet` 均 exit 0；Background/filterRes 定向命令 exit 1。Alpha、Image 的 filterRes-raster 与 anisotropic-fractional-filterRes 均失败；device-raster 无失败记录；edge-matching control 无失败记录。
+- Alpha 像素仍为 8×8 RGBA(0x75,0x45,0,0xba)、13×11 RGBA(0x7f,0x40,0,0xbf)，期望 RGBA(0x80,0x40,0,0xc0)。Image 仍为 RGBA(0,0x15,0x05,0xff)、RGBA(0,0,0x0f,0xff)，期望 opaque black。
+- 8×8 Background 输入 raster (2,2) 的中心 device=(3.25,3.5)、scope-local=(1.75,1.75)，位于 2×2 scope 内，但正权重 device taps (2,3)、(3,3) 均在 scope mask 外，贡献透明。相同 raster 样本的 SourceGraphic 两个正权重 taps 均完全不透明。这继续证明 Background 输入在内部 filterRes 样本处丢失。
+- **纠正上一轮对 8×8 输出阶段的归因**：输出 device pixel (4,1) 的四个 taps 全部标记为 `inRegion=true`；Alpha trace 中 raster (2,2) 的 tap 本身已经透明，最终加权结果为 RGBA(0x75,0,0,0x75)。所以 8×8 输出衰减不是输出 region tap 被排除造成的，透明值在 primitive raster 阶段已经存在。Image trace 的 8×8 输出四个 taps 也全部在区域内，但 primitive raster 已含非黑色值（包括 blue=0x42、green=0xff），因此输出恢复不是颜色错误的唯一来源。
+- 13×11 输出 trace 则不同：device (4,1) 的采样中心在 primitive region 内，但 taps (2,1)、(3,1) 在区域外；保留的两个 taps 蓝色值为 0x3d、0，最终 blue=0x0f、weightSum=0.791667。应把它视为独立的各向异性输出边界问题，不能拿来解释 8×8 情况。
+- 继续分开验证三条路径：Background scope 到 filterRes 的输入重建、SourceGraphic 几何边缘 coverage（13×11 raster (2,2) taps 包含 alpha=0x8f）、filterRes 到 device 的最终输出恢复。没有标准语义和独立不变量支撑前，不移除区域裁剪、不归一化 taps、不修改 blend 公式或像素期望。
+- 本轮没有源码/测试修改，也不声称编辑环境执行了 Go 测试。DEV-1075 仍 OPEN/P0。build/vet PASS、定向测试 FAIL 均来自用户日志；全量、race、fuzz、coverage、benchmark、独立渲染器验证仍未完成。
