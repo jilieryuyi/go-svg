@@ -1890,3 +1890,22 @@ go test -run '^TestComposedAffineNestedSVGRegionScopesBackgroundAlpha/anisotropi
 ```bash
 go test -run '^TestComposedAffineNestedSVGRegionScopesBackgroundAlpha/(device-raster|filterRes-raster)$' -count=1 -parallel=1 -v -timeout=180s .
 ```
+
+
+## 2026-12-31 — DEV-1075 复测：8×8 与 13×11 filterRes 均失败
+
+- **日志：** main 根目录唯一匹配的诊断文件为 `debug.log`，blob SHA `969f750a1f1b8aacf911bec220c3b489e0fac201`（26,863 bytes）。日志提交 HEAD 为 `329247437a3ca4644c8fa99a9fcb7ddac846d445`，父提交（本轮被测源码）为 `c6633ddb512ec0a89aadd1f07b9d8ceeb8f5f5f8`。
+- **第一次命令：** `go test -run '^TestComposedAffineNestedSVGRegionScopesBackgroundAlpha/(device-raster|filterRes-raster)$' -count=1 -parallel=1 -v -timeout=180s .`，退出码 1。device-raster PASS；filterRes-raster FAIL，实际 `RGBA(117,69,0,186)`，期望 `RGBA(128,64,0,192)`。该正则没有选择 anisotropic 子测试。
+- **第二次命令：** `go test -run '^TestComposedAffineNestedSVGRegionScopesBackgroundAlpha$' -count=1 -parallel=1 -timeout=180s .`，退出码 1。device-raster PASS；filterRes-raster FAIL，实际 `RGBA(117,69,0,186)`；anisotropic-fractional-filterRes FAIL，实际 `RGBA(100,77,0,178)`；两者期望均为 `RGBA(128,64,0,192)`。
+- **8×8 采样证据：** filterRes 样本 (2,2) 的设备坐标为 (3.25,3.5)，变换区域局部坐标 (1.75,1.75)，样本中心在区域内；两个源 tap (2,3)、(3,3) 的权重分别为 0.25、0.75，但均被像素中心区域门控排除，`weightSum=0`。Background raster 对应样本透明，最终输出重采样把该透明 tap 混入设备像素 (4,1)，得到红色/alpha 0x75 而不是 0x80。
+- **13×11 采样证据：** filterRes 样本 (2,2) 的设备坐标为 (4.272727,1.034965)，区域局部坐标 (0.307692,0.727273)，样本中心在区域内。源 tap (3,0) 权重 0.105690 在区域外，其余三个 tap 合计权重 0.894310；重采样得到 BackgroundAlpha alpha 0x80。后续 composite 及输出重采样中仍有透明/部分覆盖样本，设备像素 (4,1) 最终得到 `RGBA(100,77,0,178)`。因此各向异性案例是部分 tap 支持不足与后续重建共同造成的衰减，不是 8×8 的全零 tap 情况。
+- **根因边界：** 两个 filterRes 案例都显示连续样本中心通过区域门控，但源像素中心 tap 受到区域门控后，采样支持不完整；8×8 出现零支持，13×11 出现部分支持。证据仍不足以决定应按像素单元面积相交、覆盖率积分或其他重建模型处理。不要移除区域外保护、无条件归一化空集合、改变 feComposite 公式或修改 expected pixels。
+- **测试源码检查：** `background_test.go` 中三种 raster 模式共用同一 SVG fixture 和同一像素断言；设备 raster 通过而两个 filterRes 失败，说明差异与显式 filterRes 重采样路径相关。当前 `filter.go` 实现仍按连续采样中心门控目标，再按源设备像素中心过滤双线性 taps。
+- **验证边界：** 以上均为用户日志结果；远程 GitHub 环境没有运行 Go。日志没有提供 build、vet、全量测试、race、coverage、fuzz 或 benchmark 结果；不得推断通过。日志仍执行 `git checkout .`，后续 harness 必须移除该破坏性步骤，并在任何操作前记录工作区状态。
+- **结论：** DEV-1075 保持 OPEN/P0。没有生产代码或测试断言修改；没有新增 PASS（除本轮 device-raster 控制）。下一步建立独立的像素单元/变换区域几何 oracle，分别覆盖全无 tap、部分 tap 和完整 tap 支持，再决定采样模型。
+
+**下一条定向命令：**
+
+```bash
+go test -run '^TestComposedAffineNestedSVGRegionScopesBackgroundAlpha$' -count=1 -parallel=1 -timeout=180s .
+```
