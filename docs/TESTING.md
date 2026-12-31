@@ -2011,3 +2011,19 @@ go test -run '^TestBackgroundAffineCoverageOracleUsesExactPolygonPixelOverlap$' 
 ```bash
 go test -run '^TestComposedAffineNestedSVGRegionScopesBackgroundAlpha$' -count=1 -parallel=1 -v -timeout=180s .
 ```
+
+## 2026-12-31 — DEV-1075 重复复现并确认输出重采样参与误差
+
+- 日志：根目录 `debug.log` blob SHA `029efdda3de156da7629b1715428c4bc86360642`（19,682 bytes）；日志提交 HEAD `0139f10ce65c39ad91b1e72767d637b6edc8ec9c`；被测源码 HEAD `628d9d7f3f4ae8294aac6b195c45ab536175fd56`。
+- 独立几何 oracle 九个子用例全部 PASS，退出码 0，包耗时 0.065s。
+- 集成测试退出码 1：device-raster PASS；8×8 filterRes 得到 `RGBA(117,69,0,186)`；13×11 anisotropic fractional filterRes 得到 `RGBA(100,77,0,178)`；两者期望均为 `RGBA(128,64,0,192)`。
+- 新的诊断重点：8×8 情况下，BackgroundAlpha 输入在 filterRes raster (2,2) 的两个非零双线性 tap (2,3)/(3,3) 均被区域门控排除；随后输出重采样在 device (4,1) 使用 raster taps (1,1),(2,1),(1,2),(2,2)，权重分别为 0.416667、0.416667、0.083333、0.083333，输出红色/alpha 通道为 0x75。故当前像素误差至少经过输入区域门控和输出重采样两个阶段传播，不能仅归因于输入端 tap 门控。
+- 生产实现中，输入端 `resampleBackgroundFilterSurfaceToRaster` 对 filterRes sample center 做区域门控、再按 tap 中心做门控并归一化权重；输出端按设备像素中心映射到 raster 并调用双线性采样。后续应分别用受控源栅格验证输出重采样，避免把输入端问题和输出端问题混为一谈。
+- DEV-1075 仍 OPEN/P0。未改生产代码、测试期望或 SVG_COVERAGE；本轮未运行 build、vet、全量测试、race 或 coverage。
+- Harness 仍执行 `git checkout .`；必须移除该步骤以免覆盖本地未提交修改。
+
+**下一条定向命令：**
+
+```bash
+go test -run '^TestComposedAffineNestedSVGRegionScopesBackgroundAlpha$' -count=1 -parallel=1 -v -timeout=180s .
+```
