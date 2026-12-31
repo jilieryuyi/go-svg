@@ -149,3 +149,11 @@ When a requirement changes, update the appropriate normative ledger with its exa
 - The same paired BackgroundAlpha/BackgroundImage filterRes test command was rerun and again exited 1 with identical four pixel mismatches. Recorded build and vet exited 0; device-raster controls did not fail.
 - Source inspection identifies the current two-stage policy in `filter.go:9680-9828`: require the filterRes sample center to be inside the region, then discard each bilinear source tap whose pixel center is outside, renormalizing surviving weights. Existing test oracle `TestBackgroundAffineCoverageOracleUsesExactPolygonPixelOverlap` (`background_test.go:19763-19809`) measures the relevant (3,3) source cell as 0.5 area overlap although its center is on the excluded boundary. This is a geometric fact, not proof that SVG 2 or SVG 1.1 mandates area-weighted sampling.
 - DEV-1075 remains OPEN/P0. No conformance ledger status is upgraded, no protocol coverage percentage is calculated, and no normative sampling rule or independent-renderer verification is claimed. No implementation change has been validated.
+
+
+## Verification boundary update (2026-12-31, geometry oracle pass with integration failures)
+
+- Latest log commit `cb0f618fb9339571562105fd30a9267ead2ab8f8`; root `debug.log` blob `234a9caad816b9ef185895a685436313137335fc`. The log commit changed only the diagnostic log.
+- Logged combined command included `TestBackgroundAffineCoverageOracleUsesExactPolygonPixelOverlap` and the BackgroundAlpha/Image composed-affine integration tests. It exited 1; the geometry oracle was not listed as failing, while both integration tests failed with the same four filterRes pixels as before. Build/vet were recorded as successful.
+- This separates a passing geometric overlap calculation from a still-failing end-to-end rendering result. It does not establish that area-weighted sampling is the normative SVG behavior or identify the complete provenance of the BackgroundImage blue/green edge taps.
+- DEV-1075 remains OPEN/P0. No SVG conformance ledger row or protocol coverage rate is promoted; no implementation fix or independent renderer verification is claimed.
