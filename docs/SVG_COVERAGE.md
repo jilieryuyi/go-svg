@@ -117,3 +117,11 @@ When a requirement changes, update the appropriate normative ledger with its exa
 - Latest main HEAD `dabb3e9c611abac42c96c10fe4255c0f84eb14f0`; root `debug.log` blob `c76edffa37d378abd0336d8614344f96358ad09a`. Only the debug log changed since the previous documentation checkpoint. Recorded `go vet` passes; focused BackgroundAlpha/BackgroundImage integration tests fail for both filterRes sizes, while device-raster controls pass.
 - The 8×8 trace shows Background source-tap support sums below 1 and a raster sample with both positive taps excluded, yielding transparent input to feComposite `in`. The primitive output then contains alpha samples 128, 128, 121, and 0; output reconstruction produces alpha 117. This points to filterRes input sample support at the enable-background boundary and subsequent reconstruction, not evidence of an incorrect feComposite formula.
 - BackgroundImage also receives non-target edge colors during output reconstruction. DEV-1075 remains OPEN/P0. No SVG 2/SVG 1.1 conformance row or percentage is upgraded; no full-suite or independent-renderer verification is claimed.
+
+
+## Verification boundary update (2026-12-31, DEV-1075 repeated run at d895de8)
+
+- Latest main HEAD `d895de860fccc72eb23c7f308c610dda8f3d175a`; root `debug.log` blob `b556ae8babf8a3e1539e2e5a313aac4327b27c8b`. The commit updates the diagnostic log only; no implementation or test source changed.
+- The recorded composed-affine BackgroundAlpha and BackgroundImage tests fail for both 8×8 and 13×11 filterRes configurations, while their device-raster controls pass. Alpha outputs are `RGBA(117,69,0,186)` and `RGBA(100,77,0,178)` versus `RGBA(128,64,0,192)`; BackgroundImage outputs are `RGBA(0,21,5,255)` and `RGBA(0,53,12,255)` versus opaque black.
+- Traces show Background source-tap eligibility/weight support at input resampling and subsequent filterRes-to-device reconstruction both affect the boundary result. This is implementation-level diagnostic evidence only; no normative SVG 2 or SVG 1.1 clause is verified, no coverage percentage is asserted, and no independent-renderer or full-suite result is claimed.
+- DEV-1075 remains OPEN/P0. Do not change a conformance-ledger status based on this log.
