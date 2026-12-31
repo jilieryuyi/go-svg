@@ -1981,3 +1981,18 @@ go test -run '^TestBackgroundAffineCoverageOracleUsesExactPolygonPixelOverlap$' 
 ```bash
 go test -run '^TestComposedAffineNestedSVGRegionScopesBackgroundAlpha$' -count=1 -parallel=1 -v -timeout=180s .
 ```
+
+## 2026-12-31 — DEV-1075 将失败的实际 filterRes taps 接入几何 oracle
+
+- 日志：根目录 debug.log blob SHA `7d7e3f021bd649a1f2b1e7eb492e11058f4c42a8`（19,251 bytes）；日志提交 HEAD `c6e790c8cb2521628fd5c82fc3c8b5633b1fa10a`；被测源码 HEAD `67e2e471aac39b6de8c25d4b481ee371f7be6db2`。
+- 测试结果：`TestBackgroundAffineCoverageOracleUsesExactPolygonPixelOverlap` 七个子用例 PASS；集成测试 device-raster PASS、8×8 filterRes FAIL（`RGBA(117,69,0,186)`）、13×11 anisotropic filterRes FAIL（`RGBA(100,77,0,178)`）。
+- 新增 oracle 输入：根据 8×8 日志在 raster (2,2) 处的实际两个正权重源 tap，加入设备像素单元 `[2,3]×[3,4]` 与 `[3,4]×[3,4]` 的独立交叠断言。前者只接触边界、面积为 0；后者交叠面积为 0.5，尽管像素中心恰在半开区域边界上。
+- 解释边界：这直接验证中心门控会排除一个具有正面积区域交叠的 tap，但尚不能证明 SVG 规范要求保留该 tap，也不能直接推导最终像素应使用面积权重。生产代码和集成断言未改。
+- 待执行：新增两个 tap 子用例尚未由本轮日志执行。先运行 oracle，再依据 SVG filter/background 规范确认边界样本重建语义。
+- Harness：日志仍执行 `git checkout .` 和 `git pull`；必须去掉可能覆盖工作区的 checkout，并显式保护本地改动。
+
+**下一条定向命令：**
+
+```bash
+go test -run '^TestBackgroundAffineCoverageOracleUsesExactPolygonPixelOverlap$' -count=1 -parallel=1 -v -timeout=180s .
+```
