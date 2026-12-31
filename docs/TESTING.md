@@ -2233,3 +2233,18 @@ go test -run '^(TestBackgroundAffineCoverageOracleUsesExactPolygonPixelOverlap|T
 ```bash
 go test -run '^(TestBackgroundAffineCoverageOracleUsesExactPolygonPixelOverlap|TestComposedAffineNestedSVGRegionScopesBackgroundAlpha|TestComposedAffineNestedSVGRegionScopesBackgroundImage)$' -count=1 -parallel=1 -timeout=180s .
 ```
+
+
+## Latest root debug.log — source rectangle edge vs filterRes resampling (2026-12-31)
+
+- Latest log commit `78a052ad4a6df9e61b7ca9071da2def3a265d735`; `debug.log` blob SHA `0eebac5faf625611fb646357bb77c27c1d208c27` (33,372 bytes). Only the log changed (+6/-6).
+- Actual command included the oracle and paired integration tests: `go test -run '^(TestBackgroundAffineCoverageOracleUsesExactPolygonPixelOverlap|TestComposedAffineNestedSVGRegionScopesBackgroundAlpha|TestComposedAffineNestedSVGRegionScopesBackgroundImage)$' -count=1 -parallel=1 -timeout=180s .`. Build and vet logged exit 0; combined tests exit 1. Oracle was not listed as failing; Alpha and Image integration tests remain failing.
+- Source tap (3,0) alpha 143/255, weight 0.105690, plus three opaque green taps yields filterRes alpha about 243/255. Corrected geometry: the BackgroundImage fixture uses `matrix(0 1 -1 1 5 0)` and a source rectangle starting at x=-1; its transformed left edge crosses source pixel cell (3,0). The partial alpha is plausibly real edge coverage. The nested SVG says `overflow="visible"`, so do not assume the physical viewport clip compositor produced this value.
+- The filterRes bilinear input resampling carries this partially covered edge pixel into an interior raster sample; device-raster control does not incur that extra resampling and passes. Next create a deterministic synthetic-raster sampler test with one known partial edge pixel and three opaque taps, then compare with an independent geometric reference and establish the applicable SVG sampling requirement. Do not change production sampling or expected pixels until that is resolved.
+- Remote inspection only; no Go execution performed here.
+
+**Next targeted command:**
+
+```bash
+go test -run '^(TestBackgroundAffineCoverageOracleUsesExactPolygonPixelOverlap|TestComposedAffineNestedSVGRegionScopesBackgroundAlpha|TestComposedAffineNestedSVGRegionScopesBackgroundImage)$' -count=1 -parallel=1 -timeout=180s .
+```
