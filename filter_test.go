@@ -39998,6 +39998,73 @@ func turbulenceReferenceNoise(x, y float64, table *turbulenceReferenceTable, cha
 	return mix(curve(ry0), a, b)
 }
 
+// turbulenceReferenceStitchedFrequency independently applies the SVG stitch
+// frequency selection to one tile axis. It deliberately does not call the
+// production stitchedTurbulenceFrequency helper.
+func turbulenceReferenceStitchedFrequency(frequency float64, extent int) float64 {
+	if frequency <= 0 || extent <= 0 || math.IsNaN(frequency) || math.IsInf(frequency, 0) {
+		return frequency
+	}
+	tileExtent := float64(extent)
+	cycles := frequency * tileExtent
+	low, high := math.Floor(cycles), math.Ceil(cycles)
+	if low > 0 {
+		lowFrequency, highFrequency := low/tileExtent, high/tileExtent
+		if frequency/lowFrequency < highFrequency/frequency {
+			cycles = low
+		} else {
+			cycles = high
+		}
+	} else {
+		cycles = high
+	}
+	if cycles < 1 {
+		cycles = 1
+	}
+	return cycles / tileExtent
+}
+
+// turbulenceReferenceNoiseStitched is the independent W3C noise2 oracle with
+// stitch-boundary lattice wrapping. It uses the reference table and keeps the
+// unwrapped fractional offsets, matching the specification's lattice lookup.
+func turbulenceReferenceNoiseStitched(x, y float64, table *turbulenceReferenceTable, channel int, stitch turbulenceStitchInfo) float64 {
+	tx, ty := x+4096, y+4096
+	bx0, by0 := int(tx), int(ty)
+	bx1, by1 := bx0+1, by0+1
+	rx0, ry0 := tx-float64(bx0), ty-float64(by0)
+	rx1, ry1 := rx0-1, ry0-1
+	if bx0 >= stitch.wrapX {
+		bx0 -= stitch.width
+	}
+	if bx1 >= stitch.wrapX {
+		bx1 -= stitch.width
+	}
+	if by0 >= stitch.wrapY {
+		by0 -= stitch.height
+	}
+	if by1 >= stitch.wrapY {
+		by1 -= stitch.height
+	}
+	bx0 &= 255
+	bx1 &= 255
+	by0 &= 255
+	by1 &= 255
+	i, j := table.lattice[bx0], table.lattice[bx1]
+	b00 := table.lattice[i+by0]
+	b10 := table.lattice[j+by0]
+	b01 := table.lattice[i+by1]
+	b11 := table.lattice[j+by1]
+	dot := func(index int, dx, dy float64) float64 {
+		g := table.gradients[channel][index]
+		return dx*g.x + dy*g.y
+	}
+	curve := func(v float64) float64 { return v*v*(3-2*v) }
+	mix := func(v, a, b float64) float64 { return a + v*(b-a) }
+	a := mix(curve(rx0), dot(b00, rx0, ry0), dot(b10, rx1, ry0))
+	b := mix(curve(rx0), dot(b01, rx0, ry1), dot(b11, rx1, ry1))
+	return mix(curve(ry0), a, b)
+}
+
 
 // TestFilterResampleFilterSurfaceToRasterCarriesDeviceEdgeCoverage isolates
 // the SourceGraphic filterRes resampling stage from SVG shape rasterization,
