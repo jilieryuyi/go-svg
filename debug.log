@@ -31,7 +31,7 @@ Already up to date.
     --- PASS: TestBackgroundAffineCoverageOracleUsesExactPolygonPixelOverlap/filterres-tap-3-3-half-overlap (0.00s)
     --- PASS: TestBackgroundAffineCoverageOracleUsesExactPolygonPixelOverlap/center-outside-partial-overlap (0.00s)
 PASS
-ok  	github.com/jilieryuyi/go-svg	0.353s
+ok  	github.com/jilieryuyi/go-svg	0.177s
 
 ===== exit 0 =====
 
@@ -150,10 +150,10 @@ ok  	github.com/jilieryuyi/go-svg	0.353s
 [background-output-resample] tap=(3,2) weight=0.593750 rgba=color.RGBA{R:0x80, G:0x0, B:0x0, A:0x80}
 [background-output-resample] result=color.RGBA{R:0x64, G:0x0, B:0x0, A:0x64}
 [background-output] device=(4,1) restored=color.RGBA{R:0x64, G:0x0, B:0x0, A:0x64} rasterBounds=(0,0)-(13,11) primitiveRegion={minX:0 minY:0 maxX:13 maxY:7 valid:true}
---- FAIL: TestComposedAffineNestedSVGRegionScopesBackgroundAlpha (0.01s)
-    --- FAIL: TestComposedAffineNestedSVGRegionScopesBackgroundAlpha/filterRes-raster (0.00s)
+--- FAIL: TestComposedAffineNestedSVGRegionScopesBackgroundAlpha (0.07s)
+    --- FAIL: TestComposedAffineNestedSVGRegionScopesBackgroundAlpha/filterRes-raster (0.02s)
         background_test.go:262: pixel inside composed transformed region = color.RGBA{R:0x75, G:0x45, B:0x0, A:0xba}, want premultiplied red-over-green color.RGBA{R:0x80, G:0x40, B:0x0, A:0xc0}
-    --- FAIL: TestComposedAffineNestedSVGRegionScopesBackgroundAlpha/anisotropic-fractional-filterRes (0.00s)
+    --- FAIL: TestComposedAffineNestedSVGRegionScopesBackgroundAlpha/anisotropic-fractional-filterRes (0.05s)
         background_test.go:262: pixel inside composed transformed region = color.RGBA{R:0x64, G:0x4d, B:0x0, A:0xb2}, want premultiplied red-over-green color.RGBA{R:0x80, G:0x40, B:0x0, A:0xc0}
 [background-blend] input mode=multiply raster=(1,1) source=color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0} backdrop=color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0}
 [background-blend] input mode=multiply raster=(2,1) source=color.RGBA{R:0x0, G:0x8f, B:0x0, A:0x8f} backdrop=color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0}
@@ -269,13 +269,13 @@ ok  	github.com/jilieryuyi/go-svg	0.353s
 [background-output-resample] tap=(3,2) weight=0.593750 rgba=color.RGBA{R:0x0, G:0x0, B:0x0, A:0xff}
 [background-output-resample] result=color.RGBA{R:0x0, G:0x35, B:0xc, A:0xff}
 [background-output] device=(4,1) restored=color.RGBA{R:0x0, G:0x35, B:0xc, A:0xff} rasterBounds=(0,0)-(13,11) primitiveRegion={minX:0 minY:0 maxX:13 maxY:7 valid:true}
---- FAIL: TestComposedAffineNestedSVGRegionScopesBackgroundImage (0.03s)
-    --- FAIL: TestComposedAffineNestedSVGRegionScopesBackgroundImage/filterRes-raster (0.02s)
+--- FAIL: TestComposedAffineNestedSVGRegionScopesBackgroundImage (0.40s)
+    --- FAIL: TestComposedAffineNestedSVGRegionScopesBackgroundImage/filterRes-raster (0.37s)
         background_test.go:2974: pixel inside composed transformed region = color.RGBA{R:0x0, G:0x15, B:0x5, A:0xff}, want opaque black
-    --- FAIL: TestComposedAffineNestedSVGRegionScopesBackgroundImage/anisotropic-fractional-filterRes (0.00s)
+    --- FAIL: TestComposedAffineNestedSVGRegionScopesBackgroundImage/anisotropic-fractional-filterRes (0.03s)
         background_test.go:2974: pixel inside composed transformed region = color.RGBA{R:0x0, G:0x35, B:0xc, A:0xff}, want opaque black
 FAIL
-FAIL	github.com/jilieryuyi/go-svg	0.962s
+FAIL	github.com/jilieryuyi/go-svg	1.522s
 FAIL
 
 ===== exit 1 =====
