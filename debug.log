@@ -6,13 +6,13 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-svg
-   8a602212e..0e8174764  main       -> origin/main
-Updating 8a602212e..0e8174764
+   c75f0ce68..32ac03872  main       -> origin/main
+Updating c75f0ce68..32ac03872
 Fast-forward
- docs/DEVELOPMENT_PLAN.md | 11 +++++++++++
+ docs/DEVELOPMENT_PLAN.md | 10 ++++++++++
  docs/SVG_COVERAGE.md     |  8 ++++++++
- docs/TESTING.md          | 17 +++++++++++++++++
- 3 files changed, 36 insertions(+)
+ docs/TESTING.md          | 16 ++++++++++++++++
+ 3 files changed, 34 insertions(+)
 
 ===== exit 0 =====
 
@@ -24,7 +24,7 @@ Fast-forward
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test -run '^(TestComposedAffineNestedSVGRegionScopesBackgroundAlpha|TestComposedAffineNestedSVGRegionScopesBackgroundImage)$' -count=1 -parallel=1 -timeout=180s . =====
+===== C:\Program Files\Git\bin\bash.exe -c go test -run '^(TestBackgroundAffineCoverageOracleUsesExactPolygonPixelOverlap|TestComposedAffineNestedSVGRegionScopesBackgroundAlpha|TestComposedAffineNestedSVGRegionScopesBackgroundImage)$' -count=1 -parallel=1 -timeout=180s . =====
 [background-composite] input operator=in raster=(1,1) in1=color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0} in2=color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0} colorSpace=linearRGB
 [background-composite] input operator=in raster=(2,1) in1=color.RGBA{R:0x8f, G:0x0, B:0x0, A:0x8f} in2=color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0} colorSpace=linearRGB
 [background-composite] input operator=in raster=(1,2) in1=color.RGBA{R:0x80, G:0x0, B:0x0, A:0x80} in2=color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0} colorSpace=linearRGB
@@ -264,7 +264,7 @@ Fast-forward
     --- FAIL: TestComposedAffineNestedSVGRegionScopesBackgroundImage/anisotropic-fractional-filterRes (0.00s)
         background_test.go:2974: pixel inside composed transformed region = color.RGBA{R:0x0, G:0x35, B:0xc, A:0xff}, want opaque black
 FAIL
-FAIL	github.com/jilieryuyi/go-svg	0.164s
+FAIL	github.com/jilieryuyi/go-svg	0.106s
 FAIL
 
 ===== exit 1 =====
