@@ -8517,3 +8517,11 @@ A new test-only independent geometry oracle was committed in `background_test.go
 - Six related tests passed on `main` HEAD `5e5d1a2a3c5944bfeec0fb6bc9aafb884192641a`: composed affine background inputs, half-open region edges, BackgroundAlpha/Image filterRes equivalence (including patterned and captured backdrops), and filter-to-device mapping.
 - This is useful component-level evidence, but the previously failing end-to-end `TestComposedAffineNestedSVGRegionScopesBackgroundAlpha` was not included and no source change occurred in this log-only commit. Do not mark the integration issue fixed or VERIFIED.
 - Re-run that exact integration test first. If it still fails, retain its fresh trace and reconcile it against the six passing lower-level tests before editing the resampler; the prior zero-valid-tap hypothesis is not yet proven across the complete render path.
+
+
+### Affine BackgroundAlpha integration failure reproduced — preserve fractional boundary coverage (2027-01-01)
+
+- The original composed-affine nested-SVG test still fails on current `main`: device raster passes, both filterRes variants fail. Six related component tests pass but do not exercise the failing end-to-end fixture.
+- Source inspection identifies the lossy step upstream of filterRes sampling: `compositeSurfaceOverBackground` captures only device pixels whose centers are inside the transformed region. The resulting binary center mask loses partial coverage where the transformed region crosses a device pixel. The filterRes sampler then applies the same center-based mask to its bilinear taps; an inside filterRes center can consequently have zero valid source taps.
+- Prioritize a correct fractional-coverage/snapshot representation for transformed region boundaries. Preserve transparency outside the region; do not simply disable region gating or normalize arbitrary taps. Build a small sampling oracle/regression first, and ensure BackgroundImage and BackgroundAlpha derive from the same snapshot semantics.
+- Keep the integration issue open; no source/test patch has been made and no VERIFIED status is justified. Next rerun the integration test alongside three resampling-equivalence fixtures to retain a concise regression set.
