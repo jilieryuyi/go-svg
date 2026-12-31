@@ -157,3 +157,11 @@ When a requirement changes, update the appropriate normative ledger with its exa
 - Logged combined command included `TestBackgroundAffineCoverageOracleUsesExactPolygonPixelOverlap` and the BackgroundAlpha/Image composed-affine integration tests. It exited 1; the geometry oracle was not listed as failing, while both integration tests failed with the same four filterRes pixels as before. Build/vet were recorded as successful.
 - This separates a passing geometric overlap calculation from a still-failing end-to-end rendering result. It does not establish that area-weighted sampling is the normative SVG behavior or identify the complete provenance of the BackgroundImage blue/green edge taps.
 - DEV-1075 remains OPEN/P0. No SVG conformance ledger row or protocol coverage rate is promoted; no implementation fix or independent renderer verification is claimed.
+
+
+## DEV-1075 trace refinement (2026-12-31)
+
+- Latest `debug.log` commit `c3ae0c4b744f3adbffaec59e93da82649629cc93` changes only the diagnostic log. The run executed the paired BackgroundAlpha/Image integration tests, not the geometry oracle-inclusive command; it exited 1 with unchanged pixel mismatches.
+- New 13×11 BackgroundImage trace: SourceGraphic at blend raster `(2,2)` is green with alpha 243/255, while the backdrop is opaque blue. Multiply produces blue value 12 in an otherwise opaque result, consistent with the uncovered 12/255 SourceGraphic contribution revealing the blue backdrop. Output reconstruction subsequently interpolates that sample into the final device pixel.
+- This narrows the immediate blue contribution to the partial SourceGraphic alpha at filterRes blend input, rather than proving an error in BackgroundImage sampling or output reconstruction alone. The correctness of that partial alpha remains unresolved: it may be transformed-edge coverage, a sampling defect, or an expectation issue.
+- DEV-1075 remains OPEN/P0. No normative SVG conclusion, source fix, or protocol coverage/conformance status change is claimed.
