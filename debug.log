@@ -16,7 +16,7 @@ Already up to date.
 === RUN   TestTransformedNestedSVGFeImagePreservesOuterBackgroundSnapshot
 --- PASS: TestTransformedNestedSVGFeImagePreservesOuterBackgroundSnapshot (0.00s)
 FAIL
-FAIL	github.com/jilieryuyi/go-svg	0.058s
+FAIL	github.com/jilieryuyi/go-svg	0.053s
 FAIL
 
 ===== exit 1 =====
