@@ -1929,3 +1929,22 @@ go test -run '^TestComposedAffineNestedSVGRegionScopesBackgroundAlpha$' -count=1
 ```bash
 go test -run '^TestComposedAffineNestedSVGRegionScopesBackgroundAlpha$' -count=1 -parallel=1 -v -timeout=180s .
 ```
+
+
+## 2026-12-31 — DEV-1075 再次完整复测（debug.log blob 7b877cc）
+
+- **日志来源：** 根目录唯一诊断文件 `debug.log`，blob SHA `7b877ccbf098bc7236971295d93272ae060a97f9`（34,199 bytes）。日志提交 HEAD `806a706db24b57a40022e1e2aa40299323aae312`，父提交/本轮被测源码 HEAD `3e3b063e0a26352373168a06ba276f0edfe99986`。
+- **第一次执行：** `go test -run '^TestComposedAffineNestedSVGRegionScopesBackgroundAlpha$' -count=1 -parallel=1 -timeout=180s .`，退出码 1，包耗时约 0.134s。
+- **第二次执行：** 同一测试加 `-v`，退出码 1，包耗时约 0.149s；显式确认 `device-raster` PASS，`filterRes-raster` FAIL，`anisotropic-fractional-filterRes` FAIL。
+- **像素结果：** 8×8 filterRes 实际 `RGBA(117,69,0,186)`，期望 `RGBA(128,64,0,192)`；13×11 anisotropic filterRes 实际 `RGBA(100,77,0,178)`，期望相同。两项均失败于 `background_test.go:262`。
+- **trace 复核：** 8×8 raster sample (2,2) 的连续中心在变换区域内，但两个正权重源 tap (2,3)/(3,3)（0.25/0.75）均被源像素中心区域门控排除，Background 输入 raster cell 透明；输出恢复红色值为 0x75。13×11 sample (2,2) 排除 tap 权重 0.105690，保留权重 0.894310；feComposite 相关 cell 输出 0x7a/0x80，最终输出重建值为 0x64。实际最终像素与此前完整 trace 一致。
+- **结论：** 本轮是同一失败的可重复复测，并首次由 verbose 输出明确列出 device-raster PASS。没有新增采样模型证据，也没有证明像素单元面积覆盖就是规范要求。DEV-1075 继续 OPEN/P0；不修改生产代码、测试断言或期望像素。
+- **验证边界：** 以上来自用户本地日志；远程环境没有运行 Go。没有 build、vet、全量测试、race、coverage、fuzz、benchmark 或参考渲染器结果。
+- **Harness 风险：** 日志仍在测试前执行 `git checkout .` 和 `git pull`。即使本次 checkout 显示 0 paths，仍应移除破坏性 checkout；在测试前记录 status、branch、HEAD、Go version。
+- **下一步：** 不再重复仅跑同一集成测试来寻找新根因。应在 `background_test.go` 增加独立的仿射矩形/设备像素单元多边形裁剪 oracle，覆盖中心内部分覆盖、中心外部分相交、零面积边界接触、完全外部；先验证 oracle，再决定采样语义。
+
+**下一条定向命令：**
+
+```bash
+go test -run '^TestComposedAffineNestedSVGRegionScopesBackgroundAlpha$' -count=1 -parallel=1 -v -timeout=180s .
+```
