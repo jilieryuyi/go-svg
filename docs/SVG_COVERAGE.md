@@ -66,3 +66,10 @@ When a requirement changes, update the appropriate normative ledger with its exa
 - The latest root `debug.log` on main HEAD `241988838c79ff7cdcff2b6defd5220aece91fa7` records repeatable failures in the 8×8 and 13×11 filterRes variants of the composed-affine BackgroundAlpha integration test. The device-raster variant was not listed as failing.
 - The current evidence isolates a mismatch between continuous filterRes sample-center membership and discrete source-pixel-center tap eligibility. It does not yet establish the standards-correct reconstruction/coverage rule.
 - DEV-1075 remains OPEN/P0. No SVG 2 or SVG 1.1 ledger row is upgraded; no conformance percentage is calculated. The log does not provide full-suite, race, coverage, fuzz, benchmark, or independent-renderer verification.
+
+
+## Verification boundary update (2026-12-31, DEV-1075 full trace)
+
+- The latest complete composed-affine BackgroundAlpha test still passes only the device-raster control; both 8×8 and 13×11 filterRes variants fail their expected pixel assertion. The detailed input/background and output-resampling trace is recorded in `docs/TESTING.md`.
+- The trace strengthens the implementation-level diagnosis of missing/partial source support at the transformed `enable-background` boundary. It does not establish the normative reconstruction model or independent renderer interoperability.
+- DEV-1075 remains OPEN/P0. No SVG 2 or SVG 1.1 normative ledger row is upgraded, no conformance percentage is calculated, and no broader test/build/race/coverage/fuzz/benchmark result is inferred.
