@@ -2432,3 +2432,20 @@ go test -run 'Test.*(Filter|Mask|Clip).*' -count=1 -parallel=1 -v -timeout=300s 
 ```bash
 go test -run '^Test' -count=1 -parallel=1 -timeout=300s .
 ```
+
+
+## Repository-wide Test selection — broad failure baseline (2027-01-01)
+
+- Latest root `debug.log` blob: `df644fcb8195e15044d65bc3cf527e4f74e87a2c`, committed at `689c3611d62f5436a081441fdf52a24883a51653`.
+- Actual command: `go test -run '^Test' -count=1 -parallel=1 -timeout=300s .`. Unlike the preceding wildcard attempts, this selector ran the test suite; it did not report `[no tests to run]`.
+- Result: package FAIL, elapsed 43.201s, process exit 1. The log contains 589 `--- FAIL:` records. This is a count of emitted failing test/subtest records, not necessarily 589 distinct top-level tests. The command was not verbose, so successful test names are not enumerated.
+- Failure diagnostics are distributed across background/filter, clip, CSS, nested SVG viewport, Pattern, Marker, image, paint, and gradient tests. Assertion-line counts by file in this log include filter_test.go 910, pattern_test.go 166, engine_viewport_test.go 148, marker_test.go 89, background_test.go 82, image_element_test.go 57, clip_test.go 46, paint_test.go 42, gradient_test.go 27, mask_test.go 13, nested_test.go 13, group_opacity_test.go 11, filter_chain_region_test.go 4, and color_test.go 2. These are diagnostic-line counts, not test counts.
+- Do not treat this as a clean baseline or close any broad regression gate. The large failure set spans multiple interacting subsystems; isolate deterministic clusters before changing production code. No local test execution was performed by the assistant; this report is based on the user-pushed log.
+
+**Next action:** isolate the first background-snapshot failure cluster using explicit test names from the log, with verbose output and bounded diagnostics.
+
+**Suggested command:**
+
+```bash
+go test -run '^(TestComposedAffineNestedSVGRegionScopesBackgroundAlpha|TestComposedAffineNestedSVGRegionScopesBackgroundImage|TestNestedFeImageCombinedBackgroundInputsKeepFullSnapshotAcrossNarrowPrimitive|TestNestedFeImageDualBackdropCacheRefreshesAfterLateFailure)$' -count=1 -parallel=1 -v -timeout=180s .
+```
