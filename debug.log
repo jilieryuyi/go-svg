@@ -9,7 +9,7 @@ Already up to date.
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test -run '^(TestSVGFilterTurbulencePublicRenderMatchesIndependentPixelOracle|TestSVGFilterTurbulenceAnisotropicFilterResMatchesIndependentStitchedReference)$' -count=1 -parallel=1 -timeout=180s . =====
+===== C:\Program Files\Git\bin\bash.exe -c go test -run '^(TestSVGFilterTurbulencePublicRenderMatchesIndependentPixelOracle|TestSVGFilterTurbulenceAnisotropicFilterResMatchesIndependentStitchedReference|TestTurbulenceLinearRGBConversionMatchesIndependentPartialAlphaReference)$' -count=1 -parallel=1 -timeout=180s . =====
 --- FAIL: TestSVGFilterTurbulenceAnisotropicFilterResMatchesIndependentStitchedReference (0.00s)
     filter_test.go:39155: anisotropic filterRes output differs from independent stitched reference at (9,0), channel 0: got=64 want=65
 --- FAIL: TestSVGFilterTurbulencePublicRenderMatchesIndependentPixelOracle (0.00s)
@@ -20,7 +20,7 @@ Already up to date.
     --- FAIL: TestSVGFilterTurbulencePublicRenderMatchesIndependentPixelOracle/fractalNoise/linearRGB (0.00s)
         filter_test.go:39603: public Render pixel (8,0) = [103 109 132 167], independent linearRGB reference = [104 110 132 167]
 FAIL
-FAIL	github.com/jilieryuyi/go-svg	0.059s
+FAIL	github.com/jilieryuyi/go-svg	0.079s
 FAIL
 
 ===== exit 1 =====
