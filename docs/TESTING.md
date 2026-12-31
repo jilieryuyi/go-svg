@@ -2535,3 +2535,19 @@ go test -run '^(TestComposedAffineNestedSVGRegionScopesBackgroundAlpha|TestBackg
 ```bash
 go test -run '^(TestComposedAffineNestedSVGRegionScopesBackgroundAlpha|TestBackgroundAlphaFilterResMatchesBackgroundImageAcrossAffineRegionEdges|TestPatternedAffineBackgroundAlphaMatchesImageAtFilterRes|TestCapturedAffineBackgroundAlphaMatchesImageAtFilterRes)$' -count=1 -parallel=1 -v -timeout=180s .
 ```
+
+
+## Affine BackgroundAlpha integration failure reconfirmed on main HEAD 41494a7 (2027-01-01)
+
+- Latest root `debug.log` blob: `74304998ec78b661d6ce7091ac199b6e0d232705`; log commit/current `main` HEAD: `41494a7d08c9e9736f38476950cdb2bdc4e7c3d8`.
+- The log records two executions: the first selected `filterRes-raster` and failed; the second ran `TestComposedAffineNestedSVGRegionScopesBackgroundAlpha` and failed (package exit 1, 0.054s). The device-raster subtest passed; `filterRes-raster` and `anisotropic-fractional-filterRes` failed.
+- Observed pixels remain `{R:117,G:69,B:0,A:186}` versus `{R:128,G:64,B:0,A:192}` for filterRes 8x8, and `{R:100,G:77,B:0,A:178}` versus `{R:128,G:64,B:0,A:192}` for filterRes 13x11.
+- Source inspection confirms two center-sampled clipping stages: `compositeSurfaceOverBackground` accumulates only device pixels whose centers are inside the transformed enable-background region, and `resampleBackgroundFilterSurfaceToRaster` later gates the filterRes sample center and each bilinear source tap using the same center-membership predicate. The trace shows the filterRes center (3.25,3.5) is inside the region while both positive-weight source taps (2,3) and (3,3) are outside.
+- This confirms that the captured device snapshot has a binary pixel-center boundary representation. Fractional pixel coverage is lost before filterRes reconstruction. A principled coverage/sampling model is still required; this evidence does not by itself define the normative interpolation rule. Do not remove region checks, normalize arbitrary taps, or change expected pixels without an independent oracle.
+- No production or test source was modified. The assistant did not execute Go tests locally; the result is from the committed user-local log. Full-suite, build, vet, race, coverage, and fuzz status remain unverified by this run.
+
+**Next command — integration plus existing equivalence guards:**
+
+```bash
+go test -run '^(TestComposedAffineNestedSVGRegionScopesBackgroundAlpha|TestBackgroundAlphaFilterResMatchesBackgroundImageAcrossAffineRegionEdges|TestPatternedAffineBackgroundAlphaMatchesImageAtFilterRes|TestCapturedAffineBackgroundAlphaMatchesImageAtFilterRes)$' -count=1 -parallel=1 -v -timeout=180s .
+```
