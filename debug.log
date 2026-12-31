@@ -130,7 +130,7 @@ Already up to date.
     --- FAIL: TestComposedAffineNestedSVGRegionScopesBackgroundAlpha/anisotropic-fractional-filterRes (0.00s)
         background_test.go:262: pixel inside composed transformed region = color.RGBA{R:0x64, G:0x4d, B:0x0, A:0xb2}, want premultiplied red-over-green color.RGBA{R:0x80, G:0x40, B:0x0, A:0xc0}
 FAIL
-FAIL	github.com/jilieryuyi/go-svg	0.134s
+FAIL	github.com/jilieryuyi/go-svg	1.799s
 FAIL
 
 ===== exit 1 =====
@@ -283,7 +283,7 @@ FAIL
     --- PASS: TestBackgroundAffineCoverageOracleUsesExactPolygonPixelOverlap/filterres-tap-3-3-half-overlap (0.00s)
     --- PASS: TestBackgroundAffineCoverageOracleUsesExactPolygonPixelOverlap/center-outside-partial-overlap (0.00s)
 FAIL
-FAIL	github.com/jilieryuyi/go-svg	0.144s
+FAIL	github.com/jilieryuyi/go-svg	0.424s
 FAIL
 
 ===== exit 1 =====
