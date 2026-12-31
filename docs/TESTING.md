@@ -2376,3 +2376,17 @@ go test -run '^TestSVGFilterMaskClipCompositionPreservesPartialAlpha$' -count=1 
 ```bash
 go test -run '^TestSVGFilterMaskClipCompositionPreservesPartialAlpha$' -count=1 -parallel=1 -v -timeout=180s .
 ```
+
+
+## DEV-1076 — corrected Mask/ClipPath/Filter composition test PASS (2027-01-01)
+
+- Latest root `debug.log` blob: `6a2a03f4758683608d4bec76ce572b98fb629315`.
+- The isolated command `go test -run '^TestSVGFilterMaskClipCompositionPreservesPartialAlpha$' -count=1 -parallel=1 -v -timeout=180s .` exited 0. The test passes with the corrected `maskContentUnits="objectBoundingBox"` fixture; its approximately 25%-alpha assertion and transparent exterior checks remain unchanged.
+- This confirms the failure was a test-coordinate setup error, not a production Mask/ClipPath/Filter compositor defect. No production code was modified.
+- DEV-1076 remains IN_PROGRESS: rerun the adjacent expanded filter regression group next; this isolated result does not establish package-wide or full-suite status.
+
+**Next expanded regression command:**
+
+```bash
+go test -run '^(TestSVGFilterDeviceCompositePreservesPremultipliedChannels|TestSVGFilterArithmeticFinalDeviceCompositeNormalizesExtendedChannels|TestSVGFilterTurbulencePublicRenderMatchesIndependentPixelOracle|TestSVGFilterBlendModesPreservePremultipliedAlpha|TestSVGFilterCompositeOperatorsUsePremultipliedPorterDuffMath|TestFilterAppliesElementOpacityAfterPrimitives|TestFilteredGroupOpacityIsAppliedAfterFilter|TestSVGFilterOutputIsConstrainedByTransformedClipPath|TestSVGFilterMaskClipCompositionPreservesPartialAlpha)$' -count=1 -parallel=1 -v -timeout=180s .
+```
