@@ -8221,3 +8221,10 @@ A new test-only independent geometry oracle was committed in `background_test.go
 - 集成测试仍失败：device-raster PASS；8×8 filterRes 输出 `RGBA(117,69,0,186)`；13×11 anisotropic filterRes 输出 `RGBA(100,77,0,178)`；期望均为 `RGBA(128,64,0,192)`。
 - 几何 oracle 只证明像素单元与仿射区域的面积关系，不证明 SVG 规范要求采用面积覆盖。下一步继续分离输入采样、BackgroundAlpha 区域门控与输出重采样的影响，先获得规范依据，再修改生产代码。
 - DEV-1075 维持 OPEN/P0；本轮没有生产实现变更。Harness 的 `git checkout .` 仍需移除。
+
+### DEV-1075 — 输出重采样也参与 filterRes 像素误差（2026-12-31）
+
+- 最新日志 `029efdda3de156da7629b1715428c4bc86360642`：oracle 9/9 PASS；集成测试 device-raster PASS，8×8 和 13×11 filterRes 仍分别得到 `RGBA(117,69,0,186)` 与 `RGBA(100,77,0,178)`，期望 `RGBA(128,64,0,192)`。
+- 8×8 的 device (4,1) 输出由四个 filterRes taps 按 0.416667/0.416667/0.083333/0.083333 重建，红色/alpha 通道成为 0x75。结合输入端两个 tap 被区域门控排除的日志，诊断必须拆分输入 resample 与输出 resample 两阶段。
+- 下一步增加/运行隔离的输出重采样测试：用受控 filter 栅格直接验证 raster-to-device 坐标、边界处理和双线性权重；同时独立验证 BackgroundAlpha 输入门控。规范证据不足前不改变生产算法。
+- DEV-1075 保持 OPEN/P0；未更改生产实现。
