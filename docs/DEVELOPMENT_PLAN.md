@@ -8510,3 +8510,10 @@ A new test-only independent geometry oracle was committed in `background_test.go
 - Investigate how to preserve/sample the continuous backdrop at inside filterRes centers near rotated/sheared region boundaries without allowing samples outside the explicit Background region. Add a test where the filterRes center is inside but every bilinear source pixel center is outside.
 - Next run the six existing related affine/background input tests listed in `docs/TESTING.md`; use their results to distinguish general affine mapping, BackgroundImage/BackgroundAlpha equivalence, and half-open region-edge behavior. Do not bulk-adjust expected pixels.
 - Broad suite remains failing; implementation and verification gates remain open.
+
+
+### Affine/filterRes regression batch passed; integration gate remains open (2027-01-01)
+
+- Six related tests passed on `main` HEAD `5e5d1a2a3c5944bfeec0fb6bc9aafb884192641a`: composed affine background inputs, half-open region edges, BackgroundAlpha/Image filterRes equivalence (including patterned and captured backdrops), and filter-to-device mapping.
+- This is useful component-level evidence, but the previously failing end-to-end `TestComposedAffineNestedSVGRegionScopesBackgroundAlpha` was not included and no source change occurred in this log-only commit. Do not mark the integration issue fixed or VERIFIED.
+- Re-run that exact integration test first. If it still fails, retain its fresh trace and reconcile it against the six passing lower-level tests before editing the resampler; the prior zero-valid-tap hypothesis is not yet proven across the complete render path.
