@@ -103,3 +103,10 @@ When a requirement changes, update the appropriate normative ledger with its exa
 - Recorded `go vet` passed, while the composed-affine BackgroundAlpha/BackgroundImage focused tests failed. Device-raster controls pass; both filterRes sizes fail for both cases.
 - The repeated trace shows Background input tap rejection/weight renormalization followed by output filterRes reconstruction of partially or wholly unsupported samples. This is diagnostic evidence for an implementation defect, not proof of a normative sampling model.
 - DEV-1075 remains OPEN/P0. No SVG 2 or SVG 1.1 ledger row is upgraded; no conformance percentage, full-suite result, or independent-renderer interoperability is claimed.
+
+
+## Verification boundary update (2026-12-31, DEV-1075 feComposite trace)
+
+- Latest main HEAD `87277f840e12c0f76e1d144be0d8eaf8c9b87dd2`; root `debug.log` blob `f8af9371da51f68372015c074dbb9c1008f3191a`. The log records `go vet` exit 0 and focused composed-affine BackgroundAlpha/BackgroundImage tests exit 1; device-raster controls pass while both filterRes sizes fail.
+- New feComposite `in` traces show boundary values in the primitive output raster (8×8 Alpha samples include red/alpha 128, 128, 121, and 0), followed by raster-to-device interpolation. Background input tap gating remains visible earlier in the trace. This refines the implementation diagnosis but does not establish a normative filterRes reconstruction model or prove the composite arithmetic is defective.
+- DEV-1075 remains OPEN/P0. No SVG 2 or SVG 1.1 normative row is upgraded, no conformance percentage is calculated, and no full-suite or independent-renderer result is claimed.
