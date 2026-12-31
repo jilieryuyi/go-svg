@@ -8452,3 +8452,11 @@ A new test-only independent geometry oracle was committed in `background_test.go
 - The Mask content sample is transparent. The fixture's Mask omitted `maskContentUnits`, whose default is `userSpaceOnUse`; its white rectangle at (0,0)–(1,1) did not overlap the target geometry at (2,2)–(10,10). The test's intended 50% mask over the target therefore was not actually authored.
 - Corrected the fixture to set `maskContentUnits="objectBoundingBox"`, mapping its unit-square white rectangle onto the target bounds. Removed temporary per-test trace enablement. No production renderer behavior or expected alpha assertion was changed.
 - The corrected isolated test still requires a fresh user-local run before declaring PASS. DEV-1076 remains IN_PROGRESS pending this and the expanded regressions.
+
+
+### DEV-1076 — corrected Mask/ClipPath/Filter composition test PASS (2027-01-01)
+
+- Latest root `debug.log` blob `6a2a03f4758683608d4bec76ce572b98fb629315` records the isolated `TestSVGFilterMaskClipCompositionPreservesPartialAlpha` command exiting 0 after pulling the fixture correction.
+- PASS: the isolated end-to-end test now confirms the intended 50%-alpha Filter output combined with a 50%-alpha object-bounding-box Mask yields the expected approximately 25%-alpha interior result while clip-exterior samples remain transparent.
+- Diagnostic trace confirms the prior failure was caused by the test fixture's coordinate-space mismatch: target stage was valid, Mask content was outside the target when interpreted in default userSpaceOnUse. The corrected fixture explicitly uses objectBoundingBox.
+- No production code changed for this issue. DEV-1076 remains IN_PROGRESS until the full adjacent nine-test regression group is rerun against the corrected fixture.
