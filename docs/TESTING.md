@@ -2120,3 +2120,20 @@ go test -run '^(TestComposedAffineNestedSVGRegionScopesBackgroundAlpha|TestCompo
 ```bash
 go test -run '^(TestComposedAffineNestedSVGRegionScopesBackgroundAlpha|TestComposedAffineNestedSVGRegionScopesBackgroundImage)$' -count=1 -parallel=1 -timeout=180s .
 ```
+
+
+## Latest root debug.log — repeated DEV-1075 failure (2026-12-31)
+
+- Latest main HEAD: `d895de860fccc72eb23c7f308c610dda8f3d175a`; root log blob: `b556ae8babf8a3e1539e2e5a313aac4327b27c8b`. The commit changed the diagnostic log only; production and test sources were unchanged.
+- Recorded commands (both exit 1):
+  - `go test -run '^(TestComposedAffineNestedSVGRegionScopesBackgroundAlpha|TestComposedAffineNestedSVGRegionScopesBackgroundImage|TestBackgroundRegionPreservesHalfOpenPixelCentersAfterAffineTransform)$' -count=1 -parallel=1 -v -timeout=180s .`
+  - `go test -run '^(TestComposedAffineNestedSVGRegionScopesBackgroundAlpha|TestComposedAffineNestedSVGRegionScopesBackgroundImage)$' -count=1 -parallel=1 -timeout=180s .`
+- Both tests' device-raster controls pass. Both 8×8 and 13×11 filterRes variants fail for BackgroundAlpha and BackgroundImage. Actual/expected pixels: Alpha `RGBA(117,69,0,186)` / `RGBA(128,64,0,192)` and `RGBA(100,77,0,178)` / `RGBA(128,64,0,192)`; BackgroundImage `RGBA(0,21,5,255)` / opaque black and `RGBA(0,53,12,255)` / opaque black.
+- Trace evidence shows input Background tap filtering can leave partial or zero support; primitive outputs then contain edge samples that are mixed during filterRes-to-device reconstruction. The trace does not establish the normative reconstruction rule or show that feComposite arithmetic itself is defective.
+- No local Go command was executed by the remote inspection environment. Build, vet, full suite, race, coverage, fuzz, benchmark, and independent-renderer checks are not established by this log. DEV-1075 remains OPEN/P0.
+
+**Next targeted command:**
+
+```bash
+go test -run '^(TestComposedAffineNestedSVGRegionScopesBackgroundAlpha|TestComposedAffineNestedSVGRegionScopesBackgroundImage)$' -count=1 -parallel=1 -timeout=180s .
+```
