@@ -8561,3 +8561,12 @@ A new test-only independent geometry oracle was committed in `background_test.go
 - In 13x11 filterRes, BackgroundAlpha is reconstructed as half-alpha green after retaining 0.894310 tap weight, while SourceGraphic is reconstructed with alpha 243 due a 143-alpha edge tap at weight 0.105690. The anisotropic result therefore also depends on SourceGraphic raster-edge coverage.
 - The added TestFilterResampleFilterSurfaceToRasterCarriesDeviceEdgeCoverage passes but intentionally tests bilinear propagation from a synthetic partially covered source pixel only; its own comment disclaims establishing normative SVG reconstruction semantics.
 - Keep DEV-1077 IN_PROGRESS. No production/test code changed in the tested commit and no local tests were run by the assistant. Next establish independent geometric oracles for transformed Background coverage and SourceGraphic raster coverage before implementing a fix.
+
+
+### DEV-1077 — latest trace confirms boundary loss through final output resampling (2027-01-01)
+
+- Latest root debug.log blob 52008c632869aeba211d3d388a712bfc8f152168 at tested HEAD 9480a6deb9480f33ca43a8e7ae1546ed54978763. Relative to prior docs HEAD f01b3c60b8691fc7d60a11f45103374b2c4d9a2b, only debug.log changed. The five-test batch still has two filterRes integration failures; device-raster and four auxiliary guards pass.
+- 8x8: in-region BackgroundAlpha sample (2,2) loses both positive-weight taps (0.25 and 0.75) because both device-pixel centers fall outside the transformed region. It becomes transparent; output resampling then gives restored backdrop red117/alpha117 and final pixel {117,69,0,186} instead of {128,64,0,192}.
+- 13x11: BackgroundAlpha at raster (2,2) retains 0.894310 tap weight and reconstructs half-alpha green; SourceGraphic reconstructs red/alpha243 due an alpha143 edge tap at weight 0.105690. Composite raster sample becomes red122/alpha122; final output resampling yields restored backdrop red100/alpha100 and final pixel {100,77,0,178} instead of {128,64,0,192}.
+- This demonstrates the failing pixel depends on input region masking, SourceGraphic edge coverage, and final filterRes-to-device interpolation. The synthetic edge test remains only a bilinear propagation test, not a normative geometric oracle.
+- No production/test code changed in tested commit; no local Go tests executed by assistant. DEV-1077 remains IN_PROGRESS. Next build an independent transformed polygon/device-pixel area-intersection oracle and compare both backdrop capture and SourceGraphic edge coverage before implementation.
