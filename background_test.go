@@ -19772,7 +19772,8 @@ func TestBackgroundAffineCoverageOracleUsesExactPolygonPixelOverlap(t *testing.T
 		{name: "interior-full", pixel: image.Rect(4, 1, 5, 2), want: 1},
 		{name: "interior-full-lower", pixel: image.Rect(3, 2, 4, 3), want: 1},
 		{name: "right-half-covered", pixel: image.Rect(4, 2, 5, 3), want: 0.5},
-		{name: "outside", pixel: image.Rect(2, 1, 3, 2), want: 0},
+		{name: "outside-point-touch", pixel: image.Rect(2, 1, 3, 2), want: 0},
+		{name: "outside-edge-touch", pixel: image.Rect(5, 0, 6, 1), want: 0},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			if got := backgroundTestAffinePixelCoverage(transform, rect, tc.pixel); math.Abs(got-tc.want) > 1e-12 {
@@ -19780,4 +19781,23 @@ func TestBackgroundAffineCoverageOracleUsesExactPolygonPixelOverlap(t *testing.T
 			}
 		})
 	}
+
+	// A fractional translation moves the transformed region just far enough
+	// that this pixel's center is outside while a positive-area triangular
+	// portion of the pixel still intersects the region.
+	t.Run("center-outside-partial-overlap", func(t *testing.T) {
+		shifted := transform
+		shifted.e += 0.1
+		pixel := image.Rect(3, 1, 4, 2)
+		centerX := (float64(pixel.Min.X) + float64(pixel.Max.X)) / 2
+		centerY := (float64(pixel.Min.Y) + float64(pixel.Max.Y)) / 2
+		localX, localY := centerX+centerY-shifted.e, shifted.e-centerX
+		if localX >= rect.minX && localX < rect.maxX &&
+			localY >= rect.minY && localY < rect.maxY {
+			t.Fatalf("pixel center unexpectedly lies inside shifted region: local=(%.6f,%.6f)", localX, localY)
+		}
+		if got, want := backgroundTestAffinePixelCoverage(shifted, rect, pixel), 0.405; math.Abs(got-want) > 1e-12 {
+			t.Fatalf("independent affine coverage for center-outside pixel %v = %.12f, want %.12f", pixel, got, want)
+		}
+	})
 }
