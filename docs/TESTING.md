@@ -2170,3 +2170,19 @@ go test -run '^(TestComposedAffineNestedSVGRegionScopesBackgroundAlpha|TestCompo
 ```bash
 go test -run '^(TestComposedAffineNestedSVGRegionScopesBackgroundAlpha|TestComposedAffineNestedSVGRegionScopesBackgroundImage)$' -count=1 -parallel=1 -timeout=180s .
 ```
+
+
+## Latest root debug.log — identical paired DEV-1075 repeat (2026-12-31)
+
+- Latest log commit HEAD: `c75f0ce6854908cb67d2c7e11194f4d2af383fd0`; root `debug.log` blob SHA: `93f004f31520105dd00713738299dd96201df1de` (33,468 bytes). The log commit modifies only `debug.log` (+6/-6); no production or test source changed.
+- Recorded `git checkout .`, `git pull`, `go build`, and `go vet` exited 0. The paired command `go test -run '^(TestComposedAffineNestedSVGRegionScopesBackgroundAlpha|TestComposedAffineNestedSVGRegionScopesBackgroundImage)$' -count=1 -parallel=1 -timeout=180s .` again exited 1. All four filterRes pixel results are identical to the previous run; device-raster controls did not report failures.
+- Source inspection (`filter.go:9680-9828`): `resampleBackgroundFilterSurfaceToRaster` checks the filterRes sample center using `backgroundPointInRegion`, then rejects individual source taps using `backgroundPixelInRegion`, followed by weight renormalization. This can yield a transparent filterRes sample even when its center is inside the region.
+- Existing test oracle (`background_test.go:19763-19809`), `TestBackgroundAffineCoverageOracleUsesExactPolygonPixelOverlap`, verifies source pixel cell (3,3) has 0.5 geometric overlap while its center lies on the excluded boundary; cell (2,3) has zero overlap. This exposes the precise binary-center-vs-partial-overlap discrepancy, but does not establish that the SVG specification requires area-weighted sampling.
+- Do not change production sampling yet. Add an isolated sampler test that states expected channel/coverage math for zero-, half-, and fully-covered taps, and establish normative semantics or an independent renderer oracle before wiring the geometric helper into production. DEV-1075 remains OPEN/P0.
+- This remote inspection did not execute Go locally; only the results recorded in the uploaded root log are attributed to Go execution.
+
+**Next targeted command:**
+
+```bash
+go test -run '^(TestBackgroundAffineCoverageOracleUsesExactPolygonPixelOverlap|TestComposedAffineNestedSVGRegionScopesBackgroundAlpha|TestComposedAffineNestedSVGRegionScopesBackgroundImage)$' -count=1 -parallel=1 -timeout=180s .
+```
