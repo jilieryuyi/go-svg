@@ -8162,3 +8162,12 @@ A new test-only independent geometry oracle was committed in `background_test.go
 - **禁止的捷径：** 不改期望像素、不改 feComposite 算法、不取消区域外保护、不对零有效权重做无条件归一化、不扩大临时像素预算。
 - **下一任务：** 用独立几何 oracle 验证仿射后 enable-background 区域与设备像素单元的交集/覆盖关系；将 source capture、filterRes 输入重建、feComposite 和输出恢复分阶段验证。先执行 device-raster 与 filterRes-raster 对照，再确定最小测试 fixture。完成 oracle 前不修改生产采样语义。
 - **验证边界：** 日志由用户本地运行；本远程编辑环境未执行 Go 1.26 命令。build/vet/full suite/race/coverage/fuzz/benchmark 均无本轮证据。日志中的 `git checkout .` 必须从后续 harness 移除；测试前记录 status、HEAD、branch、Go version。
+
+
+## DEV-1075：仿射嵌套 SVG BackgroundAlpha 的 filterRes 重采样边界（OPEN / P0）
+
+- **最新复测源码：** `c6633ddb512ec0a89aadd1f07b9d8ceeb8f5f5f8`；日志提交：`329247437a3ca4644c8fa99a9fcb7ddac846d445`。
+- **结果：** `device-raster` PASS；`filterRes-raster` 仍输出 `RGBA(117,69,0,186)` 而非 `RGBA(128,64,0,192)`；`anisotropic-fractional-filterRes` 输出 `RGBA(100,77,0,178)` 而非 `RGBA(128,64,0,192)`。两种 filterRes 模式均失败。
+- **诊断：** 8×8 情况下，区域内的连续 filterRes 样本没有任何通过像素中心区域门控的正权重源 tap；13×11 情况下仅有部分 tap 通过，后续重建仍将透明/部分样本混入目标像素。两者都指向变换区域与离散采样支持域不一致，但还没有独立几何 oracle 证明正确的覆盖模型。
+- **边界：** 不改变像素期望、feComposite 运算、区域外保护或临时资源预算；不将 device-raster PASS 推广为 filterRes 验收。远程编辑环境未执行 Go。
+- **下一步：** 在 `background_test.go` 同模块中增加独立几何 oracle，精确枚举源像素单元与变换区域的相交关系，并覆盖零支持、部分支持、完整支持；oracle 通过后再修改 `resampleBackgroundFilterSurfaceToRaster`。保持区域外不泄漏断言。
