@@ -2502,3 +2502,20 @@ go test -run '^(TestComposedAffineNestedSVGFilterReadsBothBackgroundInputsFromSa
 ```bash
 go test -run '^TestComposedAffineNestedSVGRegionScopesBackgroundAlpha$' -count=1 -parallel=1 -v -timeout=180s .
 ```
+
+
+## Reproduced affine BackgroundAlpha failure — snapshot center-mask loses fractional region coverage (2027-01-01)
+
+- Latest root `debug.log` blob: `120f12f020319f1fe8264bb649ecdb759222f8b5`, at `main` HEAD `7ae288960ec3ef3e463d0831e7715dec224f0a49`. The exact integration test ran and failed (0.057s, exit 1): `device-raster` passed; `filterRes-raster` and `anisotropic-fractional-filterRes` failed.
+- First case: filterRes center (2,2) maps to device (3.25,3.5), inverse region coordinates (1.75,1.75), inside the half-open region [0,2)×[0,2). Its bilinear taps (2,3) and (3,3), weights 0.25 and 0.75, are both marked outside by the device-pixel-center region test. Thus `resampleBackgroundFilterSurfaceToRaster` leaves this valid center transparent (`weightSum == 0`). The final device pixel is (117,69,0,186), expected (128,64,0,192).
+- Source inspection adds an important upstream detail: `compositeSurfaceOverBackground` also accumulates the backdrop only at device pixel centers passing `backgroundPixelInRegion`. That captured device surface therefore stores a binary center mask, not fractional coverage of the transformed region at pixel footprints. `resampleBackgroundFilterSurfaceToRaster` then applies a second center test and excludes taps outside that same binary mask. The continuous filterRes sample center can be inside even when all discrete source pixel centers in its bilinear footprint are outside.
+- The likely defect is not merely the output resampler: the captured backdrop representation has already discarded partial pixel coverage at the transformed boundary. The fix needs a principled boundary representation/sampling rule that retains the backdrop contribution covered by the transformed region while keeping the portion outside the region transparent. A simple removal of tap gating or blanket renormalization is unsafe because it can leak pixels across the region boundary.
+- The anisotropic case independently reproduces the same integration mismatch: actual (100,77,0,178), expected (128,64,0,192). Six lower-level related tests from the prior run still pass; they do not cover this exact transformed nested-SVG fixture.
+- Next diagnostic should isolate the device-space snapshot boundary: compare a direct device-raster reference with filterRes samples at centers inside the region but whose device bilinear taps have zero/partial center-mask coverage. Add a focused unit/oracle test for fractional transformed-region pixel coverage before changing production logic. Then verify both BackgroundImage and BackgroundAlpha consume the same reconstructed snapshot.
+- No source or test changes were made in this round. Assistant did not execute Go tests locally; evidence is from the user-provided log and remote source inspection.
+
+**Next command:**
+
+```bash
+go test -run '^(TestComposedAffineNestedSVGRegionScopesBackgroundAlpha|TestBackgroundAlphaFilterResMatchesBackgroundImageAcrossAffineRegionEdges|TestPatternedAffineBackgroundAlphaMatchesImageAtFilterRes|TestCapturedAffineBackgroundAlphaMatchesImageAtFilterRes)$' -count=1 -parallel=1 -v -timeout=180s .
+```
