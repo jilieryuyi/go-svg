@@ -14,7 +14,7 @@ Already up to date.
     background_test.go:17133: nested dual-background Filter did not affect transformed feImage output
 --- FAIL: TestTransformedNestedSVGFeImageAlternatesBothBackdropInputsWithoutLeaking (0.00s)
 FAIL
-FAIL	github.com/jilieryuyi/go-svg	0.050s
+FAIL	github.com/jilieryuyi/go-svg	0.049s
 FAIL
 
 ===== exit 1 =====
@@ -23,7 +23,7 @@ FAIL
 --- FAIL: TestTransformedNestedSVGFeImageAlternatesBothBackdropInputsWithoutLeaking (0.00s)
     background_test.go:17133: nested dual-background Filter did not affect transformed feImage output
 FAIL
-FAIL	github.com/jilieryuyi/go-svg	0.055s
+FAIL	github.com/jilieryuyi/go-svg	0.046s
 FAIL
 
 ===== exit 1 =====
