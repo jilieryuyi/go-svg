@@ -8637,3 +8637,11 @@ A new test-only independent geometry oracle was committed in `background_test.go
 - 13x11 trace: BackgroundAlpha tap weightSum is 0.894310; SourceGraphic also has a partial-alpha source tap (alpha 0x8f) with weight 0.105690. The BackgroundImage and Alpha failures therefore remain coupled to multiple stages; do not attribute the anisotropic case to a single sampler.
 - No source/test patch was made in this tested run. Current remote `main` only adds the user's diagnostic log over the tested source. DEV-1077 remains IN_PROGRESS/P0. The previous documentation conclusion remains: binary pixel-center capture and tap gating discard fractional boundary information, but the normative reconstruction rule still needs independent stage-level evidence.
 - Next: add a test that exercises the actual `compositeSurfaceOverBackground` capture and compares its per-pixel boundary representation to the polygon oracle, then separately test how the resulting snapshot is reconstructed at filterRes. Do not change expected pixels or blindly use area overlap as bilinear tap weights.
+
+
+### DEV-1077 — repeated root debug log inspection (2027-01-01)
+
+- Latest root `debug.log` blob inspected: `ccb31dfe334331c69a086a7e9df2cd7cf917763e` (42,057 bytes). Latest remote main commit at inspection: `9c5c1914fb03493d6863476a35611cf138f3ea37`.
+- The log pulls the test worktree to `b4503122` and reruns the same focused BackgroundAlpha subtest and four-test affine/filterRes batch. It contains no new source change or new passing verification.
+- Both commands exit 1. Failures remain unchanged: BackgroundAlpha 8×8 (117,69,0,186) vs (128,64,0,192); BackgroundAlpha 13×11 (100,77,0,178) vs (128,64,0,192); BackgroundImage 8×8 (0,21,5,255) vs opaque black; BackgroundImage 13×11 (0,53,12,255) vs opaque black.
+- No production or test code change was made in this run. Do not treat the repeated run as progress toward closure; DEV-1077 remains P0/IN_PROGRESS. Next implementation task remains a direct regression test for the actual `compositeSurfaceOverBackground` captured edge representation, compared with the independent polygon/pixel-square oracle, before changing resampling semantics.
