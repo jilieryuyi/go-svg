@@ -81,3 +81,10 @@ When a requirement changes, update the appropriate normative ledger with its exa
 - Both device-raster control subtests pass. Both filterRes sizes (8×8 and anisotropic 13×11) fail for both BackgroundAlpha and BackgroundImage; the recorded pixels differ from their explicit expected values.
 - The trace identifies a likely boundary-reconstruction problem: filterRes sample centers are checked against the transformed region, then bilinear taps are independently rejected by source pixel-center region membership. This can leave partial or empty tap support near a rotated/sheared boundary. This is an implementation-level diagnosis only; the correct SVG/Filter Effects sampling semantics still need confirmation.
 - DEV-1075 remains OPEN/P0. No normative SVG 2 or SVG 1.1 row is upgraded, and no conformance percentage is calculated. No full-suite, race, coverage, fuzz, benchmark, or independent-renderer result is inferred.
+
+
+## Verification update (2026-12-31, DEV-1075 latest detailed trace)
+
+- Latest root debug.log blob SHA 9b0ce7c155b3d104863ec8922eafc3e45f769be4 on main HEAD 3b54011c77df0ff555dcaf09550865e0c8ad8fb6: go vet exit 0; focused composed-affine BackgroundAlpha/BackgroundImage tests exit 1.
+- Device-raster controls pass; both 8×8 and 13×11 filterRes variants fail for both inputs. The new trace shows the final device-pixel reconstruction mixing filterRes taps whose values were already affected by transformed Background-region input gating. This confirms an implementation-level multi-stage sampling defect, not a normative rule or conformance pass.
+- DEV-1075 remains OPEN/P0. No SVG 2 or SVG 1.1 ledger row is upgraded, no coverage percentage is calculated, and no independent-renderer interoperability or full-suite verification is claimed.
