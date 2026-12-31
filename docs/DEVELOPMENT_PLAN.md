@@ -8303,3 +8303,14 @@ A new test-only independent geometry oracle was committed in `background_test.go
 - 同一用例的输出 trace：device (4,1) 映射到 filterRes (2,1.666667)，输出双线性重建混合四个 tap，权重为 0.416667、0.416667、0.083333、0.083333；最后一个 tap 为透明，重建得到红/alpha 117。13×11 输出对应四 tap 权重为 0.052083、0.156250、0.197917、0.593750，最终像素为 `RGBA(100,77,0,178)`。
 - 该记录强化了“输入端区域 tap 筛选导致部分/零支持样本，输出重建进一步传播边界误差”的实现缺陷假设；不证明面积覆盖或其他替代采样模型是规范要求，也不证明 feComposite 算术错误。DEV-1075 保持 OPEN/P0；不改生产算法、像素期望或 conformance ledger。
 - 下一步：运行 BackgroundAlpha 与 BackgroundImage 成对集成回归，并新增独立的输入 Background sampler / 输出 filterRes reconstruction 受控测试；先确认各阶段行为，再依据规范与独立 oracle 决定修复。远程检查环境未执行本地 Go 命令，日志记录之外的验证均不推定。
+
+
+### DEV-1075 — BackgroundAlpha/BackgroundImage 成对回归复测（2026-12-31）
+
+- 最新日志提交 HEAD：`8a602212ef5a7e6fdcb59c622c3c89ce86465548`；根目录 `debug.log` blob：`b49ac18a6204d5edda8e13379a65b06eab709656`（33,466 bytes）。该提交只修改 `debug.log`（+130/-4），没有生产代码或测试源码变化。
+- 日志记录 `git checkout .`、`git pull`、`go build`、`go vet` 均退出 0。成对命令 `go test -run '^(TestComposedAffineNestedSVGRegionScopesBackgroundAlpha|TestComposedAffineNestedSVGRegionScopesBackgroundImage)$' -count=1 -parallel=1 -timeout=180s .` 退出 1。两个测试的 device-raster 对照没有报告失败；两个 filterRes 变体均失败。
+- BackgroundAlpha：8×8 实际 `RGBA(117,69,0,186)`，13×11 实际 `RGBA(100,77,0,178)`，期望均为 `RGBA(128,64,0,192)`。BackgroundImage：8×8 实际 `RGBA(0,21,5,255)`，13×11 实际 `RGBA(0,53,12,255)`，期望均为不透明黑色。
+- 新 BackgroundImage 输出 trace：8×8 device (4,1) 重建时，四个 tap 权重为 0.416667、0.416667、0.083333、0.083333；后两个边界 tap 分别含蓝色 `RGBA(0,0,66,255)` 与绿色 `RGBA(0,255,0,255)`，最终得到 `RGBA(0,21,5,255)`。13×11 对应权重 0.052083、0.156250、0.197917、0.593750，其中一个 tap 含蓝色 `RGBA(0,0,61,255)`，最终得到 `RGBA(0,53,12,255)`。
+- Alpha trace 再次显示 8×8 输入 Background 样本 (2,2) 的两个正权重源 tap（0.25、0.75）均被区域中心门控排除，产生透明 raster 样本；输出重建再将其混入 device (4,1)，结果 Alpha 为 117。13×11 同样复现偏低结果。
+- 证据确认 Alpha 与 Image 两条路径均存在 filterRes 边界污染，且最终输出重建会传播已经污染的 raster tap。仍未证明规范要求的替代采样核/面积覆盖；不能仅凭这些像素轨迹确定正确修复。DEV-1075 保持 OPEN/P0；不改生产算法、期望像素或协议 ledger。
+- 下一步应将输入 Background sampler 与输出 filterRes reconstruction 分别做隔离测试：输入侧覆盖 in-region raster sample center 但 source taps 部分/全部位于 region 外的情形；输出侧用已知 raster 像素阵列独立验证 affine + anisotropic reconstruction 的权重与边界支持。之后再组合成 Alpha/Image 集成回归。远程检查环境未执行本地 Go 命令。
