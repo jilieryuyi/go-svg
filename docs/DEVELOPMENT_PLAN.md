@@ -8476,3 +8476,10 @@ A new test-only independent geometry oracle was committed in `background_test.go
 - Latest user-local `debug.log` blob `c0b1cb7fc130b681e5337492b51a2e88b276bebf` confirms the nine-test DEV-1076 regression group passed again (0.063s).
 - The attempted broad selection logged the regex `^(Test.(Filter|Mask|Clip).)$` and returned `[no tests to run]`. Exit 0 is not evidence of test success; this selection did not exercise any test.
 - Correct the pattern to `Test.*(Filter|Mask|Clip).*`, rerun with verbose output, and verify that named tests actually execute before evaluating the result. Broader Filter/Mask/ClipPath validation remains OPEN.
+
+
+### Broad Filter/Mask/ClipPath selection still executes zero tests (2027-01-01)
+
+- Latest root `debug.log` blob `a8c5eee2eb884db1ddccc4c2eced76317bd2345b` confirms the DEV-1076 nine-test group passed again, but both subsequent broad selectors returned `[no tests to run]`.
+- The intended wildcard characters are again missing from the logged regex. Do not mark broad Filter/Mask/ClipPath validation complete and do not interpret process exit 0 as a pass.
+- Avoid the wildcard selector for the next run. Use `go test -run '^Test'` to select actual test functions without wildcard characters; inspect test execution and failures, then narrow subsequent runs using explicit test names. Broader validation remains OPEN.
