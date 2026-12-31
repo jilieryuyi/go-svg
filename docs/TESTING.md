@@ -2027,3 +2027,14 @@ go test -run '^TestComposedAffineNestedSVGRegionScopesBackgroundAlpha$' -count=1
 ```bash
 go test -run '^TestComposedAffineNestedSVGRegionScopesBackgroundAlpha$' -count=1 -parallel=1 -v -timeout=180s .
 ```
+
+
+## Latest local run: DEV-1075 composed-affine Background / filterRes (2026-12-31)
+
+- Evidence file: repository-root `debug.log` (blob `a9411e3317e9657a405e9d3ccaee62aae54ebf95`), recorded against the `debug test` commit `46ae2117f4dc03accb4a6071c209157ec62099db`.
+- `go vet`: exit 0.
+- Focused test command: `go test -run '^(TestComposedAffineNestedSVGRegionScopesBackgroundAlpha|TestComposedAffineNestedSVGRegionScopesBackgroundImage)$' -count=1 -parallel=1 -v -timeout=180s .`; exit 1.
+- Both `device-raster` controls pass. Both explicit filterRes variants (`8 8` and `13 11`) fail in both BackgroundAlpha and BackgroundImage cases. The alpha pixel expected `{128,64,0,192}` but was `{100,77,0,178}`. BackgroundImage expected opaque black but was non-black (8×8: `{0,21,5,255}`; 13×11: `{0,53,12,255}`).
+- Trace shows affine device-to-filterRes reconstruction discarding bilinear taps whose device pixel centers lie outside the transformed enable-background region, even when the filterRes sample center is inside. Some boundary-adjacent samples have reduced or zero eligible support; subsequent output resampling mixes those values into the tested device pixel.
+- Diagnosis is provisional. Preserve the region-boundary isolation invariant; do not remove tap filtering or loosen expected pixels without a direct regression proving no cross-boundary backdrop leakage. Next add a focused sampler-level regression for in-region centers with partial/empty eligible tap support, determine the correct reconstruction model, then test neighboring affine and axis-aligned cases.
+- Full suite, build, race, coverage, fuzz, benchmark, Go version, and independent renderer comparison were not run / are not established by this log.
