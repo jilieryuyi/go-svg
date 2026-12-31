@@ -39103,12 +39103,6 @@ func TestSVGFilterTurbulenceAnisotropicFilterResMatchesIndependentStitchedRefere
 	// shared with the production pipeline.
 	frequencyX := turbulenceReferenceStitchedFrequency(cfg.frequencyX, cfg.tile.Dx())
 	frequencyY := turbulenceReferenceStitchedFrequency(cfg.frequencyY, cfg.tile.Dy())
-	stitch := turbulenceStitchInfo{
-		width: int(frequencyX*float64(cfg.tile.Dx()) + 0.5),
-		height: int(frequencyY*float64(cfg.tile.Dy()) + 0.5),
-	}
-	stitch.wrapX = int((float64(cfg.tile.Min.X)+cfg.offsetX)*frequencyX + turbulencePerlinN + float64(stitch.width))
-	stitch.wrapY = int((float64(cfg.tile.Min.Y)+cfg.offsetY)*frequencyY + turbulencePerlinN + float64(stitch.height))
 	referenceRaster := image.NewRGBA(space.rasterBounds)
 	table := newTurbulenceReferenceTable(cfg.seed)
 	for y := rasterHeight - 1; y >= 0; y-- {
