@@ -2281,3 +2281,18 @@ go test -run '^(TestRenderTurbulenceMatchesIndependentW3COutputMapping|TestTurbu
 ```
 
 - Execution boundary: the above outcomes are transcribed from the user-local root `debug.log`; the remote GitHub inspection/editing environment did not execute Go commands. Build, vet, full suite, race, coverage, fuzz, benchmarks, and independent-renderer comparison remain unverified for this checkpoint.
+
+
+## DEV-1076 — verbose controls confirm public-Render-only mismatch (2027-01-01)
+
+- Latest root `debug.log` blob: `728bc181cc241bd31aad8eaaa55aea11d04b0a85` (4,032 bytes), committed by `9c2f71c8cbdbdf0a941f2acaf56e97ccd8477c83`. The exact verbose command in the log exited 1.
+- Explicit PASS: `TestTurbulenceLinearRGBConversionMatchesIndependentPartialAlphaReference` (both turbulence types) and `TestRenderTurbulenceMatchesIndependentW3COutputMapping` (both turbulence types). Explicit FAIL: `TestSVGFilterTurbulencePublicRenderMatchesIndependentPixelOracle`; same three 1-LSB RGB differences as the previous checkpoint, with turbulence/sRGB passing. No build/vet/full-suite result is present in this log.
+- Code inspection narrowed one plausible loss point to `compositeSVGFilterDeviceSurface`: it unpremultiplies stored bytes with integer division before passing `color.NRGBA` to `blend`. This can be lossy for quantized premultiplied channels. This is a hypothesis requiring an isolated compositor test, not yet a confirmed defect. Do not change oracle values or tolerances.
+- Next action: add and run a transparent-destination compositor identity test using the exact failing premultiplied samples plus boundary cases; compare to an independently computed premultiplied source-over result. Preserve opacity, clip, and backdrop-replacement behavior. Only change the compositor if the isolated test proves the one-byte loss.
+- Remote GitHub inspection only; the PASS/FAIL results above come from the user's checked-in local log. No Go command was executed remotely.
+
+**Next focused command (reconfirm the end-to-end failures after the compositor isolation test is added):**
+
+```bash
+go test -run '^TestSVGFilterTurbulencePublicRenderMatchesIndependentPixelOracle$' -count=1 -parallel=1 -v -timeout=180s .
+```
