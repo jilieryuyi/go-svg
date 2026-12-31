@@ -20,7 +20,7 @@ Already up to date.
 --- FAIL: TestTurbulenceNoiseRepeatsAtStitchedTilePeriod (0.00s)
     filter_test.go:39835: channel 0 noise at (13.125,9.75) changed after tile offset (13,0): got -0.0154677976411977, want -0.133853806929753
 FAIL
-FAIL	github.com/jilieryuyi/go-svg	0.057s
+FAIL	github.com/jilieryuyi/go-svg	0.052s
 FAIL
 
 ===== exit 1 =====
