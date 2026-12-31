@@ -9,10 +9,10 @@ Already up to date.
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test -run '^TestBackgroundAlphaFilterResMatchesBackgroundImageAcrossAffineRegionEdges$' -count=1 -parallel=1 -v -timeout=180s . =====
-=== RUN   TestBackgroundAlphaFilterResMatchesBackgroundImageAcrossAffineRegionEdges
---- PASS: TestBackgroundAlphaFilterResMatchesBackgroundImageAcrossAffineRegionEdges (0.00s)
+===== C:\Program Files\Git\bin\bash.exe -c go test -run '^TestPatternedAffineBackgroundAlphaMatchesImageAtFilterRes$' -count=1 -parallel=1 -v -timeout=180s . =====
+=== RUN   TestPatternedAffineBackgroundAlphaMatchesImageAtFilterRes
+--- PASS: TestPatternedAffineBackgroundAlphaMatchesImageAtFilterRes (0.00s)
 PASS
-ok  	github.com/jilieryuyi/go-svg	0.117s
+ok  	github.com/jilieryuyi/go-svg	0.123s
 
 ===== exit 0 =====
