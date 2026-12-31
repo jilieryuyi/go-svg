@@ -8501,3 +8501,12 @@ A new test-only independent geometry oracle was committed in `background_test.go
 - The late-failure cache test unexpectedly returns nil instead of `ErrTemporaryPixelLimit`; verify allocation counts and the test's intended budget threshold before deciding whether the renderer or fixture is wrong.
 - Do not combine these into one assumed root cause. First isolate `TestComposedAffineNestedSVGRegionScopesBackgroundAlpha` and derive sample inclusion from the transformed enable-background region. Then address nested snapshot publication and allocation-failure retry independently.
 - Broad test baseline remains failing; no coverage/verification gate can be closed.
+
+
+### Affine BackgroundAlpha filterRes — valid center with no valid source taps (2027-01-01)
+
+- The latest isolated trace proves a specific failure mode: filterRes sample center (2,2) maps to device (3.25,3.5), whose inverse coordinates (1.75,1.75) are inside the explicit Background region. Both positive-weight bilinear device taps are outside the transformed region, so `resampleBackgroundFilterSurfaceToRaster` excludes both and returns a transparent sample (`weightSum == 0`).
+- A neighboring valid sample has only 0.75 in-region interpolation weight and is renormalized. The output reconstruction subsequently interpolates a filter raster containing the incorrectly transparent input sample. The primary defect is therefore narrowed to the device-resolution backdrop snapshot / transformed region sampling boundary; do not assume output reconstruction is independently defective.
+- Investigate how to preserve/sample the continuous backdrop at inside filterRes centers near rotated/sheared region boundaries without allowing samples outside the explicit Background region. Add a test where the filterRes center is inside but every bilinear source pixel center is outside.
+- Next run the six existing related affine/background input tests listed in `docs/TESTING.md`; use their results to distinguish general affine mapping, BackgroundImage/BackgroundAlpha equivalence, and half-open region-edge behavior. Do not bulk-adjust expected pixels.
+- Broad suite remains failing; implementation and verification gates remain open.
