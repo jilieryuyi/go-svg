@@ -29,15 +29,6 @@ FAIL	github.com/jilieryuyi/go-svg [build failed]
 
 ===== exit 1 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test -run '^$' -timeout=60s =====
-# github.com/jilieryuyi/go-svg [github.com/jilieryuyi/go-svg.test]
-.\filter_test.go:39104:16: undefined: turbulenceReferenceStitchedFrequency
-.\filter_test.go:39105:16: undefined: turbulenceReferenceStitchedFrequency
-.\filter_test.go:39124:15: undefined: turbulenceReferenceNoiseStitched
-FAIL	github.com/jilieryuyi/go-svg [build failed]
-
-===== exit 1 =====
-
 ===== C:\Program Files\Git\bin\bash.exe -c go test -run '^$' -count=1 -timeout=180s . =====
 # github.com/jilieryuyi/go-svg [github.com/jilieryuyi/go-svg.test]
 .\filter_test.go:39104:16: undefined: turbulenceReferenceStitchedFrequency
