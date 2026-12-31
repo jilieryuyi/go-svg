@@ -125,3 +125,11 @@ When a requirement changes, update the appropriate normative ledger with its exa
 - The recorded composed-affine BackgroundAlpha and BackgroundImage tests fail for both 8×8 and 13×11 filterRes configurations, while their device-raster controls pass. Alpha outputs are `RGBA(117,69,0,186)` and `RGBA(100,77,0,178)` versus `RGBA(128,64,0,192)`; BackgroundImage outputs are `RGBA(0,21,5,255)` and `RGBA(0,53,12,255)` versus opaque black.
 - Traces show Background source-tap eligibility/weight support at input resampling and subsequent filterRes-to-device reconstruction both affect the boundary result. This is implementation-level diagnostic evidence only; no normative SVG 2 or SVG 1.1 clause is verified, no coverage percentage is asserted, and no independent-renderer or full-suite result is claimed.
 - DEV-1075 remains OPEN/P0. Do not change a conformance-ledger status based on this log.
+
+
+## Verification boundary update (2026-12-31, latest BackgroundAlpha input-tap trace)
+
+- Latest main HEAD at log capture: `8da0170ea0eba0dd0e0f352066fc2e33f29e184e`; root `debug.log` blob `acb788cc34ad95af9877b45e29b3838a4072bf4b`. The subsequent documentation-only commit records this evidence; no implementation or test source was changed.
+- Recorded `go build` and `go vet` exited 0. The only focused runtime test in the log was `TestComposedAffineNestedSVGRegionScopesBackgroundAlpha`, which exited 1: device-raster control did not fail; 8×8 and 13×11 filterRes variants failed. BackgroundImage was not run in this latest log.
+- The 8×8 trace contains an in-region filterRes sample center whose two positive-weight source taps (0.25 and 0.75) are both rejected by source pixel-center region membership, leaving a transparent input sample. Other samples retain only partial tap-weight support. Output reconstruction then mixes four filterRes taps, including the transparent sample, into device pixel (4,1). This supports an implementation-level two-stage sampling defect hypothesis, not a verified normative reconstruction rule.
+- DEV-1075 remains OPEN/P0. No SVG 2 or SVG 1.1 ledger row is upgraded, no protocol coverage percentage is calculated, and no full-suite, race, coverage, fuzz, benchmark, or independent-renderer verification is claimed.
