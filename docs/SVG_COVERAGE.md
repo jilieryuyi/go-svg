@@ -73,3 +73,11 @@ When a requirement changes, update the appropriate normative ledger with its exa
 - The latest complete composed-affine BackgroundAlpha test still passes only the device-raster control; both 8×8 and 13×11 filterRes variants fail their expected pixel assertion. The detailed input/background and output-resampling trace is recorded in `docs/TESTING.md`.
 - The trace strengthens the implementation-level diagnosis of missing/partial source support at the transformed `enable-background` boundary. It does not establish the normative reconstruction model or independent renderer interoperability.
 - DEV-1075 remains OPEN/P0. No SVG 2 or SVG 1.1 normative ledger row is upgraded, no conformance percentage is calculated, and no broader test/build/race/coverage/fuzz/benchmark result is inferred.
+
+
+## Verification update (2026-12-31, DEV-1075 composed-affine filterRes)
+
+- The latest root `debug.log` records `go vet` exit 0 but the focused composed-affine BackgroundAlpha/BackgroundImage test command exit 1.
+- Both device-raster control subtests pass. Both filterRes sizes (8×8 and anisotropic 13×11) fail for both BackgroundAlpha and BackgroundImage; the recorded pixels differ from their explicit expected values.
+- The trace identifies a likely boundary-reconstruction problem: filterRes sample centers are checked against the transformed region, then bilinear taps are independently rejected by source pixel-center region membership. This can leave partial or empty tap support near a rotated/sheared boundary. This is an implementation-level diagnosis only; the correct SVG/Filter Effects sampling semantics still need confirmation.
+- DEV-1075 remains OPEN/P0. No normative SVG 2 or SVG 1.1 row is upgraded, and no conformance percentage is calculated. No full-suite, race, coverage, fuzz, benchmark, or independent-renderer result is inferred.
