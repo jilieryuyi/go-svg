@@ -9,15 +9,7 @@ Already up to date.
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go build =====
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go vet =====
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test -run '^(TestBackgroundAffineCoverageOracleUsesExactPolygonPixelOverlap|TestComposedAffineNestedSVGRegionScopesBackgroundAlpha|TestBackgroundRegionPreservesHalfOpenPixelCentersAfterAffineTransform|TestBackgroundRegionUsesOffsetDestinationPixelCenters|TestFilterResampleFilterSurfaceToRasterCarriesDeviceEdgeCoverage)$' -count=1 -parallel=1 -v -timeout=180s . =====
+===== C:\Program Files\Git\bin\bash.exe -c go test -run '^(TestBackgroundAffineCoverageOracleUsesExactPolygonPixelOverlap|TestComposedAffineNestedSVGRegionScopesBackgroundAlpha|TestBackgroundAlphaFilterResMatchesBackgroundImageAcrossAffineRegionEdges|TestPatternedAffineBackgroundAlphaMatchesImageAtFilterRes|TestCapturedAffineBackgroundAlphaMatchesImageAtFilterRes|TestBackgroundAlphaFilterResRoundTripPreservesUniformBackdrop|TestBackgroundAlphaFilterResSamplesSharpStepAtRasterPixelCenters|TestFilterResConstantOutputRestoresWithoutAlphaLoss|TestFilterResRoundTripPreservesUniformDeviceSurfaceAcrossOffsetRegions)$' -count=1 -parallel=1 -v -timeout=180s . =====
 === RUN   TestComposedAffineNestedSVGRegionScopesBackgroundAlpha
 === RUN   TestComposedAffineNestedSVGRegionScopesBackgroundAlpha/device-raster
 [background-composite] input operator=in raster=(1,1) in1=color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0} in2=color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0} colorSpace=linearRGB
@@ -142,10 +134,38 @@ Already up to date.
     --- PASS: TestComposedAffineNestedSVGRegionScopesBackgroundAlpha/device-raster (0.00s)
     --- FAIL: TestComposedAffineNestedSVGRegionScopesBackgroundAlpha/filterRes-raster (0.00s)
     --- FAIL: TestComposedAffineNestedSVGRegionScopesBackgroundAlpha/anisotropic-fractional-filterRes (0.00s)
-=== RUN   TestBackgroundRegionPreservesHalfOpenPixelCentersAfterAffineTransform
---- PASS: TestBackgroundRegionPreservesHalfOpenPixelCentersAfterAffineTransform (0.00s)
-=== RUN   TestBackgroundRegionUsesOffsetDestinationPixelCenters
---- PASS: TestBackgroundRegionUsesOffsetDestinationPixelCenters (0.00s)
+=== RUN   TestBackgroundAlphaFilterResRoundTripPreservesUniformBackdrop
+=== RUN   TestBackgroundAlphaFilterResRoundTripPreservesUniformBackdrop/square
+=== RUN   TestBackgroundAlphaFilterResRoundTripPreservesUniformBackdrop/anisotropic
+--- PASS: TestBackgroundAlphaFilterResRoundTripPreservesUniformBackdrop (0.00s)
+    --- PASS: TestBackgroundAlphaFilterResRoundTripPreservesUniformBackdrop/square (0.00s)
+    --- PASS: TestBackgroundAlphaFilterResRoundTripPreservesUniformBackdrop/anisotropic (0.00s)
+=== RUN   TestBackgroundAlphaFilterResSamplesSharpStepAtRasterPixelCenters
+=== RUN   TestBackgroundAlphaFilterResSamplesSharpStepAtRasterPixelCenters/square
+=== RUN   TestBackgroundAlphaFilterResSamplesSharpStepAtRasterPixelCenters/anisotropic
+--- PASS: TestBackgroundAlphaFilterResSamplesSharpStepAtRasterPixelCenters (0.00s)
+    --- PASS: TestBackgroundAlphaFilterResSamplesSharpStepAtRasterPixelCenters/square (0.00s)
+    --- PASS: TestBackgroundAlphaFilterResSamplesSharpStepAtRasterPixelCenters/anisotropic (0.00s)
+=== RUN   TestFilterResConstantOutputRestoresWithoutAlphaLoss
+=== RUN   TestFilterResConstantOutputRestoresWithoutAlphaLoss/square
+=== RUN   TestFilterResConstantOutputRestoresWithoutAlphaLoss/anisotropic
+--- PASS: TestFilterResConstantOutputRestoresWithoutAlphaLoss (0.00s)
+    --- PASS: TestFilterResConstantOutputRestoresWithoutAlphaLoss/square (0.00s)
+    --- PASS: TestFilterResConstantOutputRestoresWithoutAlphaLoss/anisotropic (0.00s)
+=== RUN   TestBackgroundAlphaFilterResMatchesBackgroundImageAcrossAffineRegionEdges
+--- PASS: TestBackgroundAlphaFilterResMatchesBackgroundImageAcrossAffineRegionEdges (0.00s)
+=== RUN   TestFilterResRoundTripPreservesUniformDeviceSurfaceAcrossOffsetRegions
+=== RUN   TestFilterResRoundTripPreservesUniformDeviceSurfaceAcrossOffsetRegions/upscaled-anisotropic
+=== RUN   TestFilterResRoundTripPreservesUniformDeviceSurfaceAcrossOffsetRegions/downscaled-anisotropic
+=== RUN   TestFilterResRoundTripPreservesUniformDeviceSurfaceAcrossOffsetRegions/non-square-origin-zero
+--- PASS: TestFilterResRoundTripPreservesUniformDeviceSurfaceAcrossOffsetRegions (0.00s)
+    --- PASS: TestFilterResRoundTripPreservesUniformDeviceSurfaceAcrossOffsetRegions/upscaled-anisotropic (0.00s)
+    --- PASS: TestFilterResRoundTripPreservesUniformDeviceSurfaceAcrossOffsetRegions/downscaled-anisotropic (0.00s)
+    --- PASS: TestFilterResRoundTripPreservesUniformDeviceSurfaceAcrossOffsetRegions/non-square-origin-zero (0.00s)
+=== RUN   TestPatternedAffineBackgroundAlphaMatchesImageAtFilterRes
+--- PASS: TestPatternedAffineBackgroundAlphaMatchesImageAtFilterRes (0.00s)
+=== RUN   TestCapturedAffineBackgroundAlphaMatchesImageAtFilterRes
+--- PASS: TestCapturedAffineBackgroundAlphaMatchesImageAtFilterRes (0.00s)
 === RUN   TestBackgroundAffineCoverageOracleUsesExactPolygonPixelOverlap
 === RUN   TestBackgroundAffineCoverageOracleUsesExactPolygonPixelOverlap/left-half-covered
 === RUN   TestBackgroundAffineCoverageOracleUsesExactPolygonPixelOverlap/interior-full
@@ -166,10 +186,8 @@ Already up to date.
     --- PASS: TestBackgroundAffineCoverageOracleUsesExactPolygonPixelOverlap/filterres-tap-2-3-edge-only (0.00s)
     --- PASS: TestBackgroundAffineCoverageOracleUsesExactPolygonPixelOverlap/filterres-tap-3-3-half-overlap (0.00s)
     --- PASS: TestBackgroundAffineCoverageOracleUsesExactPolygonPixelOverlap/center-outside-partial-overlap (0.00s)
-=== RUN   TestFilterResampleFilterSurfaceToRasterCarriesDeviceEdgeCoverage
---- PASS: TestFilterResampleFilterSurfaceToRasterCarriesDeviceEdgeCoverage (0.00s)
 FAIL
-FAIL	github.com/jilieryuyi/go-svg	0.296s
+FAIL	github.com/jilieryuyi/go-svg	0.093s
 FAIL
 
 ===== exit 1 =====
