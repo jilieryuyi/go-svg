@@ -2296,3 +2296,16 @@ go test -run '^(TestRenderTurbulenceMatchesIndependentW3COutputMapping|TestTurbu
 ```bash
 go test -run '^TestSVGFilterTurbulencePublicRenderMatchesIndependentPixelOracle$' -count=1 -parallel=1 -v -timeout=180s .
 ```
+
+
+## DEV-1076 — final device-compositor premultiplication fix (2027-01-01)
+
+- Latest checked-in `debug.log` (commit `77aa5d3cbe81df24ea720304e5527d562f22bc67`) records the public Render oracle failure with the same three 1-LSB RGB differences. It predates the fix and does not include the compositor isolation test.
+- Code inspection found a lossy premultiplied -> straight NRGBA -> premultiplied round trip in `compositeSVGFilterDeviceSurface`. Updated the compositor to blend premultiplied `color.RGBA` directly, scale RGB and alpha by opacity, and clamp component-wise arithmetic output to RGB<=A. Added `TestSVGFilterDeviceCompositePreservesPremultipliedChannels` covering the three exact failing samples, low alpha, and opaque pixels.
+- This is a reasoned production fix plus regression test, **not yet verified**: the remote GitHub environment cannot run Go. Do not mark DEV-1076 closed or claim the public oracle passes until the local log confirms it.
+
+**Next focused command:**
+
+```bash
+go test -run '^(TestSVGFilterDeviceCompositePreservesPremultipliedChannels|TestSVGFilterArithmeticFinalDeviceCompositeNormalizesExtendedChannels|TestSVGFilterTurbulencePublicRenderMatchesIndependentPixelOracle)$' -count=1 -parallel=1 -v -timeout=180s .
+```
