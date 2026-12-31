@@ -2055,3 +2055,20 @@ go test -run '^TestComposedAffineNestedSVGRegionScopesBackgroundAlpha$' -count=1
 ```bash
 go test -run '^(TestComposedAffineNestedSVGRegionScopesBackgroundAlpha|TestComposedAffineNestedSVGRegionScopesBackgroundImage)$' -count=1 -parallel=1 -timeout=180s .
 ```
+
+
+## Latest root debug.log — DEV-1075 detailed tap membership (2026-12-31)
+
+- Latest log blob: `b87bcfba8f8c2835b1fd55edcaee218bce9d31f7`; log-producing commit: `c60fb7f4421ed78505dbaedd7f5ec78f9e7a3748`.
+- Recorded `go vet` exited 0. The focused BackgroundAlpha/BackgroundImage command exited 1. Both device-raster controls pass; both filterRes variants (8×8 and 13×11) fail.
+- Input trace: `resampleBackgroundFilterSurfaceToRaster` (`background-resample`) gates source taps by region membership and renormalizes surviving weights. For 8×8, examples include surviving weight sums 0.75 and 0.375; one in-region filterRes sample has all positive-weight taps rejected. For 13×11, a sample retains weight sum 0.894310 after one tap is rejected.
+- Output trace: device (4,1) for 8×8 maps to raster (2,1.666667), then combines four taps with weights 0.416667, 0.416667, 0.083333, 0.083333. The last tap is transparent in the Alpha case; the BackgroundImage output includes green contamination. The 13×11 reconstruction similarly combines edge-adjacent values.
+- Observed pixels: Alpha 8×8 `RGBA(117,69,0,186)`; 13×11 `RGBA(100,77,0,178)`; expected `RGBA(128,64,0,192)`. BackgroundImage 8×8 `RGBA(0,21,5,255)`; 13×11 `RGBA(0,53,12,255)`; expected opaque black. Device-raster controls pass.
+- Interpretation: the new trace strengthens the two-stage candidate diagnosis (input tap gating/renormalization plus output filterRes reconstruction). It does not establish the normative reconstruction model. Do not replace center gating with area coverage, remove gating, alter expected pixels, or add only an AABB guard without a direct scope-isolation regression and standards basis.
+- Only the recorded vet and focused test outcomes are established. No full-suite/build/race/coverage/fuzz/benchmark or independent-renderer result is established. DEV-1075 remains OPEN/P0.
+
+**Next targeted command:**
+
+```bash
+go test -run '^(TestComposedAffineNestedSVGRegionScopesBackgroundAlpha|TestComposedAffineNestedSVGRegionScopesBackgroundImage)$' -count=1 -parallel=1 -timeout=180s .
+```
