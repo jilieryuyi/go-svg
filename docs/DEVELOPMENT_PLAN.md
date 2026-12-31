@@ -8228,3 +8228,13 @@ A new test-only independent geometry oracle was committed in `background_test.go
 - 8×8 的 device (4,1) 输出由四个 filterRes taps 按 0.416667/0.416667/0.083333/0.083333 重建，红色/alpha 通道成为 0x75。结合输入端两个 tap 被区域门控排除的日志，诊断必须拆分输入 resample 与输出 resample 两阶段。
 - 下一步增加/运行隔离的输出重采样测试：用受控 filter 栅格直接验证 raster-to-device 坐标、边界处理和双线性权重；同时独立验证 BackgroundAlpha 输入门控。规范证据不足前不改变生产算法。
 - DEV-1075 保持 OPEN/P0；未更改生产实现。
+
+
+## DEV-1075 verification update (2026-12-31, latest root debug.log)
+
+- Latest main log is `debug.log` at blob `a9411e3317e9657a405e9d3ccaee62aae54ebf95`; the log-producing commit is `46ae2117f4dc03accb4a6071c209157ec62099db` (`debug test`).
+- `go vet` exited 0 in the recorded local run. The focused command `go test -run '^(TestComposedAffineNestedSVGRegionScopesBackgroundAlpha|TestComposedAffineNestedSVGRegionScopesBackgroundImage)$' -count=1 -parallel=1 -v -timeout=180s .` exited 1.
+- Both tests pass only in their `device-raster` subtests. `filterRes="8 8"` and `filterRes="13 11"` fail for both BackgroundAlpha and BackgroundImage. Alpha expected `{R:128,G:64,A:192}` but observed `{R:100,G:77,A:178}` for the 8×8 variant; BackgroundImage expected opaque black but observed `{R:0,G:21,B:5,A:255}`. The 13×11 alpha variant observed `{R:100,G:77,A:178}` and BackgroundImage observed `{R:0,G:53,B:12,A:255}`.
+- The trace localizes the discrepancy to affine `filterRes` resampling around the transformed `enable-background` region. `resampleBackgroundFilterSurfaceToRaster` first gates filterRes sample centers with `backgroundPointInRegion`, then drops bilinear source taps whose pixel centers fail `backgroundPixelInRegion` and renormalizes the remaining weights. Near the rotated/sheared region boundary, an in-region filterRes center can have few or no eligible source taps; the resulting raster has partially supported or transparent samples that are then mixed again by `resampleFilterSurfaceToDevice`. This is a concrete candidate mechanism, not yet a proven standards-correct fix.
+- Do not simply remove tap gating or change expected pixels: that could leak backdrop pixels across the transformed scope boundary. Next investigate the correct reconstruction/coverage semantics and add a direct sampler regression for boundary-adjacent in-region centers before changing production behavior.
+- This log does not contain a full-suite run, build result, Go version, race, coverage, fuzz, benchmark, or independent renderer comparison. `go vet` PASS does not offset the focused runtime FAIL. DEV-1075 remains OPEN/P0; no conformance ledger row or coverage percentage is upgraded.
