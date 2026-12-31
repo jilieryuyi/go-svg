@@ -5,16 +5,11 @@ Updated 0 paths from the index
 ===== exit 0 =====
 
 ===== git pull =====
-From https://github.com/jilieryuyi/go-svg
-   3d2e25407..a11060a87  main       -> origin/main
-Updating 3d2e25407..a11060a87
-Fast-forward
- engine.go | 11 +++++++----
- 1 file changed, 7 insertions(+), 4 deletions(-)
+Already up to date.
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test -run '^(TestBackgroundAccumulationClipsRotatedRegionWithoutAABBLeak|TestBackgroundSnapshotPreservesRotatedRegionAndClipsLaterAccumulation|TestRotatedBackgroundAlphaSamplingUsesAccumulatedRegionPixels|TestBackgroundAlphaFilterResSamplesSharpStepAtRasterPixelCenters|TestBackgroundAlphaFilterResRoundTripPreservesUniformBackdrop)$' -count=1 -parallel=1 -timeout=180s . =====
-ok  	github.com/jilieryuyi/go-svg	0.900s
+ok  	github.com/jilieryuyi/go-svg	0.119s
 
 ===== exit 0 =====
