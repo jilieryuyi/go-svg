@@ -8151,3 +8151,14 @@ A new test-only independent geometry oracle was committed in `background_test.go
 - **提交：** 测试修正 `827fd4fc429909e6c16c1604bdb05eaebdc31e34`；测试记录 `65b237661b1e973b1ac4e312c33d4cfb38b89e60`。
 - **验收：** 在 Go 1.26 Bash 环境执行 `go test -run '^(TestTransformedNestedSVGFeImageAlternatesBothBackdropInputsWithoutLeaking|TestTransformedNestedSVGFeImagePreservesOuterBackgroundSnapshot)$' -count=1 -parallel=1 -v -timeout=180s .`。若仍失败，先检查新的实际像素及 fixture 是否确实触发嵌套 Filter，再判断生产实现；不得放宽区域外断言。
 - **限制：** GitHub 远程编辑环境没有执行 Go 测试；当前状态不能标记为 PASS。DEV-1075 的 affine + filterRes BackgroundAlpha 采样缺陷仍独立保持 OPEN/P0。
+
+
+### DEV-1075 — 最新日志复核（2026-12-31，main HEAD 2419888）
+
+- **状态：** OPEN / P0；本次只复核日志和源码，没有生产代码或测试修改。
+- **当前远程 main HEAD：** `241988838c79ff7cdcff2b6defd5220aece91fa7`，提交信息为 `debug test`；父提交 `5e5bdc4651ad3328838845db0277552ce8ff2ff7`。根目录日志 blob：`20f37bba00c8aec0fc55407cbaddda78ed51b913`。
+- **最新复测：** 单项组合测试和包含两个相邻测试的组合命令均退出 1。device-raster 未列为失败；8×8 filterRes 实际 `RGBA(117,69,0,186)`，13×11 anisotropic filterRes 实际 `RGBA(100,77,0,178)`，二者期望均为 `RGBA(128,64,0,192)`。详见 `docs/TESTING.md` 的同日记录。
+- **当前根因证据：** `resampleBackgroundFilterSurfaceToRaster` 对 filterRes 连续样本中心和设备源像素中心采用两层不同的区域成员判定。8×8 案例中连续目标样本中心位于区域内，但两个正权重源 tap 的像素中心均位于区域外，造成 BackgroundAlpha raster cell 没有有效贡献；13×11 案例有部分 tap 被排除。该观察证明采样支持域不一致，但不等同于已证明应采用像素中心、像素单元面积覆盖或其他重建模型。
+- **禁止的捷径：** 不改期望像素、不改 feComposite 算法、不取消区域外保护、不对零有效权重做无条件归一化、不扩大临时像素预算。
+- **下一任务：** 用独立几何 oracle 验证仿射后 enable-background 区域与设备像素单元的交集/覆盖关系；将 source capture、filterRes 输入重建、feComposite 和输出恢复分阶段验证。先执行 device-raster 与 filterRes-raster 对照，再确定最小测试 fixture。完成 oracle 前不修改生产采样语义。
+- **验证边界：** 日志由用户本地运行；本远程编辑环境未执行 Go 1.26 命令。build/vet/full suite/race/coverage/fuzz/benchmark 均无本轮证据。日志中的 `git checkout .` 必须从后续 harness 移除；测试前记录 status、HEAD、branch、Go version。
