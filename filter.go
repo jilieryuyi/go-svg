@@ -1193,12 +1193,16 @@ func compositeSVGFilterDeviceSurface(dst, current *image.RGBA, region image.Rect
 			if a == 0 {
 				continue
 			}
-			outA := uint8(math.Round(float64(a) * opacity))
-			blend(dst, x, y, color.NRGBA{
-				R: uint8(min(255, uint32(current.Pix[i])*255/uint32(a))),
-				G: uint8(min(255, uint32(current.Pix[i+1])*255/uint32(a))),
-				B: uint8(min(255, uint32(current.Pix[i+2])*255/uint32(a))),
-				A: outA,
+			// The filter surface already stores premultiplied channels. Avoid
+			// unpremultiplying to NRGBA and premultiplying again: integer division
+			// in that round trip can discard a channel unit even at opacity 1.
+			// Arithmetic primitives may exceed RGB<=A, so clamp before applying
+			// opacity to preserve the final device-surface normalization contract.
+			blend(dst, x, y, color.RGBA{
+				R: uint8(math.Round(float64(min(current.Pix[i], a)) * opacity)),
+				G: uint8(math.Round(float64(min(current.Pix[i+1], a)) * opacity)),
+				B: uint8(math.Round(float64(min(current.Pix[i+2], a)) * opacity)),
+				A: uint8(math.Round(float64(a) * opacity)),
 			})
 		}
 	}
