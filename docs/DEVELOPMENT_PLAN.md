@@ -8140,3 +8140,14 @@ A new test-only independent geometry oracle was committed in `background_test.go
 - 这只确认半开区间 affine 像素中心判定和偏移目标像素中心用例通过；没有运行 DEV-1075 的组合 filterRes 回归，也没有新增 BackgroundAlpha 源 tap 面积覆盖/中心归属 oracle。不得把这次 PASS 解释为原 filterRes 失败已修复。
 - 源码复核：`resampleBackgroundFilterSurfaceToRaster`（filter.go 9680 起）对 filterRes 目标中心做区域门控，再对双线性源 taps 按 `backgroundPixelInRegion`（设备像素中心）过滤，并将剩余权重归一化。当前待验证的核心语义仍是：边界穿越设备像素是否应按中心归属，还是按其与变换后区域的面积覆盖贡献；本轮没有证据支持更改该规则。
 - DEV-1075 保持 OPEN/P0。未修改生产代码、测试或期望值；日志未报告 build/vet/full-suite/race/coverage。Harness 仍执行 `git checkout .`，应删除。
+
+
+## DEV-1076：修正 transformed nested SVG feImage 双背景回归 Fixture（2026-12-31）
+
+- **优先级：** P0 测试有效性；**状态：** 已修正，运行验证待完成。
+- **发现：** 用户最新 `debug.log` 中，`TestTransformedNestedSVGFeImageAlternatesBothBackdropInputsWithoutLeaking` 失败，而相邻的 `TestTransformedNestedSVGFeImagePreservesOuterBackgroundSnapshot` 通过。
+- **根因：** 失败测试定义了嵌套 SVG `nested-target` 和内部双背景 Filter，但外层 Filter 没有 `feImage href="#nested-target"`。目标仅存在于 `defs`，从未被引用或渲染；原断言不能证明 feImage 或嵌套 Filter 的行为。
+- **修正：** 外层 Filter 先用 `feImage` 将 `nested-target` 渲染为 `nested-fragment`，再将该结果送入外层 `feBlend`；保留对变换后区域内输出变化和区域外不泄漏的检查。未修改生产代码或像素期望。
+- **提交：** 测试修正 `827fd4fc429909e6c16c1604bdb05eaebdc31e34`；测试记录 `65b237661b1e973b1ac4e312c33d4cfb38b89e60`。
+- **验收：** 在 Go 1.26 Bash 环境执行 `go test -run '^(TestTransformedNestedSVGFeImageAlternatesBothBackdropInputsWithoutLeaking|TestTransformedNestedSVGFeImagePreservesOuterBackgroundSnapshot)$' -count=1 -parallel=1 -v -timeout=180s .`。若仍失败，先检查新的实际像素及 fixture 是否确实触发嵌套 Filter，再判断生产实现；不得放宽区域外断言。
+- **限制：** GitHub 远程编辑环境没有执行 Go 测试；当前状态不能标记为 PASS。DEV-1075 的 affine + filterRes BackgroundAlpha 采样缺陷仍独立保持 OPEN/P0。
