@@ -6,8 +6,8 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-svg
-   aa4ecd674..5ecb4f50c  main       -> origin/main
-Updating aa4ecd674..5ecb4f50c
+   9dbf99c70..545bf2e2b  main       -> origin/main
+Updating 9dbf99c70..545bf2e2b
 Fast-forward
  docs/DEVELOPMENT_PLAN.md |  9 +++++++++
  docs/TESTING.md          | 14 ++++++++++++++
@@ -15,70 +15,12 @@ Fast-forward
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test -run '^(TestSVGFilterDeviceCompositePreservesPremultipliedChannels|TestSVGFilterArithmeticFinalDeviceCompositeNormalizesExtendedChannels|TestSVGFilterTurbulencePublicRenderMatchesIndependentPixelOracle|TestSVGFilterBlendModesPreservePremultipliedAlpha|TestSVGFilterCompositeOperatorsUsePremultipliedPorterDuffMath|TestFilterAppliesElementOpacityAfterPrimitives|TestFilteredGroupOpacityIsAppliedAfterFilter|TestSVGFilterOutputIsConstrainedByTransformedClipPath|TestSVGFilterMaskClipCompositionPreservesPartialAlpha)$' -count=1 -parallel=1 -v -timeout=180s . =====
-=== RUN   TestSVGFilterDeviceCompositePreservesPremultipliedChannels
-=== RUN   TestSVGFilterDeviceCompositePreservesPremultipliedChannels/turbulence_linearRGB
-=== RUN   TestSVGFilterDeviceCompositePreservesPremultipliedChannels/fractalNoise_sRGB
-=== RUN   TestSVGFilterDeviceCompositePreservesPremultipliedChannels/fractalNoise_linearRGB
-=== RUN   TestSVGFilterDeviceCompositePreservesPremultipliedChannels/low_alpha
-=== RUN   TestSVGFilterDeviceCompositePreservesPremultipliedChannels/opaque
---- PASS: TestSVGFilterDeviceCompositePreservesPremultipliedChannels (0.00s)
-    --- PASS: TestSVGFilterDeviceCompositePreservesPremultipliedChannels/turbulence_linearRGB (0.00s)
-    --- PASS: TestSVGFilterDeviceCompositePreservesPremultipliedChannels/fractalNoise_sRGB (0.00s)
-    --- PASS: TestSVGFilterDeviceCompositePreservesPremultipliedChannels/fractalNoise_linearRGB (0.00s)
-    --- PASS: TestSVGFilterDeviceCompositePreservesPremultipliedChannels/low_alpha (0.00s)
-    --- PASS: TestSVGFilterDeviceCompositePreservesPremultipliedChannels/opaque (0.00s)
-=== RUN   TestSVGFilterArithmeticFinalDeviceCompositeNormalizesExtendedChannels
---- PASS: TestSVGFilterArithmeticFinalDeviceCompositeNormalizesExtendedChannels (0.00s)
-=== RUN   TestSVGFilterBlendModesPreservePremultipliedAlpha
-=== RUN   TestSVGFilterBlendModesPreservePremultipliedAlpha/normal
-=== RUN   TestSVGFilterBlendModesPreservePremultipliedAlpha/multiply
-=== RUN   TestSVGFilterBlendModesPreservePremultipliedAlpha/screen
-=== RUN   TestSVGFilterBlendModesPreservePremultipliedAlpha/darken
-=== RUN   TestSVGFilterBlendModesPreservePremultipliedAlpha/lighten
---- PASS: TestSVGFilterBlendModesPreservePremultipliedAlpha (0.00s)
-    --- PASS: TestSVGFilterBlendModesPreservePremultipliedAlpha/normal (0.00s)
-    --- PASS: TestSVGFilterBlendModesPreservePremultipliedAlpha/multiply (0.00s)
-    --- PASS: TestSVGFilterBlendModesPreservePremultipliedAlpha/screen (0.00s)
-    --- PASS: TestSVGFilterBlendModesPreservePremultipliedAlpha/darken (0.00s)
-    --- PASS: TestSVGFilterBlendModesPreservePremultipliedAlpha/lighten (0.00s)
-=== RUN   TestSVGFilterCompositeOperatorsUsePremultipliedPorterDuffMath
-=== RUN   TestSVGFilterCompositeOperatorsUsePremultipliedPorterDuffMath/over
-=== RUN   TestSVGFilterCompositeOperatorsUsePremultipliedPorterDuffMath/in
-=== RUN   TestSVGFilterCompositeOperatorsUsePremultipliedPorterDuffMath/out
-=== RUN   TestSVGFilterCompositeOperatorsUsePremultipliedPorterDuffMath/atop
-=== RUN   TestSVGFilterCompositeOperatorsUsePremultipliedPorterDuffMath/xor
---- PASS: TestSVGFilterCompositeOperatorsUsePremultipliedPorterDuffMath (0.00s)
-    --- PASS: TestSVGFilterCompositeOperatorsUsePremultipliedPorterDuffMath/over (0.00s)
-    --- PASS: TestSVGFilterCompositeOperatorsUsePremultipliedPorterDuffMath/in (0.00s)
-    --- PASS: TestSVGFilterCompositeOperatorsUsePremultipliedPorterDuffMath/out (0.00s)
-    --- PASS: TestSVGFilterCompositeOperatorsUsePremultipliedPorterDuffMath/atop (0.00s)
-    --- PASS: TestSVGFilterCompositeOperatorsUsePremultipliedPorterDuffMath/xor (0.00s)
+===== C:\Program Files\Git\bin\bash.exe -c go test -run '^TestSVGFilterMaskClipCompositionPreservesPartialAlpha$' -count=1 -parallel=1 -v -timeout=180s . =====
 === RUN   TestSVGFilterMaskClipCompositionPreservesPartialAlpha
     filter_test.go:30718: composed interior pixel = color.NRGBA{R:0x0, G:0x0, B:0x0, A:0x0}, want approximately 25% alpha after filter output and mask
 --- FAIL: TestSVGFilterMaskClipCompositionPreservesPartialAlpha (0.00s)
-=== RUN   TestFilterAppliesElementOpacityAfterPrimitives
-=== RUN   TestFilterAppliesElementOpacityAfterPrimitives/opacity="0.5"
-=== RUN   TestFilterAppliesElementOpacityAfterPrimitives/style="opacity:0.5"
---- PASS: TestFilterAppliesElementOpacityAfterPrimitives (0.00s)
-    --- PASS: TestFilterAppliesElementOpacityAfterPrimitives/opacity="0.5" (0.00s)
-    --- PASS: TestFilterAppliesElementOpacityAfterPrimitives/style="opacity:0.5" (0.00s)
-=== RUN   TestFilteredGroupOpacityIsAppliedAfterFilter
---- PASS: TestFilteredGroupOpacityIsAppliedAfterFilter (0.00s)
-=== RUN   TestSVGFilterOutputIsConstrainedByTransformedClipPath
---- PASS: TestSVGFilterOutputIsConstrainedByTransformedClipPath (0.00s)
-=== RUN   TestSVGFilterTurbulencePublicRenderMatchesIndependentPixelOracle
-=== RUN   TestSVGFilterTurbulencePublicRenderMatchesIndependentPixelOracle/turbulence/sRGB
-=== RUN   TestSVGFilterTurbulencePublicRenderMatchesIndependentPixelOracle/turbulence/linearRGB
-=== RUN   TestSVGFilterTurbulencePublicRenderMatchesIndependentPixelOracle/fractalNoise/sRGB
-=== RUN   TestSVGFilterTurbulencePublicRenderMatchesIndependentPixelOracle/fractalNoise/linearRGB
---- PASS: TestSVGFilterTurbulencePublicRenderMatchesIndependentPixelOracle (0.00s)
-    --- PASS: TestSVGFilterTurbulencePublicRenderMatchesIndependentPixelOracle/turbulence/sRGB (0.00s)
-    --- PASS: TestSVGFilterTurbulencePublicRenderMatchesIndependentPixelOracle/turbulence/linearRGB (0.00s)
-    --- PASS: TestSVGFilterTurbulencePublicRenderMatchesIndependentPixelOracle/fractalNoise/sRGB (0.00s)
-    --- PASS: TestSVGFilterTurbulencePublicRenderMatchesIndependentPixelOracle/fractalNoise/linearRGB (0.00s)
 FAIL
-FAIL	github.com/jilieryuyi/go-svg	0.059s
+FAIL	github.com/jilieryuyi/go-svg	0.051s
 FAIL
 
 ===== exit 1 =====
