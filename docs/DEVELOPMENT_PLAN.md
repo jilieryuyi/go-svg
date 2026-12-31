@@ -8409,3 +8409,11 @@ A new test-only independent geometry oracle was committed in `background_test.go
 - Added `TestSVGFilterDeviceCompositePreservesPremultipliedChannels` with all three exact failing samples plus low-alpha and opaque boundary samples, asserting identity over a transparent destination at opacity 1. Existing extended-channel normalization test remains unchanged.
 - Remote edits: `filter.go` commit `a9ab9ee07d1a49ff2d9afcefa908ba69f724c605`; `filter_test.go` commit `e0bd76a45ba389c57c92a8592704f811d5d95482`. No Go execution available remotely; fix and test remain UNVERIFIED until local execution.
 - Next run the new compositor regression, extended-channel normalization, and public turbulence oracle together. If any fail, inspect exact pixel outputs before further edits. DEV-1076 remains OPEN/P1 pending test evidence.
+
+
+### DEV-1076 — local regression evidence after premultiplied compositor fix (2027-01-01)
+
+- Latest root `debug.log` blob `fabf8228880e704abad175a4988fa37f34e1e410` records the focused command from the prior entry exiting 0.
+- PASS: `TestSVGFilterDeviceCompositePreservesPremultipliedChannels` (all five samples), `TestSVGFilterArithmeticFinalDeviceCompositeNormalizesExtendedChannels`, and `TestSVGFilterTurbulencePublicRenderMatchesIndependentPixelOracle` (all four turbulence/fractalNoise × sRGB/linearRGB cases). Package result: `ok github.com/jilieryuyi/go-svg 3.266s`.
+- The three formerly failing public-Render pixels now match the independent oracle. This is direct user-local test evidence for the fix. Keep DEV-1076 IN_PROGRESS until the adjacent opacity, clipping, blend, and composite regressions are exercised.
+- Next focused regression command is recorded in `docs/TESTING.md`; it covers the direct compositor cases plus high-level filter opacity, clip, blend, and composite behavior.
