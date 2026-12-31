@@ -6,13 +6,13 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-svg
-   19877b713..05ab44257  main       -> origin/main
-Updating 19877b713..05ab44257
+   78a052ad4..ec5e9a7d2  main       -> origin/main
+Updating 78a052ad4..ec5e9a7d2
 Fast-forward
  docs/DEVELOPMENT_PLAN.md | 10 ++++++++++
- docs/SVG_COVERAGE.md     |  8 ++++++++
+ docs/SVG_COVERAGE.md     |  7 +++++++
  docs/TESTING.md          | 15 +++++++++++++++
- 3 files changed, 33 insertions(+)
+ 3 files changed, 32 insertions(+)
 
 ===== exit 0 =====
 
@@ -256,7 +256,7 @@ Fast-forward
     --- FAIL: TestComposedAffineNestedSVGRegionScopesBackgroundImage/anisotropic-fractional-filterRes (0.00s)
         background_test.go:2974: pixel inside composed transformed region = color.RGBA{R:0x0, G:0x35, B:0xc, A:0xff}, want opaque black
 FAIL
-FAIL	github.com/jilieryuyi/go-svg	0.114s
+FAIL	github.com/jilieryuyi/go-svg	0.102s
 FAIL
 
 ===== exit 1 =====
