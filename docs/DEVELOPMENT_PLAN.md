@@ -8570,3 +8570,12 @@ A new test-only independent geometry oracle was committed in `background_test.go
 - 13x11: BackgroundAlpha at raster (2,2) retains 0.894310 tap weight and reconstructs half-alpha green; SourceGraphic reconstructs red/alpha243 due an alpha143 edge tap at weight 0.105690. Composite raster sample becomes red122/alpha122; final output resampling yields restored backdrop red100/alpha100 and final pixel {100,77,0,178} instead of {128,64,0,192}.
 - This demonstrates the failing pixel depends on input region masking, SourceGraphic edge coverage, and final filterRes-to-device interpolation. The synthetic edge test remains only a bilinear propagation test, not a normative geometric oracle.
 - No production/test code changed in tested commit; no local Go tests executed by assistant. DEV-1077 remains IN_PROGRESS. Next build an independent transformed polygon/device-pixel area-intersection oracle and compare both backdrop capture and SourceGraphic edge coverage before implementation.
+
+
+### DEV-1077 — repeated failure and source review identify binary center-mask coverage (2027-01-01)
+
+- Latest root debug.log blob bd47325df926b7dd2ddee939451ceddd20d58975 at tested HEAD 2fd2d50624238d5de90a87c7188d9e9d17640fae. Relative to previous docs HEAD 6fa2eb5caf0eb7fb113d5c3c4b5c09f376cbc716, only debug.log changed (+6/-6). The five-test rerun reproduces both filterRes failures; device-raster and four auxiliary tests pass.
+- Source review confirms backgroundPointInRegion inverse-maps a point and applies half-open region bounds; backgroundPixelInRegion tests device pixel centers. Both compositeSurfaceOverBackground and BackgroundAlpha filterRes tap gating use this binary membership model. No pixel-square versus transformed-region area coverage is calculated in this path.
+- Existing region tests assert center membership, not fractional area. The synthetic SourceGraphic edge test documents bilinear propagation only and disclaims a normative SVG filterRes oracle.
+- Keep status IN_PROGRESS / P0. The center-mask behavior explains the zero-tap trace but does not by itself define the correct SVG reconstruction rule. Next implement an independent test-only polygon/pixel-square intersection-area oracle (including fractional translation, affine rotation/shear, boundary and tangent cases); use it to assess backdrop capture and SourceGraphic coverage separately before production edits.
+- No source/test code changed; no local Go tests were executed by assistant.
