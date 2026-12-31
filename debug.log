@@ -5,37 +5,17 @@ Updated 0 paths from the index
 ===== exit 0 =====
 
 ===== git pull =====
-Already up to date.
+From https://github.com/jilieryuyi/go-svg
+   9c2f71c8c..583ba1ae6  main       -> origin/main
+Updating 9c2f71c8c..583ba1ae6
+Fast-forward
+ docs/DEVELOPMENT_PLAN.md |  9 +++++++++
+ docs/TESTING.md          | 15 +++++++++++++++
+ 2 files changed, 24 insertions(+)
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test -run '^(TestRenderTurbulenceMatchesIndependentW3COutputMapping|TestTurbulenceLinearRGBConversionMatchesIndependentPartialAlphaReference|TestSVGFilterTurbulencePublicRenderMatchesIndependentPixelOracle)$' -count=1 -parallel=1 -timeout=180s . =====
---- FAIL: TestSVGFilterTurbulencePublicRenderMatchesIndependentPixelOracle (0.00s)
-    --- FAIL: TestSVGFilterTurbulencePublicRenderMatchesIndependentPixelOracle/turbulence/linearRGB (0.00s)
-        filter_test.go:39603: public Render pixel (2,0) = [68 126 72 148], independent linearRGB reference = [69 126 72 148]
-    --- FAIL: TestSVGFilterTurbulencePublicRenderMatchesIndependentPixelOracle/fractalNoise/sRGB (0.00s)
-        filter_test.go:39603: public Render pixel (8,0) = [58 65 98 167], independent sRGB reference = [58 66 98 167]
-    --- FAIL: TestSVGFilterTurbulencePublicRenderMatchesIndependentPixelOracle/fractalNoise/linearRGB (0.00s)
-        filter_test.go:39603: public Render pixel (8,0) = [103 109 132 167], independent linearRGB reference = [104 110 132 167]
-FAIL
-FAIL	github.com/jilieryuyi/go-svg	0.055s
-FAIL
-
-===== exit 1 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test -run '^(TestRenderTurbulenceMatchesIndependentW3COutputMapping|TestTurbulenceLinearRGBConversionMatchesIndependentPartialAlphaReference|TestSVGFilterTurbulencePublicRenderMatchesIndependentPixelOracle)$' -count=1 -parallel=1 -v -timeout=180s . =====
-=== RUN   TestTurbulenceLinearRGBConversionMatchesIndependentPartialAlphaReference
-=== RUN   TestTurbulenceLinearRGBConversionMatchesIndependentPartialAlphaReference/turbulence
-=== RUN   TestTurbulenceLinearRGBConversionMatchesIndependentPartialAlphaReference/fractalNoise
---- PASS: TestTurbulenceLinearRGBConversionMatchesIndependentPartialAlphaReference (0.00s)
-    --- PASS: TestTurbulenceLinearRGBConversionMatchesIndependentPartialAlphaReference/turbulence (0.00s)
-    --- PASS: TestTurbulenceLinearRGBConversionMatchesIndependentPartialAlphaReference/fractalNoise (0.00s)
-=== RUN   TestRenderTurbulenceMatchesIndependentW3COutputMapping
-=== RUN   TestRenderTurbulenceMatchesIndependentW3COutputMapping/turbulence
-=== RUN   TestRenderTurbulenceMatchesIndependentW3COutputMapping/fractalNoise
---- PASS: TestRenderTurbulenceMatchesIndependentW3COutputMapping (0.00s)
-    --- PASS: TestRenderTurbulenceMatchesIndependentW3COutputMapping/turbulence (0.00s)
-    --- PASS: TestRenderTurbulenceMatchesIndependentW3COutputMapping/fractalNoise (0.00s)
+===== C:\Program Files\Git\bin\bash.exe -c go test -run '^TestSVGFilterTurbulencePublicRenderMatchesIndependentPixelOracle$' -count=1 -parallel=1 -v -timeout=180s . =====
 === RUN   TestSVGFilterTurbulencePublicRenderMatchesIndependentPixelOracle
 === RUN   TestSVGFilterTurbulencePublicRenderMatchesIndependentPixelOracle/turbulence/sRGB
 === RUN   TestSVGFilterTurbulencePublicRenderMatchesIndependentPixelOracle/turbulence/linearRGB
@@ -50,7 +30,7 @@ FAIL
     --- FAIL: TestSVGFilterTurbulencePublicRenderMatchesIndependentPixelOracle/fractalNoise/sRGB (0.00s)
     --- FAIL: TestSVGFilterTurbulencePublicRenderMatchesIndependentPixelOracle/fractalNoise/linearRGB (0.00s)
 FAIL
-FAIL	github.com/jilieryuyi/go-svg	0.064s
+FAIL	github.com/jilieryuyi/go-svg	0.065s
 FAIL
 
 ===== exit 1 =====
