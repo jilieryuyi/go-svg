@@ -2689,3 +2689,17 @@ go test -run '^(TestComposedAffineNestedSVGRegionScopesBackgroundAlpha|TestFilte
 - The final `resampleFilterSurfaceToDeviceWithinFloatRegion` path performs ordinary bilinear reconstruction constrained by the primitive region; its optional Background frame is documented as limiting backdrop input sampling, not final filter output reconstruction. Thus the logged output taps explain how intermediate color contamination reaches device pixel (4,1), but do not constitute a second Background-region tap mask. Earlier descriptions implying a second Background mask in output reconstruction should not be treated as current source truth.
 - 13x11 BackgroundAlpha input still has accepted weightSum 0.894310; SourceGraphic independently contributes a partial-alpha edge tap (alpha 0x8f, weight 0.105690). BackgroundImage traces show colored intermediate blend output before final reconstruction. Keep input backdrop capture/resampling, SourceGraphic coverage, filter primitive blending, and final output reconstruction as separate stages.
 - No source/test files changed and assistant did not run local Go tests. DEV-1077 remains IN_PROGRESS/P0. Historical entries claiming the polygon oracle is absent are superseded by the source and prior correction above.
+
+
+## DEV-1077 focused affine/filterRes reproduction (2027-01-01)
+
+- Latest inspected main HEAD: `main` (see the repository commit history); latest root `debug.log` blob: `d0d096717296785a5d45edf7085017fbd55ca03b`.
+- Actual command recorded in the log: `go test -run '^TestComposedAffineNestedSVGRegionScopesBackgroundAlpha/filterRes-raster$' -count=1 -parallel=1 -timeout=180s .`; package exit 1.
+- Failure: device pixel (4,1) is `RGBA{117,69,0,186}`, expected `RGBA{128,64,0,192}`. The in-region filterRes sample at raster (2,2) has two positive-weight taps (2,3) and (3,3), weights 0.25 and 0.75; both are excluded by the transformed region's pixel-center membership check, leaving zero accepted weight.
+- Source review: `compositeSurfaceOverBackground` first captures a binary device-pixel-center mask; `resampleBackgroundFilterSurfaceToRaster` then applies pixel-center gating again to bilinear taps. The independent polygon oracle reports 0.5 area coverage for device pixel square (3,3)-(4,4), whose center is on the excluded half-open boundary. This demonstrates a fractional-coverage information loss, but does not alone define the normative filterRes reconstruction rule.
+- No source/test code changes and no local Go tests executed by the assistant. The recorded user-local failure is not a passing verification. Full suite, build, vet, race, fuzz, and coverage remain unverified.
+- Next targeted command (one physical line):
+
+```bash
+go test -run '^(TestBackgroundAffineCoverageOracleUsesExactPolygonPixelOverlap|TestComposedAffineNestedSVGRegionScopesBackgroundAlpha|TestComposedAffineNestedSVGRegionScopesBackgroundImage|TestFilterResampleFilterSurfaceToRasterCarriesDeviceEdgeCoverage)$' -count=1 -parallel=1 -timeout=180s .
+```
