@@ -8426,3 +8426,12 @@ A new test-only independent geometry oracle was committed in `background_test.go
 - FAIL: `TestSVGFilterMaskClipCompositionPreservesPartialAlpha` at `filter_test.go:30718`: interior pixel is transparent black, expected approximately 25% alpha after a 50%-alpha flood filtered result and 50%-alpha mask. The command exits 1; this is a real regression candidate and must not be dismissed as unrelated.
 - Initial source comparison shows the new compositor preserves premultiplied source channels directly; the previous compositor converted through NRGBA. The failure may be in mask/clip/filter composition or an interaction with final compositing; no further production change is justified until the test is isolated.
 - Next run the failing test alone with verbose output. DEV-1076 remains IN_PROGRESS; expanded suite is not clean.
+
+
+### DEV-1076 — repeated mask/clip failure; isolation not yet run (2027-01-01)
+
+- New root `debug.log` blob `ec536e9fa736787ae3e4f32000811ee2afd4acc6`, committed as log-only commit `9dbf99c707d6798fe15c149b089f6400199ae329`, repeats the expanded nine-test command after pulling `5ecb4f50`.
+- The same `TestSVGFilterMaskClipCompositionPreservesPartialAlpha` assertion fails at `filter_test.go:30718` with transparent black instead of approximately 25% alpha. The other eight named test groups still pass. Exit code remains 1.
+- Important: the requested single-test isolation command is **not present** in this log. The repeated expanded run does not establish whether the failure is independent of the other cases or isolate which stage first becomes transparent.
+- Source path review: `renderNode` defers the host ClipPath when a valid Mask is present; the Mask branch renders a clone without the Mask, preserving the ClipPath, then multiplies the target layer by the mask alpha and blends it to the destination. Filter processing is reached during this nested target render. The next diagnostic must capture target-layer, clip result, mask-content, and post-mask pixels for the failing center sample before changing implementation.
+- No production code or expected value changed. DEV-1076 remains IN_PROGRESS.
