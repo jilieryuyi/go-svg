@@ -5,16 +5,11 @@ Updated 0 paths from the index
 ===== exit 0 =====
 
 ===== git pull =====
-From https://github.com/jilieryuyi/go-svg
-   a5eb818fa..b2d0fe24d  main       -> origin/main
-Updating a5eb818fa..b2d0fe24d
-Fast-forward
- filter_test.go | 29 +++++++++++++----------------
- 1 file changed, 13 insertions(+), 16 deletions(-)
+Already up to date.
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test -run '^(TestTurbulenceReferenceVectorsForSeed17|TestRenderTurbulenceReferencePixel|TestRenderTurbulenceMatchesIndependentW3COutputMapping|TestSVGFilterTurbulencePublicRenderMatchesIndependentPixelOracle|TestSVGFilterTurbulenceAnisotropicFilterResMatchesIndependentStitchedReference|TestTurbulenceLinearRGBConversionMatchesIndependentPartialAlphaReference)$' -count=1 -parallel=1 -timeout=180s . =====
+===== C:\Program Files\Git\bin\bash.exe -c go test -run '^(TestSVGFilterTurbulencePublicRenderMatchesIndependentPixelOracle|TestSVGFilterTurbulenceAnisotropicFilterResMatchesIndependentStitchedReference|TestTurbulenceLinearRGBConversionMatchesIndependentPartialAlphaReference)$' -count=1 -parallel=1 -timeout=180s . =====
 --- FAIL: TestSVGFilterTurbulenceAnisotropicFilterResMatchesIndependentStitchedReference (0.00s)
     filter_test.go:39155: anisotropic filterRes output differs from independent stitched reference at (9,0), channel 0: got=64 want=65
 --- FAIL: TestSVGFilterTurbulencePublicRenderMatchesIndependentPixelOracle (0.00s)
@@ -25,7 +20,7 @@ Fast-forward
     --- FAIL: TestSVGFilterTurbulencePublicRenderMatchesIndependentPixelOracle/fractalNoise/linearRGB (0.00s)
         filter_test.go:39599: public Render pixel (8,0) = [103 109 132 167], independent linearRGB reference = [104 110 132 167]
 FAIL
-FAIL	github.com/jilieryuyi/go-svg	2.685s
+FAIL	github.com/jilieryuyi/go-svg	0.078s
 FAIL
 
 ===== exit 1 =====
