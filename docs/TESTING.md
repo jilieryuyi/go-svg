@@ -2621,3 +2621,19 @@ go test -run '^(TestComposedAffineNestedSVGRegionScopesBackgroundAlpha|TestFilte
 ```bash
 go test -run '^(TestComposedAffineNestedSVGRegionScopesBackgroundAlpha|TestFilterResampleFilterSurfaceToRasterCarriesDeviceEdgeCoverage|TestBackgroundAlphaFilterResMatchesBackgroundImageAcrossAffineRegionEdges|TestPatternedAffineBackgroundAlphaMatchesImageAtFilterRes|TestCapturedAffineBackgroundAlphaMatchesImageAtFilterRes)$' -count=1 -parallel=1 -v -timeout=180s .
 ```
+
+
+## Affine filterRes rerun after geometric-oracle plan — failure unchanged (2027-01-01)
+
+- Latest root debug.log blob: 9e5701d01df95d2be0f27591c91df46d8d75ac98; current log commit/HEAD: eba2d2c4cf98c4225e98c8f68bbba3ac1177fe37. The log records `git pull` fast-forwarding the tested worktree to 8dc2533bfa3cec64d18bf2e37b84c27c41c49dc2 before the test. Compare 8dc2533...eba2d2c shows only debug.log changed (+3/-3), no source, test, or docs changes in the tested commit.
+- Same five-test command: device-raster PASS; filterRes-raster and anisotropic-fractional-filterRes FAIL; four auxiliary tests PASS; package exit 1. 8x8 final pixel remains RGBA (117,69,0,186), expected (128,64,0,192); 13x11 remains (100,77,0,178), expected (128,64,0,192).
+- Detailed 8x8 trace again shows raster (2,2) sample center is inside the transformed region but both positive-weight BackgroundAlpha taps are rejected by the center-based region mask, yielding weightSum zero and transparent input. SourceGraphic taps at that location are opaque. Final output resampling includes that transparent raster sample and restores only red/alpha 117.
+- Detailed 13x11 trace again shows BackgroundAlpha keeps 0.894310 weight and reconstructs half-alpha green; SourceGraphic's edge tap has alpha 143/255 at weight 0.105690, producing red/alpha 243 before filter composition. Output resampling then restores red/alpha 100. This is consistent with the previously identified two independent input contributions plus output interpolation; no new root cause is established.
+- No geometric oracle test has been added yet. The prior proposed polygon/pixel-square area oracle remains a plan, not completed work. No source/test changes in this test commit; assistant did not execute Go tests locally. DEV-1077 remains IN_PROGRESS.
+- Next implementation step remains a test-only convex-polygon clipping/area oracle, with analytically known identity, fractional translation, rotation/shear, edge and tangent fixtures; use it to validate actual backdrop capture and SourceGraphic coverage separately before changing sampling behavior.
+
+**Next command:**
+
+```bash
+go test -run '^(TestComposedAffineNestedSVGRegionScopesBackgroundAlpha|TestFilterResampleFilterSurfaceToRasterCarriesDeviceEdgeCoverage|TestBackgroundAlphaFilterResMatchesBackgroundImageAcrossAffineRegionEdges|TestPatternedAffineBackgroundAlphaMatchesImageAtFilterRes|TestCapturedAffineBackgroundAlphaMatchesImageAtFilterRes)$' -count=1 -parallel=1 -v -timeout=180s .
+```
