@@ -2153,3 +2153,20 @@ go test -run '^(TestComposedAffineNestedSVGRegionScopesBackgroundAlpha|TestCompo
 ```bash
 go test -run '^(TestComposedAffineNestedSVGRegionScopesBackgroundAlpha|TestComposedAffineNestedSVGRegionScopesBackgroundImage)$' -count=1 -parallel=1 -timeout=180s .
 ```
+
+
+## Latest root debug.log — paired DEV-1075 BackgroundAlpha/BackgroundImage run (2026-12-31)
+
+- Log commit HEAD: `8a602212ef5a7e6fdcb59c622c3c89ce86465548`; root `debug.log` blob SHA: `b49ac18a6204d5edda8e13379a65b06eab709656` (33,466 bytes). The log-producing commit modifies only `debug.log` (+130/-4); no production or test source changed.
+- Recorded `git checkout .`, `git pull`, `go build`, and `go vet` all exited 0. The actual paired command was `go test -run '^(TestComposedAffineNestedSVGRegionScopesBackgroundAlpha|TestComposedAffineNestedSVGRegionScopesBackgroundImage)$' -count=1 -parallel=1 -timeout=180s .`; it exited 1. Both device-raster controls did not report failures; both 8×8 and 13×11 filterRes variants failed for both tests.
+- BackgroundAlpha actual pixels: 8×8 `RGBA(117,69,0,186)`; 13×11 `RGBA(100,77,0,178)`; expected `RGBA(128,64,0,192)`. BackgroundImage actual pixels: 8×8 `RGBA(0,21,5,255)`; 13×11 `RGBA(0,53,12,255)`; expected opaque black.
+- Alpha input trace again shows an in-region filterRes sample center whose two positive-weight source taps (0.25 and 0.75) are both rejected by source pixel-center region membership, leaving a transparent sample. Output reconstruction for device (4,1) mixes four taps at 0.416667/0.416667/0.083333/0.083333; the zero tap contributes to the reduced Alpha output.
+- BackgroundImage output trace now makes the color contamination explicit. In 8×8 reconstruction, tap weights 0.416667/0.416667/0.083333/0.083333 mix two black taps, a blue `RGBA(0,0,66,255)` tap, and a green `RGBA(0,255,0,255)` tap, producing `RGBA(0,21,5,255)`. In 13×11 reconstruction, weights 0.052083/0.156250/0.197917/0.593750 include a blue `RGBA(0,0,61,255)` edge tap, producing `RGBA(0,53,12,255)`.
+- Result: both Background inputs reproduce the filterRes edge defect. The traces demonstrate that contaminated/unsupported raster taps reach the output reconstruction, but do not establish the normative replacement sampling kernel or prove area coverage is required. Preserve expected pixels and scope isolation; do not patch feComposite arithmetic or output resampling in isolation without independent sampler tests/oracle.
+- DEV-1075 remains OPEN/P0. The log establishes build/vet success and paired focused test failure only; it does not establish full-suite, race, coverage, fuzz, benchmark, or independent-renderer results. This remote inspection environment did not execute Go locally.
+
+**Next targeted command:**
+
+```bash
+go test -run '^(TestComposedAffineNestedSVGRegionScopesBackgroundAlpha|TestComposedAffineNestedSVGRegionScopesBackgroundImage)$' -count=1 -parallel=1 -timeout=180s .
+```
