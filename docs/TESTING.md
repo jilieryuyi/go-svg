@@ -2469,3 +2469,20 @@ go test -run '^(TestComposedAffineNestedSVGRegionScopesBackgroundAlpha|TestCompo
 ```bash
 go test -run '^TestComposedAffineNestedSVGRegionScopesBackgroundAlpha$' -count=1 -parallel=1 -v -timeout=180s .
 ```
+
+
+## Affine BackgroundAlpha filterRes isolation — zero-valid-tap diagnosis (2027-01-01)
+
+- Latest root `debug.log` blob: `be601c7b075a0c39ed022d3769732a5709a5f526`, at log commit `8f711774ddd972b666507acc5851d6001d6ee290`. The exact requested test ran all three subtests; device-raster passed, filterRes-raster and anisotropic-fractional-filterRes failed. Package exit 1 (0.056s).
+- The trace provides a concrete failing sample in the 8x8 case: filterRes raster center (2,2) maps to device (3.25,3.5), and inverse region coordinates are (1.75,1.75), strictly inside the configured [0,2) × [0,2) Background region. However, its positive-weight bilinear source taps are (2,3) and (3,3), and both device pixel centers are outside the transformed region. The sampler therefore excludes every tap, leaves `weightSum == 0`, and leaves this filterRes BackgroundAlpha pixel transparent even though the filterRes sample center is inside the Background region.
+- A nearby sample (1,1) is also center-inside but has only 0.75 of its bilinear weight in-region; the current implementation renormalizes this partial set to 1.0. The output trace then shows the completed filter raster being reconstructed with a transparent tap, contributing to the observed final pixel (117,69,0,186) instead of (128,64,0,192). The anisotropic case shows the same class of error (100,77,0,178).
+- This narrows the primary defect to the discrete device-pixel snapshot / region-mask representation used by `resampleBackgroundFilterSurfaceToRaster`: a valid continuous filterRes sample center can have no valid device-pixel-center taps under a rotated/sheared region. The output resampler appears to propagate the resulting transparent raster sample; do not assume it is an independent defect yet.
+- Do not simply remove center gating or region gating: that could leak backdrop pixels outside the explicit region. Determine the correct sampling model at the transformed boundary (including how the captured snapshot preserves a sufficient source footprint) and add a regression for an inside filterRes center whose bilinear footprint contains zero in-region device pixel centers.
+- Existing related tests identified for the next diagnostic batch: `TestComposedAffineNestedSVGFilterReadsBothBackgroundInputsFromSameRegion`, `TestComposedAffineNestedSVGBackgroundInputsShareHalfOpenRegionEdges`, `TestBackgroundAlphaFilterResMatchesBackgroundImageAcrossAffineRegionEdges`, `TestPatternedAffineBackgroundAlphaMatchesImageAtFilterRes`, `TestCapturedAffineBackgroundAlphaMatchesImageAtFilterRes`, and `TestAffineFilterResBackgroundInputsFollowFilterToDevice`.
+- No production or test source was changed; assistant did not execute Go tests locally. This diagnosis is based on the user-provided trace and remote source inspection.
+
+**Next command:**
+
+```bash
+go test -run '^(TestComposedAffineNestedSVGFilterReadsBothBackgroundInputsFromSameRegion|TestComposedAffineNestedSVGBackgroundInputsShareHalfOpenRegionEdges|TestBackgroundAlphaFilterResMatchesBackgroundImageAcrossAffineRegionEdges|TestPatternedAffineBackgroundAlphaMatchesImageAtFilterRes|TestCapturedAffineBackgroundAlphaMatchesImageAtFilterRes|TestAffineFilterResBackgroundInputsFollowFilterToDevice)$' -count=1 -parallel=1 -v -timeout=180s .
+```
