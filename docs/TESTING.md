@@ -2218,3 +2218,18 @@ go test -run '^(TestBackgroundAffineCoverageOracleUsesExactPolygonPixelOverlap|T
 ```bash
 go test -run '^(TestBackgroundAffineCoverageOracleUsesExactPolygonPixelOverlap|TestComposedAffineNestedSVGRegionScopesBackgroundAlpha|TestComposedAffineNestedSVGRegionScopesBackgroundImage)$' -count=1 -parallel=1 -timeout=180s .
 ```
+
+
+## Latest root debug.log — SourceGraphic alpha provenance (2026-12-31)
+
+- Latest log commit `19877b7135d823e989640256cda3169dfc59a8c1`; root `debug.log` blob SHA `fc5d16fb3a2b3de6a88fafeb34025dfddafdf000` (33,374 bytes). Only the log changed (+6/-6).
+- The logged command included the geometry oracle and both integration tests: `go test -run '^(TestBackgroundAffineCoverageOracleUsesExactPolygonPixelOverlap|TestComposedAffineNestedSVGRegionScopesBackgroundAlpha|TestComposedAffineNestedSVGRegionScopesBackgroundImage)$' -count=1 -parallel=1 -timeout=180s .`. It exited 1. Build and vet were recorded as exit 0. The geometry oracle was not listed as failing; both integration tests still failed with the same four pixel mismatches.
+- New 13×11 SourceGraphic trace: filter raster (2,2) maps to source (3.772727,0.534965). Bilinear tap (3,0), weight 0.105690, is green alpha 143/255; taps (4,0), (3,1), and (4,1) are opaque green with weights 0.359345, 0.121583, and 0.413382. This produces approximately 243/255 alpha at the filterRes sample, matching the blend input trace. Thus the alpha loss originates in the device-space source surface before filterRes sampling.
+- Next inspect the origin of partial coverage at device pixel (3,0) against the transformed source rectangle and nested viewport clipping. Add an independent assertion for that device pixel and the resulting filterRes sample. Keep blend math and sampling policy unchanged until the edge geometry is established. DEV-1075 remains OPEN/P0.
+- Remote inspection only; Go outcomes are from the checked-in log, not a local execution.
+
+**Next targeted command:**
+
+```bash
+go test -run '^(TestBackgroundAffineCoverageOracleUsesExactPolygonPixelOverlap|TestComposedAffineNestedSVGRegionScopesBackgroundAlpha|TestComposedAffineNestedSVGRegionScopesBackgroundImage)$' -count=1 -parallel=1 -timeout=180s .
+```
