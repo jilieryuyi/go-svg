@@ -8274,3 +8274,13 @@ A new test-only independent geometry oracle was committed in `background_test.go
 - 日志新增 `feComposite operator="in"` 的输入/输出采样记录。BackgroundAlpha 的 8×8 raster 中，复合结果样本分别出现 alpha 128、128、121、0；最终 device (4,1) 输出重建以 0.416667/0.416667/0.083333/0.083333 混合四个 tap，得到 alpha 117。该记录说明 `in` 运算按输入 alpha 产生了不同边界样本，随后输出重建继续混合这些样本；同时输入 Background resampling 在部分 raster 样本处仍会排除区域外 tap。
 - 因此更精确的诊断是：输入 Background 区域采样可能产生部分/零支持样本，feComposite 将其传播到 filterRes raster，最终 raster-to-device 重建再将边界样本混合。尚未证明规范要求的重建模型，也不能将误差单独归因于 feComposite 运算本身。
 - 记录的 `go vet` exit 0，定向 BackgroundAlpha/BackgroundImage 测试 exit 1；DEV-1075 保持 OPEN/P0。下一步仍应分别建立输入 Background sampler 与输出 filterRes reconstruction 的受控测试；不改像素期望、不放宽 scope 隔离、不贸然修改生产算法。远程编辑环境未执行 Go。
+
+
+### DEV-1075 — 最新 filterRes 边界采样复测（2026-12-31）
+
+- 最新 main HEAD `dabb3e9c611abac42c96c10fe4255c0f84eb14f0`；根目录 `debug.log` blob `c76edffa37d378abd0336d8614344f96358ad09a`。相较文档检查点 `cc8f599c`，仅 debug.log 变化（+10/-3），无生产代码或测试代码变更。
+- 记录的 `go vet` exit 0；定向测试 exit 1。device-raster 控制通过，8×8 与 13×11 filterRes 两种变体的 BackgroundAlpha 和 BackgroundImage 均失败。
+- 新 8×8 Alpha trace 将失败定位得更具体：输入 Background raster (1,1) 的 tap 支持权重和为 0.75，(2,1) 为 0.375，(1,2) 为 0.75；(2,2) 的两个正权重 tap 均在区域外，结果为透明。feComposite in 输出对应四个样本 Alpha 为 128、128、121、0；device (4,1) 的输出双线性权重 0.416667、0.416667、0.083333、0.083333 混合后得到 Alpha 117。
+- 这表明问题不在 `feComposite operator="in"` 的系数公式：它按已采样的第二输入 alpha 生成输出。更直接的问题是 filterRes 栅格中位于目标区域内部的采样点，因输入 tap eligibility 被截断而成为部分支持或全透明样本，后续输出重建把这些样本混入目标 device pixel。13×11 的 Background 输入样本也有 0.105690 权重 tap 被区域排除，输出结果仍偏离期望。
+- BackgroundImage 路径同样在输出重建中混入非目标边界颜色：8×8 最终 `RGBA(0,21,5,255)`，13×11 为 `RGBA(0,53,12,255)`，期望不透明黑色。Alpha 实际分别为 `RGBA(117,69,0,186)`、`RGBA(100,77,0,178)`，期望 `RGBA(128,64,0,192)`。
+- DEV-1075 保持 OPEN/P0。优先调查 filterRes 输入采样点与 enable-background 区域边界的坐标/支持关系，并增加独立 sampler 测试；不要修改 feComposite 算术、放宽像素断言或假设面积覆盖规范。远程环境未执行 Go。
