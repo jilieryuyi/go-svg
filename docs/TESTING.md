@@ -1833,3 +1833,15 @@ go test -run '^TestComposedAffineNestedSVGRegionScopesBackgroundAlpha/anisotropi
 - 结果范围：只验证 affine 半开区间像素中心及偏移目标像素中心；没有运行组合 filterRes 回归，也没有新增源 tap 面积覆盖 oracle。不能据此认定 DEV-1075 已修复。
 - 源码复核：BackgroundAlpha filterRes 输入采样先门控目标采样中心，再按源设备像素中心筛选双线性 taps 并归一化有效权重。边界穿越像素应按中心归属还是面积覆盖贡献仍需独立规范/几何 oracle。
 - 未修改生产代码/测试期望；日志未报告 build/vet/full-suite/race/coverage。DEV-1075 继续 OPEN/P0。
+
+
+## 2026-12-31 — transformed nested SVG feImage dual-backdrop fixture correction
+
+- **Latest user log:** repository-root `debug.log`, blob `3ca0bd2096e0d0a684d72016625c037f07bf98e1`; uploaded in commit `3b652e4604f58cee16ea2bb97d9f806b4498cb36`. The log ran the two-test command for `TestTransformedNestedSVGFeImageAlternatesBothBackdropInputsWithoutLeaking` and `TestTransformedNestedSVGFeImagePreservesOuterBackgroundSnapshot`; exit code 1.
+- **Observed results:** the dual-backdrop test failed because the nested dual-background Filter did not affect output; the outer-snapshot preservation test passed.
+- **Root cause in the test fixture:** the failing test defined `nested-target` and `inner-dual-background`, but the outer Filter did not contain an `feImage href="#nested-target"` primitive. The target was therefore never referenced/rendered; the failure did not establish a production rendering defect.
+- **Correction committed:** `background_test.go` now makes the outer Filter render `nested-target` through `feImage` into `nested-fragment`, and feeds that result to the outer `feBlend`. The test continues to compare the nested-filter and control renders and checks that the transformed contribution does not leak outside the outer output.
+- **Commit:** `827fd4fc429909e6c16c1604bdb05eaebdc31e34`.
+- **Validation boundary:** this remote GitHub editing environment cannot execute Go 1.26 commands. The fixture correction is committed but **not runtime-verified**. Do not mark the regression passed until the exact focused command is run locally. No production code or expected pixel values were changed.
+- **Next command:** `go test -run '^(TestTransformedNestedSVGFeImageAlternatesBothBackdropInputsWithoutLeaking|TestTransformedNestedSVGFeImagePreservesOuterBackgroundSnapshot)$' -count=1 -parallel=1 -v -timeout=180s .`.
+- **Harness safety:** the uploaded log still includes `git checkout .`; remove this destructive command from future test scripts. Record pre-test `git status --short`, HEAD, and `go version`.
