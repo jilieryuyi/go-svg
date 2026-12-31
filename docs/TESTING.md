@@ -2587,3 +2587,20 @@ go test -run '^(TestComposedAffineNestedSVGRegionScopesBackgroundAlpha|TestFilte
 ```bash
 go test -run '^(TestComposedAffineNestedSVGRegionScopesBackgroundAlpha|TestFilterResampleFilterSurfaceToRasterCarriesDeviceEdgeCoverage|TestBackgroundAlphaFilterResMatchesBackgroundImageAcrossAffineRegionEdges|TestPatternedAffineBackgroundAlphaMatchesImageAtFilterRes|TestCapturedAffineBackgroundAlphaMatchesImageAtFilterRes)$' -count=1 -parallel=1 -v -timeout=180s .
 ```
+
+
+## Affine BackgroundAlpha filterRes rerun — full input/output trace confirms boundary sample loss (2027-01-01)
+
+- Latest root debug.log blob: 52008c632869aeba211d3d388a712bfc8f152168; tested main HEAD: 9480a6deb9480f33ca43a8e7ae1546ed54978763. Compared with previous documentation HEAD f01b3c60b8691fc7d60a11f45103374b2c4d9a2b, only debug.log changed (+4/-4); no production or test source changes in the tested commit.
+- The same five-test command ran. Device-raster passes; filterRes-raster and anisotropic-fractional-filterRes fail. The four auxiliary tests pass. Package exit 1.
+- 8x8 filterRes: at raster (2,2), BackgroundAlpha sample center maps to device (3.25,3.5), region-local (1.75,1.75), inside the transformed 2x2 region. Both positive-weight taps (2,3) and (3,3), weights 0.25 and 0.75, are outside the region mask and rejected. The destination BackgroundAlpha sample is transparent. SourceGraphic at the same raster coordinate is opaque red. During BackgroundAlpha compositing, raster (2,2) therefore produces transparent output, while adjacent pixels produce red 128/alpha128 and red121/alpha121. Output resampling for device pixel (4,1) uses raster taps (1,1),(2,1),(1,2),(2,2) with weights 0.416667, 0.416667, 0.083333, 0.083333; the final restored backdrop is red117/alpha117. The rendered test pixel is {117,69,0,186}, expected {128,64,0,192}.
+- 13x11 filterRes: BackgroundAlpha sample at raster (2,2) retains 0.894310 of its bilinear weight and reconstructs half-alpha green. SourceGraphic at the same coordinate reconstructs red/alpha243 due its partially covered alpha143 tap with weight 0.105690. The BackgroundAlpha composite result is red122/alpha122. Output resampling at device (4,1) samples raster coordinates (2,1),(3,1),(2,2),(3,2) with weights 0.052083, 0.156250, 0.197917, 0.593750; the two upper samples are transparent and the lower samples contain red122 and red128. Restored backdrop becomes red100/alpha100. Final rendered pixel is {100,77,0,178}, expected {128,64,0,192}.
+- This trace confirms two stages contribute: (1) region-center gating removes valid interpolation support from BackgroundAlpha at transformed boundaries; (2) the SourceGraphic surface itself carries partial alpha at the anisotropic source edge. Output filterRes-to-device interpolation further combines transparent and covered raster samples. The passing synthetic edge test proves only bilinear propagation, not the correctness of the SourceGraphic edge coverage oracle.
+- No source/test edits were made; assistant did not execute Go tests locally. Build, vet, full suite, race, coverage, and fuzz remain unverified. Keep DEV-1077 IN_PROGRESS; do not change expected pixels or invent a coverage correction from this trace alone.
+- Next work should add a geometric area-intersection oracle for transformed region/device-pixel coverage, then compare the actual captured backdrop and SourceGraphic raster against that oracle before changing either resampler.
+
+**Next command — preserve the current reproduction and guards while collecting another concise integration trace:**
+
+```bash
+go test -run '^(TestComposedAffineNestedSVGRegionScopesBackgroundAlpha|TestFilterResampleFilterSurfaceToRasterCarriesDeviceEdgeCoverage|TestBackgroundAlphaFilterResMatchesBackgroundImageAcrossAffineRegionEdges|TestPatternedAffineBackgroundAlphaMatchesImageAtFilterRes|TestCapturedAffineBackgroundAlphaMatchesImageAtFilterRes)$' -count=1 -parallel=1 -v -timeout=180s .
+```
