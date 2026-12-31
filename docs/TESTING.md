@@ -2715,3 +2715,11 @@ go test -run '^(TestBackgroundAffineCoverageOracleUsesExactPolygonPixelOverlap|T
 - 8x8 trace confirms an in-region filterRes sample has zero accepted BackgroundAlpha taps (weights 0.25 and 0.75 are both excluded by pixel-center gating). 13x11 retains 0.894310 BackgroundAlpha tap weight and also includes a SourceGraphic alpha-143 tap at weight 0.105690. BackgroundImage shows the same transformed-boundary loss propagating into multiply output.
 - No source/test change in the tested commit; assistant did not run local Go tests. This is recorded user-local evidence, not a local verification. Build, vet, full suite, race, fuzz, and coverage remain unverified.
 - Next targeted test work: exercise the real `compositeSurfaceOverBackground` capture against the existing polygon/pixel-square oracle, then independently test filterRes reconstruction from that captured representation. Do not infer normative resampling from area coverage alone.
+
+
+## DEV-1077 repeated debug.log inspection (2027-01-01)
+
+- Inspected latest root log blob `ccb31dfe334331c69a086a7e9df2cd7cf917763e` (42,057 bytes), at remote main commit `9c5c1914fb03493d6863476a35611cf138f3ea37`.
+- The log reruns the previously recorded focused BackgroundAlpha test and four-test affine/filterRes batch after pulling `b4503122`; both commands exit 1. Pixel failures are unchanged: Alpha 8×8 (117,69,0,186) vs (128,64,0,192); Alpha 13×11 (100,77,0,178) vs (128,64,0,192); Image 8×8 (0,21,5,255) vs black; Image 13×11 (0,53,12,255) vs black.
+- This is repeated failing evidence, not a new source fix or passing verification. No assistant-side Go tests were run. Build, vet, full suite, race, fuzz, and coverage remain unverified.
+- Next targeted test should assert the real `compositeSurfaceOverBackground` edge snapshot against the independent polygon oracle before changing filterRes reconstruction.
