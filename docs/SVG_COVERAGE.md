@@ -165,3 +165,11 @@ When a requirement changes, update the appropriate normative ledger with its exa
 - New 13×11 BackgroundImage trace: SourceGraphic at blend raster `(2,2)` is green with alpha 243/255, while the backdrop is opaque blue. Multiply produces blue value 12 in an otherwise opaque result, consistent with the uncovered 12/255 SourceGraphic contribution revealing the blue backdrop. Output reconstruction subsequently interpolates that sample into the final device pixel.
 - This narrows the immediate blue contribution to the partial SourceGraphic alpha at filterRes blend input, rather than proving an error in BackgroundImage sampling or output reconstruction alone. The correctness of that partial alpha remains unresolved: it may be transformed-edge coverage, a sampling defect, or an expectation issue.
 - DEV-1075 remains OPEN/P0. No normative SVG conclusion, source fix, or protocol coverage/conformance status change is claimed.
+
+
+## DEV-1075 source-alpha provenance update (2026-12-31)
+
+- Latest log commit `19877b7135d823e989640256cda3169dfc59a8c1` modifies only `debug.log`. The geometry oracle plus paired integration command ran: oracle was not listed as failing; both integration tests still failed.
+- The 13×11 SourceGraphic filterRes sample at raster (2,2) maps to source coordinate (3.772727, 0.534965). Its bilinear taps include source pixel (3,0), weight 0.105690, whose green alpha is 143/255; the other three positive-weight taps are opaque green. Their weighted alpha explains the later filterRes alpha 243/255.
+- Therefore the partial SourceGraphic alpha is already present in the device-space input surface and is propagated by bilinear resampling. The next unresolved question is why source pixel (3,0) has partial coverage under this fixture's transformed rectangle and nested viewport. This does not yet prove a filterRes resampling defect or validate changing the expected output.
+- DEV-1075 remains OPEN/P0. No protocol coverage/conformance status change is claimed.
