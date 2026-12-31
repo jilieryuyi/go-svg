@@ -8460,3 +8460,12 @@ A new test-only independent geometry oracle was committed in `background_test.go
 - PASS: the isolated end-to-end test now confirms the intended 50%-alpha Filter output combined with a 50%-alpha object-bounding-box Mask yields the expected approximately 25%-alpha interior result while clip-exterior samples remain transparent.
 - Diagnostic trace confirms the prior failure was caused by the test fixture's coordinate-space mismatch: target stage was valid, Mask content was outside the target when interpreted in default userSpaceOnUse. The corrected fixture explicitly uses objectBoundingBox.
 - No production code changed for this issue. DEV-1076 remains IN_PROGRESS until the full adjacent nine-test regression group is rerun against the corrected fixture.
+
+
+### DEV-1076 — expanded Filter Effects regression gate satisfied (2027-01-01)
+
+- User-local `debug.log` at commit `5ffda8f55d2cc4749d6921fe8cb950ecb9d36f07` records the expanded nine-test focused command exiting 0 (package: 0.059s).
+- All nine groups pass, including direct premultiplied-channel preservation, arithmetic channel normalization, turbulence/fractalNoise public-render oracle across sRGB/linearRGB, blend modes, Porter-Duff operators, element/group opacity, transformed ClipPath, and Mask/ClipPath/Filter partial-alpha composition.
+- The Mask fixture explicitly uses `maskContentUnits="objectBoundingBox"`; the original approximately 25%-alpha assertion is unchanged. No production code change was needed for that fixture issue.
+- DEV-1076's planned focused regression gate is satisfied. Do not infer package-wide or repository-wide quality from this result; broader Filter/Mask/ClipPath tests, full suite, Race, build, vet, coverage, and fuzz remain unverified by this log.
+- Next action: run the broader Filter/Mask/ClipPath test selection, inspect any failures by test and stage, then proceed to the feImage background-snapshot lifecycle regressions.
