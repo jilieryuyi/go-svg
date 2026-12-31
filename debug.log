@@ -9,11 +9,11 @@ Already up to date.
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test -run '^TestTransformedNestedSVGFeImageAlternatesBothBackdropInputsWithoutLeaking$' -count=1 -parallel=1 -timeout=180s . =====
+===== C:\Program Files\Git\bin\bash.exe -c go test -run '^TestTransformedNestedSVGFeImage(PreservesOuterBackgroundSnapshot|AlternatesBothBackdropInputsWithoutLeaking)$' -count=1 -parallel=1 -timeout=180s . =====
 --- FAIL: TestTransformedNestedSVGFeImageAlternatesBothBackdropInputsWithoutLeaking (0.00s)
     background_test.go:17133: nested dual-background Filter did not affect transformed feImage output
 FAIL
-FAIL	github.com/jilieryuyi/go-svg	0.057s
+FAIL	github.com/jilieryuyi/go-svg	1.824s
 FAIL
 
 ===== exit 1 =====
