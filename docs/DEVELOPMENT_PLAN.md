@@ -8256,3 +8256,13 @@ A new test-only independent geometry oracle was committed in `background_test.go
 - 输出端 8×8 device (4,1) 仍混合四个 filterRes taps（权重 0.416667/0.416667/0.083333/0.083333），其中一个 tap 为透明；BackgroundImage 情况下边界 tap 含非预期绿色。两阶段证据进一步支持输入 tap eligibility 与输出重建共同传播误差的诊断。
 - 集成像素仍失败：Alpha 8×8 `RGBA(117,69,0,186)`、13×11 `RGBA(100,77,0,178)`；BackgroundImage 8×8 `RGBA(0,21,5,255)`、13×11 `RGBA(0,53,12,255)`。device-raster 控制通过。
 - 尚无规范证据证明应使用像素面积覆盖，也不能把 tap 中心门控直接替换为面积权重。DEV-1075 保持 OPEN/P0；不改生产算法或集成期望。下一步应先建立输入端与输出端各自的受控采样器测试，并保留跨 scope 不泄漏断言。远程编辑环境未执行 Go。
+
+
+### DEV-1075 — 最新复测无代码变化，双阶段采样失败重现（2026-12-31）
+
+- 最新 main HEAD `92fddcab09b145aa6183260ac787caefd59088c8`；根目录 `debug.log` blob `d3673ebcecad5cc45d7618fa0b7ad5c345f670fe`。该提交相较前一检查点仅更新日志，没有生产代码或测试代码改动。
+- 记录的 `go vet` 退出 0；组合 BackgroundAlpha/BackgroundImage 定向测试退出 1。device-raster 对照通过，8×8 和 13×11 filterRes 两种模式的两项测试均失败。
+- Alpha 像素：8×8 实际 `RGBA(117,69,0,186)`，13×11 实际 `RGBA(100,77,0,178)`，期望 `RGBA(128,64,0,192)`。BackgroundImage：8×8 实际 `RGBA(0,21,5,255)`，13×11 实际 `RGBA(0,53,12,255)`，期望不透明黑色。
+- 新 trace 进一步记录 Background 输入重采样的 tap 权重与区域筛选：8×8 的几个样本保留权重总和分别为 0.75、0.375、0.75，而 raster (2,2) 的两个正权重 tap（0.25、0.75）都被排除。输出端 device (4,1) 再以 0.416667/0.416667/0.083333/0.083333 混合四个 filterRes taps，透明 tap 使 Alpha 结果衰减；BackgroundImage 输出混入绿色/蓝色边界值。
+- 13×11 输入样本有一个 0.105690 权重 tap 被排除，保留权重总和 0.894310；输出重建四个 tap 的权重为 0.052083、0.156250、0.197917、0.593750，最终 Alpha 为 `RGBA(100,0,0,100)` 的中间结果，BackgroundImage 为 `RGBA(0,53,12,255)`。
+- 证据继续支持输入端 Background tap 门控/重归一化与输出端 filterRes 重建共同传播边缘误差。尚不能由 trace 推导规范应采用面积覆盖，也不能只修改输出重采样。DEV-1075 保持 OPEN/P0；不改生产算法或像素期望。远程编辑环境未执行 Go。
