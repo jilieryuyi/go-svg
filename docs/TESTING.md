@@ -2349,3 +2349,16 @@ go test -run '^TestSVGFilterMaskClipCompositionPreservesPartialAlpha$' -count=1 
 ```bash
 go test -run '^TestSVGFilterMaskClipCompositionPreservesPartialAlpha$' -count=1 -parallel=1 -v -timeout=180s .
 ```
+
+
+## DEV-1076 — isolated mask/clip failure and stage diagnostics (2027-01-01)
+
+- Latest root log blob `91aa05ccae400b23ec146e87026467b6f70f0d77` confirms the isolated test itself fails (exit 1) with transparent black at the interior pixel.
+- `TestSVGFilterMaskClipCompositionPreservesPartialAlpha` now calls `t.Setenv("GO_SVG_MASK_RETRY_TRACE", "1")` to enable the existing target-layer, mask-content, and published-pixel diagnostics. This is test-only instrumentation; no expected values or rendering behavior were changed.
+- Inspect those three trace stages on the next run before changing production code.
+
+**Next diagnostic command:**
+
+```bash
+go test -run '^TestSVGFilterMaskClipCompositionPreservesPartialAlpha$' -count=1 -parallel=1 -v -timeout=180s .
+```
