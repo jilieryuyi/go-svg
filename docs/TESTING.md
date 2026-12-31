@@ -1909,3 +1909,23 @@ go test -run '^TestComposedAffineNestedSVGRegionScopesBackgroundAlpha/(device-ra
 ```bash
 go test -run '^TestComposedAffineNestedSVGRegionScopesBackgroundAlpha$' -count=1 -parallel=1 -timeout=180s .
 ```
+
+
+## 2026-12-31 — DEV-1075 最新完整 trace 复核（测试源码 HEAD 5f3f739）
+
+- **日志来源：** 根目录唯一匹配的 `debug*.log` 是 `debug.log`，blob SHA `9e72d8f7439dfd2efe9e352c7af3bcbd076001de`（17,066 bytes）。日志提交 HEAD 为 `c7aab47cf90ddff7b93a35e0ad56e2040ef398da`，父提交/本轮测试源码 HEAD 为 `5f3f7399ca6d65e618ef39fac12c1285d32472a5`。
+- **执行命令：** `go test -run '^TestComposedAffineNestedSVGRegionScopesBackgroundAlpha$' -count=1 -parallel=1 -timeout=180s .`，退出码 1，包测试耗时约 0.089s。
+- **结果：** device-raster 没有失败记录；filterRes-raster FAIL，实际像素 `RGBA(117,69,0,186)`，期望 `RGBA(128,64,0,192)`；anisotropic-fractional-filterRes FAIL，实际 `RGBA(100,77,0,178)`，期望相同。两个 filterRes 子测试均在同一断言失败（`background_test.go:262`）。
+- **8×8 输入重建 trace：** raster sample (2,2) 的设备坐标 (3.25,3.5)，变换区域局部坐标 (1.75,1.75)，中心门控通过；源 tap (2,3) 和 (3,3) 的权重分别 0.25、0.75，但两者都不在捕获区域，输入 Background raster cell 因 `weightSum=0` 保持透明。feComposite 输出 raster 的 (2,2) 因此为透明。设备输出 (4,1) 的输出重建权重为 0.416667、0.416667、0.083333、0.083333，最后一个 tap 透明，最终恢复值为 `RGBA(117,0,0,117)`；再与原有半透明绿色 backdrop 合成，得到测试观察值 `RGBA(117,69,0,186)`。
+- **13×11 输入重建 trace：** raster sample (2,2) 设备坐标 (4.272727,1.034965)，区域局部坐标 (0.307692,0.727273)，中心门控通过。源 tap (3,0) 权重 0.105690 被排除，另外三个 tap 权重合计 0.894310；BackgroundAlpha alpha 为 0x80。feComposite 输出 raster (2,2) 为 `RGBA(122,0,0,122)`，而 (3,2) 为 `RGBA(128,0,0,128)`。设备输出 (4,1) 的重建权重为 0.052083、0.156250、0.197917、0.593750；前两个 tap 透明，最终恢复值为 `RGBA(100,0,0,100)`，与绿色 backdrop 合成后为 `RGBA(100,77,0,178)`。
+- **源码交叉核对：** 当前 `resampleBackgroundFilterSurfaceToRaster` 仍先按连续目标样本中心调用 `backgroundPointInRegion`，再按设备源像素中心调用 `backgroundPixelInRegion` 排除双线性 tap，并将剩余权重归一化。输出恢复的透明 tap 来自此前输入重建/feComposite 的透明 raster cell；本轮证据没有证明应通过输出阶段删除 tap 权重来修复。
+- **诊断结论：** 8×8 的零有效输入支持导致一个完全透明的 filter raster cell；13×11 的部分有效输入支持与后续输出重建中的两个透明 tap 共同造成衰减。两条路径均支持“输入区域边界上的离散源像素中心门控与连续 filterRes 重建支持不一致”这一诊断，但仍未证明正确的像素单元覆盖/采样模型。不可把所有问题简单归因于输出重采样。
+- **验证边界：** 这是用户本地日志证据，远程编辑环境未执行 Go。日志没有 build、vet、全量测试、race、coverage、fuzz、benchmark 或参考渲染器结果。device-raster 仅可记录为本命令未失败，不提升 SVG 规范覆盖状态。
+- **Harness 安全：** 日志开头仍运行 `git checkout .` 和 `git pull`。虽然 checkout 显示 0 paths，仍必须从后续脚本移除；测试前先记录 `git status --short`、branch、HEAD、`go version`，禁止以清理工作区为由覆盖修改。
+- **结论/下一步：** DEV-1075 保持 OPEN/P0；本轮没有修改生产代码、测试或像素期望。下一步仍是独立几何 oracle：对仿射变换后的矩形区域与设备像素单元做精确多边形裁剪/面积计算，分别断言中心在内但像素单元部分覆盖、中心在外但像素单元相交、仅边界接触（零面积）和完全在外；随后再明确 source capture 与 filterRes 重建的贡献语义。不得先改输出 tap 权重或取消区域外保护。
+
+**下一条定向命令：**
+
+```bash
+go test -run '^TestComposedAffineNestedSVGRegionScopesBackgroundAlpha$' -count=1 -parallel=1 -v -timeout=180s .
+```
