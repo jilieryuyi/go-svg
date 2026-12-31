@@ -8365,3 +8365,13 @@ A new test-only independent geometry oracle was committed in `background_test.go
 - The immediate mechanism is now: a real partially covered device-space edge pixel contributes through bilinear SourceGraphic resampling into a filterRes sample farther inside the shape. Device-raster control bypasses this extra resampling and passes. This is a plausible filterRes sampling/antialias interaction, not yet proof of a production bug or of the correct normative reconstruction filter.
 - Next add a controlled sampler test with a synthetic source raster containing a known partial edge pixel and three opaque neighbors, using the exact 13×11 transform and sample coordinates. Assert the interpolation numerically and compare against an independent geometric/area reference. Separately determine the SVG Filter Effects sampling rule applicable to this operation before changing interpolation or fixture expectations. Do not force edge alpha to 255, change blend math, or claim viewport clipping is the root cause.
 - DEV-1075 remains OPEN/P0; no production change or protocol conformance promotion. Test results are from the checked-in log; no local Go execution was performed here.
+
+
+
+### DEV-1075 — isolated filterRes source-edge interpolation test added (2026-12-31)
+
+- Latest root log commit `515be50225294611545cb57cba4e0a17350db299`; `debug.log` blob `003865d629506b01d6a27d07df9794e1a0ae1e11` (33,371 bytes). The log-only commit records the oracle + paired integration command. Build and vet exited 0; the oracle is not listed as failing; both integration tests still fail with unchanged pixels.
+- Added `TestFilterResampleFilterSurfaceToRasterCarriesDeviceEdgeCoverage` to the existing consolidated `filter_test.go`. It constructs an 8×8 premultiplied green source with one alpha-143 edge pixel, applies the exact 13×11 DEV-1075 raster-to-device affine mapping, and asserts raster sample (2,2) becomes premultiplied green/alpha 243. This isolates the input resampler from SVG rasterization, Background capture, and primitive compositing.
+- This is a deterministic sampler-stage regression/characterization test, not an independent proof that bilinear reconstruction is the normative SVG filterRes sampling rule. It intentionally does not change production sampling, expected integration pixels, or conformance status.
+- Next run the new isolated test first, then the geometry oracle and the two integration tests. If it passes, use the isolated result to constrain further investigation to source edge rasterization vs the SVG-defined filterRes reconstruction rule. DEV-1075 remains OPEN/P0.
+- Remote repository edit only; no Go execution performed here.
