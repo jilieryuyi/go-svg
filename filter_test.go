@@ -2726,6 +2726,30 @@ func TestSVGCompositeArithmeticFiveStepPremultipliedIntermediateExample(t *testi
 	}
 }
 
+func TestSVGFilterDeviceCompositePreservesPremultipliedChannels(t *testing.T) {
+	bounds := image.Rect(0, 0, 1, 1)
+	samples := []struct {
+		name  string
+		pixel color.RGBA
+	}{
+		{name: "turbulence linearRGB", pixel: color.RGBA{R: 68, G: 126, B: 72, A: 148}},
+		{name: "fractalNoise sRGB", pixel: color.RGBA{R: 58, G: 65, B: 98, A: 167}},
+		{name: "fractalNoise linearRGB", pixel: color.RGBA{R: 103, G: 109, B: 132, A: 167}},
+		{name: "low alpha", pixel: color.RGBA{R: 1, G: 2, B: 1, A: 3}},
+		{name: "opaque", pixel: color.RGBA{R: 127, G: 63, B: 31, A: 255}},
+	}
+	for _, sample := range samples {
+		t.Run(sample.name, func(t *testing.T) {
+			current, dst := image.NewRGBA(bounds), image.NewRGBA(bounds)
+			current.SetRGBA(0, 0, sample.pixel)
+			compositeSVGFilterDeviceSurface(dst, current, bounds, 1, nil)
+			if got := dst.RGBAAt(0, 0); got != sample.pixel {
+				t.Fatalf("transparent-destination composite = %#v, want original premultiplied pixel %#v", got, sample.pixel)
+			}
+		})
+	}
+}
+
 func TestSVGFilterArithmeticFinalDeviceCompositeNormalizesExtendedChannels(t *testing.T) {
 	bounds := image.Rect(0, 0, 1, 1)
 	current := image.NewRGBA(bounds)
