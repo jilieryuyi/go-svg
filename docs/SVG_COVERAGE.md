@@ -88,3 +88,10 @@ When a requirement changes, update the appropriate normative ledger with its exa
 - Latest root debug.log blob SHA 9b0ce7c155b3d104863ec8922eafc3e45f769be4 on main HEAD 3b54011c77df0ff555dcaf09550865e0c8ad8fb6: go vet exit 0; focused composed-affine BackgroundAlpha/BackgroundImage tests exit 1.
 - Device-raster controls pass; both 8×8 and 13×11 filterRes variants fail for both inputs. The new trace shows the final device-pixel reconstruction mixing filterRes taps whose values were already affected by transformed Background-region input gating. This confirms an implementation-level multi-stage sampling defect, not a normative rule or conformance pass.
 - DEV-1075 remains OPEN/P0. No SVG 2 or SVG 1.1 ledger row is upgraded, no coverage percentage is calculated, and no independent-renderer interoperability or full-suite verification is claimed.
+
+
+## Verification boundary update (2026-12-31, latest DEV-1075 tap trace)
+
+- Latest root `debug.log` blob `b87bcfba8f8c2835b1fd55edcaee218bce9d31f7` records `go vet` exit 0 and the composed-affine BackgroundAlpha/BackgroundImage focused tests exit 1. Device-raster controls pass; both 8×8 and 13×11 filterRes variants fail.
+- The detailed trace shows both input Background tap gating/weight renormalization and output filterRes bilinear reconstruction contribute to the observed boundary-adjacent pixel values. This is implementation-level diagnostic evidence only; the normative sampling model remains unresolved.
+- DEV-1075 remains OPEN/P0. No SVG 2 or SVG 1.1 normative ledger row is upgraded; no conformance percentage, full-suite result, or independent-renderer interoperability is claimed.
