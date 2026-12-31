@@ -2186,3 +2186,19 @@ go test -run '^(TestComposedAffineNestedSVGRegionScopesBackgroundAlpha|TestCompo
 ```bash
 go test -run '^(TestBackgroundAffineCoverageOracleUsesExactPolygonPixelOverlap|TestComposedAffineNestedSVGRegionScopesBackgroundAlpha|TestComposedAffineNestedSVGRegionScopesBackgroundImage)$' -count=1 -parallel=1 -timeout=180s .
 ```
+
+
+## Latest root debug.log — geometry oracle plus paired integration run (2026-12-31)
+
+- Log commit HEAD `cb0f618fb9339571562105fd30a9267ead2ab8f8`; root `debug.log` blob SHA `234a9caad816b9ef185895a685436313137335fc` (33,529 bytes). The commit modifies only the log (+7/-7).
+- Logged command: `go test -run '^(TestBackgroundAffineCoverageOracleUsesExactPolygonPixelOverlap|TestComposedAffineNestedSVGRegionScopesBackgroundAlpha|TestComposedAffineNestedSVGRegionScopesBackgroundImage)$' -count=1 -parallel=1 -timeout=180s .` — exit 1. The geometry oracle was not listed as failing; both integration tests failed. Build and vet were logged as exit 0.
+- Alpha remains 8×8 `RGBA(117,69,0,186)` and 13×11 `RGBA(100,77,0,178)`, expected `RGBA(128,64,0,192)`. BackgroundImage remains 8×8 `RGBA(0,21,5,255)` and 13×11 `RGBA(0,53,12,255)`, expected opaque black.
+- The 13×11 Image output trace shows interpolation weights 0.052083/0.156250/0.197917/0.593750, with a blue third tap `RGBA(0,0,61,255)`, yielding `RGBA(0,53,12,255)`. This demonstrates contamination at output reconstruction, but this trace alone does not prove where that tap was first introduced.
+- The geometry oracle's pass validates the test's affine pixel-overlap calculation only. It does not define SVG sampling semantics. Next, add a controlled production-sampler unit test and independently trace output reconstruction from a fixed raster; trace Image tap provenance before modifying production behavior. DEV-1075 remains OPEN/P0.
+- This remote inspection did not execute Go locally; test results above are those recorded in the repository log.
+
+**Next targeted command:**
+
+```bash
+go test -run '^(TestBackgroundAffineCoverageOracleUsesExactPolygonPixelOverlap|TestComposedAffineNestedSVGRegionScopesBackgroundAlpha|TestComposedAffineNestedSVGRegionScopesBackgroundImage)$' -count=1 -parallel=1 -timeout=180s .
+```
