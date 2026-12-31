@@ -2362,3 +2362,17 @@ go test -run '^TestSVGFilterMaskClipCompositionPreservesPartialAlpha$' -count=1 
 ```bash
 go test -run '^TestSVGFilterMaskClipCompositionPreservesPartialAlpha$' -count=1 -parallel=1 -v -timeout=180s .
 ```
+
+
+## DEV-1076 — mask/clip test fixture correction (2027-01-01)
+
+- Latest root `debug.log` blob `b33a030e206751ae308d1a15b9def19060cf7eb3` showed the target stage after Filter+ClipPath contains the expected 50%-alpha green pixel, while the Mask content sample is transparent.
+- Root cause: the fixture relied on the default `maskContentUnits="userSpaceOnUse"` but placed its white mask rectangle at (0,0)–(1,1), outside the target at (2,2)–(10,10). This was an invalid test setup for the intended overlapping half-alpha mask, not evidence of a production compositor defect.
+- Corrected the test Mask to `maskContentUnits="objectBoundingBox"`; its 1×1 rectangle now covers the target's object bounding box. Removed temporary trace enablement. Kept the 25%-alpha assertion unchanged.
+- This fixture correction is not yet validated by a new local test log.
+
+**Next isolated command:**
+
+```bash
+go test -run '^TestSVGFilterMaskClipCompositionPreservesPartialAlpha$' -count=1 -parallel=1 -v -timeout=180s .
+```
