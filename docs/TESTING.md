@@ -2390,3 +2390,17 @@ go test -run '^TestSVGFilterMaskClipCompositionPreservesPartialAlpha$' -count=1 
 ```bash
 go test -run '^(TestSVGFilterDeviceCompositePreservesPremultipliedChannels|TestSVGFilterArithmeticFinalDeviceCompositeNormalizesExtendedChannels|TestSVGFilterTurbulencePublicRenderMatchesIndependentPixelOracle|TestSVGFilterBlendModesPreservePremultipliedAlpha|TestSVGFilterCompositeOperatorsUsePremultipliedPorterDuffMath|TestFilterAppliesElementOpacityAfterPrimitives|TestFilteredGroupOpacityIsAppliedAfterFilter|TestSVGFilterOutputIsConstrainedByTransformedClipPath|TestSVGFilterMaskClipCompositionPreservesPartialAlpha)$' -count=1 -parallel=1 -v -timeout=180s .
 ```
+
+
+## DEV-1076 — expanded Filter Effects regression group PASS (2027-01-01)
+
+- User-local root `debug.log` at commit `5ffda8f55d2cc4749d6921fe8cb950ecb9d36f07` records the nine-test focused command exiting 0; package result: `ok github.com/jilieryuyi/go-svg 0.059s`.
+- PASS: premultiplied device-compositor channel preservation (five samples), arithmetic extended-channel normalization, turbulence/fractalNoise public-render oracle (sRGB and linearRGB), five blend modes, five Porter-Duff operators, element opacity, filtered-group opacity, transformed ClipPath constraint, and Mask/ClipPath/Filter partial-alpha composition.
+- The corrected Mask fixture uses `maskContentUnits="objectBoundingBox"`; its approximately 25%-alpha interior and transparent exterior assertions remain intact. The prior failure was a fixture coordinate-space mismatch, not a production compositor defect.
+- This is user-local log evidence for the focused regression group only. It does not establish full-suite, build, vet, race, coverage, or fuzz status. DEV-1076's focused regression gate is satisfied; broader package and lifecycle regressions remain outstanding.
+
+**Next focused command — broader Filter/Mask/ClipPath regressions:**
+
+```bash
+go test -run '^(Test.*(Filter|Mask|Clip).*)$' -count=1 -parallel=1 -timeout=300s .
+```
