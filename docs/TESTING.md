@@ -1965,3 +1965,19 @@ go test -run '^TestComposedAffineNestedSVGRegionScopesBackgroundAlpha$' -count=1
 ```bash
 go test -run '^TestBackgroundAffineCoverageOracleUsesExactPolygonPixelOverlap$' -count=1 -parallel=1 -v -timeout=180s .
 ```
+
+
+## 2026-12-31 — DEV-1075 独立几何 oracle 首次通过
+
+- **日志：** 根目录 `debug.log` blob SHA `f480f07510cfbd9b0fddfed2cd007c0deaef2189`（2,229 bytes）；日志提交 HEAD `2c61ba108e96d2be5303722c0c3118e1340b5b09`；父提交/被测源码 HEAD `00c7f4f784907014366a9991440db2db4e4b68df`。
+- **命令：** `go test -run '^TestBackgroundAffineCoverageOracleUsesExactPolygonPixelOverlap$' -count=1 -parallel=1 -v -timeout=180s .`，退出码 0，包耗时 0.901s。
+- **结果：** oracle 的七个子用例全部 PASS：左半覆盖、内部完整覆盖、下部完整覆盖、右半覆盖、点接触零面积、边接触零面积、中心在外但像素单元正面积相交（面积 0.405）。
+- **结论：** test-local polygon clipping + shoelace area oracle 的这些几何断言已由本轮日志验证。该结果只验证几何 oracle 本身，不证明 SVG Background/filterRes 应采用面积覆盖，也不证明 DEV-1075 集成缺陷已修复。
+- **后续：** 保持生产采样逻辑不变；下一步将真实 filterRes sample/tap 的坐标与独立几何 oracle 关联，分别检查连续采样中心、双线性 tap 中心和像素单元相交关系，再依据规范确定允许的采样模型。
+- **验证边界：** 本轮只执行上述单个测试。build、vet、全量测试、race、coverage、fuzz、benchmark 和参考渲染器验证均未知。日志仍执行 `git checkout .` 与 `git pull`，需移除破坏性 checkout 并保护工作区。
+
+**下一条定向命令：**
+
+```bash
+go test -run '^TestComposedAffineNestedSVGRegionScopesBackgroundAlpha$' -count=1 -parallel=1 -v -timeout=180s .
+```
