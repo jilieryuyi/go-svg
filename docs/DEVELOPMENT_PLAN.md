@@ -8608,3 +8608,11 @@ A new test-only independent geometry oracle was committed in `background_test.go
 - Latest debug.log blob 3822784d9b0829cc5af87396980722ab5e379040 records test worktree pulling and testing 48f77a1b7dbdea2eccf534becf7498b6e9d42ae2; current HEAD 22265438efdb4e33ccd9590a817b968b872a4eab differs only by debug.log.
 - Device-raster and four auxiliary tests pass; both filterRes variants fail with unchanged actual pixels (117,69,0,186) and (100,77,0,178), expected (128,64,0,192). Exit 1.
 - No source/test changes. Geometric polygon/pixel-square oracle is still the required next step; keep IN_PROGRESS/P0 and do not tune production sampling without independent coverage evidence. Assistant did not execute tests locally.
+
+
+### DEV-1077 — latest affine/filterRes reproduction and corrected oracle status (2027-01-01)
+
+- Current main HEAD: 08ff90f62e1beccdaacf92eb9d183c95b4c62484; latest root debug.log blob: 244c6ee45a60baeb55ad0d2c2c97e8379f739076. The latest commit modifies only debug.log. Recorded targeted test batch exits 1.
+- BackgroundAlpha filterRes failures remain (117,69,0,186) vs (128,64,0,192) at 8x8 and (100,77,0,178) vs (128,64,0,192) at anisotropic 13x11. BackgroundImage remains (0,21,5,255) and (0,53,12,255), expected opaque black. Device-raster has no reported failure. The non-verbose log does not establish explicit PASS lines for auxiliary tests.
+- Correction to older plan entries: the polygon/pixel-square oracle is now present in `background_test.go` (`backgroundTestClipPolygon`, `backgroundTestAffinePixelCoverage`, `TestBackgroundAffineCoverageOracleUsesExactPolygonPixelOverlap`). The task is no longer to implement the oracle; it is to connect its independent geometric results to production backdrop capture and SourceGraphic coverage assertions.
+- Keep DEV-1077 IN_PROGRESS/P0. Do not change production sampling or expected pixels until backdrop capture, SourceGraphic rasterization, and output resampling have independent, stage-specific evidence. Assistant did not run Go tests locally.
