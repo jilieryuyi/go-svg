@@ -2551,3 +2551,21 @@ go test -run '^(TestComposedAffineNestedSVGRegionScopesBackgroundAlpha|TestBackg
 ```bash
 go test -run '^(TestComposedAffineNestedSVGRegionScopesBackgroundAlpha|TestBackgroundAlphaFilterResMatchesBackgroundImageAcrossAffineRegionEdges|TestPatternedAffineBackgroundAlphaMatchesImageAtFilterRes|TestCapturedAffineBackgroundAlphaMatchesImageAtFilterRes)$' -count=1 -parallel=1 -v -timeout=180s .
 ```
+
+
+## Affine BackgroundAlpha + filterRes four-test rerun — three guards pass, integration remains failing (2027-01-01)
+
+- Latest root `debug.log` blob: `4a0403c317b9f257f6cd7b7ef712366137dc3e6b`; current `main` HEAD: `1f455dc44b318b7d639dcf33e6c9b6f16e577a6f`.
+- The exact four-test command from the previous entry executed. `TestComposedAffineNestedSVGRegionScopesBackgroundAlpha` failed in its two filterRes subtests while its device-raster subtest passed. The three selected guards all passed: `TestBackgroundAlphaFilterResMatchesBackgroundImageAcrossAffineRegionEdges`, `TestPatternedAffineBackgroundAlphaMatchesImageAtFilterRes`, and `TestCapturedAffineBackgroundAlphaMatchesImageAtFilterRes`. Package exit 1, 0.058s.
+- Pixel mismatch is unchanged: 8x8 filterRes gives `{R:117,G:69,B:0,A:186}` instead of `{R:128,G:64,B:0,A:192}`; 13x11 gives `{R:100,G:77,B:0,A:178}` instead of the same expected value.
+- The 8x8 trace gives a direct zero-valid-tap case: filterRes sample center at device (3.25,3.5), region-local (1.75,1.75), is inside the region; its positive-weight bilinear taps (2,3) and (3,3) are both rejected by `backgroundPixelInRegion`. The accumulated `weightSum` is zero, leaving that BackgroundAlpha sample transparent. Neighboring samples retain only 0.75 or 0.375 of their original interpolation weight and are renormalized.
+- The 13x11 trace is more complex and must not be attributed solely to BackgroundAlpha: its BackgroundAlpha sample at raster (2,2) retains 0.894310 of its tap weight after region gating, while the paired SourceGraphic resampling trace includes a partial-alpha edge tap `{R:143,G:0,B:0,A:143}` with weight 0.105690. Both input sampling paths can contribute to the final pixel. Isolate them independently before assigning the entire anisotropic mismatch to the backdrop snapshot.
+- Source inspection: `resampleBackgroundFilterSurfaceToRaster` gates the filterRes center, excludes source taps whose device-pixel centers are outside the region, and normalizes surviving taps; a zero surviving weight leaves the destination transparent. `compositeSurfaceOverBackground` only accumulates source pixels whose centers are inside the transformed region. The three passing guards establish BackgroundImage/BackgroundAlpha equivalence for their fixtures, not correctness of this composed nested-SVG integration case.
+- Git compare from previous documentation HEAD `c3d159b0ccc08acdcafcf2853be0b2189993ddc8` to current HEAD shows only `debug.log` changed (+22/-73); no production or test source changed. The log includes `git checkout .` reporting zero paths updated, then `git pull` fast-forwarding the two prior documentation commits. No local worktree status beyond the recorded log is independently available to the assistant.
+- Assistant did not execute Go tests locally. Build, vet, full suite, race, coverage, and fuzz remain unverified in this round. Do not mark DEV-1077 VERIFIED.
+
+**Next command — separate the BackgroundAlpha and SourceGraphic sampling contributions in the same integration fixture:**
+
+```bash
+go test -run '^(TestComposedAffineNestedSVGRegionScopesBackgroundAlpha|TestFilterResampleFilterSurfaceToRasterCarriesDeviceEdgeCoverage|TestBackgroundAlphaFilterResMatchesBackgroundImageAcrossAffineRegionEdges|TestPatternedAffineBackgroundAlphaMatchesImageAtFilterRes|TestCapturedAffineBackgroundAlphaMatchesImageAtFilterRes)$' -count=1 -parallel=1 -v -timeout=180s .
+```
