@@ -24,7 +24,7 @@ Already up to date.
     --- FAIL: TestSVGFilterTurbulencePublicRenderMatchesIndependentPixelOracle/fractalNoise/sRGB (0.00s)
     --- FAIL: TestSVGFilterTurbulencePublicRenderMatchesIndependentPixelOracle/fractalNoise/linearRGB (0.00s)
 FAIL
-FAIL	github.com/jilieryuyi/go-svg	0.053s
+FAIL	github.com/jilieryuyi/go-svg	0.054s
 FAIL
 
 ===== exit 1 =====
