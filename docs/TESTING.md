@@ -2248,3 +2248,17 @@ go test -run '^(TestBackgroundAffineCoverageOracleUsesExactPolygonPixelOverlap|T
 ```bash
 go test -run '^(TestBackgroundAffineCoverageOracleUsesExactPolygonPixelOverlap|TestComposedAffineNestedSVGRegionScopesBackgroundAlpha|TestComposedAffineNestedSVGRegionScopesBackgroundImage)$' -count=1 -parallel=1 -timeout=180s .
 ```
+
+
+
+## Latest log review and isolated sampler test (2026-12-31)
+
+- Latest root `debug.log` is blob `003865d629506b01d6a27d07df9794e1a0ae1e11` (33,371 bytes), introduced by log-only commit `515be50225294611545cb57cba4e0a17350db299`. The recorded geometry oracle + paired integration command exited 1: oracle not listed as failing; BackgroundAlpha and BackgroundImage still fail. Build/vet are recorded as exit 0. No new source trace or changed pixel values appeared.
+- Added `TestFilterResampleFilterSurfaceToRasterCarriesDeviceEdgeCoverage` to `filter_test.go`. It builds a synthetic 8×8 source with one alpha-143 edge tap, uses the exact 13×11 DEV-1075 rasterToUser affine map, and expects premultiplied green/alpha 243 at raster (2,2). This isolates the resampler from SVG geometry and filter compositing. It is a characterization test, not a normative SVG sampling oracle.
+- The test has not yet been run. No production code changed; remote GitHub edits only.
+
+**Next targeted command:**
+
+```bash
+go test -run '^(TestFilterResampleFilterSurfaceToRasterCarriesDeviceEdgeCoverage|TestBackgroundAffineCoverageOracleUsesExactPolygonPixelOverlap|TestComposedAffineNestedSVGRegionScopesBackgroundAlpha|TestComposedAffineNestedSVGRegionScopesBackgroundImage)$' -count=1 -parallel=1 -timeout=180s .
+```
