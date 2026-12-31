@@ -31193,3 +31193,15 @@ Remove-Item Env:GO_SVG_PATTERN_TRACE_ID
 - **DEV-1075：** composed affine BackgroundAlpha 的 filterRes 输出仍为 RGBA(0x75,0x45,0,0xba)，期望 (0x80,0x40,0,0xc0)；anisotropic 为 (0x7f,0x40,0,0xbf)，期望 (0x80,0x40,0,0xc0)。BackgroundImage filterRes 输出 (0,0x15,0x05,0xff)，anisotropic 输出 (0,0,0x0f,0xff)，均期望 opaque black。维持 OPEN/P0。
 - **本轮结论：** nested feImage 至少呈现两种不同症状：快照/输出隔离被破坏，以及窄 primitive 的 BackgroundAlpha 效果缺失；还存在预算错误未触发和 Mask 内嵌套 Filter 未生效。现有 trace 未直接覆盖这些失败用例的对应路径，不能据 trace 事件数判定恢复正确，也不能将它们归并成单一根因。未改生产代码或测试断言；本环境未运行 Go 测试。
 - **下一步：** 将失败逐项单独运行并在各自测试前后加有针对性的 trace（尤其输出 snapshot surface 的 bounds/像素摘要、owner/snapshot frame 代际、Filter dependency/primitive input 的实际选择、feImage fragment 输出与 caller dst 提交前后像素）。先对比同一用例的 control 与 failing render。优先顺序：CombinedBackgroundInputs、NarrowBackgroundAlpha、RepeatedDualBackdrop；再查 Mask 两例与 late allocation failure。DEV-1075 独立处理，不能用修复 feImage snapshot 来推断 filterRes 采样问题已解决。
+
+
+## 2026-12-31 — latest broad test log: DEV-1075 remains P0; Lighting is a separate failure cluster
+
+- Latest user log is repository-root `debug.log`, blob `bcb962823d249f1888e3ffd4faedd693771d291e`, committed as `b901a82edbc484925d52d914b963e3b316ad7774`; tested source/documentation HEAD was `a654b95122a81bed02d0f0bfb730f2c9b77c482d`.
+- `go test . -count=1 -timeout=60s`: FAIL, 49.240s, 710 top-level failure records. `go test ./... -count=1 -timeout=60s`: FAIL, 48.895s, also 710 top-level failure records. These are failure records, not independent root-cause counts.
+- `go test -race ./... -timeout=60s`: FAIL, 280 top-level failure records and a 60s timeout in `TestSVGFilterPointAndSpotLightingUseAlphaAsHeightNotRGB`; stack is inside `svgFilterSpotLightFactor` / `renderSVGFilterLightingLatticeInternal`. This is a timeout/performance signal; the log does not show a race detector data-race report.
+- `go build ./...` and `go vet ./...`: PASS (exit 0).
+- The corrected transformed nested SVG feImage dual-backdrop fixture and its outer-snapshot control both PASS in the focused two-test run. This does not establish broader feImage or package health.
+- Failure groups include Background/filterRes, nested feImage, ClipPath, CSS, nested SVG/use, Filter lighting, ConvolveMatrix, DisplacementMap, DropShadow, and temporary-surface cleanup. Keep these separate until focused runs identify shared causes.
+- DEV-1075 remains OPEN/P0: composed affine BackgroundAlpha still returns filterRes pixel (117,69,0,186) and anisotropic pixel (100,77,0,178), expected (128,64,0,192). No production code or expected pixel was changed. The lighting failures and SpotLight race timeout are separate investigation items; do not fold them into DEV-1075 without evidence.
+- Next verification: isolate the two failing filterRes subtests with `go test -run '^TestComposedAffineNestedSVGRegionScopesBackgroundAlpha/(filterRes-raster|anisotropic-fractional-filterRes)$' -count=1 -parallel=1 -timeout=180s .`. Keep all region assertions and expected pixels intact. No coverage/fuzz/benchmark/conformance result is available from this log.
