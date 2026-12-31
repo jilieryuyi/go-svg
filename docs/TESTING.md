@@ -2335,3 +2335,17 @@ go test -run '^(TestSVGFilterDeviceCompositePreservesPremultipliedChannels|TestS
 ```bash
 go test -run '^TestSVGFilterMaskClipCompositionPreservesPartialAlpha$' -count=1 -parallel=1 -v -timeout=180s .
 ```
+
+
+## DEV-1076 — repeated mask/clip failure; isolation still pending (2027-01-01)
+
+- New root `debug.log` blob: `ec536e9fa736787ae3e4f32000811ee2afd4acc6` (log-only commit `9dbf99c707d6798fe15c149b089f6400199ae329`). It again records the expanded nine-test command, not the requested isolated command.
+- The same mask/clip test fails at `filter_test.go:30718` with transparent black; the other eight test groups pass. Exit code 1.
+- Source review traces the intended sequence through the clip staging path, filter render, mask content, alpha multiplication, and final blend. The log has no intermediate pixel evidence, so no production fix is justified yet.
+- Next run the isolated test and retain bounded diagnostics for the sample at (5,5), including the target layer after filter/clip, mask content before alpha extraction, and final destination pixel.
+
+**Next isolated command:**
+
+```bash
+go test -run '^TestSVGFilterMaskClipCompositionPreservesPartialAlpha$' -count=1 -parallel=1 -v -timeout=180s .
+```
