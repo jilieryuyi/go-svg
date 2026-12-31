@@ -5,7 +5,13 @@ Updated 0 paths from the index
 ===== exit 0 =====
 
 ===== git pull =====
-Already up to date.
+From https://github.com/jilieryuyi/go-svg
+   5ffda8f55..87c9285a8  main       -> origin/main
+Updating 5ffda8f55..87c9285a8
+Fast-forward
+ docs/DEVELOPMENT_PLAN.md |  9 +++++++++
+ docs/TESTING.md          | 14 ++++++++++++++
+ 2 files changed, 23 insertions(+)
 
 ===== exit 0 =====
 
@@ -71,6 +77,11 @@ Already up to date.
     --- PASS: TestSVGFilterTurbulencePublicRenderMatchesIndependentPixelOracle/fractalNoise/sRGB (0.00s)
     --- PASS: TestSVGFilterTurbulencePublicRenderMatchesIndependentPixelOracle/fractalNoise/linearRGB (0.00s)
 PASS
-ok  	github.com/jilieryuyi/go-svg	0.059s
+ok  	github.com/jilieryuyi/go-svg	0.063s
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test -run '^(Test.(Filter|Mask|Clip).)$' -count=1 -parallel=1 -timeout=300s . =====
+ok  	github.com/jilieryuyi/go-svg	0.050s [no tests to run]
 
 ===== exit 0 =====
