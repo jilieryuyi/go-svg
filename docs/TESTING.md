@@ -2637,3 +2637,11 @@ go test -run '^(TestComposedAffineNestedSVGRegionScopesBackgroundAlpha|TestFilte
 ```bash
 go test -run '^(TestComposedAffineNestedSVGRegionScopesBackgroundAlpha|TestFilterResampleFilterSurfaceToRasterCarriesDeviceEdgeCoverage|TestBackgroundAlphaFilterResMatchesBackgroundImageAcrossAffineRegionEdges|TestPatternedAffineBackgroundAlphaMatchesImageAtFilterRes|TestCapturedAffineBackgroundAlphaMatchesImageAtFilterRes)$' -count=1 -parallel=1 -v -timeout=180s .
 ```
+
+
+## DEV-1077 — repeated five-test reproduction (2027-01-01)
+
+- Latest root debug.log blob: f75fd27162d080cb71ce24336c7f102e789d606e; log commit HEAD: be640803695227ee74962c7066120a40e7587e24. The recorded worktree pulled and tested HEAD 7741ed5eb87deb1cfbddb1735b32b99cfc914462. Compare 7741ed5...be64080 shows only debug.log changed; no source/test changes.
+- Five-test batch is unchanged: device-raster PASS; both filterRes variants FAIL; four auxiliary tests PASS; package exit 1. Pixel mismatches remain (117,69,0,186) and (100,77,0,178), expected (128,64,0,192).
+- Traces repeat the established behavior: 8x8 BackgroundAlpha raster (2,2) has zero accepted bilinear taps after region-center gating; 13x11 retains 0.894310 BackgroundAlpha tap weight while SourceGraphic includes an alpha-143 edge tap at weight 0.105690. Final filterRes output interpolation remains part of both observed mismatches. No new independent evidence or root cause.
+- The geometric oracle is still not implemented. No production/test changes are justified by this rerun. Assistant did not run Go tests locally. DEV-1077 remains IN_PROGRESS; proceed with the test-only polygon/pixel-square clipping oracle and separate backdrop/SourceGraphic validation.
