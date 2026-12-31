@@ -8293,3 +8293,13 @@ A new test-only independent geometry oracle was committed in `background_test.go
 - 两个集成测试的 device-raster 子测试通过；8×8 filterRes 与 13×11 anisotropic/fractional filterRes 子测试均失败。Alpha 实际分别为 `RGBA(117,69,0,186)`、`RGBA(100,77,0,178)`，期望 `RGBA(128,64,0,192)`；BackgroundImage 实际分别为 `RGBA(0,21,5,255)`、`RGBA(0,53,12,255)`，期望不透明黑色。
 - 日志轨迹继续显示输入 Background tap 区域筛选后权重支持不足或全无支持，随后 primitive raster（包括 feComposite in / feBlend multiply 输出）进入 raster-to-device 双线性重建，边界样本被混合。该证据没有证明 feComposite 算术错误，也没有确立规范要求的面积覆盖或其他重建算法。
 - DEV-1075 保持 OPEN/P0。保留现有断言；不改生产算法、不更改期望值。下一步建立隔离的输入 Background sampler 与输出 filterRes reconstruction 测试，再依据独立 oracle 决定修复。当前远程检查环境没有本地 Go 工作区，未执行本地 Go 测试；不得把日志中的失败之外的验证视为已完成。
+
+
+### DEV-1075 — 最新 BackgroundAlpha 输入 tap 支持轨迹（2026-12-31）
+
+- 最新 main HEAD：`8da0170ea0eba0dd0e0f352066fc2e33f29e184e`；根目录 `debug.log` blob：`acb788cc34ad95af9877b45e29b3838a4072bf4b`（16,979 bytes）。本次提交仅修改 `debug.log`，没有生产代码或测试源码变化。
+- 日志记录 `git checkout .`、`git pull`、`go build`、`go vet` 均退出 0；实际只执行 `TestComposedAffineNestedSVGRegionScopesBackgroundAlpha`，退出 1。device-raster 子测试未报告失败；8×8 filterRes 得到 `RGBA(117,69,0,186)`，13×11 得到 `RGBA(100,77,0,178)`，均期望 `RGBA(128,64,0,192)`。本日志没有 BackgroundImage 成对测试结果。
+- 8×8 输入端 trace：filterRes 样本 raster (2,2) 的中心映射到 device (3.25,3.5)，region-local (1.75,1.75)，中心位于半开区域内；但两个正权重源 tap (2,3)/(3,3) 均不在区域内，权重 0.25/0.75 全部被排除，最终输入样本保持透明。其他样本只保留部分 tap 权重（0.75、0.375、0.75）并重新归一化。
+- 同一用例的输出 trace：device (4,1) 映射到 filterRes (2,1.666667)，输出双线性重建混合四个 tap，权重为 0.416667、0.416667、0.083333、0.083333；最后一个 tap 为透明，重建得到红/alpha 117。13×11 输出对应四 tap 权重为 0.052083、0.156250、0.197917、0.593750，最终像素为 `RGBA(100,77,0,178)`。
+- 该记录强化了“输入端区域 tap 筛选导致部分/零支持样本，输出重建进一步传播边界误差”的实现缺陷假设；不证明面积覆盖或其他替代采样模型是规范要求，也不证明 feComposite 算术错误。DEV-1075 保持 OPEN/P0；不改生产算法、像素期望或 conformance ledger。
+- 下一步：运行 BackgroundAlpha 与 BackgroundImage 成对集成回归，并新增独立的输入 Background sampler / 输出 filterRes reconstruction 受控测试；先确认各阶段行为，再依据规范与独立 oracle 决定修复。远程检查环境未执行本地 Go 命令，日志记录之外的验证均不推定。
