@@ -20,7 +20,7 @@ Already up to date.
     --- FAIL: TestSVGFilterTurbulencePublicRenderMatchesIndependentPixelOracle/fractalNoise/linearRGB (0.00s)
         filter_test.go:39603: public Render pixel (8,0) = [103 109 132 167], independent linearRGB reference = [104 110 132 167]
 FAIL
-FAIL	github.com/jilieryuyi/go-svg	0.079s
+FAIL	github.com/jilieryuyi/go-svg	0.057s
 FAIL
 
 ===== exit 1 =====
