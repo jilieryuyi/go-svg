@@ -8214,3 +8214,10 @@ A new test-only independent geometry oracle was committed in `background_test.go
 - 最新日志显示 8×8 raster sample (2,2) 对设备源 tap (2,3)/(3,3) 分配权重 0.25/0.75，但两个 tap 都被中心区域门控排除。独立多边形裁剪表明像素单元 [2,3]×[3,4] 仅边界接触（面积 0），[3,4]×[3,4] 有 0.5 正面积交叠；后者中心正落在半开边界上。
 - 已将这两个真实 tap 单元加入 TestBackgroundAffineCoverageOracleUsesExactPolygonPixelOverlap，生产采样器保持不变。新增断言尚待运行。
 - 该证据定位到中心采样门控可能丢弃部分覆盖像素，但不等于规范要求面积覆盖或改变双线性权重。DEV-1075 保持 OPEN/P0。
+
+### DEV-1075 — 实际 filterRes tap oracle 通过，集成问题仍存在（2026-12-31）
+
+- 最新日志 blob `a6a3ccba4ea85248c46af72423762299c7e01cce`，被测源码 HEAD `9e7129d6dff4d97aa0d004a182ce5b1f0ca297c2`。独立 oracle 九个子用例 PASS，新增两个真实 filterRes tap 的像素单元面积断言分别为 0 和 0.5。
+- 集成测试仍失败：device-raster PASS；8×8 filterRes 输出 `RGBA(117,69,0,186)`；13×11 anisotropic filterRes 输出 `RGBA(100,77,0,178)`；期望均为 `RGBA(128,64,0,192)`。
+- 几何 oracle 只证明像素单元与仿射区域的面积关系，不证明 SVG 规范要求采用面积覆盖。下一步继续分离输入采样、BackgroundAlpha 区域门控与输出重采样的影响，先获得规范依据，再修改生产代码。
+- DEV-1075 维持 OPEN/P0；本轮没有生产实现变更。Harness 的 `git checkout .` 仍需移除。
