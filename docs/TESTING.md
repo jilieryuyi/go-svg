@@ -2309,3 +2309,15 @@ go test -run '^TestSVGFilterTurbulencePublicRenderMatchesIndependentPixelOracle$
 ```bash
 go test -run '^(TestSVGFilterDeviceCompositePreservesPremultipliedChannels|TestSVGFilterArithmeticFinalDeviceCompositeNormalizesExtendedChannels|TestSVGFilterTurbulencePublicRenderMatchesIndependentPixelOracle)$' -count=1 -parallel=1 -v -timeout=180s .
 ```
+
+
+## DEV-1076 — focused compositor and public-render regressions PASS (2027-01-01)
+
+- Latest root `debug.log` blob: `fabf8228880e704abad175a4988fa37f34e1e410`.
+- User-local command exited 0. PASS: `TestSVGFilterDeviceCompositePreservesPremultipliedChannels` (five samples), `TestSVGFilterArithmeticFinalDeviceCompositeNormalizesExtendedChannels`, and `TestSVGFilterTurbulencePublicRenderMatchesIndependentPixelOracle` (all four type/color-space combinations). Package result: `ok github.com/jilieryuyi/go-svg 3.266s`.
+- All three previously observed 1-LSB public Render mismatches are resolved in this run. Do not infer full-suite, build, vet, race, or fuzz status from this focused command.
+- Next local validation command (opacity, clipping, blend, Porter-Duff, and prior regressions):
+
+```bash
+go test -run '^(TestSVGFilterDeviceCompositePreservesPremultipliedChannels|TestSVGFilterArithmeticFinalDeviceCompositeNormalizesExtendedChannels|TestSVGFilterTurbulencePublicRenderMatchesIndependentPixelOracle|TestSVGFilterBlendModesPreservePremultipliedAlpha|TestSVGFilterCompositeOperatorsUsePremultipliedPorterDuffMath|TestFilterAppliesElementOpacityAfterPrimitives|TestFilteredGroupOpacityIsAppliedAfterFilter|TestSVGFilterOutputIsConstrainedByTransformedClipPath|TestSVGFilterMaskClipCompositionPreservesPartialAlpha)$' -count=1 -parallel=1 -v -timeout=180s .
+```
