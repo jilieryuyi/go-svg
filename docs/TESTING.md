@@ -2449,3 +2449,23 @@ go test -run '^Test' -count=1 -parallel=1 -timeout=300s .
 ```bash
 go test -run '^(TestComposedAffineNestedSVGRegionScopesBackgroundAlpha|TestComposedAffineNestedSVGRegionScopesBackgroundImage|TestNestedFeImageCombinedBackgroundInputsKeepFullSnapshotAcrossNarrowPrimitive|TestNestedFeImageDualBackdropCacheRefreshesAfterLateFailure)$' -count=1 -parallel=1 -v -timeout=180s .
 ```
+
+
+## Background snapshot isolation and filterRes resampling — four-test isolation run failed (2027-01-01)
+
+- Latest root `debug.log` blob: `84b3cbd7d189449900ba3ef04114fd2776feeb2b`; log commit / current `main` HEAD: `c16468d2ea632636814975e6cf9c0789ad3b0f3c`.
+- The log contains the previous repository-wide `go test -run '^Test' ...` run (package FAIL, 43.861s, 589 emitted FAIL records) followed by the requested four-test isolation command. The isolation command actually ran 10 test/subtest entries and failed after 4.974s (exit 1); all four selected top-level tests failed.
+- `TestComposedAffineNestedSVGRegionScopesBackgroundAlpha`: `device-raster` passes; `filterRes-raster` and `anisotropic-fractional-filterRes` fail at `background_test.go:262`. Expected premultiplied red-over-green `{R:128,G:64,A:192}`; observed `{117,69,0,186}` and `{100,77,0,178}`.
+- `TestComposedAffineNestedSVGRegionScopesBackgroundImage`: `device-raster` passes; both filterRes variants fail at `background_test.go:2974`. Expected opaque black; observed `{0,21,5,255}` and `{0,53,12,255}`.
+- `TestNestedFeImageCombinedBackgroundInputsKeepFullSnapshotAcrossNarrowPrimitive` fails at `background_test.go:7952`: pixels outside the nested primitive region differ from the control render. This indicates nested combined BackgroundImage/BackgroundAlpha reads affect output beyond the narrow primitive subregion; investigate preservation/publication of the caller's full snapshot and region-limited nested output.
+- `TestNestedFeImageDualBackdropCacheRefreshesAfterLateFailure` fails at `background_test.go:8022`: the nested filter returned nil where the fixture expected `ErrTemporaryPixelLimit`. The retry/cache assertion was not reached. Verify actual allocation accounting and whether the fixture's `maxTemporarySurfacePixels - 20` threshold still forces the intended late failure before changing expected behavior.
+- Source inspection: `resampleBackgroundFilterSurfaceToRaster` in `filter.go` maps filterRes pixel centers to device coordinates, rejects centers outside `backgroundPointInRegion`, excludes out-of-region bilinear taps, and renormalizes the remaining weights. Device-raster success plus filterRes-only pixel drift localizes the first two failures to the affine filterRes input/output sampling or coordinate-frame relationship; the log alone does not prove which transform/region predicate is wrong. Do not change expected pixels or disable region gating without a derived sampling oracle.
+- No production code or test code was changed in this investigation. Assistant did not execute Go tests locally; evidence comes from the user-pushed log and remote source inspection.
+
+**Next:** isolate the first affine alpha test to its three subtests, then inspect the exact sample-center and tap inclusion against an independently calculated device-space region oracle. Keep the nested feImage snapshot and pixel-budget failures as separate follow-up defects.
+
+**Suggested command:**
+
+```bash
+go test -run '^TestComposedAffineNestedSVGRegionScopesBackgroundAlpha$' -count=1 -parallel=1 -v -timeout=180s .
+```
