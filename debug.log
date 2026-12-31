@@ -6,12 +6,12 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-svg
-   9be5d0963..4a0c3b056  main       -> origin/main
-Updating 9be5d0963..4a0c3b056
+   aa4ecd674..5ecb4f50c  main       -> origin/main
+Updating aa4ecd674..5ecb4f50c
 Fast-forward
- docs/DEVELOPMENT_PLAN.md |  8 ++++++++
- docs/TESTING.md          | 12 ++++++++++++
- 2 files changed, 20 insertions(+)
+ docs/DEVELOPMENT_PLAN.md |  9 +++++++++
+ docs/TESTING.md          | 14 ++++++++++++++
+ 2 files changed, 23 insertions(+)
 
 ===== exit 0 =====
 
@@ -78,7 +78,7 @@ Fast-forward
     --- PASS: TestSVGFilterTurbulencePublicRenderMatchesIndependentPixelOracle/fractalNoise/sRGB (0.00s)
     --- PASS: TestSVGFilterTurbulencePublicRenderMatchesIndependentPixelOracle/fractalNoise/linearRGB (0.00s)
 FAIL
-FAIL	github.com/jilieryuyi/go-svg	0.060s
+FAIL	github.com/jilieryuyi/go-svg	0.059s
 FAIL
 
 ===== exit 1 =====
