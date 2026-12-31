@@ -8435,3 +8435,11 @@ A new test-only independent geometry oracle was committed in `background_test.go
 - Important: the requested single-test isolation command is **not present** in this log. The repeated expanded run does not establish whether the failure is independent of the other cases or isolate which stage first becomes transparent.
 - Source path review: `renderNode` defers the host ClipPath when a valid Mask is present; the Mask branch renders a clone without the Mask, preserving the ClipPath, then multiplies the target layer by the mask alpha and blends it to the destination. Filter processing is reached during this nested target render. The next diagnostic must capture target-layer, clip result, mask-content, and post-mask pixels for the failing center sample before changing implementation.
 - No production code or expected value changed. DEV-1076 remains IN_PROGRESS.
+
+
+### DEV-1076 — isolated mask/clip failure confirmed; add stage trace (2027-01-01)
+
+- Latest root `debug.log` blob `91aa05ccae400b23ec146e87026467b6f70f0d77`, at log commit `2a320895e5ac52d709d4aa7c8dcb2f2527137831`, confirms the isolated `TestSVGFilterMaskClipCompositionPreservesPartialAlpha` command was actually run and failed independently (exit 1).
+- The failing interior pixel remains transparent black instead of approximately 25% alpha.
+- The test now enables the existing bounded `GO_SVG_MASK_RETRY_TRACE` diagnostic through `t.Setenv`. This emits the mask target-layer, mask-content, and published-stage sample pixels. It does not change rendering behavior or assertions.
+- Next test run should distinguish whether the target after Filter+ClipPath is already transparent, or whether mask-content/alpha application clears a valid target. No production fix is made before those stage values are available.
