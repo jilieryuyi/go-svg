@@ -2072,3 +2072,20 @@ go test -run '^(TestComposedAffineNestedSVGRegionScopesBackgroundAlpha|TestCompo
 ```bash
 go test -run '^(TestComposedAffineNestedSVGRegionScopesBackgroundAlpha|TestComposedAffineNestedSVGRegionScopesBackgroundImage)$' -count=1 -parallel=1 -timeout=180s .
 ```
+
+
+## Latest root debug.log — DEV-1075 repeated failure, unchanged source (2026-12-31)
+
+- Latest main HEAD `92fddcab09b145aa6183260ac787caefd59088c8`; root log blob SHA `d3673ebcecad5cc45d7618fa0b7ad5c345f670fe`. The only commit change since the prior checkpoint is `debug.log`; no source or test file changed.
+- Recorded `go vet` exit 0. The focused composed-affine BackgroundAlpha/BackgroundImage command exits 1. Device-raster controls pass; both 8×8 and 13×11 filterRes variants fail for both tests.
+- Alpha actual pixels: 8×8 `RGBA(117,69,0,186)`, 13×11 `RGBA(100,77,0,178)`; expected `RGBA(128,64,0,192)`. BackgroundImage actual pixels: 8×8 `RGBA(0,21,5,255)`, 13×11 `RGBA(0,53,12,255)`; expected opaque black.
+- Input trace for 8×8 shows Background resample surviving tap-weight sums 0.75, 0.375, and 0.75 for three samples; raster (2,2) has both positive-weight taps (0.25 and 0.75) rejected. For 13×11 raster (2,2), the 0.105690 tap is rejected and the surviving weight sum is 0.894310.
+- Output trace for 8×8 device (4,1) combines four taps with weights 0.416667, 0.416667, 0.083333, and 0.083333; the last Alpha tap is transparent. For 13×11, output tap weights are 0.052083, 0.156250, 0.197917, and 0.593750. The BackgroundImage traces show non-black green/blue edge values entering the output reconstruction.
+- This repeated run reinforces the two-stage implementation diagnosis: Background input tap gating/renormalization creates partially or wholly unsupported raster samples, then output reconstruction mixes those samples into the device pixel. It does not establish a normative replacement sampling model. Preserve region isolation; do not relax expected pixels or change production rules based solely on this trace.
+- `go vet` and the focused test are the only established checks. Full suite, build, race, coverage, fuzz, benchmark, and independent renderer comparison remain unverified. DEV-1075 remains OPEN/P0.
+
+**Next targeted command:**
+
+```bash
+go test -run '^(TestComposedAffineNestedSVGRegionScopesBackgroundAlpha|TestComposedAffineNestedSVGRegionScopesBackgroundImage)$' -count=1 -parallel=1 -timeout=180s .
+```
