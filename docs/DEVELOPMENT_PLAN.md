@@ -8284,3 +8284,12 @@ A new test-only independent geometry oracle was committed in `background_test.go
 - 这表明问题不在 `feComposite operator="in"` 的系数公式：它按已采样的第二输入 alpha 生成输出。更直接的问题是 filterRes 栅格中位于目标区域内部的采样点，因输入 tap eligibility 被截断而成为部分支持或全透明样本，后续输出重建把这些样本混入目标 device pixel。13×11 的 Background 输入样本也有 0.105690 权重 tap 被区域排除，输出结果仍偏离期望。
 - BackgroundImage 路径同样在输出重建中混入非目标边界颜色：8×8 最终 `RGBA(0,21,5,255)`，13×11 为 `RGBA(0,53,12,255)`，期望不透明黑色。Alpha 实际分别为 `RGBA(117,69,0,186)`、`RGBA(100,77,0,178)`，期望 `RGBA(128,64,0,192)`。
 - DEV-1075 保持 OPEN/P0。优先调查 filterRes 输入采样点与 enable-background 区域边界的坐标/支持关系，并增加独立 sampler 测试；不要修改 feComposite 算术、放宽像素断言或假设面积覆盖规范。远程环境未执行 Go。
+
+
+### DEV-1075 — 最新重复复测记录（2026-12-31，d895de8）
+
+- 最新 main HEAD：`d895de860fccc72eb23c7f308c610dda8f3d175a`；根目录 `debug.log` blob：`b556ae8babf8a3e1539e2e5a313aac4327b27c8b`。相较前一检查点，提交只更新 `debug.log`，没有生产代码或测试代码变化。
+- 日志记录两次定向测试执行，均退出 1。第二次命令：`go test -run '^(TestComposedAffineNestedSVGRegionScopesBackgroundAlpha|TestComposedAffineNestedSVGRegionScopesBackgroundImage)$' -count=1 -parallel=1 -timeout=180s .`。
+- 两个集成测试的 device-raster 子测试通过；8×8 filterRes 与 13×11 anisotropic/fractional filterRes 子测试均失败。Alpha 实际分别为 `RGBA(117,69,0,186)`、`RGBA(100,77,0,178)`，期望 `RGBA(128,64,0,192)`；BackgroundImage 实际分别为 `RGBA(0,21,5,255)`、`RGBA(0,53,12,255)`，期望不透明黑色。
+- 日志轨迹继续显示输入 Background tap 区域筛选后权重支持不足或全无支持，随后 primitive raster（包括 feComposite in / feBlend multiply 输出）进入 raster-to-device 双线性重建，边界样本被混合。该证据没有证明 feComposite 算术错误，也没有确立规范要求的面积覆盖或其他重建算法。
+- DEV-1075 保持 OPEN/P0。保留现有断言；不改生产算法、不更改期望值。下一步建立隔离的输入 Background sampler 与输出 filterRes reconstruction 测试，再依据独立 oracle 决定修复。当前远程检查环境没有本地 Go 工作区，未执行本地 Go 测试；不得把日志中的失败之外的验证视为已完成。
