@@ -2519,3 +2519,19 @@ go test -run '^TestComposedAffineNestedSVGRegionScopesBackgroundAlpha$' -count=1
 ```bash
 go test -run '^(TestComposedAffineNestedSVGRegionScopesBackgroundAlpha|TestBackgroundAlphaFilterResMatchesBackgroundImageAcrossAffineRegionEdges|TestPatternedAffineBackgroundAlphaMatchesImageAtFilterRes|TestCapturedAffineBackgroundAlphaMatchesImageAtFilterRes)$' -count=1 -parallel=1 -v -timeout=180s .
 ```
+
+
+## Affine BackgroundAlpha integration rerun — failure unchanged; sampler contract inspected (2027-01-01)
+
+- Latest root `debug.log` blob: `990802a5b5c389fede4647a1c1a9ccbe3dd1bd52`; latest source HEAD before this documentation update: `8d44d593b41cb9a4c9d0c62f7cf991f02319ad9f`. This run executed the standalone integration command (not the proposed four-test batch). Commit inspection shows only `debug.log` changed.
+- Results: `device-raster` passes; `filterRes-raster` and `anisotropic-fractional-filterRes` fail. First output pixel is (117,69,0,186), expected (128,64,0,192); anisotropic output is (100,77,0,178), expected (128,64,0,192). Package exit 1, 0.061s.
+- The detailed trace confirms the filterRes sample center for raster (2,2) is in the enable-background region (region-local (1.75,1.75)), but its nonzero bilinear taps (2,3) and (3,3) both fail `backgroundPixelInRegion`. The sampler's `weightSum` remains zero and the destination raster pixel remains transparent. This is directly visible in the logged sampling sequence.
+- Source inspection of `resampleBackgroundFilterSurfaceToRaster` confirms the implementation intentionally gates the filterRes center, then gates each reconstruction tap using the device-pixel-center region predicate, and renormalizes only surviving taps. The all-rejected case returns transparent. This is consistent with the observed defect. It does not establish that a binary snapshot is always wrong; the exact required filterRes edge reconstruction semantics still need a test oracle.
+- The prior six auxiliary tests were not rerun in this log. No source or test code changed in the latest commit. The integration defect remains open and must not be marked VERIFIED.
+- Next run the integration case with the three existing BackgroundAlpha equivalence fixtures together; compare the same expected pixel and keep the edge fixtures as regression guards. Assistant did not execute Go tests locally; results are read from the user-provided repository log.
+
+**Next command:**
+
+```bash
+go test -run '^(TestComposedAffineNestedSVGRegionScopesBackgroundAlpha|TestBackgroundAlphaFilterResMatchesBackgroundImageAcrossAffineRegionEdges|TestPatternedAffineBackgroundAlphaMatchesImageAtFilterRes|TestCapturedAffineBackgroundAlphaMatchesImageAtFilterRes)$' -count=1 -parallel=1 -v -timeout=180s .
+```
