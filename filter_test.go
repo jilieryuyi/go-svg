@@ -39939,20 +39939,17 @@ func newTurbulenceReferenceTable(seed int64) turbulenceReferenceTable {
 	for channel := 0; channel < 4; channel++ {
 		for i := 0; i < 256; i++ {
 			table.lattice[i] = i
-			for {
-				seed = turbulenceReferenceRandom(seed)
-				gx := float64(seed%512-256) / 256
-				seed = turbulenceReferenceRandom(seed)
-				gy := float64(seed%512-256) / 256
-				if gx == 0 && gy == 0 {
-					continue
-				}
-				length := math.Sqrt(gx*gx + gy*gy)
-				if length > 1 {
-					continue
-				}
+			seed = turbulenceReferenceRandom(seed)
+			gx := float64(seed%512-256) / 256
+			seed = turbulenceReferenceRandom(seed)
+			gy := float64(seed%512-256) / 256
+			length := math.Sqrt(gx*gx + gy*gy)
+			// SVG 1.1 generates exactly two components and normalizes the
+			// resulting vector; rejecting long vectors changes the PRNG stream.
+			if length == 0 {
+				table.gradients[channel][i] = turbulenceGradient{}
+			} else {
 				table.gradients[channel][i] = turbulenceGradient{x: gx / length, y: gy / length}
-				break
 			}
 		}
 	}
@@ -40008,9 +40005,9 @@ func turbulenceReferenceStitchedFrequency(frequency float64, extent int) float64
 	low, high := math.Floor(cycles), math.Ceil(cycles)
 	if low > 0 {
 		lowFrequency, highFrequency := low/tileExtent, high/tileExtent
-		// Select the nearest candidate frequency by absolute frequency
-		// deviation, as required by the SVG stitch-frequency adjustment.
-		if math.Abs(lowFrequency-frequency) < math.Abs(highFrequency-frequency) {
+		// SVG 1.1 selects the candidate requiring the smaller relative
+		// frequency change, not the smaller absolute frequency difference.
+		if frequency/lowFrequency < highFrequency/frequency {
 			cycles = low
 		} else {
 			cycles = high
