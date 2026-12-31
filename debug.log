@@ -9,7 +9,7 @@ Already up to date.
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test -run '^(TestBackgroundAlphaFilterResRoundTripPreservesUniformBackdrop|TestBackgroundAlphaFilterResSamplesSharpStepAtRasterPixelCenters|TestBackgroundAlphaInvocationMatchesDirectFilterResSampling|TestBackgroundRegionPreservesRotatedHalfOpenPixelCenters|TestBackgroundAccumulationClipsRotatedRegionWithoutAABBLeak|TestBackgroundSnapshotPreservesRotatedRegionAndClipsLaterAccumulation)$' -count=1 -parallel=1 -timeout=180s . =====
+===== C:\Program Files\Git\bin\bash.exe -c go test -run '^(TestBackgroundAccumulationClipsRotatedRegionWithoutAABBLeak|TestBackgroundSnapshotPreservesRotatedRegionAndClipsLaterAccumulation|TestRotatedBackgroundAlphaSamplingUsesAccumulatedRegionPixels|TestBackgroundAlphaFilterResSamplesSharpStepAtRasterPixelCenters|TestBackgroundAlphaFilterResRoundTripPreservesUniformBackdrop)$' -count=1 -parallel=1 -timeout=180s . =====
 --- FAIL: TestBackgroundAccumulationClipsRotatedRegionWithoutAABBLeak (0.00s)
     background_test.go:18763: accumulated background alpha at (4,2) = 255, want 0
     background_test.go:18763: accumulated background alpha at (3,3) = 255, want 0
@@ -17,8 +17,11 @@ Already up to date.
 --- FAIL: TestBackgroundSnapshotPreservesRotatedRegionAndClipsLaterAccumulation (0.00s)
     background_test.go:18860: snapshot after sibling accumulation at (4,2) = color.RGBA{R:0x80, G:0x0, B:0x0, A:0x80}, want color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0}
     background_test.go:18860: snapshot after sibling accumulation at (3,3) = color.RGBA{R:0x80, G:0x0, B:0x0, A:0x80}, want color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0}
+--- FAIL: TestRotatedBackgroundAlphaSamplingUsesAccumulatedRegionPixels (0.00s)
+    background_test.go:18908: accumulated alpha outside rotated region at [4 3] = 128, want 0
+    background_test.go:18908: accumulated alpha outside rotated region at [4 2] = 128, want 0
 FAIL
-FAIL	github.com/jilieryuyi/go-svg	0.123s
+FAIL	github.com/jilieryuyi/go-svg	0.103s
 FAIL
 
 ===== exit 1 =====
