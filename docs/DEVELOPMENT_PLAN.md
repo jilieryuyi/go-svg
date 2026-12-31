@@ -8238,3 +8238,12 @@ A new test-only independent geometry oracle was committed in `background_test.go
 - The trace localizes the discrepancy to affine `filterRes` resampling around the transformed `enable-background` region. `resampleBackgroundFilterSurfaceToRaster` first gates filterRes sample centers with `backgroundPointInRegion`, then drops bilinear source taps whose pixel centers fail `backgroundPixelInRegion` and renormalizes the remaining weights. Near the rotated/sheared region boundary, an in-region filterRes center can have few or no eligible source taps; the resulting raster has partially supported or transparent samples that are then mixed again by `resampleFilterSurfaceToDevice`. This is a concrete candidate mechanism, not yet a proven standards-correct fix.
 - Do not simply remove tap gating or change expected pixels: that could leak backdrop pixels across the transformed scope boundary. Next investigate the correct reconstruction/coverage semantics and add a direct sampler regression for boundary-adjacent in-region centers before changing production behavior.
 - This log does not contain a full-suite run, build result, Go version, race, coverage, fuzz, benchmark, or independent renderer comparison. `go vet` PASS does not offset the focused runtime FAIL. DEV-1075 remains OPEN/P0; no conformance ledger row or coverage percentage is upgraded.
+
+
+### DEV-1075 — 新日志细化输入与输出重采样证据（2026-12-31）
+
+- 最新根目录 debug.log blob SHA 9b0ce7c155b3d104863ec8922eafc3e45f769be4；最新 main HEAD 3b54011c77df0ff555dcaf09550865e0c8ad8fb6。记录的 go vet 退出码 0；两项 composed-affine BackgroundAlpha/BackgroundImage 定向测试退出码 1。
+- device-raster 控制仍通过；8×8 与 13×11 filterRes 的两项测试仍失败。BackgroundAlpha 实际分别为 RGBA(117,69,0,186)、RGBA(100,77,0,178)，期望 RGBA(128,64,0,192)；BackgroundImage 实际分别为 RGBA(0,21,5,255)、RGBA(0,53,12,255)，期望 opaque black。
+- 新输出轨迹直接显示 device (4,1) 的输出重采样在 8×8 情况下以 0.416667/0.416667/0.083333/0.083333 混合四个 filterRes taps，其中 (2,2) 是透明值；13×11 情况下混合到含绿色/蓝色的边界结果。输入端的 Background tap 门控与输出端的 filterRes 重建共同影响最终像素，不能只把误差归因于输出 AABB 或单一阶段。
+- 当前实现还包含 resampleFilterSurfaceToDeviceWithinFloatRegion，但其 primitiveRegion 是 filter primitive raster bounds；它并不等同于 transformed enable-background polygon。不得把该函数注释中的 hard subregion 误认为已落实 Background scope 的仿射多边形边界。
+- 下一步应构造隔离的、受控 filterRes 源栅格测试，分别验证输入 Background 重采样与输出双线性重建；然后再决定是否需要在输出阶段保留区域覆盖信息。规范依据不足时不改变生产算法或集成期望。DEV-1075 仍 OPEN/P0；本轮未验证本地工作树、Go 版本或完整测试套件。
