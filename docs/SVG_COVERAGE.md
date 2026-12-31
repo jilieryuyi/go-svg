@@ -110,3 +110,10 @@ When a requirement changes, update the appropriate normative ledger with its exa
 - Latest main HEAD `87277f840e12c0f76e1d144be0d8eaf8c9b87dd2`; root `debug.log` blob `f8af9371da51f68372015c074dbb9c1008f3191a`. The log records `go vet` exit 0 and focused composed-affine BackgroundAlpha/BackgroundImage tests exit 1; device-raster controls pass while both filterRes sizes fail.
 - New feComposite `in` traces show boundary values in the primitive output raster (8×8 Alpha samples include red/alpha 128, 128, 121, and 0), followed by raster-to-device interpolation. Background input tap gating remains visible earlier in the trace. This refines the implementation diagnosis but does not establish a normative filterRes reconstruction model or prove the composite arithmetic is defective.
 - DEV-1075 remains OPEN/P0. No SVG 2 or SVG 1.1 normative row is upgraded, no conformance percentage is calculated, and no full-suite or independent-renderer result is claimed.
+
+
+## Verification boundary update (2026-12-31, filterRes edge support)
+
+- Latest main HEAD `dabb3e9c611abac42c96c10fe4255c0f84eb14f0`; root `debug.log` blob `c76edffa37d378abd0336d8614344f96358ad09a`. Only the debug log changed since the previous documentation checkpoint. Recorded `go vet` passes; focused BackgroundAlpha/BackgroundImage integration tests fail for both filterRes sizes, while device-raster controls pass.
+- The 8×8 trace shows Background source-tap support sums below 1 and a raster sample with both positive taps excluded, yielding transparent input to feComposite `in`. The primitive output then contains alpha samples 128, 128, 121, and 0; output reconstruction produces alpha 117. This points to filterRes input sample support at the enable-background boundary and subsequent reconstruction, not evidence of an incorrect feComposite formula.
+- BackgroundImage also receives non-target edge colors during output reconstruction. DEV-1075 remains OPEN/P0. No SVG 2/SVG 1.1 conformance row or percentage is upgraded; no full-suite or independent-renderer verification is claimed.
