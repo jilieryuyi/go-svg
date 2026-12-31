@@ -8645,3 +8645,12 @@ A new test-only independent geometry oracle was committed in `background_test.go
 - The log pulls the test worktree to `b4503122` and reruns the same focused BackgroundAlpha subtest and four-test affine/filterRes batch. It contains no new source change or new passing verification.
 - Both commands exit 1. Failures remain unchanged: BackgroundAlpha 8×8 (117,69,0,186) vs (128,64,0,192); BackgroundAlpha 13×11 (100,77,0,178) vs (128,64,0,192); BackgroundImage 8×8 (0,21,5,255) vs opaque black; BackgroundImage 13×11 (0,53,12,255) vs opaque black.
 - No production or test code change was made in this run. Do not treat the repeated run as progress toward closure; DEV-1077 remains P0/IN_PROGRESS. Next implementation task remains a direct regression test for the actual `compositeSurfaceOverBackground` captured edge representation, compared with the independent polygon/pixel-square oracle, before changing resampling semantics.
+
+
+### DEV-1077 — independent affine coverage oracle baseline passes (2027-01-01)
+
+- Latest root log inspected: `debug.log`, blob `750c516fa48574d6e9e7ba8e4d3906bd27291ca5` (598 bytes), recorded after pulling through `6b2f69e5b59a39cc555bb94d92462e46efb9a0ba`.
+- User-local command `go test -run '^TestBackgroundAffineCoverageOracleUsesExactPolygonPixelOverlap$' -count=1 -parallel=1 -timeout=180s .` exits 0; package reports `ok github.com/jilieryuyi/go-svg 0.044s`.
+- This validates the independent test-local polygon/pixel-square geometry oracle only. It does not exercise `compositeSurfaceOverBackground`, backdrop snapshot contents, BackgroundAlpha/Image filterRes sampling, or final output reconstruction. Earlier four-test integration failures remain unresolved.
+- Source review reconfirms `compositeSurfaceOverBackground` gates each device pixel using `backgroundPixelInRegion` (pixel-center membership) and explicitly documents that filterRes reconstruction has separate sampling support. Do not infer that polygon area should directly become bilinear tap weight.
+- No production/test code changed; assistant did not run Go tests locally. DEV-1077 remains P0/IN_PROGRESS. Next test must exercise actual capture behavior against the independent oracle, while separately asserting full-pixel interior and zero-overlap exterior behavior.
