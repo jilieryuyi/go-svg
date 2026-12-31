@@ -17086,7 +17086,8 @@ func TestTransformedNestedSVGFeImageAlternatesBothBackdropInputsWithoutLeaking(t
 		<defs>
 			` + innerFilter + `
 			<filter id="outer-dual-background">
-				<feBlend in="SourceGraphic" in2="BackgroundImage" mode="screen" result="outer-mixed"/>
+				<feImage href="#nested-target" result="nested-fragment"/>
+				<feBlend in="nested-fragment" in2="BackgroundImage" mode="screen" result="outer-mixed"/>
 				<feComposite in="outer-mixed" in2="BackgroundAlpha" operator="in"/>
 			</filter>
 			<svg id="nested-target" x="1" y="1" width="4" height="4"
