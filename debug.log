@@ -9,18 +9,22 @@ Already up to date.
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test -run '^(TestSVGFilterTurbulencePublicRenderMatchesIndependentPixelOracle|TestSVGFilterTurbulenceAnisotropicFilterResMatchesIndependentStitchedReference|TestTurbulenceLinearRGBConversionMatchesIndependentPartialAlphaReference)$' -count=1 -parallel=1 -timeout=180s . =====
---- FAIL: TestSVGFilterTurbulenceAnisotropicFilterResMatchesIndependentStitchedReference (0.00s)
-    filter_test.go:39155: anisotropic filterRes output differs from independent stitched reference at (9,0), channel 0: got=64 want=65
+===== C:\Program Files\Git\bin\bash.exe -c go test -run '^TestSVGFilterTurbulencePublicRenderMatchesIndependentPixelOracle$' -count=1 -parallel=1 -v -timeout=180s . =====
+=== RUN   TestSVGFilterTurbulencePublicRenderMatchesIndependentPixelOracle
+=== RUN   TestSVGFilterTurbulencePublicRenderMatchesIndependentPixelOracle/turbulence/sRGB
+=== RUN   TestSVGFilterTurbulencePublicRenderMatchesIndependentPixelOracle/turbulence/linearRGB
+    filter_test.go:39603: public Render pixel (2,0) = [68 126 72 148], independent linearRGB reference = [69 126 72 148]
+=== RUN   TestSVGFilterTurbulencePublicRenderMatchesIndependentPixelOracle/fractalNoise/sRGB
+    filter_test.go:39603: public Render pixel (8,0) = [58 65 98 167], independent sRGB reference = [58 66 98 167]
+=== RUN   TestSVGFilterTurbulencePublicRenderMatchesIndependentPixelOracle/fractalNoise/linearRGB
+    filter_test.go:39603: public Render pixel (8,0) = [103 109 132 167], independent linearRGB reference = [104 110 132 167]
 --- FAIL: TestSVGFilterTurbulencePublicRenderMatchesIndependentPixelOracle (0.00s)
+    --- PASS: TestSVGFilterTurbulencePublicRenderMatchesIndependentPixelOracle/turbulence/sRGB (0.00s)
     --- FAIL: TestSVGFilterTurbulencePublicRenderMatchesIndependentPixelOracle/turbulence/linearRGB (0.00s)
-        filter_test.go:39603: public Render pixel (2,0) = [68 126 72 148], independent linearRGB reference = [69 126 72 148]
     --- FAIL: TestSVGFilterTurbulencePublicRenderMatchesIndependentPixelOracle/fractalNoise/sRGB (0.00s)
-        filter_test.go:39603: public Render pixel (8,0) = [58 65 98 167], independent sRGB reference = [58 66 98 167]
     --- FAIL: TestSVGFilterTurbulencePublicRenderMatchesIndependentPixelOracle/fractalNoise/linearRGB (0.00s)
-        filter_test.go:39603: public Render pixel (8,0) = [103 109 132 167], independent linearRGB reference = [104 110 132 167]
 FAIL
-FAIL	github.com/jilieryuyi/go-svg	12.437s
+FAIL	github.com/jilieryuyi/go-svg	0.061s
 FAIL
 
 ===== exit 1 =====
