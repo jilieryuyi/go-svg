@@ -8181,3 +8181,12 @@ A new test-only independent geometry oracle was committed in `background_test.go
 - 13×11 trace：输入 sample (2,2) 中一个源 tap 权重 0.105690 被排除，其他 tap 权重合计 0.894310；feComposite raster (2,2)/(3,2) 分别为红色/alpha 0x7a/0x80；输出重建前两个透明 tap 权重合计 0.208333，最终红色恢复值 0x64。
 - 结论：零支持与部分支持是两种不同输入边界退化；输出阶段的透明 taps 是上游输入重建结果传播而来，不能据此直接修改输出权重。仍缺独立几何 oracle，DEV-1075 保持 OPEN/P0；不修改生产实现、断言或期望值。
 - 下一步：对变换后区域和设备像素单元做独立多边形相交/面积 oracle，覆盖中心内部分覆盖、中心外部分相交、边界零面积接触、完全外部；明确语义后再修改 source capture/filterRes 重建。用户日志仍包含 `git checkout .`，必须从 harness 删除。远程环境未运行 Go。
+
+
+### DEV-1075 — 完整复测再次确认 filterRes 回归（2026-12-31）
+
+- 日志 blob `7b877ccbf098bc7236971295d93272ae060a97f9`；被测源码 HEAD `3e3b063e0a26352373168a06ba276f0edfe99986`；日志提交 HEAD `806a706db24b57a40022e1e2aa40299323aae312`。
+- 两次完整定向运行均退出 1。verbose 运行明确确认 device-raster PASS；8×8 filterRes FAIL（`RGBA(117,69,0,186)`），13×11 anisotropic filterRes FAIL（`RGBA(100,77,0,178)`），期望均为 `RGBA(128,64,0,192)`。
+- Trace 与前一轮一致：8×8 输入 sample 的两个正权重源 tap 均被中心门控排除；13×11 输入 sample 部分 tap 被排除，随后 feComposite/output reconstruction 将透明 raster cell 传播到最终像素。没有新的规范语义证据。
+- 状态仍 OPEN/P0。下一步应停止重复集成复测，先在 `background_test.go` 建立独立几何 oracle（中心内部分覆盖、中心外部分相交、仅边界接触零面积、完全外部），并由独立手算几何预期验证；oracle 未运行前不改生产采样规则。
+- 日志仍包含 `git checkout .`；必须从测试 harness 移除。远程编辑环境未执行 Go，其他质量门禁均未知。
