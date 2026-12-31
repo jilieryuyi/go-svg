@@ -135,7 +135,7 @@ Already up to date.
     --- FAIL: TestComposedAffineNestedSVGRegionScopesBackgroundAlpha/filterRes-raster (0.00s)
     --- FAIL: TestComposedAffineNestedSVGRegionScopesBackgroundAlpha/anisotropic-fractional-filterRes (0.00s)
 FAIL
-FAIL	github.com/jilieryuyi/go-svg	0.077s
+FAIL	github.com/jilieryuyi/go-svg	0.097s
 FAIL
 
 ===== exit 1 =====
@@ -205,7 +205,7 @@ FAIL
 --- FAIL: TestComposedAffineNestedSVGRegionScopesBackgroundAlpha (0.00s)
     --- FAIL: TestComposedAffineNestedSVGRegionScopesBackgroundAlpha/filterRes-raster (0.00s)
 FAIL
-FAIL	github.com/jilieryuyi/go-svg	0.064s
+FAIL	github.com/jilieryuyi/go-svg	0.101s
 FAIL
 
 ===== exit 1 =====
