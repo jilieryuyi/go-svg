@@ -2104,3 +2104,19 @@ go test -run '^(TestComposedAffineNestedSVGRegionScopesBackgroundAlpha|TestCompo
 ```bash
 go test -run '^(TestComposedAffineNestedSVGRegionScopesBackgroundAlpha|TestComposedAffineNestedSVGRegionScopesBackgroundImage)$' -count=1 -parallel=1 -timeout=180s .
 ```
+
+
+## Latest root debug.log — filterRes edge support evidence (2026-12-31)
+
+- Latest main HEAD `dabb3e9c611abac42c96c10fe4255c0f84eb14f0`; root `debug.log` blob `c76edffa37d378abd0336d8614344f96358ad09a`. Since the previous documentation checkpoint, only `debug.log` changed (+10/-3); no production or test source changed.
+- Recorded `go vet` exit 0; focused test command exit 1. Device-raster controls pass. Both 8×8 and 13×11 filterRes variants fail for BackgroundAlpha and BackgroundImage.
+- In the 8×8 Alpha trace, Background input tap support sums are 0.75 at raster (1,1), 0.375 at (2,1), and 0.75 at (1,2); both positive taps for (2,2) are excluded by the region and the raster sample becomes transparent. The subsequent feComposite `in` output samples have alpha 128, 128, 121, and 0. Device (4,1) reconstruction weights 0.416667, 0.416667, 0.083333, and 0.083333 produce alpha 117.
+- This is stronger evidence that the issue is the support/eligibility of Background source taps when constructing filterRes samples, followed by reconstruction that mixes partially supported or transparent samples. It does not indicate an error in the feComposite `in` formula: the primitive output follows the sampled second-input alpha. The 13×11 trace also excludes an in-region sample's source tap with weight 0.105690. BackgroundImage output remains contaminated by non-target edge colors.
+- Actual Alpha pixels remain `RGBA(117,69,0,186)` (8×8) and `RGBA(100,77,0,178)` (13×11), expected `RGBA(128,64,0,192)`. BackgroundImage is `RGBA(0,21,5,255)` and `RGBA(0,53,12,255)`, expected opaque black. DEV-1075 remains OPEN/P0.
+- Next investigation: verify coordinate mapping and tap support at the enable-background boundary for each filterRes sample, using isolated sampler tests before changing production behavior. Do not change feComposite arithmetic, weaken expected pixels, or assume an area-coverage rule without normative evidence. The remote editing environment did not run Go locally.
+
+**Next targeted command:**
+
+```bash
+go test -run '^(TestComposedAffineNestedSVGRegionScopesBackgroundAlpha|TestComposedAffineNestedSVGRegionScopesBackgroundImage)$' -count=1 -parallel=1 -timeout=180s .
+```
