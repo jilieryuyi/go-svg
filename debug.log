@@ -6,12 +6,13 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-svg
-   2c61ba108..67e2e471a  main       -> origin/main
-Updating 2c61ba108..67e2e471a
+   c6e790c8c..9e7129d6d  main       -> origin/main
+Updating c6e790c8c..9e7129d6d
 Fast-forward
- docs/DEVELOPMENT_PLAN.md |  9 +++++++++
- docs/TESTING.md          | 16 ++++++++++++++++
- 2 files changed, 25 insertions(+)
+ background_test.go       |  6 ++++++
+ docs/DEVELOPMENT_PLAN.md |  6 ++++++
+ docs/TESTING.md          | 15 +++++++++++++++
+ 3 files changed, 27 insertions(+)
 
 ===== exit 0 =====
 
@@ -23,6 +24,8 @@ Fast-forward
 === RUN   TestBackgroundAffineCoverageOracleUsesExactPolygonPixelOverlap/right-half-covered
 === RUN   TestBackgroundAffineCoverageOracleUsesExactPolygonPixelOverlap/outside-point-touch
 === RUN   TestBackgroundAffineCoverageOracleUsesExactPolygonPixelOverlap/outside-edge-touch
+=== RUN   TestBackgroundAffineCoverageOracleUsesExactPolygonPixelOverlap/filterres-tap-2-3-edge-only
+=== RUN   TestBackgroundAffineCoverageOracleUsesExactPolygonPixelOverlap/filterres-tap-3-3-half-overlap
 === RUN   TestBackgroundAffineCoverageOracleUsesExactPolygonPixelOverlap/center-outside-partial-overlap
 --- PASS: TestBackgroundAffineCoverageOracleUsesExactPolygonPixelOverlap (0.00s)
     --- PASS: TestBackgroundAffineCoverageOracleUsesExactPolygonPixelOverlap/left-half-covered (0.00s)
@@ -31,9 +34,11 @@ Fast-forward
     --- PASS: TestBackgroundAffineCoverageOracleUsesExactPolygonPixelOverlap/right-half-covered (0.00s)
     --- PASS: TestBackgroundAffineCoverageOracleUsesExactPolygonPixelOverlap/outside-point-touch (0.00s)
     --- PASS: TestBackgroundAffineCoverageOracleUsesExactPolygonPixelOverlap/outside-edge-touch (0.00s)
+    --- PASS: TestBackgroundAffineCoverageOracleUsesExactPolygonPixelOverlap/filterres-tap-2-3-edge-only (0.00s)
+    --- PASS: TestBackgroundAffineCoverageOracleUsesExactPolygonPixelOverlap/filterres-tap-3-3-half-overlap (0.00s)
     --- PASS: TestBackgroundAffineCoverageOracleUsesExactPolygonPixelOverlap/center-outside-partial-overlap (0.00s)
 PASS
-ok  	github.com/jilieryuyi/go-svg	0.097s
+ok  	github.com/jilieryuyi/go-svg	0.946s
 
 ===== exit 0 =====
 
@@ -163,7 +168,7 @@ ok  	github.com/jilieryuyi/go-svg	0.097s
     --- FAIL: TestComposedAffineNestedSVGRegionScopesBackgroundAlpha/filterRes-raster (0.00s)
     --- FAIL: TestComposedAffineNestedSVGRegionScopesBackgroundAlpha/anisotropic-fractional-filterRes (0.00s)
 FAIL
-FAIL	github.com/jilieryuyi/go-svg	0.114s
+FAIL	github.com/jilieryuyi/go-svg	0.113s
 FAIL
 
 ===== exit 1 =====
