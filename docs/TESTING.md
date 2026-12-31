@@ -2723,3 +2723,12 @@ go test -run '^(TestBackgroundAffineCoverageOracleUsesExactPolygonPixelOverlap|T
 - The log reruns the previously recorded focused BackgroundAlpha test and four-test affine/filterRes batch after pulling `b4503122`; both commands exit 1. Pixel failures are unchanged: Alpha 8×8 (117,69,0,186) vs (128,64,0,192); Alpha 13×11 (100,77,0,178) vs (128,64,0,192); Image 8×8 (0,21,5,255) vs black; Image 13×11 (0,53,12,255) vs black.
 - This is repeated failing evidence, not a new source fix or passing verification. No assistant-side Go tests were run. Build, vet, full suite, race, fuzz, and coverage remain unverified.
 - Next targeted test should assert the real `compositeSurfaceOverBackground` edge snapshot against the independent polygon oracle before changing filterRes reconstruction.
+
+
+## DEV-1077 — independent affine coverage oracle baseline (2027-01-01)
+
+- Latest root `debug.log` blob `750c516fa48574d6e9e7ba8e4d3906bd27291ca5` (598 bytes) records the focused command `go test -run '^TestBackgroundAffineCoverageOracleUsesExactPolygonPixelOverlap$' -count=1 -parallel=1 -timeout=180s .`.
+- User-local result: package `ok github.com/jilieryuyi/go-svg 0.044s`, exit 0.
+- Scope is limited to the independent test-local polygon/pixel-square oracle. It does not exercise production backdrop capture or filterRes reconstruction, so it does not resolve the previously recorded BackgroundAlpha/Image integration failures.
+- Source inspection: `compositeSurfaceOverBackground` uses pixel-center `backgroundPixelInRegion` to gate device-pixel accumulation. Next regression should observe this real function's output for partial-overlap, full-interior, and zero-overlap pixels, compared against the independent oracle. Keep filterRes sampling as a separate subsequent test.
+- No assistant-side Go test run and no production/test patch in this turn. Build, vet, full suite, race, fuzz, and coverage remain unverified.
