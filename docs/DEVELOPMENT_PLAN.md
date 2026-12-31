@@ -8543,3 +8543,12 @@ A new test-only independent geometry oracle was committed in `background_test.go
 - Status: IN_PROGRESS. No production/test source change; no local Go test was run by the assistant. This documentation update records the user's committed log and remote source inspection only. Full suite remains known-failing from the prior broad baseline; build/vet/race/coverage/fuzz remain unverified.
 - Next: rerun the integration fixture with the three existing BackgroundAlpha/Image equivalence guards, then add a deterministic pixel-coverage oracle for transformed-region/pixel-square intersections before implementing any production change.
 - Next command is recorded in `docs/TESTING.md` under the matching 2027-01-01 execution record.
+
+
+### DEV-1077 — four-test affine/filterRes rerun narrows but does not close the defect (2027-01-01)
+
+- Latest root `debug.log` blob `4a0403c317b9f257f6cd7b7ef712366137dc3e6b` at `main` HEAD `1f455dc44b318b7d639dcf33e6c9b6f16e577a6f` records the four-test rerun. Device-raster passes; the two filterRes subtests fail; the three BackgroundAlpha/Image equivalence guards pass. Package exit 1.
+- 8x8 trace proves a filterRes center inside the transformed region can have zero accepted device-pixel-center taps; its BackgroundAlpha input sample remains transparent. This is a concrete failure in the current center-mask/tap-gating sampling contract.
+- 13x11 trace also shows a partial-alpha SourceGraphic edge tap (143/255, weight 0.105690), while BackgroundAlpha retains 0.894310 of its bilinear tap weight. Treat the anisotropic output as potentially involving both input resamplers; do not attribute it solely to BackgroundAlpha or change expected pixels.
+- No source/test code changed in the tested commit; only `debug.log` changed since the preceding docs commit. No local tests were run by the assistant.
+- Status remains IN_PROGRESS / P0. Next isolate the exact BackgroundAlpha and SourceGraphic contributions with the existing edge-coverage sampler test and the three passing equivalence guards. The exact command is in `docs/TESTING.md` under this execution record.
