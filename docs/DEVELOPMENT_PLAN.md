@@ -8492,3 +8492,12 @@ A new test-only independent geometry oracle was committed in `background_test.go
 - Failure diagnostics span Filter/background snapshot, ClipPath, nested SVG viewport, CSS, Pattern, Marker, image, paint, and gradient modules. This is a failing broad baseline, not a passing verification gate.
 - Next: isolate the first four named background-snapshot tests as a small deterministic cluster; capture verbose output, identify shared lifecycle/state divergence, and fix the earliest common cause before expanding to dependent failures. Avoid bulk expected-value changes.
 - Build, vet, race, coverage, and fuzz remain unverified by this log.
+
+
+### Background snapshot isolation — narrowed failure evidence (2027-01-01)
+
+- Latest user log `84b3cbd7d189449900ba3ef04114fd2776feeb2b` confirms all four selected background tests fail. The device-raster subtests of the two composed-affine tests pass, while both filterRes variants fail with pixel differences. Prioritize the affine filterRes sampler/coordinate mapping, not the device-raster path.
+- The nested combined-input test changes pixels outside the nested primitive subregion relative to its control render. Investigate whether nested feImage evaluation mutates/publishes the caller's complete BackgroundImage/BackgroundAlpha snapshot or leaks a nested output outside the primitive region.
+- The late-failure cache test unexpectedly returns nil instead of `ErrTemporaryPixelLimit`; verify allocation counts and the test's intended budget threshold before deciding whether the renderer or fixture is wrong.
+- Do not combine these into one assumed root cause. First isolate `TestComposedAffineNestedSVGRegionScopesBackgroundAlpha` and derive sample inclusion from the transformed enable-background region. Then address nested snapshot publication and allocation-failure retry independently.
+- Broad test baseline remains failing; no coverage/verification gate can be closed.
