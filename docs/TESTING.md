@@ -2486,3 +2486,19 @@ go test -run '^TestComposedAffineNestedSVGRegionScopesBackgroundAlpha$' -count=1
 ```bash
 go test -run '^(TestComposedAffineNestedSVGFilterReadsBothBackgroundInputsFromSameRegion|TestComposedAffineNestedSVGBackgroundInputsShareHalfOpenRegionEdges|TestBackgroundAlphaFilterResMatchesBackgroundImageAcrossAffineRegionEdges|TestPatternedAffineBackgroundAlphaMatchesImageAtFilterRes|TestCapturedAffineBackgroundAlphaMatchesImageAtFilterRes|TestAffineFilterResBackgroundInputsFollowFilterToDevice)$' -count=1 -parallel=1 -v -timeout=180s .
 ```
+
+
+## Affine/filterRes related regression batch — six tests passed (2027-01-01)
+
+- Latest root `debug.log` blob: `515e987253e4a7ef76059ba3b02505ffabc4f01c`, at `main` HEAD `5e5d1a2a3c5944bfeec0fb6bc9aafb884192641a`.
+- Exact command executed: `go test -run '^(TestComposedAffineNestedSVGFilterReadsBothBackgroundInputsFromSameRegion|TestComposedAffineNestedSVGBackgroundInputsShareHalfOpenRegionEdges|TestBackgroundAlphaFilterResMatchesBackgroundImageAcrossAffineRegionEdges|TestPatternedAffineBackgroundAlphaMatchesImageAtFilterRes|TestCapturedAffineBackgroundAlphaMatchesImageAtFilterRes|TestAffineFilterResBackgroundInputsFollowFilterToDevice)$' -count=1 -parallel=1 -v -timeout=180s .`
+- All six named tests have explicit `=== RUN` and `--- PASS` entries; package result `PASS`, exit 0, 0.054s.
+- This confirms the isolated affine-region edge rules, BackgroundImage/BackgroundAlpha resampling equivalence, captured-background input equivalence, and filter-to-device mapping fixtures pass. It does **not** prove the earlier integration failure is fixed: this commit changed only `debug.log`, no production or test source was changed, and `TestComposedAffineNestedSVGRegionScopesBackgroundAlpha` was not rerun.
+- Keep the zero-valid-tap explanation as a plausible diagnosis from the prior trace, not a confirmed global defect: these six tests pass and do not reproduce the original integration failure. The next step is to rerun the exact failing integration test against this HEAD and compare its trace before changing the sampler.
+- Assistant did not execute Go tests locally; results are read from the user-provided repository log.
+
+**Next command:**
+
+```bash
+go test -run '^TestComposedAffineNestedSVGRegionScopesBackgroundAlpha$' -count=1 -parallel=1 -v -timeout=180s .
+```
