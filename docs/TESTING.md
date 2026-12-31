@@ -2569,3 +2569,21 @@ go test -run '^(TestComposedAffineNestedSVGRegionScopesBackgroundAlpha|TestBackg
 ```bash
 go test -run '^(TestComposedAffineNestedSVGRegionScopesBackgroundAlpha|TestFilterResampleFilterSurfaceToRasterCarriesDeviceEdgeCoverage|TestBackgroundAlphaFilterResMatchesBackgroundImageAcrossAffineRegionEdges|TestPatternedAffineBackgroundAlphaMatchesImageAtFilterRes|TestCapturedAffineBackgroundAlphaMatchesImageAtFilterRes)$' -count=1 -parallel=1 -v -timeout=180s .
 ```
+
+
+## Affine/filterRes five-test rerun — isolated edge-coverage guard passes; integration remains failing (2027-01-01)
+
+- Latest root debug.log blob: f253b9710145836ae6ab2be7deceabb9d5ec064e; tested source HEAD: 249f47b1784285357740d1517c9aa3c7fffe6680.
+- The five-test command ran. TestComposedAffineNestedSVGRegionScopesBackgroundAlpha still fails both filterRes variants; device-raster passes. Four auxiliary tests pass, including the newly selected TestFilterResampleFilterSurfaceToRasterCarriesDeviceEdgeCoverage. Package exit 1.
+- 8x8 filterRes trace: BackgroundAlpha raster sample (2,2) has an in-region center but both positive-weight device taps (2,3) and (3,3) are rejected by the transformed region center mask; weightSum is zero and this input sample remains transparent. At the same sample, SourceGraphic taps are fully opaque red. The BackgroundAlpha loss is therefore directly present in the 8x8 failing path.
+- 13x11 trace: BackgroundAlpha sample (2,2) retains 0.894310 of its bilinear weight and is renormalized to half-alpha green (128/128). SourceGraphic at the corresponding raster sample has a partially covered edge tap (143/255) with weight 0.105690; the resulting SourceGraphic sample is 243/255 opaque red. Filter compositing produces red 122/255 rather than 128/255 before output resampling. Thus the anisotropic mismatch has a separate SourceGraphic edge contribution in addition to the BackgroundAlpha sampling behavior.
+- The new edge-coverage test in filter_test.go constructs an 8x8 opaque source with one alpha-143 pixel, resamples it through the same 13x11 affine mapping, and expects alpha 243 at raster (2,2). Its comment explicitly limits its claim to bilinear propagation; it does not establish the normative SVG filterRes reconstruction rule or prove the real nested-SVG SourceGraphic edge is correctly rasterized.
+- The three BackgroundAlpha/Image equivalence guards remain green. These are useful regression guards, not an oracle for the composed nested-SVG fixture. Do not change expected pixels or remove center/tap region gating without an independently derived coverage rule.
+- Compare from previous docs HEAD 4d47e8fcb7ca7e1f9386b27511fbb7669ca064c3 to tested HEAD shows only debug.log changed. No production or test source was changed in the tested commit. Assistant did not execute Go tests locally; results are read from the committed user-local log.
+- Next: build an independent geometric oracle for transformed region coverage and separately validate SourceGraphic raster coverage at the canvas/viewport edge. Then use that oracle to decide whether to preserve partial area coverage, sample the continuous clipped backdrop, or apply another spec-consistent reconstruction. DEV-1077 remains IN_PROGRESS.
+
+**Next command — rerun only the failing integration variants with the edge and equivalence guards retained:**
+
+```bash
+go test -run '^(TestComposedAffineNestedSVGRegionScopesBackgroundAlpha|TestFilterResampleFilterSurfaceToRasterCarriesDeviceEdgeCoverage|TestBackgroundAlphaFilterResMatchesBackgroundImageAcrossAffineRegionEdges|TestPatternedAffineBackgroundAlphaMatchesImageAtFilterRes|TestCapturedAffineBackgroundAlphaMatchesImageAtFilterRes)$' -count=1 -parallel=1 -v -timeout=180s .
+```
