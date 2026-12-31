@@ -8247,3 +8247,12 @@ A new test-only independent geometry oracle was committed in `background_test.go
 - 新输出轨迹直接显示 device (4,1) 的输出重采样在 8×8 情况下以 0.416667/0.416667/0.083333/0.083333 混合四个 filterRes taps，其中 (2,2) 是透明值；13×11 情况下混合到含绿色/蓝色的边界结果。输入端的 Background tap 门控与输出端的 filterRes 重建共同影响最终像素，不能只把误差归因于输出 AABB 或单一阶段。
 - 当前实现还包含 resampleFilterSurfaceToDeviceWithinFloatRegion，但其 primitiveRegion 是 filter primitive raster bounds；它并不等同于 transformed enable-background polygon。不得把该函数注释中的 hard subregion 误认为已落实 Background scope 的仿射多边形边界。
 - 下一步应构造隔离的、受控 filterRes 源栅格测试，分别验证输入 Background 重采样与输出双线性重建；然后再决定是否需要在输出阶段保留区域覆盖信息。规范依据不足时不改变生产算法或集成期望。DEV-1075 仍 OPEN/P0；本轮未验证本地工作树、Go 版本或完整测试套件。
+
+
+### DEV-1075 — 最新 tap 轨迹复核（2026-12-31）
+
+- 最新根目录日志 blob `b87bcfba8f8c2835b1fd55edcaee218bce9d31f7`；日志提交 `c60fb7f4421ed78505dbaedd7f5ec78f9e7a3748`。记录的 `go vet` 退出 0；组合 BackgroundAlpha/BackgroundImage 定向测试退出 1。
+- 新 trace 显示 8×8 输入端 Background 重采样时，部分双线性 tap 被区域中心门控排除，剩余 tap 权重被重新归一化；例如 raster (1,1) 仅保留权重 0.75，raster (2,1) 仅保留 0.375，raster (2,2) 的正权重 tap 全部排除。13×11 对应 sample 也出现部分支持。
+- 输出端 8×8 device (4,1) 仍混合四个 filterRes taps（权重 0.416667/0.416667/0.083333/0.083333），其中一个 tap 为透明；BackgroundImage 情况下边界 tap 含非预期绿色。两阶段证据进一步支持输入 tap eligibility 与输出重建共同传播误差的诊断。
+- 集成像素仍失败：Alpha 8×8 `RGBA(117,69,0,186)`、13×11 `RGBA(100,77,0,178)`；BackgroundImage 8×8 `RGBA(0,21,5,255)`、13×11 `RGBA(0,53,12,255)`。device-raster 控制通过。
+- 尚无规范证据证明应使用像素面积覆盖，也不能把 tap 中心门控直接替换为面积权重。DEV-1075 保持 OPEN/P0；不改生产算法或集成期望。下一步应先建立输入端与输出端各自的受控采样器测试，并保留跨 scope 不泄漏断言。远程编辑环境未执行 Go。
