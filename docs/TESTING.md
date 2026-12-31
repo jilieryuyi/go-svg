@@ -1872,3 +1872,21 @@ go test -run '^TestComposedAffineNestedSVGRegionScopesBackgroundAlpha/anisotropi
 - **Change boundary:** no production code or test assertions changed. DEV-1075 remains OPEN/P0 pending a semantics-preserving fix and focused verification.
 - **Next:** compare the device-raster control against the 8×8 case and add a minimal geometric fixture/oracle that records both (a) whether the filter sample center is inside the affine region and (b) whether each source pixel cell intersects it. Use that to decide the source capture support policy before changing `resampleBackgroundFilterSurfaceToRaster`.
 - **Next command:** `go test -run '^TestComposedAffineNestedSVGRegionScopesBackgroundAlpha/(device-raster|filterRes-raster)$' -count=1 -parallel=1 -v -timeout=180s .`.
+
+
+## 2026-12-31 — DEV-1075 最新 debug.log 复核（main HEAD 2419888）
+
+- **仓库状态来源：** GitHub `main` 当前 HEAD 为 `241988838c79ff7cdcff2b6defd5220aece91fa7`（提交信息 `debug test`），父提交为 `5e5bdc4651ad3328838845db0277552ce8ff2ff7`；根目录 `debug.log` blob 为 `20f37bba00c8aec0fc55407cbaddda78ed51b913`。日志显示测试前执行了 `git checkout .` 和 `git pull`，未记录测试前工作区状态、Go 版本或明确的测试源码 HEAD。
+- **第一次命令：** `go test -run '^TestComposedAffineNestedSVGRegionScopesBackgroundAlpha$' -count=1 -parallel=1 -timeout=180s .`，退出码 1，用时约 0.127s。device-raster 未列为失败；filterRes-raster 实际像素为 `RGBA(117,69,0,186)`，期望 `RGBA(128,64,0,192)`；anisotropic-fractional-filterRes 实际为 `RGBA(100,77,0,178)`，期望 `RGBA(128,64,0,192)`。
+- **第二次命令：** `go test -run '^(TestComposedAffineNestedSVGRegionScopesBackgroundAlpha|TestBackgroundRegionUsesComposedRotationAndShearMapping|TestBackgroundAlphaFilterRegionAndPostFilterClipComposeIndependently)$' -count=1 -parallel=1 -timeout=180s .`，退出码 1，用时约 0.134s；仍由上述两个 filterRes 子测试失败。日志没有单独列出另外两个测试的失败，但不能仅凭合并输出把它们登记为独立 PASS。
+- **源码证据：** `filter.go:9680` 的 `resampleBackgroundFilterSurfaceToRaster` 先按连续 filterRes 样本中心调用 `backgroundPointInRegion`，再按设备像素中心调用 `backgroundPixelInRegion` 过滤双线性 taps，并对保留权重归一化。当前日志中 8×8 样本中心在区域内，但两个正权重 tap 均被中心门控排除，导致该 BackgroundAlpha raster cell 透明；13×11 案例存在部分 tap 支持。该证据确认采样支持域不一致，尚不能单独决定规范正确的覆盖模型。
+- **验证边界：** 本轮是对用户提交的日志进行复核，远程 GitHub 编辑环境没有运行 Go 命令。日志未报告 build、vet、全量测试、race、coverage、fuzz、benchmark 或独立渲染器对照；这些均为未执行/未知，不能推断通过。
+- **结论：** DEV-1075 继续 OPEN/P0。没有修改生产代码、测试或像素期望。不得删除区域保护、无条件归一化空 tap 集合或修改预期像素。
+- **Harness 安全：** 日志再次包含 `git checkout .`，该命令可能覆盖用户已有的 tracked 修改；后续测试脚本必须移除。每轮记录测试前 `git status --short`、HEAD、分支和 `go version`，但不得用破坏性命令清理工作区。
+- **下一步：** 先对照 device-raster 与 8×8 filterRes，建立独立几何 oracle，明确变换后 enable-background 区域与源设备像素单元的相交关系；分别断言采样中心归属、源像素单元覆盖和区域外不泄漏，再决定生产采样策略。保持 feComposite 公式和现有像素期望不变。
+
+**下一条定向命令：**
+
+```bash
+go test -run '^TestComposedAffineNestedSVGRegionScopesBackgroundAlpha/(device-raster|filterRes-raster)$' -count=1 -parallel=1 -v -timeout=180s .
+```
