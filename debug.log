@@ -6,20 +6,16 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-svg
-   cf434064b..b430f0f2c  main       -> origin/main
-Updating cf434064b..b430f0f2c
+   fbc7e371c..a1f558778  main       -> origin/main
+Updating fbc7e371c..a1f558778
 Fast-forward
- docs/DEVELOPMENT_PLAN.md |  9 +++++++++
+ docs/DEVELOPMENT_PLAN.md |  8 ++++++++
  docs/TESTING.md          | 14 ++++++++++++++
- filter_test.go           |  3 +--
- 3 files changed, 24 insertions(+), 2 deletions(-)
+ 2 files changed, 22 insertions(+)
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test -run '^TestSVGFilterMaskClipCompositionPreservesPartialAlpha$' -count=1 -parallel=1 -v -timeout=180s . =====
-=== RUN   TestSVGFilterMaskClipCompositionPreservesPartialAlpha
---- PASS: TestSVGFilterMaskClipCompositionPreservesPartialAlpha (0.00s)
-PASS
-ok  	github.com/jilieryuyi/go-svg	0.932s
+===== C:\Program Files\Git\bin\bash.exe -c go test -run '^(TestSVGFilterDeviceCompositePreservesPremultipliedChannels|TestSVGFilterArithmeticFinalDeviceCompositeNormalizesExtendedChannels|TestSVGFilterTurbulencePublicRenderMatchesIndependentPixelOracle|TestSVGFilterBlendModesPreservePremultipliedAlpha|TestSVGFilterCompositeOperatorsUsePremultipliedPorterDuffMath|TestFilterAppliesElementOpacityAfterPrimitives|TestFilteredGroupOpacityIsAppliedAfterFilter|TestSVGFilterOutputIsConstrainedByTransformedClipPath|TestSVGFilterMaskClipCompositionPreservesPartialAlpha)$' -count=1 -parallel=1 -timeout=180s . =====
+ok  	github.com/jilieryuyi/go-svg	0.079s
 
 ===== exit 0 =====
