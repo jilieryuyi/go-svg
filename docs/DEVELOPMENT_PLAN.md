@@ -8208,3 +8208,9 @@ A new test-only independent geometry oracle was committed in `background_test.go
 - 该结果验证独立几何计算，不确立 SVG Background/filterRes 的面积覆盖规范语义。DEV-1075 仍 OPEN/P0；生产实现和集成像素断言保持不变。
 - 下一步将实际 filterRes sample/tap 几何投影到独立 oracle，区分中心门控、双线性 tap 和像素单元交叠；查明规范允许的输入重采样规则后才修改生产采样器。
 - 目前仅该 oracle 定向测试已验证；完整构建、静态检查和全量测试状态未知。测试 harness 仍须移除 `git checkout .`。
+
+### DEV-1075 — 实际 filterRes 源 tap 的几何对应（2026-12-31）
+
+- 最新日志显示 8×8 raster sample (2,2) 对设备源 tap (2,3)/(3,3) 分配权重 0.25/0.75，但两个 tap 都被中心区域门控排除。独立多边形裁剪表明像素单元 [2,3]×[3,4] 仅边界接触（面积 0），[3,4]×[3,4] 有 0.5 正面积交叠；后者中心正落在半开边界上。
+- 已将这两个真实 tap 单元加入 TestBackgroundAffineCoverageOracleUsesExactPolygonPixelOverlap，生产采样器保持不变。新增断言尚待运行。
+- 该证据定位到中心采样门控可能丢弃部分覆盖像素，但不等于规范要求面积覆盖或改变双线性权重。DEV-1075 保持 OPEN/P0。
