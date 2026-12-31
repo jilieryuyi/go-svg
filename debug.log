@@ -5,7 +5,12 @@ Updated 0 paths from the index
 ===== exit 0 =====
 
 ===== git pull =====
-Already up to date.
+From https://github.com/jilieryuyi/go-svg
+   f3eb0342d..5f52912e9  main       -> origin/main
+Updating f3eb0342d..5f52912e9
+Fast-forward
+ filter_test.go | 18 +++++++++++-------
+ 1 file changed, 11 insertions(+), 7 deletions(-)
 
 ===== exit 0 =====
 
@@ -14,13 +19,13 @@ Already up to date.
     filter_test.go:39155: anisotropic filterRes output differs from independent stitched reference at (9,0), channel 0: got=64 want=65
 --- FAIL: TestSVGFilterTurbulencePublicRenderMatchesIndependentPixelOracle (0.00s)
     --- FAIL: TestSVGFilterTurbulencePublicRenderMatchesIndependentPixelOracle/turbulence/linearRGB (0.00s)
-        filter_test.go:39599: public Render pixel (2,0) = [68 126 72 148], independent linearRGB reference = [69 126 72 148]
+        filter_test.go:39603: public Render pixel (2,0) = [68 126 72 148], independent linearRGB reference = [69 126 72 148]
     --- FAIL: TestSVGFilterTurbulencePublicRenderMatchesIndependentPixelOracle/fractalNoise/sRGB (0.00s)
-        filter_test.go:39599: public Render pixel (8,0) = [58 65 98 167], independent sRGB reference = [58 66 98 167]
+        filter_test.go:39603: public Render pixel (8,0) = [58 65 98 167], independent sRGB reference = [58 66 98 167]
     --- FAIL: TestSVGFilterTurbulencePublicRenderMatchesIndependentPixelOracle/fractalNoise/linearRGB (0.00s)
-        filter_test.go:39599: public Render pixel (8,0) = [103 109 132 167], independent linearRGB reference = [104 110 132 167]
+        filter_test.go:39603: public Render pixel (8,0) = [103 109 132 167], independent linearRGB reference = [104 110 132 167]
 FAIL
-FAIL	github.com/jilieryuyi/go-svg	0.078s
+FAIL	github.com/jilieryuyi/go-svg	0.997s
 FAIL
 
 ===== exit 1 =====
