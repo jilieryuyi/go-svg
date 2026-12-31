@@ -261,7 +261,7 @@ Already up to date.
 === RUN   TestBackgroundAlphaFilterResMatchesBackgroundImageAcrossAffineRegionEdges
 --- PASS: TestBackgroundAlphaFilterResMatchesBackgroundImageAcrossAffineRegionEdges (0.00s)
 FAIL
-FAIL	github.com/jilieryuyi/go-svg	0.060s
+FAIL	github.com/jilieryuyi/go-svg	0.064s
 FAIL
 
 ===== exit 1 =====
