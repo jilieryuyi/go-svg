@@ -30691,10 +30691,9 @@ func TestSVGFilterLinearRGBSingleInputScratchRollsBackOnOutputAllocationFailure(
 // Consolidated from filter_mask_test.go
 // --- Consolidated from filter_mask_clip_color_interpolation_render_test.go ---
 func TestSVGFilterMaskClipCompositionPreservesPartialAlpha(t *testing.T) {
-	t.Setenv("GO_SVG_MASK_RETRY_TRACE", "1")
 	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="24" height="12">
 		<defs>
-			<mask id="half" mask-type="alpha">
+			<mask id="half" mask-type="alpha" maskContentUnits="objectBoundingBox">
 				<rect width="1" height="1" fill="white" opacity=".5"/>
 			</mask>
 			<clipPath id="left">
