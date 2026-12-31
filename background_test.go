@@ -19774,6 +19774,12 @@ func TestBackgroundAffineCoverageOracleUsesExactPolygonPixelOverlap(t *testing.T
 		{name: "right-half-covered", pixel: image.Rect(4, 2, 5, 3), want: 0.5},
 		{name: "outside-point-touch", pixel: image.Rect(2, 1, 3, 2), want: 0},
 		{name: "outside-edge-touch", pixel: image.Rect(5, 0, 6, 1), want: 0},
+		// These two cells are the actual positive-weight BackgroundAlpha
+		// source taps observed at filterRes raster (2,2). The first only
+		// touches the transformed region; the second overlaps it by 1/2,
+		// although its pixel center lies exactly on the excluded boundary.
+		{name: "filterres-tap-2-3-edge-only", pixel: image.Rect(2, 3, 3, 4), want: 0},
+		{name: "filterres-tap-3-3-half-overlap", pixel: image.Rect(3, 3, 4, 4), want: 0.5},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			if got := backgroundTestAffinePixelCoverage(transform, rect, tc.pixel); math.Abs(got-tc.want) > 1e-12 {
