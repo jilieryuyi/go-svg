@@ -2653,3 +2653,11 @@ go test -run '^(TestComposedAffineNestedSVGRegionScopesBackgroundAlpha|TestFilte
 - Same five-test batch: device-raster PASS; filterRes-raster and anisotropic-fractional-filterRes FAIL; four guard tests PASS; package exit 1. Pixels remain (117,69,0,186) and (100,77,0,178), expected (128,64,0,192).
 - 8x8 trace repeats the zero accepted BackgroundAlpha taps at raster (2,2), while SourceGraphic taps are opaque. 13x11 repeats BackgroundAlpha weightSum 0.894310 and SourceGraphic edge tap alpha 143/255 at weight 0.105690. No new root cause; output resampling still contributes to final results.
 - Geometric polygon/pixel-square oracle remains unimplemented. No source/test edits justified; assistant did not execute Go tests locally. DEV-1077 remains IN_PROGRESS/P0.
+
+
+## DEV-1077 — repeated filterRes reproduction on latest docs baseline (2027-01-01)
+
+- Root debug.log blob: 3822784d9b0829cc5af87396980722ab5e379040; log commit/current HEAD: 22265438efdb4e33ccd9590a817b968b872a4eab. The log explicitly pulls and tests 48f77a1b7dbdea2eccf534becf7498b6e9d42ae2. Compare 48f77a1...2226543 shows only debug.log changed (+4/-4); no source/test/doc changes in that tested commit.
+- Five-test batch unchanged: device-raster PASS; filterRes-raster and anisotropic-fractional-filterRes FAIL; four auxiliary tests PASS; package exit 1. Actual pixels remain (117,69,0,186) and (100,77,0,178), expected (128,64,0,192).
+- 8x8 trace confirms BackgroundAlpha sample raster (2,2) rejects both positive taps (weights 0.25 and 0.75), producing weightSum zero; SourceGraphic at the same raster coordinate has opaque taps. 13x11 trace confirms BackgroundAlpha weightSum 0.894310 and SourceGraphic edge tap alpha 143/255 at weight 0.105690. No new root cause.
+- Geometric polygon/pixel-square oracle remains unimplemented. No source/test modifications; assistant did not run Go tests locally. DEV-1077 remains IN_PROGRESS/P0.
