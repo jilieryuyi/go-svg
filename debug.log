@@ -6,8 +6,8 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-svg
-   9480a6deb..6fa2eb5ca  main       -> origin/main
-Updating 9480a6deb..6fa2eb5ca
+   2fd2d5062..8dc2533bf  main       -> origin/main
+Updating 2fd2d5062..8dc2533bf
 Fast-forward
  docs/DEVELOPMENT_PLAN.md |  9 +++++++++
  docs/TESTING.md          | 17 +++++++++++++++++
@@ -149,7 +149,7 @@ Fast-forward
 === RUN   TestFilterResampleFilterSurfaceToRasterCarriesDeviceEdgeCoverage
 --- PASS: TestFilterResampleFilterSurfaceToRasterCarriesDeviceEdgeCoverage (0.00s)
 FAIL
-FAIL	github.com/jilieryuyi/go-svg	0.065s
+FAIL	github.com/jilieryuyi/go-svg	0.059s
 FAIL
 
 ===== exit 1 =====
