@@ -9,7 +9,68 @@ Already up to date.
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test -run '^(TestMultiLevelFeImageBackgroundAlphaFailureRestoresAllScopesForRetry|TestMultilevelNestedFeImageBackdropScopesRemainIsolated|TestMultilevelNestedFeImageDualBackdropReadsRemainIsolated)$' -count=1 -parallel=1 -timeout=180s . =====
-ok  	github.com/jilieryuyi/go-svg	0.068s
+===== C:\Program Files\Git\bin\bash.exe -c go test -run '^(TestSVGFilterDeviceCompositePreservesPremultipliedChannels|TestSVGFilterArithmeticFinalDeviceCompositeNormalizesExtendedChannels|TestSVGFilterTurbulencePublicRenderMatchesIndependentPixelOracle|TestSVGFilterBlendModesPreservePremultipliedAlpha|TestSVGFilterCompositeOperatorsUsePremultipliedPorterDuffMath|TestFilterAppliesElementOpacityAfterPrimitives|TestFilteredGroupOpacityIsAppliedAfterFilter|TestSVGFilterOutputIsConstrainedByTransformedClipPath|TestSVGFilterMaskClipCompositionPreservesPartialAlpha)$' -count=1 -parallel=1 -v -timeout=180s . =====
+=== RUN   TestSVGFilterDeviceCompositePreservesPremultipliedChannels
+=== RUN   TestSVGFilterDeviceCompositePreservesPremultipliedChannels/turbulence_linearRGB
+=== RUN   TestSVGFilterDeviceCompositePreservesPremultipliedChannels/fractalNoise_sRGB
+=== RUN   TestSVGFilterDeviceCompositePreservesPremultipliedChannels/fractalNoise_linearRGB
+=== RUN   TestSVGFilterDeviceCompositePreservesPremultipliedChannels/low_alpha
+=== RUN   TestSVGFilterDeviceCompositePreservesPremultipliedChannels/opaque
+--- PASS: TestSVGFilterDeviceCompositePreservesPremultipliedChannels (0.00s)
+    --- PASS: TestSVGFilterDeviceCompositePreservesPremultipliedChannels/turbulence_linearRGB (0.00s)
+    --- PASS: TestSVGFilterDeviceCompositePreservesPremultipliedChannels/fractalNoise_sRGB (0.00s)
+    --- PASS: TestSVGFilterDeviceCompositePreservesPremultipliedChannels/fractalNoise_linearRGB (0.00s)
+    --- PASS: TestSVGFilterDeviceCompositePreservesPremultipliedChannels/low_alpha (0.00s)
+    --- PASS: TestSVGFilterDeviceCompositePreservesPremultipliedChannels/opaque (0.00s)
+=== RUN   TestSVGFilterArithmeticFinalDeviceCompositeNormalizesExtendedChannels
+--- PASS: TestSVGFilterArithmeticFinalDeviceCompositeNormalizesExtendedChannels (0.00s)
+=== RUN   TestSVGFilterBlendModesPreservePremultipliedAlpha
+=== RUN   TestSVGFilterBlendModesPreservePremultipliedAlpha/normal
+=== RUN   TestSVGFilterBlendModesPreservePremultipliedAlpha/multiply
+=== RUN   TestSVGFilterBlendModesPreservePremultipliedAlpha/screen
+=== RUN   TestSVGFilterBlendModesPreservePremultipliedAlpha/darken
+=== RUN   TestSVGFilterBlendModesPreservePremultipliedAlpha/lighten
+--- PASS: TestSVGFilterBlendModesPreservePremultipliedAlpha (0.00s)
+    --- PASS: TestSVGFilterBlendModesPreservePremultipliedAlpha/normal (0.00s)
+    --- PASS: TestSVGFilterBlendModesPreservePremultipliedAlpha/multiply (0.00s)
+    --- PASS: TestSVGFilterBlendModesPreservePremultipliedAlpha/screen (0.00s)
+    --- PASS: TestSVGFilterBlendModesPreservePremultipliedAlpha/darken (0.00s)
+    --- PASS: TestSVGFilterBlendModesPreservePremultipliedAlpha/lighten (0.00s)
+=== RUN   TestSVGFilterCompositeOperatorsUsePremultipliedPorterDuffMath
+=== RUN   TestSVGFilterCompositeOperatorsUsePremultipliedPorterDuffMath/over
+=== RUN   TestSVGFilterCompositeOperatorsUsePremultipliedPorterDuffMath/in
+=== RUN   TestSVGFilterCompositeOperatorsUsePremultipliedPorterDuffMath/out
+=== RUN   TestSVGFilterCompositeOperatorsUsePremultipliedPorterDuffMath/atop
+=== RUN   TestSVGFilterCompositeOperatorsUsePremultipliedPorterDuffMath/xor
+--- PASS: TestSVGFilterCompositeOperatorsUsePremultipliedPorterDuffMath (0.00s)
+    --- PASS: TestSVGFilterCompositeOperatorsUsePremultipliedPorterDuffMath/over (0.00s)
+    --- PASS: TestSVGFilterCompositeOperatorsUsePremultipliedPorterDuffMath/in (0.00s)
+    --- PASS: TestSVGFilterCompositeOperatorsUsePremultipliedPorterDuffMath/out (0.00s)
+    --- PASS: TestSVGFilterCompositeOperatorsUsePremultipliedPorterDuffMath/atop (0.00s)
+    --- PASS: TestSVGFilterCompositeOperatorsUsePremultipliedPorterDuffMath/xor (0.00s)
+=== RUN   TestSVGFilterMaskClipCompositionPreservesPartialAlpha
+--- PASS: TestSVGFilterMaskClipCompositionPreservesPartialAlpha (0.00s)
+=== RUN   TestFilterAppliesElementOpacityAfterPrimitives
+=== RUN   TestFilterAppliesElementOpacityAfterPrimitives/opacity="0.5"
+=== RUN   TestFilterAppliesElementOpacityAfterPrimitives/style="opacity:0.5"
+--- PASS: TestFilterAppliesElementOpacityAfterPrimitives (0.00s)
+    --- PASS: TestFilterAppliesElementOpacityAfterPrimitives/opacity="0.5" (0.00s)
+    --- PASS: TestFilterAppliesElementOpacityAfterPrimitives/style="opacity:0.5" (0.00s)
+=== RUN   TestFilteredGroupOpacityIsAppliedAfterFilter
+--- PASS: TestFilteredGroupOpacityIsAppliedAfterFilter (0.00s)
+=== RUN   TestSVGFilterOutputIsConstrainedByTransformedClipPath
+--- PASS: TestSVGFilterOutputIsConstrainedByTransformedClipPath (0.00s)
+=== RUN   TestSVGFilterTurbulencePublicRenderMatchesIndependentPixelOracle
+=== RUN   TestSVGFilterTurbulencePublicRenderMatchesIndependentPixelOracle/turbulence/sRGB
+=== RUN   TestSVGFilterTurbulencePublicRenderMatchesIndependentPixelOracle/turbulence/linearRGB
+=== RUN   TestSVGFilterTurbulencePublicRenderMatchesIndependentPixelOracle/fractalNoise/sRGB
+=== RUN   TestSVGFilterTurbulencePublicRenderMatchesIndependentPixelOracle/fractalNoise/linearRGB
+--- PASS: TestSVGFilterTurbulencePublicRenderMatchesIndependentPixelOracle (0.00s)
+    --- PASS: TestSVGFilterTurbulencePublicRenderMatchesIndependentPixelOracle/turbulence/sRGB (0.00s)
+    --- PASS: TestSVGFilterTurbulencePublicRenderMatchesIndependentPixelOracle/turbulence/linearRGB (0.00s)
+    --- PASS: TestSVGFilterTurbulencePublicRenderMatchesIndependentPixelOracle/fractalNoise/sRGB (0.00s)
+    --- PASS: TestSVGFilterTurbulencePublicRenderMatchesIndependentPixelOracle/fractalNoise/linearRGB (0.00s)
+PASS
+ok  	github.com/jilieryuyi/go-svg	0.059s
 
 ===== exit 0 =====
