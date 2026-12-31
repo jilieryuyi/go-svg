@@ -8199,3 +8199,12 @@ A new test-only independent geometry oracle was committed in `background_test.go
 - 本轮只改 `background_test.go` 测试 oracle，不动生产实现、集成测试期望、区域外保护或规范覆盖状态。DEV-1075 仍 OPEN/P0。
 - 下一步先运行 `TestBackgroundAffineCoverageOracleUsesExactPolygonPixelOverlap`；通过后再构造与实际 filterRes 源 tap 对应的几何测试，明确采样贡献模型。不得把面积 oracle 自动当作规范规定的重建算法。
 - 日志仍包含 `git checkout .`；必须从 harness 移除。远程编辑环境未执行 Go。
+
+
+### DEV-1075 — 独立仿射像素几何 oracle 通过（2026-12-31）
+
+- 日志 blob `f480f07510cfbd9b0fddfed2cd007c0deaef2189`；被测源码 HEAD `00c7f4f784907014366a9991440db2db4e4b68df`。执行 `go test -run '^TestBackgroundAffineCoverageOracleUsesExactPolygonPixelOverlap$' -count=1 -parallel=1 -v -timeout=180s .`，退出码 0。
+- 七个 oracle 子用例全部通过，包括边界点/边界线零面积接触，以及中心在区域外但像素单元正面积相交（0.405）。
+- 该结果验证独立几何计算，不确立 SVG Background/filterRes 的面积覆盖规范语义。DEV-1075 仍 OPEN/P0；生产实现和集成像素断言保持不变。
+- 下一步将实际 filterRes sample/tap 几何投影到独立 oracle，区分中心门控、双线性 tap 和像素单元交叠；查明规范允许的输入重采样规则后才修改生产采样器。
+- 目前仅该 oracle 定向测试已验证；完整构建、静态检查和全量测试状态未知。测试 harness 仍须移除 `git checkout .`。
