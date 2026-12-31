@@ -2321,3 +2321,17 @@ go test -run '^(TestSVGFilterDeviceCompositePreservesPremultipliedChannels|TestS
 ```bash
 go test -run '^(TestSVGFilterDeviceCompositePreservesPremultipliedChannels|TestSVGFilterArithmeticFinalDeviceCompositeNormalizesExtendedChannels|TestSVGFilterTurbulencePublicRenderMatchesIndependentPixelOracle|TestSVGFilterBlendModesPreservePremultipliedAlpha|TestSVGFilterCompositeOperatorsUsePremultipliedPorterDuffMath|TestFilterAppliesElementOpacityAfterPrimitives|TestFilteredGroupOpacityIsAppliedAfterFilter|TestSVGFilterOutputIsConstrainedByTransformedClipPath|TestSVGFilterMaskClipCompositionPreservesPartialAlpha)$' -count=1 -parallel=1 -v -timeout=180s .
 ```
+
+
+## DEV-1076 — expanded regressions: one mask/clip failure (2027-01-01)
+
+- Latest root `debug.log` blob: `13d4d2d5063b9d00c21706794791ca76eb0c79eb`.
+- The expanded focused command exited 1. PASS: direct premultiplied compositor cases, extended-channel normalization, all five blend modes, all five Porter-Duff operators, element/group opacity, transformed clip-path output, and the four public turbulence oracle cases.
+- FAIL: `TestSVGFilterMaskClipCompositionPreservesPartialAlpha` at `filter_test.go:30718`; interior pixel is transparent black rather than approximately 25% alpha. Do not classify this as unrelated or close DEV-1076 yet.
+- Source comparison alone does not establish whether this is caused by the compositor change or another mask/clip path issue. No production code changed in response to this log.
+
+**Next isolated command:**
+
+```bash
+go test -run '^TestSVGFilterMaskClipCompositionPreservesPartialAlpha$' -count=1 -parallel=1 -v -timeout=180s .
+```
