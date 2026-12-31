@@ -8190,3 +8190,12 @@ A new test-only independent geometry oracle was committed in `background_test.go
 - Trace 与前一轮一致：8×8 输入 sample 的两个正权重源 tap 均被中心门控排除；13×11 输入 sample 部分 tap 被排除，随后 feComposite/output reconstruction 将透明 raster cell 传播到最终像素。没有新的规范语义证据。
 - 状态仍 OPEN/P0。下一步应停止重复集成复测，先在 `background_test.go` 建立独立几何 oracle（中心内部分覆盖、中心外部分相交、仅边界接触零面积、完全外部），并由独立手算几何预期验证；oracle 未运行前不改生产采样规则。
 - 日志仍包含 `git checkout .`；必须从测试 harness 移除。远程编辑环境未执行 Go，其他质量门禁均未知。
+
+
+### DEV-1075 — 重复失败确认并补齐 oracle 边界用例（2026-12-31）
+
+- 最新日志 blob `a63bb20b38210024f160969072c1335d9605eef2`，被测源码 HEAD `9ab21411cae9ec730210284e7c17c8e607e462d8`。定向集成测试退出 1：device-raster PASS；8×8 filterRes 输出 `RGBA(117,69,0,186)`、13×11 输出 `RGBA(100,77,0,178))，期望均为 `RGBA(128,64,0,192)`。
+- 源码已有 test-local 多边形裁剪/鞋带公式面积 oracle，但日志没有运行该 oracle。已补充两个独立边界：仅边界线接触（面积 0）；像素中心在外但像素单元正面积相交（平移 0.1，解析面积 0.405）。新增 oracle 子测试尚未执行。
+- 本轮只改 `background_test.go` 测试 oracle，不动生产实现、集成测试期望、区域外保护或规范覆盖状态。DEV-1075 仍 OPEN/P0。
+- 下一步先运行 `TestBackgroundAffineCoverageOracleUsesExactPolygonPixelOverlap`；通过后再构造与实际 filterRes 源 tap 对应的几何测试，明确采样贡献模型。不得把面积 oracle 自动当作规范规定的重建算法。
+- 日志仍包含 `git checkout .`；必须从 harness 移除。远程编辑环境未执行 Go。
