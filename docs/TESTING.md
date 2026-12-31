@@ -2089,3 +2089,18 @@ go test -run '^(TestComposedAffineNestedSVGRegionScopesBackgroundAlpha|TestCompo
 ```bash
 go test -run '^(TestComposedAffineNestedSVGRegionScopesBackgroundAlpha|TestComposedAffineNestedSVGRegionScopesBackgroundImage)$' -count=1 -parallel=1 -timeout=180s .
 ```
+
+
+## Latest root debug.log — DEV-1075 feComposite in trace (2026-12-31)
+
+- Latest main HEAD `87277f840e12c0f76e1d144be0d8eaf8c9b87dd2`; root `debug.log` blob `f8af9371da51f68372015c074dbb9c1008f3191a`. The commit since the prior checkpoint changes only `debug.log`; no implementation or test source changed.
+- Recorded `go vet` exit 0. The focused composed-affine BackgroundAlpha/BackgroundImage test command exits 1. Both device-raster controls pass; both 8×8 and 13×11 filterRes variants fail.
+- New `feComposite operator="in"` trace: in the 8×8 BackgroundAlpha path, the composite output samples include premultiplied red/alpha values 128, 128, 121, and 0. The device (4,1) output reconstruction then combines four taps at weights 0.416667, 0.416667, 0.083333, and 0.083333, producing red/alpha 117. This shows the composite output raster already contains distinct boundary samples and the final reconstruction mixes them. The Background input trace also continues to show region-based source-tap exclusion and incomplete surviving weight sums.
+- Refined diagnosis: the likely error chain is Background input region sampling → partially/unsupported filterRes input samples → primitive output (including feComposite in) → raster-to-device reconstruction. The trace does not show that feComposite's operator arithmetic is itself incorrect, nor does it establish the normative filterRes reconstruction rule.
+- Preserve existing expected pixels and region-isolation assertions. Do not treat a passing `go vet` as a runtime pass. DEV-1075 remains OPEN/P0; full suite/build/race/coverage/fuzz/benchmark and independent-renderer comparison remain unverified. No local Go execution was performed in the remote editing environment.
+
+**Next targeted command:**
+
+```bash
+go test -run '^(TestComposedAffineNestedSVGRegionScopesBackgroundAlpha|TestComposedAffineNestedSVGRegionScopesBackgroundImage)$' -count=1 -parallel=1 -timeout=180s .
+```
