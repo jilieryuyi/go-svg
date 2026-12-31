@@ -180,3 +180,10 @@ When a requirement changes, update the appropriate normative ledger with its exa
 - Latest log `debug.log` (commit `78a052ad4a6df9e61b7ca9071da2def3a265d735`) includes the geometry oracle and paired integration tests. The oracle was not listed as failing; both integration tests still fail with unchanged pixels.
 - SourceGraphic tap (3,0) has alpha 143/255 and contributes weight 0.105690 to the 13×11 filterRes sample, producing alpha about 243/255. The BackgroundImage fixture's transformed rectangle edge crosses this source pixel cell, so its partial alpha plausibly represents actual geometric edge coverage. The fixture declares `overflow="visible"`; current evidence does not establish a nested viewport clip defect.
 - The extra bilinear filterRes resampling propagates this legitimate edge coverage into an interior sample. Whether that is correct SVG filter sampling behavior remains to be checked against the applicable specification or independent renderer oracle. No implementation or conformance status change is claimed; DEV-1075 remains OPEN/P0.
+
+
+
+## DEV-1075 isolated filterRes sampler test added (2026-12-31)
+
+- Added `TestFilterResampleFilterSurfaceToRasterCarriesDeviceEdgeCoverage` in the consolidated `filter_test.go`. It supplies one known alpha-143 edge pixel and three opaque green taps to the exact anisotropic 13×11 affine mapping from the latest trace; raster sample (2,2) is expected to be premultiplied green/alpha 243.
+- This test characterizes the current bilinear input-resampling behavior only. It does not establish normative SVG filterRes reconstruction, fix the integration mismatch, or justify changing conformance status. DEV-1075 remains OPEN/P0.
