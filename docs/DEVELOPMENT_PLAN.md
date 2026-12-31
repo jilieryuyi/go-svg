@@ -8483,3 +8483,12 @@ A new test-only independent geometry oracle was committed in `background_test.go
 - Latest root `debug.log` blob `a8c5eee2eb884db1ddccc4c2eced76317bd2345b` confirms the DEV-1076 nine-test group passed again, but both subsequent broad selectors returned `[no tests to run]`.
 - The intended wildcard characters are again missing from the logged regex. Do not mark broad Filter/Mask/ClipPath validation complete and do not interpret process exit 0 as a pass.
 - Avoid the wildcard selector for the next run. Use `go test -run '^Test'` to select actual test functions without wildcard characters; inspect test execution and failures, then narrow subsequent runs using explicit test names. Broader validation remains OPEN.
+
+
+### Repository-wide test baseline — broad failure set observed (2027-01-01)
+
+- Latest user-pushed root `debug.log` blob `df644fcb8195e15044d65bc3cf527e4f74e87a2c` records a real package test run using `go test -run '^Test' -count=1 -parallel=1 -timeout=300s .`.
+- The run executed tests and failed: package duration 43.201s, exit 1, with 589 emitted `--- FAIL:` records. The count includes test/subtest records and must not be described as 589 unique top-level tests.
+- Failure diagnostics span Filter/background snapshot, ClipPath, nested SVG viewport, CSS, Pattern, Marker, image, paint, and gradient modules. This is a failing broad baseline, not a passing verification gate.
+- Next: isolate the first four named background-snapshot tests as a small deterministic cluster; capture verbose output, identify shared lifecycle/state divergence, and fix the earliest common cause before expanding to dependent failures. Avoid bulk expected-value changes.
+- Build, vet, race, coverage, and fuzz remain unverified by this log.
