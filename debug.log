@@ -5,15 +5,7 @@ Updated 0 paths from the index
 ===== exit 0 =====
 
 ===== git pull =====
-From https://github.com/jilieryuyi/go-svg
-   515be5022..246cbae7c  main       -> origin/main
-Updating 515be5022..246cbae7c
-Fast-forward
- docs/DEVELOPMENT_PLAN.md |    10 +
- docs/SVG_COVERAGE.md     |     7 +
- docs/TESTING.md          |    14 +
- filter_test.go           | 25879 +--------------------------------------------
- 4 files changed, 68 insertions(+), 25842 deletions(-)
+Already up to date.
 
 ===== exit 0 =====
 
@@ -25,6 +17,15 @@ Fast-forward
 # github.com/jilieryuyi/go-svg
 # [github.com/jilieryuyi/go-svg]
 vet.exe: .\filter_test.go:39104:16: undefined: turbulenceReferenceStitchedFrequency
+
+===== exit 1 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test -timeout=60s =====
+# github.com/jilieryuyi/go-svg [github.com/jilieryuyi/go-svg.test]
+.\filter_test.go:39104:16: undefined: turbulenceReferenceStitchedFrequency
+.\filter_test.go:39105:16: undefined: turbulenceReferenceStitchedFrequency
+.\filter_test.go:39124:15: undefined: turbulenceReferenceNoiseStitched
+FAIL	github.com/jilieryuyi/go-svg [build failed]
 
 ===== exit 1 =====
 
