@@ -2418,3 +2418,17 @@ go test -run '^(Test.*(Filter|Mask|Clip).*)$' -count=1 -parallel=1 -timeout=300s
 ```bash
 go test -run 'Test.*(Filter|Mask|Clip).*' -count=1 -parallel=1 -v -timeout=300s .
 ```
+
+
+## Repeated broad Filter/Mask/ClipPath selector failure (2027-01-01)
+
+- Latest root `debug.log` blob `a8c5eee2eb884db1ddccc4c2eced76317bd2345b`, at log commit `3972db47480247f646ea89cca097cca378505709`.
+- The nine-test DEV-1076 focused regression group passed again (exit 0; package time 0.063s).
+- Both attempted broad selectors executed zero tests. The log records `^(Test.(Filter|Mask|Clip).)$` and `Test.(Filter|Mask|Clip).`; each result contains `[no tests to run]`. Exit 0 / PASS text from the Go command is not test evidence when no tests matched.
+- The intended wildcard characters are absent from the logged commands again. Stop relying on the wildcard-based selector in this environment. Use the non-wildcard selector `^Test` to guarantee named Go test functions are selected, then classify failures by test name. This is a wider run than the originally intended focused selection.
+
+**Next command:**
+
+```bash
+go test -run '^Test' -count=1 -parallel=1 -timeout=300s .
+```
