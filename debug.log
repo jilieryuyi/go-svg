@@ -31,6 +31,6 @@ Already up to date.
     --- PASS: TestBackgroundAffineCoverageOracleUsesExactPolygonPixelOverlap/filterres-tap-3-3-half-overlap (0.00s)
     --- PASS: TestBackgroundAffineCoverageOracleUsesExactPolygonPixelOverlap/center-outside-partial-overlap (0.00s)
 PASS
-ok  	github.com/jilieryuyi/go-svg	0.114s
+ok  	github.com/jilieryuyi/go-svg	0.095s
 
 ===== exit 0 =====
