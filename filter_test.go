@@ -39114,13 +39114,21 @@ func TestSVGFilterTurbulenceAnisotropicFilterResMatchesIndependentStitchedRefere
 	for y := rasterHeight - 1; y >= 0; y-- {
 		for x := rasterWidth - 1; x >= 0; x-- {
 			var channels [4]uint8
-			fx, fy := frequencyX, frequencyY
-			octaveStitch := stitch
 			for channel := 0; channel < 4; channel++ {
 				sum, amplitude := 0.0, 1.0
-				fx, fy = frequencyX, frequencyY
-				octaveStitch = stitch
+				fx, fy := frequencyX, frequencyY
 				for octave := 0; octave < octaves; octave++ {
+					// Recompute each octave's lattice period and wrap boundary
+					// from the original tile geometry. Repeatedly doubling
+					// truncated wrap coordinates loses fractional-origin data.
+					octaveStitch := turbulenceStitchInfo{
+						width:  int(fx*float64(cfg.tile.Dx()) + 0.5),
+						height: int(fy*float64(cfg.tile.Dy()) + 0.5),
+					}
+					octaveStitch.wrapX = int((float64(cfg.tile.Min.X)+cfg.offsetX)*fx +
+						turbulencePerlinN + float64(octaveStitch.width))
+					octaveStitch.wrapY = int((float64(cfg.tile.Min.Y)+cfg.offsetY)*fy +
+						turbulencePerlinN + float64(octaveStitch.height))
 					noise := turbulenceReferenceNoiseStitched(
 						(float64(x)+cfg.offsetX)*fx,
 						(float64(y)+cfg.offsetY)*fy,
@@ -39130,10 +39138,6 @@ func TestSVGFilterTurbulenceAnisotropicFilterResMatchesIndependentStitchedRefere
 					amplitude *= 0.5
 					fx *= 2
 					fy *= 2
-					octaveStitch.width *= 2
-					octaveStitch.height *= 2
-					octaveStitch.wrapX = 2*octaveStitch.wrapX - turbulencePerlinN
-					octaveStitch.wrapY = 2*octaveStitch.wrapY - turbulencePerlinN
 				}
 				channels[channel] = turbulenceReferenceByte((sum*0.5 + 0.5) * 255)
 			}
@@ -40010,7 +40014,9 @@ func turbulenceReferenceStitchedFrequency(frequency float64, extent int) float64
 	low, high := math.Floor(cycles), math.Ceil(cycles)
 	if low > 0 {
 		lowFrequency, highFrequency := low/tileExtent, high/tileExtent
-		if frequency/lowFrequency < highFrequency/frequency {
+		// Select the nearest candidate frequency by absolute frequency
+		// deviation, as required by the SVG stitch-frequency adjustment.
+		if math.Abs(lowFrequency-frequency) < math.Abs(highFrequency-frequency) {
 			cycles = low
 		} else {
 			cycles = high
