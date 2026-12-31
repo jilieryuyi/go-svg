@@ -8417,3 +8417,12 @@ A new test-only independent geometry oracle was committed in `background_test.go
 - PASS: `TestSVGFilterDeviceCompositePreservesPremultipliedChannels` (all five samples), `TestSVGFilterArithmeticFinalDeviceCompositeNormalizesExtendedChannels`, and `TestSVGFilterTurbulencePublicRenderMatchesIndependentPixelOracle` (all four turbulence/fractalNoise × sRGB/linearRGB cases). Package result: `ok github.com/jilieryuyi/go-svg 3.266s`.
 - The three formerly failing public-Render pixels now match the independent oracle. This is direct user-local test evidence for the fix. Keep DEV-1076 IN_PROGRESS until the adjacent opacity, clipping, blend, and composite regressions are exercised.
 - Next focused regression command is recorded in `docs/TESTING.md`; it covers the direct compositor cases plus high-level filter opacity, clip, blend, and composite behavior.
+
+
+### DEV-1076 — expanded filter regressions reveal mask/clip failure (2027-01-01)
+
+- Latest root `debug.log` blob `13d4d2d5063b9d00c21706794791ca76eb0c79eb` records the expanded focused command exiting 1.
+- PASS: direct premultiplied-channel preservation, extended-channel normalization, blend modes (normal/multiply/screen/darken/lighten), Porter-Duff operators (over/in/out/atop/xor), element opacity, filtered-group opacity, transformed clip-path output, and all four turbulence/fractalNoise × sRGB/linearRGB public oracle cases.
+- FAIL: `TestSVGFilterMaskClipCompositionPreservesPartialAlpha` at `filter_test.go:30718`: interior pixel is transparent black, expected approximately 25% alpha after a 50%-alpha flood filtered result and 50%-alpha mask. The command exits 1; this is a real regression candidate and must not be dismissed as unrelated.
+- Initial source comparison shows the new compositor preserves premultiplied source channels directly; the previous compositor converted through NRGBA. The failure may be in mask/clip/filter composition or an interaction with final compositing; no further production change is justified until the test is isolated.
+- Next run the failing test alone with verbose output. DEV-1076 remains IN_PROGRESS; expanded suite is not clean.
