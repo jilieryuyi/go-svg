@@ -19998,6 +19998,20006 @@ func TestGaussianKernelIsNormalizedSymmetricAndFinite(t *testing.T) {
 					t.Fatalf("kernel is not symmetric at index %d", i)
 				}
 			}
+			if math.Abs(sum-1) > 1e-12 {
+				t.Fatalf("kernel sum = %.17g, want 1", sum)
+			}
+			if sigma == 0 && (len(kernel) != 1 || kernel[0] != 1) {
+				t.Fatalf("zero-sigma kernel = %v, want [1]", kernel)
+			}
+		})
+	}
+}
+
+func fmtFloat(value float64) string {
+	return strconv.FormatFloat(value, 'g', -1, 64)
+}
+
+// Source: filter_gaussian_blur_filter_region_intersection_render_test.go
+func TestSVGGaussianBlurPrimitiveRegionIntersectsFilterRegion(t *testing.T) {
+	tests := []struct {
+		name string
+		x, y, width, height string
+		want imageRect
+	}{
+		{name: "partial overlap clipped by filter region", x: "-1", y: "2", width: "3", height: "3", want: imageRect{minX: 0, minY: 2, maxX: 2, maxY: 5}},
+		{name: "disjoint primitive region", x: "8", y: "2", width: "2", height: "3", want: imageRect{}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="7" height="7">
+				<defs>
+					<filter id="region-intersection" filterUnits="userSpaceOnUse"
+						x="0" y="0" width="7" height="7" primitiveUnits="userSpaceOnUse">
+						<feGaussianBlur stdDeviation="0.7" x="` + tt.x + `" y="` + tt.y + `" width="` + tt.width + `" height="` + tt.height + `"/>
+					</filter>
+				</defs>
+				<rect width="7" height="7" fill="red" filter="url(#region-intersection)"/>
+			</svg>`)
+			img, err := Render(source, Options{Width: 7, Height: 7})
+			if err != nil {
+				t.Fatalf("Render() error = %v", err)
+			}
+			for y := 0; y < 7; y++ {
+				for x := 0; x < 7; x++ {
+					got := img.RGBAAt(x, y)
+					inside := x >= tt.want.minX && x < tt.want.maxX && y >= tt.want.minY && y < tt.want.maxY
+					if inside {
+						if got.A == 0 || got.R == 0 {
+							t.Errorf("pixel inside region intersection at (%d,%d) = %#v, want red contribution", x, y, got)
+						}
+					} else if got.A != 0 {
+						t.Errorf("pixel outside region intersection at (%d,%d) = %#v, want transparent", x, y, got)
+					}
+				}
+			}
+		})
+	}
+}
+
+// imageRect keeps expected pixel bounds explicit without coupling the fixture
+// to the implementation's internal rectangle helpers.
+type imageRect struct {
+	minX, minY, maxX, maxY int
+}
+
+// Source: filter_gaussian_blur_fractional_region_render_test.go
+func TestSVGGaussianBlurFractionalNegativePrimitiveRegionClipsToViewport(t *testing.T) {
+	source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="6" height="6">
+		<defs>
+			<filter id="fractional-negative-blur" filterUnits="userSpaceOnUse"
+				x="0" y="0" width="6" height="6" primitiveUnits="userSpaceOnUse">
+				<feGaussianBlur in="SourceGraphic" stdDeviation="0.8"
+					x="-1.5" y="1.25" width="3.25" height="2.5"/>
+			</filter>
+		</defs>
+		<rect width="6" height="6" fill="red" filter="url(#fractional-negative-blur)"/>
+	</svg>`)
+	img, err := Render(source, Options{Width: 6, Height: 6})
+	if err != nil {
+		t.Fatalf("Render() error = %v", err)
+	}
+	// The user-space primitive rectangle is [-1.5,1.75) x [1.25,3.75).
+	// Raster bounds use floor(min)/ceil(max), then clip to the 6x6 viewport.
+	for y := 0; y < 6; y++ {
+		for x := 0; x < 6; x++ {
+			got := img.RGBAAt(x, y)
+			inside := x >= 0 && x < 2 && y >= 1 && y < 4
+			if inside {
+				if got.R == 0 || got.A == 0 {
+					t.Errorf("pixel inside fractional primitive region at (%d,%d) = %#v, want blurred red", x, y, got)
+				}
+			} else if got.A != 0 {
+				t.Errorf("pixel outside fractional primitive region at (%d,%d) = %#v, want transparent", x, y, got)
+			}
+		}
+	}
+}
+
+// Source: filter_gaussian_blur_linear_rgb_scratch_allocation_failure_test.go
+func TestSVGFilterGaussianBlurReleasesLinearInputAndOutputWhenScratchAllocationFails(t *testing.T) {
+	filter := &svgNode{
+		name: "filter",
+		attrs: map[string]string{
+			"filterUnits": "userSpaceOnUse",
+			"x": "0", "y": "0", "width": "2", "height": "2",
+			"color-interpolation-filters": "linearRGB",
+		},
+		children: []*svgNode{{
+			name: "feGaussianBlur",
+			attrs: map[string]string{"stdDeviation": "1 1"},
+		}},
+	}
+	target := &svgNode{name: "rect", attrs: map[string]string{
+		"width": "2", "height": "2", "fill": "red",
+	}}
+	dst := image.NewRGBA(image.Rect(0, 0, 2, 2))
+	dst.SetRGBA(0, 0, color.RGBA{B: 47, A: 255})
+	before := append([]byte(nil), dst.Pix...)
+
+	// SourceGraphic, the converted linearRGB input, and the primitive output
+	// fit. The additional two-axis Gaussian blur scratch surface must fail.
+	baseline := int64(maxTemporarySurfacePixels) - 12
+	budget := &temporarySurfaceBudget{
+		usedPixels: baseline,
+		filterStack: make(map[string]bool),
+	}
+	ids := map[string]*svgNode{"blur-linear-scratch": filter}
+
+	err := applySVGFilter(dst, target, svgStyle{}, identity(), nil, nil,
+		ids, make(map[string]bool), make(map[string]bool), budget, "blur-linear-scratch")
+	if !errors.Is(err, ErrTemporaryPixelLimit) {
+		t.Fatalf("linearRGB two-axis Gaussian blur scratch allocation error = %v, want ErrTemporaryPixelLimit", err)
+	}
+	if got := budget.usedPixels; got != baseline {
+		t.Fatalf("temporary pixels after failed Gaussian blur scratch allocation = %d, want baseline %d", got, baseline)
+	}
+	if len(budget.filterStack) != 0 {
+		t.Fatalf("filter recursion stack after failed Gaussian blur = %v, want empty", budget.filterStack)
+	}
+	if !bytes.Equal(dst.Pix, before) {
+		t.Fatal("destination changed after linearRGB Gaussian blur scratch allocation failure")
+	}
+
+	// sRGB still needs the blur scratch, but no converted input surface. The
+	// same budget must therefore be sufficient for a successful retry.
+	filter.attrs["color-interpolation-filters"] = "sRGB"
+	if err := applySVGFilter(dst, target, svgStyle{}, identity(), nil, nil,
+		ids, make(map[string]bool), make(map[string]bool), budget, "blur-linear-scratch"); err != nil {
+		t.Fatalf("sRGB Gaussian blur retry after scratch allocation failure = %v", err)
+	}
+	if got := budget.usedPixels; got != baseline {
+		t.Fatalf("temporary pixels after sRGB Gaussian blur retry = %d, want baseline %d", got, baseline)
+	}
+	if len(budget.filterStack) != 0 {
+		t.Fatalf("filter recursion stack after Gaussian blur retry = %v, want empty", budget.filterStack)
+	}
+	if got := dst.RGBAAt(0, 0); got.A == 0 {
+		t.Fatal("sRGB Gaussian blur retry produced a transparent output pixel")
+	}
+}
+
+// Source: filter_gaussian_blur_linear_rgb_scratch_budget_test.go
+func TestSVGFilterGaussianBlurReleasesLinearRGBInputAndOutputWhenScratchAllocationFails(t *testing.T) {
+	filter := &svgNode{
+		name: "filter",
+		attrs: map[string]string{
+			"filterUnits": "userSpaceOnUse",
+			"x": "0", "y": "0", "width": "2", "height": "2",
+			"color-interpolation-filters": "linearRGB",
+		},
+		children: []*svgNode{{
+			name: "feGaussianBlur",
+			attrs: map[string]string{"stdDeviation": "1"},
+		}},
+	}
+	target := &svgNode{name: "rect", attrs: map[string]string{
+		"width": "2", "height": "2", "fill": "red",
+	}}
+	dst := image.NewRGBA(image.Rect(0, 0, 2, 2))
+	dst.SetRGBA(0, 0, color.RGBA{B: 67, A: 255})
+	before := append([]byte(nil), dst.Pix...)
+
+	// SourceGraphic, the linearRGB conversion input, and the primitive output
+	// fit exactly. The additional two-axis blur scratch Surface must fail.
+	baseline := int64(maxTemporarySurfacePixels) - 12
+	budget := &temporarySurfaceBudget{
+		usedPixels: baseline,
+		filterStack: make(map[string]bool),
+	}
+	ids := map[string]*svgNode{"gaussian": filter}
+
+	err := applySVGFilter(dst, target, svgStyle{}, identity(), nil, nil,
+		ids, make(map[string]bool), make(map[string]bool), budget, "gaussian")
+	if !errors.Is(err, ErrTemporaryPixelLimit) {
+		t.Fatalf("linearRGB two-axis blur scratch allocation error = %v, want ErrTemporaryPixelLimit", err)
+	}
+	if got := budget.usedPixels; got != baseline {
+		t.Fatalf("temporary pixels after failed linearRGB blur = %d, want baseline %d", got, baseline)
+	}
+	if len(budget.filterStack) != 0 {
+		t.Fatalf("filter recursion stack after failed linearRGB blur = %v, want empty", budget.filterStack)
+	}
+	if !bytes.Equal(dst.Pix, before) {
+		t.Fatal("destination changed after linearRGB blur scratch allocation failure")
+	}
+
+	// sRGB removes the conversion Surface. The output and blur scratch now fit
+	// in the exact same remaining budget and prove all failed allocations were
+	// released during unwind.
+	filter.attrs["color-interpolation-filters"] = "sRGB"
+	if err := applySVGFilter(dst, target, svgStyle{}, identity(), nil, nil,
+		ids, make(map[string]bool), make(map[string]bool), budget, "gaussian"); err != nil {
+		t.Fatalf("sRGB GaussianBlur retry after scratch allocation failure = %v", err)
+	}
+	if got := budget.usedPixels; got != baseline {
+		t.Fatalf("temporary pixels after sRGB blur retry = %d, want baseline %d", got, baseline)
+	}
+	if len(budget.filterStack) != 0 {
+		t.Fatalf("filter recursion stack after blur retry = %v, want empty", budget.filterStack)
+	}
+	if got := dst.RGBAAt(0, 0); got.A == 0 {
+		t.Fatal("sRGB GaussianBlur retry produced a transparent output pixel")
+	}
+}
+
+func TestSVGFilterGaussianBlurOneAxisReleasesLinearRGBInputWhenOutputAllocationFails(t *testing.T) {
+	for _, deviation := range []string{"1 0", "0 1"} {
+		t.Run(deviation, func(t *testing.T) {
+			filter := &svgNode{
+				name: "filter",
+				attrs: map[string]string{
+					"filterUnits": "userSpaceOnUse",
+					"x": "0", "y": "0", "width": "2", "height": "2",
+					"color-interpolation-filters": "linearRGB",
+				},
+				children: []*svgNode{{
+					name: "feGaussianBlur",
+					attrs: map[string]string{"stdDeviation": deviation},
+				}},
+			}
+			target := &svgNode{name: "rect", attrs: map[string]string{
+				"width": "2", "height": "2", "fill": "red",
+			}}
+			dst := image.NewRGBA(image.Rect(0, 0, 2, 2))
+			dst.SetRGBA(0, 0, color.RGBA{G: 61, A: 255})
+			before := append([]byte(nil), dst.Pix...)
+
+			// SourceGraphic and the linearRGB input conversion fit; the
+			// primitive output allocation must fail. One-axis blur itself
+			// requires no additional Gaussian scratch Surface.
+			baseline := int64(maxTemporarySurfacePixels) - 8
+			budget := &temporarySurfaceBudget{
+				usedPixels: baseline,
+				filterStack: make(map[string]bool),
+			}
+			ids := map[string]*svgNode{"one-axis-gaussian": filter}
+
+			err := applySVGFilter(dst, target, svgStyle{}, identity(), nil, nil,
+				ids, make(map[string]bool), make(map[string]bool), budget, "one-axis-gaussian")
+			if !errors.Is(err, ErrTemporaryPixelLimit) {
+				t.Fatalf("linearRGB one-axis blur output allocation error = %v, want ErrTemporaryPixelLimit", err)
+			}
+			if got := budget.usedPixels; got != baseline {
+				t.Fatalf("temporary pixels after failed one-axis blur = %d, want baseline %d", got, baseline)
+			}
+			if len(budget.filterStack) != 0 {
+				t.Fatalf("filter recursion stack after failed one-axis blur = %v, want empty", budget.filterStack)
+			}
+			if !bytes.Equal(dst.Pix, before) {
+				t.Fatal("destination changed after one-axis blur output allocation failure")
+			}
+
+			filter.attrs["color-interpolation-filters"] = "sRGB"
+			if err := applySVGFilter(dst, target, svgStyle{}, identity(), nil, nil,
+				ids, make(map[string]bool), make(map[string]bool), budget, "one-axis-gaussian"); err != nil {
+				t.Fatalf("sRGB one-axis blur retry after allocation failure = %v", err)
+			}
+			if got := budget.usedPixels; got != baseline {
+				t.Fatalf("temporary pixels after one-axis retry = %d, want baseline %d", got, baseline)
+			}
+			if len(budget.filterStack) != 0 {
+				t.Fatalf("filter recursion stack after one-axis retry = %v, want empty", budget.filterStack)
+			}
+			if got := dst.RGBAAt(0, 0); got.A == 0 {
+				t.Fatal("sRGB one-axis blur retry produced a transparent output pixel")
+			}
+		})
+	}
+}
+
+// Source: filter_gaussian_blur_sampling_test.go
+func TestGaussianBlurRGBAUsesPremultipliedChannelsAtNonzeroOrigin(t *testing.T) {
+	bounds := image.Rect(-5, 5, 4, 6)
+	src := image.NewRGBA(bounds)
+	src.SetRGBA(-1, 5, color.RGBA{R: 64, A: 128})
+	tmp := image.NewRGBA(bounds)
+	dst := image.NewRGBA(bounds)
+
+	gaussianBlurRGBA(dst, tmp, src, 1, 0)
+
+	foundContribution := false
+	for x := bounds.Min.X; x < bounds.Max.X; x++ {
+		got := dst.RGBAAt(x, 5)
+		if got.R > got.A || got.G > got.A || got.B > got.A {
+			t.Fatalf("blurred pixel (%d,5) = %#v, violates premultiplied channel bounds", x, got)
+		}
+		if got.A > 0 {
+			foundContribution = true
+		}
+	}
+	if !foundContribution {
+		t.Fatal("blur produced no contribution from the semi-transparent source pixel")
+	}
+	if got := dst.RGBAAt(bounds.Min.X, 5); got != (color.RGBA{}) {
+		t.Fatalf("far edge pixel = %#v, want transparent outside kernel support", got)
+	}
+}
+
+func TestGaussianBlurRGBAZeroDeviationIsIdentity(t *testing.T) {
+	bounds := image.Rect(4, -2, 7, 1)
+	src := image.NewRGBA(bounds)
+	for y := bounds.Min.Y; y < bounds.Max.Y; y++ {
+		for x := bounds.Min.X; x < bounds.Max.X; x++ {
+			src.SetRGBA(x, y, color.RGBA{R: uint8(20 + x), G: uint8(40 + y), B: 30, A: 128})
+		}
+	}
+	tmp := image.NewRGBA(bounds)
+	dst := image.NewRGBA(bounds)
+	gaussianBlurRGBA(dst, tmp, src, 0, 0)
+	for y := bounds.Min.Y; y < bounds.Max.Y; y++ {
+		for x := bounds.Min.X; x < bounds.Max.X; x++ {
+			if got, want := dst.RGBAAt(x, y), src.RGBAAt(x, y); got != want {
+				t.Fatalf("zero-deviation pixel (%d,%d) = %#v, want %#v", x, y, got, want)
+			}
+		}
+	}
+}
+
+// Source: filter_gaussian_blur_transparent_edge_test.go
+func TestGaussianBlurRGBATransparentColoredPixelsDoNotCreateColorHalo(t *testing.T) {
+	bounds := image.Rect(-4, 2, 5, 3)
+	src := image.NewRGBA(bounds)
+	src.SetRGBA(0, 2, color.RGBA{R: 128, A: 128})
+	tmp := image.NewRGBA(bounds)
+	dst := image.NewRGBA(bounds)
+
+	gaussianBlurRGBA(dst, tmp, src, 1.2, 0)
+	found := false
+	for x := bounds.Min.X; x < bounds.Max.X; x++ {
+		got := dst.RGBAAt(x, 2)
+		if got.B != 0 || got.G != 0 {
+			t.Fatalf("blurred pixel (%d,2) = %#v; transparent blue/green must not bleed into red", x, got)
+		}
+		if got.A > 0 {
+			found = true
+		}
+		if got.R > got.A {
+			t.Fatalf("blurred pixel (%d,2) = %#v; premultiplied red exceeds alpha", x, got)
+		}
+	}
+	if !found {
+		t.Fatal("semi-transparent red impulse produced no blur contribution")
+	}
+}
+
+func TestGaussianBlurRGBAFullyTransparentColoredStorageStaysTransparent(t *testing.T) {
+	bounds := image.Rect(0, 0, 5, 1)
+	src := image.NewRGBA(bounds)
+	// Deliberately place nonzero RGB under zero alpha to detect accidental
+	// straight-alpha convolution. Such storage is invalid premultiplied RGBA
+	// input, so the filter's premultiplied invariant must suppress the color.
+	src.Pix[src.PixOffset(2, 0)] = 255
+	tmp := image.NewRGBA(bounds)
+	dst := image.NewRGBA(bounds)
+	gaussianBlurRGBA(dst, tmp, src, 1, 0)
+	for x := 0; x < 5; x++ {
+		if got := dst.RGBAAt(x, 0); got != (color.RGBA{}) {
+			t.Fatalf("pixel (%d,0) = %#v, want transparent black", x, got)
+		}
+	}
+}
+
+// --- Consolidated from filter_blur_optimization_test.go ---
+func TestGaussianBlurClippedTapRangesMatchReference(t *testing.T) {
+	for _, size := range [][2]int{{1, 1}, {2, 7}, {9, 3}, {17, 13}} {
+		bounds := image.Rect(-4, 6, -4+size[0], 6+size[1])
+		src := image.NewRGBA(bounds)
+		for y := bounds.Min.Y; y < bounds.Max.Y; y++ {
+			for x := bounds.Min.X; x < bounds.Max.X; x++ {
+				i := src.PixOffset(x, y)
+				a := uint8((x*31 + y*17 + 256) % 256)
+				src.Pix[i], src.Pix[i+1], src.Pix[i+2], src.Pix[i+3] = a/2, a/3, a/4, a
+			}
+		}
+		for _, deviation := range [][2]float64{{0.7, 0}, {0, 1.3}, {0.8, 1.7}} {
+			got, tmp := image.NewRGBA(bounds), image.NewRGBA(bounds)
+			gaussianBlurRGBA(got, tmp, src, deviation[0], deviation[1])
+			want := gaussianBlurReference(src, deviation[0], deviation[1])
+			if !bytes.Equal(got.Pix, want.Pix) {
+				t.Fatalf("optimized blur differs from reference for size %v and deviation %v", size, deviation)
+			}
+		}
+	}
+}
+
+func gaussianBlurReference(src *image.RGBA, sx, sy float64) *image.RGBA {
+	bounds := src.Bounds()
+	tmp, dst := image.NewRGBA(bounds), image.NewRGBA(bounds)
+	horizontal, vertical := gaussianKernel(sx), gaussianKernel(sy)
+	rx, ry := len(horizontal)/2, len(vertical)/2
+	for y := 0; y < bounds.Dy(); y++ {
+		sr, dr := src.PixOffset(bounds.Min.X, bounds.Min.Y+y), tmp.PixOffset(bounds.Min.X, bounds.Min.Y+y)
+		for x := 0; x < bounds.Dx(); x++ {
+			var sums [4]float64
+			for k, weight := range horizontal {
+				sx := x+k-rx
+				if sx < 0 || sx >= bounds.Dx() { continue }
+				i := sr+sx*4
+				for c := 0; c < 4; c++ { sums[c] += float64(src.Pix[i+c])*weight }
+			}
+			writeBlurPixel(tmp.Pix, dr+x*4, sums)
+		}
+	}
+	for y := 0; y < bounds.Dy(); y++ {
+		dr := dst.PixOffset(bounds.Min.X, bounds.Min.Y+y)
+		for x := 0; x < bounds.Dx(); x++ {
+			var sums [4]float64
+			for k, weight := range vertical {
+				sy := y+k-ry
+				if sy < 0 || sy >= bounds.Dy() { continue }
+				i := tmp.PixOffset(bounds.Min.X+x, bounds.Min.Y+sy)
+				for c := 0; c < 4; c++ { sums[c] += float64(tmp.Pix[i+c])*weight }
+			}
+			writeBlurPixel(dst.Pix, dr+x*4, sums)
+		}
+	}
+	return dst
+}
+
+func BenchmarkGaussianBlurRGBA(b *testing.B) {
+	for _, size := range []int{128, 512} {
+		b.Run(strconv.Itoa(size), func(b *testing.B) {
+			bounds := image.Rect(0, 0, size, size)
+			src, tmp, dst := image.NewRGBA(bounds), image.NewRGBA(bounds), image.NewRGBA(bounds)
+			for i := 3; i < len(src.Pix); i += 4 {
+				src.Pix[i] = 255
+				src.Pix[i-3], src.Pix[i-2], src.Pix[i-1] = 80, 140, 220
+			}
+			b.SetBytes(int64(size * size * 4))
+			b.ResetTimer()
+			for i := 0; i < b.N; i++ { gaussianBlurRGBA(dst, tmp, src, 2.5, 1.75) }
+		})
+	}
+}
+
+
+func TestOffsetRGBAHandlesPartiallyOverlappingBounds(t *testing.T) {
+	dst := image.NewRGBA(image.Rect(0, 0, 3, 2))
+	src := image.NewRGBA(image.Rect(1, 0, 4, 2))
+	src.SetRGBA(1, 0, color.RGBA{R: 255, A: 255})
+	src.SetRGBA(2, 0, color.RGBA{G: 255, A: 255})
+
+	offsetRGBA(dst, src, 0, 0)
+
+	if got := dst.RGBAAt(0, 0); got != (color.RGBA{}) {
+		t.Fatalf("pixel outside source bounds = %#v, want transparent", got)
+	}
+	if got := dst.RGBAAt(1, 0); got != (color.RGBA{R: 255, A: 255}) {
+		t.Fatalf("first overlapping pixel = %#v, want opaque red", got)
+	}
+	if got := dst.RGBAAt(2, 0); got != (color.RGBA{G: 255, A: 255}) {
+		t.Fatalf("second overlapping pixel = %#v, want opaque green", got)
+	}
+}
+
+
+func TestOffsetRGBAUsesDestinationBoundsAfterTranslation(t *testing.T) {
+	dst := image.NewRGBA(image.Rect(0, 0, 4, 2))
+	src := image.NewRGBA(image.Rect(1, 0, 3, 2))
+	src.SetRGBA(1, 0, color.RGBA{B: 255, A: 255})
+	src.SetRGBA(2, 0, color.RGBA{R: 255, A: 255})
+
+	// A positive X offset moves source pixels into destination coordinates
+	// that are outside the source's original bounds.
+	offsetRGBA(dst, src, 1, 0)
+
+	if got := dst.RGBAAt(2, 0); got != (color.RGBA{B: 255, A: 255}) {
+		t.Fatalf("translated first pixel = %#v, want opaque blue", got)
+	}
+	if got := dst.RGBAAt(3, 0); got != (color.RGBA{R: 255, A: 255}) {
+		t.Fatalf("translated second pixel = %#v, want opaque red", got)
+	}
+}
+
+
+func TestOffsetRGBARejectsExtremeIntegerOffsetsWithoutWrapping(t *testing.T) {
+	maxInt := int(^uint(0) >> 1)
+	minInt := -maxInt - 1
+	src := image.NewRGBA(image.Rect(0, 0, 2, 2))
+	dst := image.NewRGBA(image.Rect(0, 0, 2, 2))
+	for i := 3; i < len(src.Pix); i += 4 {
+		src.Pix[i-3], src.Pix[i] = 255, 255
+	}
+	for _, offset := range [][2]int{{minInt, 0}, {maxInt, 0}, {0, minInt}, {0, maxInt}} {
+		clear(dst.Pix)
+		offsetRGBA(dst, src, offset[0], offset[1])
+		for i, value := range dst.Pix {
+			if value != 0 {
+				t.Fatalf("offset %v wrote destination byte %d = %d; expected transparent output", offset, i, value)
+			}
+		}
+	}
+}
+
+
+func TestOffsetRGBAFloatRejectsNonFiniteAndExtremeCoordinates(t *testing.T) {
+	bounds := image.Rect(-2, 3, 2, 7)
+	src := image.NewRGBA(bounds)
+	dst := image.NewRGBA(bounds)
+	for i := 0; i < len(src.Pix); i += 4 {
+		src.Pix[i], src.Pix[i+1], src.Pix[i+2], src.Pix[i+3] = 80, 40, 20, 255
+	}
+	for _, offset := range [][2]float64{
+		{math.MaxFloat64, 0}, {-math.MaxFloat64, 0},
+		{0, math.MaxFloat64}, {0, -math.MaxFloat64},
+		{math.Inf(1), 0}, {0, math.Inf(-1)},
+		{math.NaN(), 0}, {0, math.NaN()},
+	} {
+		clear(dst.Pix)
+		offsetRGBAFloat(dst, src, offset[0], offset[1])
+		for i, value := range dst.Pix {
+			if value != 0 {
+				t.Fatalf("offset %v wrote destination byte %d = %d; want transparent output", offset, i, value)
+			}
+		}
+	}
+}
+
+
+func TestSampleFilterBilinearRejectsExtremeCoordinates(t *testing.T) {
+	bounds := image.Rect(0, 0, 2, 2)
+	src, dst := image.NewRGBA(bounds), image.NewRGBA(bounds)
+	for i := 3; i < len(src.Pix); i += 4 {
+		src.Pix[i-3], src.Pix[i] = 200, 255
+	}
+	maxInt := int(^uint(0) >> 1)
+	minInt := -maxInt - 1
+	coordinates := [][2]float64{
+		{math.MaxFloat64, 0}, {-math.MaxFloat64, 0},
+		{0, math.MaxFloat64}, {0, -math.MaxFloat64},
+		{math.Inf(1), 0}, {0, math.Inf(-1)},
+		{math.NaN(), 0}, {0, math.NaN()},
+		{float64(maxInt), 0}, {float64(minInt), 0},
+	}
+	for _, point := range coordinates {
+		clear(dst.Pix)
+		sampleFilterBilinear(dst, 0, 0, src, point[0], point[1])
+		for i, value := range dst.Pix {
+			if value != 0 {
+				t.Fatalf("sample at %v wrote destination byte %d = %d; want transparent output", point, i, value)
+			}
+		}
+	}
+}
+
+
+func TestSampleFilterBilinearInterpolatesTransparentImageFringe(t *testing.T) {
+	src := image.NewRGBA(image.Rect(0, 0, 2, 1))
+	src.SetRGBA(0, 0, color.RGBA{R: 255, A: 255})
+	src.SetRGBA(1, 0, color.RGBA{G: 255, A: 255})
+	dst := image.NewRGBA(image.Rect(0, 0, 1, 1))
+
+	tests := []struct {
+		name string
+		x    float64
+		want color.RGBA
+	}{
+		{name: "left half-pixel fringe", x: -0.5, want: color.RGBA{R: 128, A: 128}},
+		{name: "between source pixels", x: 0.5, want: color.RGBA{R: 128, G: 128, A: 255}},
+		{name: "right half-pixel fringe", x: 1.5, want: color.RGBA{G: 128, A: 128}},
+		{name: "outside left fringe", x: -1, want: color.RGBA{}},
+		{name: "outside right fringe", x: 2, want: color.RGBA{}},
+	}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			clear(dst.Pix)
+			sampleFilterBilinear(dst, 0, 0, src, test.x, 0)
+			if got := dst.RGBAAt(0, 0); got != test.want {
+				t.Fatalf("sample at x=%v = %#v, want %#v", test.x, got, test.want)
+			}
+		})
+	}
+}
+
+func TestSampleFilterBilinearKeepsPremultipliedChannels(t *testing.T) {
+	src := image.NewRGBA(image.Rect(0, 0, 2, 1))
+	src.SetRGBA(0, 0, color.RGBA{R: 64, A: 64})
+	src.SetRGBA(1, 0, color.RGBA{B: 192, A: 192})
+	dst := image.NewRGBA(image.Rect(0, 0, 1, 1))
+
+	sampleFilterBilinear(dst, 0, 0, src, 0.5, 0)
+	got := dst.RGBAAt(0, 0)
+	if got != (color.RGBA{R: 32, B: 96, A: 128}) {
+		t.Fatalf("interpolated premultiplied pixel = %#v, want {R:32 B:96 A:128}", got)
+	}
+	if got.R > got.A || got.G > got.A || got.B > got.A {
+		t.Fatalf("interpolated pixel is not premultiplied: %#v", got)
+	}
+}
+
+
+func TestFilterColorInterpolationResolutionInitialAndInvalidFallback(t *testing.T) {
+	tests := []struct {
+		name      string
+		primitive *svgNode
+		filter    *svgNode
+		want      string
+		wantErr   bool
+	}{
+		{name: "SVG default is linearRGB", want: "linearRGB"},
+		{name: "filter level sRGB", filter: &svgNode{attrs: map[string]string{"color-interpolation-filters": "sRGB"}}, want: "sRGB"},
+		{name: "primitive overrides filter", primitive: &svgNode{attrs: map[string]string{"color-interpolation-filters": "linearRGB"}}, filter: &svgNode{attrs: map[string]string{"color-interpolation-filters": "sRGB"}}, want: "linearRGB"},
+		{name: "inherit falls back to filter", primitive: &svgNode{attrs: map[string]string{"color-interpolation-filters": "inherit"}}, filter: &svgNode{attrs: map[string]string{"color-interpolation-filters": "sRGB"}}, want: "sRGB"},
+		{name: "invalid primitive value", primitive: &svgNode{attrs: map[string]string{"color-interpolation-filters": "display-p3"}}, wantErr: true},
+		{name: "invalid filter value", filter: &svgNode{attrs: map[string]string{"color-interpolation-filters": "display-p3"}}, wantErr: true},
+	}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			got, err := filterColorInterpolation(test.primitive, test.filter)
+			if (err != nil) != test.wantErr {
+				t.Fatalf("filterColorInterpolation() error = %v, wantErr %v", err, test.wantErr)
+			}
+			if err == nil && got != test.want {
+				t.Fatalf("filterColorInterpolation() = %q, want %q", got, test.want)
+			}
+		})
+	}
+}
+
+
+func TestMorphologyLineMatchesWindowReference(t *testing.T) {
+	for length := 1; length <= 17; length++ {
+		src := make([]uint8, length)
+		dst := make([]uint8, length)
+		deque := make([]int, length)
+		for pattern := 0; pattern < 5; pattern++ {
+			for i := range src {
+				switch pattern {
+				case 0:
+					src[i] = uint8(i * 13)
+				case 1:
+					src[i] = uint8((length - i) * 11)
+				case 2:
+					src[i] = uint8((i * 37 + length * 19) % 256)
+				case 3:
+					src[i] = 255
+				case 4:
+					src[i] = 0
+				}
+			}
+			for radius := 0; radius <= length+2; radius++ {
+				for _, dilate := range []bool{false, true} {
+					morphologyLineWithDeque(dst, src, radius, dilate, deque)
+					for i := range dst {
+						left, right := i-radius, i+radius
+						if left < 0 { left = 0 }
+						if right >= length { right = length-1 }
+						want := uint8(0)
+						if !dilate && left == i-radius && right == i+radius {
+							want = 255
+						}
+						if left <= right {
+							if dilate {
+								for j := left; j <= right; j++ {
+									if src[j] > want { want = src[j] }
+								}
+							} else {
+								want = src[left]
+								for j := left+1; j <= right; j++ {
+									if src[j] < want { want = src[j] }
+								}
+								if left != i-radius || right != i+radius { want = 0 }
+							}
+						}
+						if dst[i] != want {
+							t.Fatalf("length=%d pattern=%d radius=%d dilate=%v index=%d: got %d, want %d; src=%v", length, pattern, radius, dilate, i, dst[i], want, src)
+						}
+					}
+				}
+			}
+		}
+	}
+}
+
+
+func TestMorphologyRGBAAgainstRectangularReference(t *testing.T) {
+	bounds := image.Rect(-2, 3, 4, 8)
+	src := image.NewRGBA(bounds)
+	for y := bounds.Min.Y; y < bounds.Max.Y; y++ {
+		for x := bounds.Min.X; x < bounds.Max.X; x++ {
+			alpha := uint8((x*31 + y*17 + 190) & 255)
+			src.SetRGBA(x, y, color.RGBA{
+				R: uint8(uint16(uint8((x*13+y*7+90)&255)) * uint16(alpha) / 255),
+				G: uint8(uint16(uint8((x*5+y*23+140)&255)) * uint16(alpha) / 255),
+				B: uint8(uint16(uint8((x*19+y*11+60)&255)) * uint16(alpha) / 255),
+				A: alpha,
+			})
+		}
+	}
+
+	for _, radius := range [][2]int{{0, 0}, {1, 1}, {2, 1}, {4, 3}} {
+		for _, dilate := range []bool{false, true} {
+			got, tmp := image.NewRGBA(bounds), image.NewRGBA(bounds)
+			morphologyRGBA(got, tmp, src, radius[0], radius[1], dilate)
+			for y := bounds.Min.Y; y < bounds.Max.Y; y++ {
+				for x := bounds.Min.X; x < bounds.Max.X; x++ {
+					var want [4]uint8
+					for channel := 0; channel < 4; channel++ {
+						first := true
+						for sy := y-radius[1]; sy <= y+radius[1]; sy++ {
+							for sx := x-radius[0]; sx <= x+radius[0]; sx++ {
+								value := uint8(0)
+								if image.Pt(sx, sy).In(bounds) {
+									value = src.Pix[src.PixOffset(sx, sy)+channel]
+								}
+								if first {
+									want[channel] = value
+									first = false
+								} else if dilate && value > want[channel] {
+									want[channel] = value
+								} else if !dilate && value < want[channel] {
+									want[channel] = value
+								}
+							}
+						}
+					}
+					for channel := 0; channel < 4; channel++ {
+						if got.Pix[got.PixOffset(x, y)+channel] != want[channel] {
+							t.Fatalf("radius=%v dilate=%v pixel=(%d,%d) channel=%d: got %d, want %d", radius, dilate, x, y, channel, got.Pix[got.PixOffset(x, y)+channel], want[channel])
+						}
+					}
+				}
+			}
+		}
+	}
+}
+
+
+func TestMorphologyLineHandlesExtremeRadius(t *testing.T) {
+	src := []uint8{9, 2, 7, 4}
+	dst := make([]uint8, len(src))
+	deque := make([]int, len(src))
+	maxInt := int(^uint(0) >> 1)
+
+	for _, radius := range []int{len(src), len(src) + 1, maxInt} {
+		morphologyLineWithDeque(dst, src, radius, true, deque)
+		for i, got := range dst {
+			if got != 9 {
+				t.Fatalf("dilation radius=%d index=%d: got %d, want global maximum 9", radius, i, got)
+			}
+		}
+
+		morphologyLineWithDeque(dst, src, radius, false, deque)
+		for i, got := range dst {
+			if got != 0 {
+				t.Fatalf("erosion radius=%d index=%d: got %d, want transparent boundary value 0", radius, i, got)
+			}
+		}
+	}
+}
+
+
+func TestParseFilterDeviation(t *testing.T) {
+	tests := []struct {
+		name string
+		raw  string
+		x, y float64
+		wantErr bool
+	}{
+		{name: "empty defaults to zero", raw: "", x: 0, y: 0},
+		{name: "single value applies to both axes", raw: "2.5", x: 2.5, y: 2.5},
+		{name: "two values", raw: "3, 1.5", x: 3, y: 1.5},
+		{name: "negative horizontal", raw: "-1 2", wantErr: true},
+		{name: "negative vertical", raw: "1 -2", wantErr: true},
+		{name: "too many values", raw: "1 2 3", wantErr: true},
+		{name: "invalid number", raw: "abc", wantErr: true},
+		{name: "non-finite number", raw: "NaN", wantErr: true},
+		{name: "leading comma", raw: ",1", wantErr: true},
+		{name: "trailing comma", raw: "1,", wantErr: true},
+		{name: "repeated commas", raw: "1,,2", wantErr: true},
+		{name: "repeated commas with whitespace", raw: "1, ,2", wantErr: true},
+		{name: "comma with surrounding whitespace", raw: "1 , 2", x: 1, y: 2},
+	}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			x, y, err := parseFilterDeviation(test.raw)
+			if (err != nil) != test.wantErr {
+				t.Fatalf("parseFilterDeviation(%q) error = %v, wantErr %v", test.raw, err, test.wantErr)
+			}
+			if err == nil && (x != test.x || y != test.y) {
+				t.Fatalf("parseFilterDeviation(%q) = (%v, %v), want (%v, %v)", test.raw, x, y, test.x, test.y)
+			}
+		})
+	}
+}
+
+// Consolidated from filter_group_transform_render_test.go
+func TestSVGFilterOnTranslatedGroupUsesTargetTransformForRegion(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="16" height="12" viewBox="0 0 16 12">
+		<defs>
+			<filter id="f" filterUnits="userSpaceOnUse" x="0" y="0" width="6" height="6">
+				<feFlood flood-color="red"/>
+			</filter>
+		</defs>
+		<g transform="translate(4 2)" filter="url(#f)">
+			<rect x="0" y="0" width="6" height="6" fill="blue"/>
+		</g>
+	</svg>`)
+	opts := DefaultOptions()
+	opts.Width, opts.Height = 16, 12
+	img, err := Render(src, opts)
+	if err != nil {
+		t.Fatalf("Render() error = %v", err)
+	}
+	if got := img.RGBAAt(5, 3); got.R < 240 || got.A < 240 || got.B > 10 {
+		t.Fatalf("pixel inside translated group filter region = %#v, want opaque red", got)
+	}
+	for _, point := range []struct{x, y int}{
+		{3, 3},  // before target translation
+		{10, 3}, // right edge of translated filter region
+		{5, 8},  // bottom edge of translated filter region
+	} {
+		if got := img.RGBAAt(point.x, point.y); got.A != 0 {
+			t.Errorf("pixel outside translated group filter region at (%d,%d) = %#v, want transparent", point.x, point.y, got)
+		}
+	}
+}
+
+// Consolidated related SVG filter tests.
+func TestSVGFilterOnTransformedUseTracksInstancePlacement(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="16" height="12" viewBox="0 0 16 12">
+		<defs>
+			<rect id="shape" width="4" height="4" fill="blue"/>
+			<filter id="f" filterUnits="userSpaceOnUse" x="0" y="0" width="4" height="4">
+				<feFlood flood-color="red"/>
+			</filter>
+		</defs>
+		<use href="#shape" x="3" y="2" transform="translate(2 1)" filter="url(#f)"/>
+	</svg>`)
+	opts := DefaultOptions()
+	opts.Width, opts.Height = 16, 12
+	img, err := Render(src, opts)
+	if err != nil {
+		t.Fatalf("Render() error = %v", err)
+	}
+	if got := img.RGBAAt(6, 4); got.R < 240 || got.A < 240 || got.B > 10 {
+		t.Fatalf("pixel inside transformed use Filter region = %#v, want opaque red", got)
+	}
+	for _, point := range []struct{x, y int}{
+		{3, 4},  // before use x plus transform
+		{10, 4}, // beyond the translated four-unit region
+		{6, 9},  // below the translated four-unit region
+	} {
+		if got := img.RGBAAt(point.x, point.y); got.A != 0 {
+			t.Errorf("pixel outside transformed use Filter region at (%d,%d) = %#v, want transparent", point.x, point.y, got)
+		}
+	}
+}
+
+// L267: the dependency planner receives the complete target-to-device linear
+// transform. This fixture represents a rotated target nested under a
+// translated parent; translation is deliberately present to document that
+// filter displacement vectors use only the affine linear part.
+func TestFilterInputBoundsUseComposedRotatedTargetTransform(t *testing.T) {
+	primitive := &svgNode{name: "feOffset", attrs: map[string]string{
+		"dx": "2",
+		"dy": "1",
+	}}
+	// parent translate(20,5) composed with target rotate(90deg).
+	composed := matrix{a: 0, b: 1, c: -1, d: 0, e: 20, f: 5}
+	output := image.Rect(30, 40, 35, 45)
+	got, ok, err := filterPrimitiveRequiredInputBounds(primitive, output, composed)
+	if err != nil {
+		t.Fatalf("filterPrimitiveRequiredInputBounds() error = %v", err)
+	}
+	if !ok {
+		t.Fatal("rotated finite offset should have a bounded dependency")
+	}
+	// (dx,dy)=(2,1) maps to (-1,2); invert that displacement to
+	// determine the source rectangle required for the requested output.
+	want := image.Rect(31, 38, 36, 43)
+	if got != want {
+		t.Fatalf("required input bounds = %v, want %v", got, want)
+	}
+}
+
+func TestFilterInputBoundsUseShearedNonUniformTargetTransform(t *testing.T) {
+	primitive := &svgNode{name: "feGaussianBlur", attrs: map[string]string{
+		"stdDeviation": "1 2",
+	}}
+	// Non-uniform scale plus shear. The blur support is ceil(3*sigma)
+	// on each user-space axis, then projected into device-space axes.
+	composed := matrix{a: 2, b: 1, c: 3, d: 4, e: 7, f: -9}
+	output := image.Rect(40, 50, 45, 55)
+	got, ok, err := filterPrimitiveRequiredInputBounds(primitive, output, composed)
+	if err != nil {
+		t.Fatalf("filterPrimitiveRequiredInputBounds() error = %v", err)
+	}
+	if !ok {
+		t.Fatal("finite sheared blur should have a bounded dependency")
+	}
+	want := image.Rect(16, 23, 69, 82)
+	if got != want {
+		t.Fatalf("required input bounds = %v, want %v", got, want)
+	}
+}
+
+func TestFilterInputBoundsKeepUnsupportedPrimitiveConservative(t *testing.T) {
+	primitive := &svgNode{name: "feTile", attrs: map[string]string{"in": "SourceGraphic"}}
+	got, ok, err := filterPrimitiveRequiredInputBounds(primitive, image.Rect(2, 3, 8, 9), identity())
+	if err != nil {
+		t.Fatalf("filterPrimitiveRequiredInputBounds() error = %v", err)
+	}
+	if ok {
+		t.Fatalf("unsupported non-local dependency was marked bounded: %v", got)
+	}
+}
+
+// Consolidated from filter_image_test.go
+// Source: filter_image_cycle_test.go
+func TestSVGFilterRejectsRecursiveFeImageFragment(t *testing.T) {
+	source := `<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8" viewBox="0 0 8 8">
+		<defs>
+			<filter id="recursive" filterUnits="userSpaceOnUse" x="0" y="0" width="8" height="8">
+				<feImage href="#recursive" x="0" y="0" width="8" height="8"/>
+			</filter>
+		</defs>
+		<rect width="8" height="8" fill="red" filter="url(#recursive)"/>
+	</svg>`
+
+	_, err := Render([]byte(source), Options{Width: 8, Height: 8})
+	if err == nil || !strings.Contains(err.Error(), "cyclic SVG feImage reference") {
+		t.Fatalf("Render() error = %v, want cyclic feImage reference error", err)
+	}
+}
+
+func TestSVGFilterRejectsMixedFeImageUseReferenceCycle(t *testing.T) {
+	source := `<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8">
+		<defs>
+			<g id="fragment">
+				<use href="#bridge"/>
+			</g>
+			<g id="bridge">
+				<feImage href="#fragment" x="0" y="0" width="8" height="8"/>
+			</g>
+			<filter id="mixed-cycle" filterUnits="userSpaceOnUse" x="0" y="0" width="8" height="8">
+				<feImage href="#fragment" x="0" y="0" width="8" height="8"/>
+			</filter>
+		</defs>
+		<rect width="8" height="8" fill="red" filter="url(#mixed-cycle)"/>
+	</svg>`
+
+	_, err := Render([]byte(source), Options{Width: 8, Height: 8})
+	if err == nil || !strings.Contains(err.Error(), "cyclic SVG feImage reference") {
+		t.Fatalf("Render() error = %v, want mixed feImage/use cycle error", err)
+	}
+}
+
+// Source: filter_image_decode_formats_test.go
+func TestSVGFilterDataURIReleasesDecodedPixelsWhenOutputAllocationFails(t *testing.T) {
+	var encoded bytes.Buffer
+	if err := png.Encode(&encoded, image.NewRGBA(image.Rect(0, 0, 3, 2))); err != nil {
+		t.Fatal(err)
+	}
+	uri := "data:image/png;base64," + base64.StdEncoding.EncodeToString(encoded.Bytes())
+	filter := &svgNode{name: "filter", children: []*svgNode{{
+		name: "feImage",
+		attrs: map[string]string{"href": uri},
+	}}}
+	target := &svgNode{name: "rect", attrs: map[string]string{"width": "2", "height": "2"}}
+	ids := map[string]*svgNode{"f": filter}
+	initialPixels := int64(maxTemporarySurfacePixels) - 10
+	budget := &temporarySurfaceBudget{usedPixels: initialPixels}
+	dst := image.NewRGBA(image.Rect(0, 0, 2, 2))
+
+	err := applySVGFilter(dst, target, svgStyle{}, identity(), nil, nil, ids, nil, nil, budget, "f")
+	if !errors.Is(err, ErrTemporaryPixelLimit) {
+		t.Fatalf("applySVGFilter() error = %v, want ErrTemporaryPixelLimit", err)
+	}
+	if budget.usedPixels != initialPixels {
+		t.Fatalf("reserved pixels after failed feImage output allocation = %d, want %d", budget.usedPixels, initialPixels)
+	}
+}
+
+func TestDecodeFilterImageDataURISupportedFormatsReleasePixelBudget(t *testing.T) {
+	source := image.NewRGBA(image.Rect(0, 0, 3, 2))
+	for y := 0; y < 2; y++ {
+		for x := 0; x < 3; x++ {
+			source.SetRGBA(x, y, color.RGBA{R: uint8(40 + x*50), G: uint8(30 + y*80), B: 120, A: 255})
+		}
+	}
+
+	encoders := []struct {
+		name string
+		mime string
+		encode func(*bytes.Buffer) error
+	}{
+		{name: "png", mime: "image/png", encode: func(out *bytes.Buffer) error { return png.Encode(out, source) }},
+		{name: "jpeg", mime: "image/jpeg", encode: func(out *bytes.Buffer) error { return jpeg.Encode(out, source, nil) }},
+		{name: "gif", mime: "image/gif", encode: func(out *bytes.Buffer) error { return gif.Encode(out, source, nil) }},
+	}
+
+	for _, tc := range encoders {
+		t.Run(tc.name, func(t *testing.T) {
+			var encoded bytes.Buffer
+			if err := tc.encode(&encoded); err != nil {
+				t.Fatal(err)
+			}
+			uri := "data:" + tc.mime + ";base64," + base64.StdEncoding.EncodeToString(encoded.Bytes())
+			budget := &temporarySurfaceBudget{}
+			decoded, release, err := decodeFilterImageDataURI(uri, budget)
+			if err != nil {
+				t.Fatalf("decodeFilterImageDataURI() error = %v", err)
+			}
+			if decoded == nil || decoded.Bounds().Dx() != 3 || decoded.Bounds().Dy() != 2 {
+				t.Fatalf("decoded image bounds = %v, want 3x2", decoded.Bounds())
+			}
+			if release == nil {
+				t.Fatal("successful decode returned no release callback")
+			}
+			if budget.usedPixels != 6 {
+				t.Fatalf("reserved pixels = %d, want 6", budget.usedPixels)
+			}
+			release()
+			if budget.usedPixels != 0 {
+				t.Fatalf("pixels after release = %d, want 0", budget.usedPixels)
+			}
+		})
+	}
+}
+
+func TestDecodeFilterImageDataURIAcceptsMIMEParameters(t *testing.T) {
+	var encoded bytes.Buffer
+	if err := png.Encode(&encoded, image.NewRGBA(image.Rect(0, 0, 1, 1))); err != nil {
+		t.Fatal(err)
+	}
+	payload := base64.StdEncoding.EncodeToString(encoded.Bytes())
+	for _, mediaType := range []string{"image/png;charset=utf-8", "image/png; name=test"} {
+		t.Run(strings.ReplaceAll(mediaType, "/", "_"), func(t *testing.T) {
+			budget := &temporarySurfaceBudget{}
+			img, release, err := decodeFilterImageDataURI("data:"+mediaType+";base64,"+payload, budget)
+			if err != nil {
+				t.Fatalf("decode valid MIME parameter %q: %v", mediaType, err)
+			}
+			if img == nil || release == nil || budget.usedPixels != 1 {
+				t.Fatalf("decoded image=%T release=%v pixels=%d", img, release != nil, budget.usedPixels)
+			}
+			release()
+			if budget.usedPixels != 0 {
+				t.Fatalf("pixels after release = %d, want 0", budget.usedPixels)
+			}
+		})
+	}
+}
+
+func TestDecodeFilterImageDataURIRejectsMalformedMIMEParameters(t *testing.T) {
+	budget := &temporarySurfaceBudget{}
+	img, release, err := decodeFilterImageDataURI("data:image/png;broken;base64,AA==", budget)
+	if err == nil {
+		if release != nil {
+			release()
+		}
+		t.Fatalf("accepted malformed MIME parameter (image %T)", img)
+	}
+	if img != nil || release != nil || budget.usedPixels != 0 {
+		t.Fatalf("rejected URI retained image=%T release=%v pixels=%d", img, release != nil, budget.usedPixels)
+	}
+}
+
+ 
+// TestDecodeFilterImageDataURIRejectsOversizedDimensions checks the header
+// guard independently of compressed image size: a tiny PNG must not be fully
+// decoded or reserve pixels when its declared dimensions exceed the limit.
+func TestDecodeFilterImageDataURIRejectsOversizedDimensions(t *testing.T) {
+	var encoded bytes.Buffer
+	if err := png.Encode(&encoded, image.NewRGBA(image.Rect(0, 0, 1, 1))); err != nil {
+		t.Fatal(err)
+	}
+	data := append([]byte(nil), encoded.Bytes()...)
+	if len(data) < 33 {
+		t.Fatalf("encoded PNG is unexpectedly short: %d bytes", len(data))
+	}
+
+	// Keep the PNG payload tiny while declaring an image just beyond the
+	// decoder's 16-megapixel limit. Recompute the IHDR CRC so DecodeConfig
+	// accepts the header and the resource-limit check is what rejects it.
+	binary.BigEndian.PutUint32(data[16:20], 4097)
+	binary.BigEndian.PutUint32(data[20:24], 4097)
+	binary.BigEndian.PutUint32(data[29:33], crc32.ChecksumIEEE(data[12:29]))
+
+	uri := "data:image/png;base64," + base64.StdEncoding.EncodeToString(data)
+	budget := &temporarySurfaceBudget{}
+	img, release, err := decodeFilterImageDataURI(uri, budget)
+	if err == nil {
+		if release != nil {
+			release()
+		}
+		t.Fatalf("accepted oversized image dimensions: image=%T", img)
+	}
+	if img != nil || release != nil {
+		t.Fatalf("rejected image returned image=%T release=%v", img, release != nil)
+	}
+	if budget.usedPixels != 0 {
+		t.Fatalf("rejected image reserved %d pixels, want 0", budget.usedPixels)
+	}
+}
+
+ 
+func TestDecodeFilterImageDataURIRejectsMismatchedMIMEWithoutReservingPixels(t *testing.T) {
+	var encoded bytes.Buffer
+	if err := png.Encode(&encoded, image.NewRGBA(image.Rect(0, 0, 2, 3))); err != nil {
+		t.Fatal(err)
+	}
+
+	// A valid PNG payload declared as JPEG must be rejected based on the
+	// decoded format, before the temporary-surface budget is reserved.
+	uri := "data:image/jpeg;base64," + base64.StdEncoding.EncodeToString(encoded.Bytes())
+	budget := &temporarySurfaceBudget{}
+	img, release, err := decodeFilterImageDataURI(uri, budget)
+	if err == nil {
+		if release != nil {
+			release()
+		}
+		t.Fatalf("accepted PNG payload with JPEG MIME type (image %T)", img)
+	}
+	if img != nil || release != nil {
+		t.Fatalf("rejected URI returned image=%T release=%v", img, release != nil)
+	}
+	if budget.usedPixels != 0 {
+		t.Fatalf("rejected URI reserved %d pixels, want 0", budget.usedPixels)
+	}
+}
+
+
+func TestDecodeFilterImageDataURIReleasesPixelBudgetWhenDecodeFails(t *testing.T) {
+	var encoded bytes.Buffer
+	if err := png.Encode(&encoded, image.NewRGBA(image.Rect(0, 0, 4, 3))); err != nil {
+		t.Fatal(err)
+	}
+	data := append([]byte(nil), encoded.Bytes()...)
+
+	// DecodeConfig reads the PNG header without decoding IDAT. Corrupt the
+	// compressed image payload so the later full decode fails after reserve.
+	for offset := 8; offset+12 <= len(data); {
+		length := int(binary.BigEndian.Uint32(data[offset : offset+4]))
+		chunkType := string(data[offset+4 : offset+8])
+		if length < 0 || offset+12+length > len(data) {
+			t.Fatalf("invalid generated PNG chunk %q length %d", chunkType, length)
+		}
+		if chunkType == "IDAT" {
+			if length == 0 {
+				t.Fatal("generated PNG has an empty IDAT chunk")
+			}
+			data[offset+8] ^= 0xff
+			break
+		}
+		offset += 12 + length
+	}
+	uri := "data:image/png;base64," + base64.StdEncoding.EncodeToString(data)
+	budget := &temporarySurfaceBudget{}
+	img, release, err := decodeFilterImageDataURI(uri, budget)
+	if err == nil {
+		if release != nil {
+			release()
+		}
+		t.Fatalf("decoded corrupted PNG successfully (image %T)", img)
+	}
+	if img != nil || release != nil {
+		t.Fatalf("failed decode returned image=%T release=%v", img, release != nil)
+	}
+	if budget.usedPixels != 0 {
+		t.Fatalf("failed decode retained %d reserved pixels, want 0", budget.usedPixels)
+	}
+}
+
+
+// RFC 2397 permits both base64 and percent-encoded data payloads. feImage
+// must accept the latter without weakening MIME, decoded-size, or pixel guards.
+func TestDecodeFilterImageDataURIAcceptsPercentEncodedPNG(t *testing.T) {
+	var encoded bytes.Buffer
+	want := color.RGBA{R: 31, G: 127, B: 211, A: 255}
+	source := image.NewRGBA(image.Rect(0, 0, 1, 1))
+	source.SetRGBA(0, 0, want)
+	if err := png.Encode(&encoded, source); err != nil {
+		t.Fatal(err)
+	}
+
+	var payload strings.Builder
+	for _, value := range encoded.Bytes() {
+		fmt.Fprintf(&payload, "%%%02X", value)
+	}
+	budget := &temporarySurfaceBudget{}
+	img, release, err := decodeFilterImageDataURI("data:image/png,"+payload.String(), budget)
+	if err != nil {
+		t.Fatalf("decode percent-encoded PNG data URI: %v", err)
+	}
+	if release == nil {
+		t.Fatal("expected decoded image pixel reservation release function")
+	}
+	if got := color.RGBAModel.Convert(img.At(0, 0)).(color.RGBA); got != want {
+		t.Fatalf("decoded pixel = %#v, want %#v", got, want)
+	}
+	if budget.usedPixels != 1 {
+		t.Fatalf("reserved pixels = %d, want 1", budget.usedPixels)
+	}
+	release()
+	if budget.usedPixels != 0 {
+		t.Fatalf("pixels after release = %d, want 0", budget.usedPixels)
+	}
+}
+
+func TestDecodeFilterImageDataURIRejectsMalformedPercentEncoding(t *testing.T) {
+	budget := &temporarySurfaceBudget{}
+	img, release, err := decodeFilterImageDataURI("data:image/png,%GG", budget)
+	if err == nil {
+		if release != nil {
+			release()
+		}
+		t.Fatalf("accepted malformed percent-encoded data (image %T)", img)
+	}
+	if img != nil || release != nil || budget.usedPixels != 0 {
+		t.Fatalf("rejected URI retained image=%T release=%v pixels=%d", img, release != nil, budget.usedPixels)
+	}
+}
+
+// RFC 2397 data URI metadata is case-insensitive. Exercise the complete header,
+// not only the data: scheme, so MIME and the ;base64 marker stay normalized.
+func TestDecodeFilterImageDataURIAcceptsCaseInsensitiveHeader(t *testing.T) {
+	var encoded bytes.Buffer
+	if err := png.Encode(&encoded, image.NewRGBA(image.Rect(0, 0, 2, 1))); err != nil {
+		t.Fatal(err)
+	}
+	payload := base64.StdEncoding.EncodeToString(encoded.Bytes())
+	for _, header := range []string{
+		"data:image/png;base64,",
+		"DATA:IMAGE/PNG;BASE64,",
+		"DaTa:ImAgE/PnG;BaSe64,",
+	} {
+		t.Run(header, func(t *testing.T) {
+			budget := &temporarySurfaceBudget{}
+			img, release, err := decodeFilterImageDataURI(header+payload, budget)
+			if err != nil {
+				t.Fatalf("decode case-insensitive data URI header: %v", err)
+			}
+			if img == nil || release == nil {
+				t.Fatalf("decoded image=%T release=%v, want image and release", img, release != nil)
+			}
+			if budget.usedPixels != 2 {
+				t.Fatalf("reserved pixels = %d, want 2", budget.usedPixels)
+			}
+			release()
+			if budget.usedPixels != 0 {
+				t.Fatalf("pixels after release = %d, want 0", budget.usedPixels)
+			}
+		})
+	}
+}
+
+
+func TestDecodeFilterImageDataURIRejectsNonCanonicalBase64(t *testing.T) {
+	for _, tc := range []struct {
+		name string
+		payload string
+	}{
+		{name: "embedded line feed", payload: "AA==\n"},
+		{name: "embedded carriage return", payload: "AA==\r"},
+		{name: "non-zero trailing padding bits", payload: "AB=="},
+		{name: "invalid padding position", payload: "AA=A"},
+		{name: "data after padding", payload: "AA==AA"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			budget := &temporarySurfaceBudget{}
+			img, release, err := decodeFilterImageDataURI("data:image/png;base64,"+tc.payload, budget)
+			if err == nil {
+				if release != nil { release() }
+				t.Fatalf("accepted non-canonical base64 payload (image %T)", img)
+			}
+			if img != nil || release != nil || budget.usedPixels != 0 {
+				t.Fatalf("rejected URI retained image=%T release=%v pixels=%d", img, release != nil, budget.usedPixels)
+			}
+		})
+	}
+}
+
+
+// A literal plus is data in an RFC 2397 payload; it is not form-urlencoded space.
+func TestDecodeFilterImageDataURIPreservesLiteralPlus(t *testing.T) {
+	var encoded bytes.Buffer
+	found := false
+	for value := 0; value < 256 && !found; value++ {
+		source := image.NewRGBA(image.Rect(0, 0, 1, 1))
+		source.SetRGBA(0, 0, color.RGBA{R: uint8(value), G: 127, B: 211, A: 255})
+		encoded.Reset()
+		if err := png.Encode(&encoded, source); err != nil { t.Fatal(err) }
+		found = bytes.Contains(encoded.Bytes(), []byte{'+'})
+	}
+	if !found { t.Fatal("could not construct PNG containing a literal plus byte") }
+	var payload strings.Builder
+	for _, value := range encoded.Bytes() {
+		if value == '+' { payload.WriteByte('+') } else { fmt.Fprintf(&payload, "%%%02X", value) }
+	}
+	budget := &temporarySurfaceBudget{}
+	img, release, err := decodeFilterImageDataURI("data:image/png,"+payload.String(), budget)
+	if err != nil { t.Fatalf("decode percent-encoded PNG containing literal plus: %v", err) }
+	if release == nil || img == nil { t.Fatalf("decoded image=%T release=%v, want image and release", img, release != nil) }
+	release()
+	if budget.usedPixels != 0 { t.Fatalf("temporary pixel budget after release = %d, want 0", budget.usedPixels) }
+}
+
+
+func TestDecodeFilterImageDataURIRejectsRFC2397DefaultTextMediaType(t *testing.T) {
+	for _, uri := range []string{
+		"data:,plain%20text",
+		"data:text/plain;charset=US-ASCII,plain%20text",
+	} {
+		t.Run(uri, func(t *testing.T) {
+			budget := &temporarySurfaceBudget{}
+			img, release, err := decodeFilterImageDataURI(uri, budget)
+			if err == nil {
+				if release != nil { release() }
+				t.Fatalf("accepted non-image default media type (image %T)", img)
+			}
+			if img != nil || release != nil || budget.usedPixels != 0 {
+				t.Fatalf("rejected URI retained image=%T release=%v pixels=%d", img, release != nil, budget.usedPixels)
+			}
+		})
+	}
+}
+
+func TestDecodeFilterImageDataURIAcceptsMIMEParameterHeaderVariants(t *testing.T) {
+	var encoded bytes.Buffer
+	if err := png.Encode(&encoded, image.NewRGBA(image.Rect(0, 0, 1, 1))); err != nil {
+		t.Fatal(err)
+	}
+	payload := base64.StdEncoding.EncodeToString(encoded.Bytes())
+	for _, header := range []string{
+		"data:image/png;name=fixture;base64,",
+		"data:IMAGE/PNG;charset=utf-8;BASE64,",
+	} {
+		t.Run(header, func(t *testing.T) {
+			budget := &temporarySurfaceBudget{}
+			img, release, err := decodeFilterImageDataURI(header+payload, budget)
+			if err != nil {
+				t.Fatalf("decode MIME parameterized data URI: %v", err)
+			}
+			if img == nil || release == nil || budget.usedPixels != 1 {
+				t.Fatalf("decoded image=%T release=%v pixels=%d", img, release != nil, budget.usedPixels)
+			}
+			release()
+			if budget.usedPixels != 0 {
+				t.Fatalf("pixels after release = %d, want 0", budget.usedPixels)
+			}
+		})
+	}
+}
+
+
+func TestSVGSameDocumentFragmentIDDecodesPercentEncodedIdentifiers(t *testing.T) {
+	for _, tc := range []struct {
+		name, href, want string
+		ok bool
+	}{
+		{name: "plain ASCII", href: "#shape", want: "shape", ok: true},
+		{name: "encoded punctuation", href: "#shape%2Done", want: "shape-one", ok: true},
+		{name: "encoded UTF-8", href: "#%E2%9C%93", want: "✓", ok: true},
+		{name: "plus remains literal", href: "#a+b", want: "a+b", ok: true},
+		{name: "empty fragment", href: "#", ok: false},
+		{name: "malformed escape", href: "#bad%GG", ok: false},
+		{name: "not fragment-only", href: "other.svg#shape", ok: false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			got := svgNodeLocalFragmentReference(&svgNode{}, tc.href)
+			if got != tc.want {
+				t.Fatalf("svgNodeLocalFragmentReference(%q) = %q, want %q", tc.href, got, tc.want)
+			}
+		})
+	}
+}
+
+func TestFilterImageHrefUsesHrefPresenceForXLinkPrecedence(t *testing.T) {
+	for _, tc := range []struct {
+		name string
+		attrs map[string]string
+		want string
+	}{
+		{name: "modern href", attrs: map[string]string{"href": "#modern", "xlink:href": "#legacy"}, want: "#modern"},
+		{name: "legacy fallback", attrs: map[string]string{"xlink:href": "#legacy"}, want: "#legacy"},
+		{name: "explicit empty modern href", attrs: map[string]string{"href": "", "xlink:href": "#legacy"}, want: ""},
+		{name: "trim modern href", attrs: map[string]string{"href": "  #modern  ", "xlink:href": "#legacy"}, want: "#modern"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			if got := filterImageHref(tc.attrs); got != tc.want {
+				t.Fatalf("filterImageHref() = %q, want %q", got, tc.want)
+			}
+		})
+	}
+}
+
+// Source: filter_image_fragment_region_test.go
+func TestSVGFilterFeImageFragmentClipsToPrimitiveRegion(t *testing.T) {
+	source := `<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8" viewBox="0 0 8 8">
+		<defs>
+			<rect id="source" x="0" y="0" width="8" height="8" fill="#ff0000"/>
+			<filter id="imageFilter" filterUnits="userSpaceOnUse" x="0" y="0" width="8" height="8" primitiveUnits="userSpaceOnUse">
+				<feImage href="#source" x="0" y="0" width="2" height="2" preserveAspectRatio="none"/>
+			</filter>
+		</defs>
+		<rect width="8" height="8" fill="#0000ff" filter="url(#imageFilter)"/>
+	</svg>`
+
+	img, err := Render([]byte(source), Options{Width: 8, Height: 8})
+	if err != nil {
+		t.Fatalf("Render() error = %v", err)
+	}
+
+	if got := color.RGBAModel.Convert(img.At(1, 1)).(color.RGBA); got.R < 240 || got.G > 15 || got.B > 15 || got.A < 240 {
+		t.Fatalf("pixel inside feImage primitive region = %#v, want opaque red", got)
+	}
+	if got := color.RGBAModel.Convert(img.At(5, 5)).(color.RGBA); got.A != 0 {
+		t.Fatalf("pixel outside feImage primitive region = %#v, want transparent", got)
+	}
+}
+
+// Source: filter_image_fragment_test.go
+func TestSVGFilterFeImageRendersInternalFragment(t *testing.T) {
+	for _, tc := range []struct {
+		name string
+		href string
+	}{
+		{name: "href", href: "href"},
+		{name: "xlink href", href: "xlink:href"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			source := `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="10" height="10" viewBox="0 0 10 10">
+				<defs>
+					<rect id="source" x="1" y="1" width="3" height="3" fill="#ff0000"/>
+					<filter id="imageFilter" filterUnits="userSpaceOnUse" x="0" y="0" width="10" height="10">
+						<feImage ` + tc.href + `="#source" x="0" y="0" width="10" height="10" preserveAspectRatio="none"/>
+					</filter>
+				</defs>
+				<rect width="10" height="10" fill="#0000ff" filter="url(#imageFilter)"/>
+			</svg>`
+
+			img, err := Render([]byte(source), Options{Width: 10, Height: 10})
+			if err != nil {
+				t.Fatalf("Render() error = %v", err)
+			}
+
+			if got := color.RGBAModel.Convert(img.At(2, 2)).(color.RGBA); got.R < 240 || got.G > 15 || got.B > 15 || got.A < 240 {
+				t.Fatalf("referenced fragment center pixel = %#v, want opaque red", got)
+			}
+			if got := color.RGBAModel.Convert(img.At(8, 8)).(color.RGBA); got.A != 0 {
+				t.Fatalf("pixel outside referenced fragment = %#v, want transparent filter output", got)
+			}
+		})
+	}
+}
+
+
+func TestSVGFilterFeImageFragmentKeepsReferencedCoordinates(t *testing.T) {
+	source := `<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10" viewBox="0 0 10 10">
+		<defs>
+			<rect id="source" x="0" y="0" width="10" height="10" fill="#ff0000"/>
+			<filter id="imageFilter" filterUnits="userSpaceOnUse" x="0" y="0" width="10" height="10">
+				<feImage href="#source" x="2" y="3" width="4" height="2" preserveAspectRatio="xMaxYMax slice"/>
+			</filter>
+		</defs>
+		<rect width="10" height="10" fill="#0000ff" filter="url(#imageFilter)"/>
+	</svg>`
+
+	img, err := Render([]byte(source), Options{Width: 10, Height: 10})
+	if err != nil {
+		t.Fatalf("Render() error = %v", err)
+	}
+	// Same-document references are rendered at the referenced element's
+	// original user-space coordinates; feImage's viewport fitting attributes
+	// do not scale or reposition this referenced element.
+	for _, point := range [][2]int{{1, 1}, {8, 8}} {
+		got := color.RGBAModel.Convert(img.At(point[0], point[1])).(color.RGBA)
+		if got.R < 240 || got.G > 15 || got.B > 15 || got.A < 240 {
+			t.Errorf("referenced element pixel %v = %#v, want opaque red", point, got)
+		}
+	}
+}
+
+
+func TestSVGFilterFeImageFragmentPreservesReferencedTransform(t *testing.T) {
+	source := `<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10" viewBox="0 0 10 10">
+		<defs>
+			<g id="source" transform="translate(3 2)"><rect x="1" y="1" width="2" height="2" fill="#ff0000"/></g>
+			<filter id="imageFilter" filterUnits="userSpaceOnUse" x="0" y="0" width="10" height="10">
+				<feImage href="#source" x="7" y="7" width="2" height="2" preserveAspectRatio="none"/>
+			</filter>
+		</defs>
+		<rect width="10" height="10" fill="#0000ff" filter="url(#imageFilter)"/>
+	</svg>`
+
+	img, err := Render([]byte(source), Options{Width: 10, Height: 10})
+	if err != nil {
+		t.Fatalf("Render() error = %v", err)
+	}
+	for _, point := range [][2]int{{4, 3}, {5, 4}} {
+		got := color.RGBAModel.Convert(img.At(point[0], point[1])).(color.RGBA)
+		if got.R < 240 || got.G > 15 || got.B > 15 || got.A < 240 {
+			t.Errorf("transformed fragment pixel %v = %#v, want opaque red", point, got)
+		}
+	}
+	for _, point := range [][2]int{{1, 1}, {8, 8}} {
+		got := color.RGBAModel.Convert(img.At(point[0], point[1])).(color.RGBA)
+		if got.A != 0 {
+			t.Errorf("pixel %v = %#v, want transparent outside referenced geometry", point, got)
+		}
+	}
+}
+
+
+func TestSVGFilterFeImageNestedSVGFragmentUsesItsViewport(t *testing.T) {
+	source := `<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10" viewBox="0 0 10 10">
+		<defs>
+			<svg id="source" x="2" y="2" width="4" height="4" viewBox="0 0 2 2">
+				<rect width="2" height="2" fill="#ff0000"/>
+			</svg>
+			<filter id="imageFilter" filterUnits="userSpaceOnUse" x="0" y="0" width="10" height="10">
+				<feImage href="#source" x="7" y="7" width="2" height="2" preserveAspectRatio="none"/>
+			</filter>
+		</defs>
+		<rect width="10" height="10" fill="#0000ff" filter="url(#imageFilter)"/>
+	</svg>`
+
+	img, err := Render([]byte(source), Options{Width: 10, Height: 10})
+	if err != nil {
+		t.Fatalf("Render() error = %v", err)
+	}
+	for _, point := range [][2]int{{2, 2}, {5, 5}} {
+		got := color.RGBAModel.Convert(img.At(point[0], point[1])).(color.RGBA)
+		if got.R < 240 || got.G > 15 || got.B > 15 || got.A < 240 {
+			t.Errorf("nested SVG viewport pixel %v = %#v, want opaque red", point, got)
+		}
+	}
+	for _, point := range [][2]int{{1, 1}, {6, 6}, {8, 8}} {
+		got := color.RGBAModel.Convert(img.At(point[0], point[1])).(color.RGBA)
+		if got.A != 0 {
+			t.Errorf("pixel %v = %#v, want transparent outside nested SVG viewport", point, got)
+		}
+	}
+}
+
+func TestSVGFilterFeImageXLinkHrefFallbackWithAlternatePrefix(t *testing.T) {
+	source := `<svg xmlns="http://www.w3.org/2000/svg" xmlns:legacy="http://www.w3.org/1999/xlink" width="10" height="10" viewBox="0 0 10 10">
+		<defs>
+			<rect id="source" x="1" y="1" width="3" height="3" fill="#ff0000"/>
+			<filter id="imageFilter" filterUnits="userSpaceOnUse" x="0" y="0" width="10" height="10">
+				<feImage legacy:href="#source" x="0" y="0" width="10" height="10" preserveAspectRatio="none"/>
+			</filter>
+		</defs>
+		<rect width="10" height="10" fill="#0000ff" filter="url(#imageFilter)"/>
+	</svg>`
+	img, err := Render([]byte(source), Options{Width: 10, Height: 10})
+	if err != nil {
+		t.Fatalf("Render() error = %v", err)
+	}
+	got := color.RGBAModel.Convert(img.At(2, 2)).(color.RGBA)
+	if got.R < 240 || got.G > 15 || got.B > 15 || got.A < 240 {
+		t.Fatalf("alternate-prefix XLink feImage pixel = %#v, want opaque red", got)
+	}
+}
+
+func TestSVGFilterFeImageForeignHrefCannotOverrideSVGHref(t *testing.T) {
+	source := `<svg xmlns="http://www.w3.org/2000/svg" xmlns:foreign="urn:example:foreign" width="10" height="10" viewBox="0 0 10 10">
+		<defs>
+			<rect id="svg-source" x="1" y="1" width="3" height="3" fill="#0000ff"/>
+			<rect id="foreign-source" x="1" y="1" width="3" height="3" fill="#ff0000"/>
+			<filter id="imageFilter" filterUnits="userSpaceOnUse" x="0" y="0" width="10" height="10">
+				<feImage href="#svg-source" foreign:href="#foreign-source" x="0" y="0" width="10" height="10" preserveAspectRatio="none"/>
+			</filter>
+		</defs>
+		<rect width="10" height="10" fill="#0000ff" filter="url(#imageFilter)"/>
+	</svg>`
+	img, err := Render([]byte(source), Options{Width: 10, Height: 10})
+	if err != nil {
+		t.Fatalf("Render() error = %v", err)
+	}
+	got := color.RGBAModel.Convert(img.At(2, 2)).(color.RGBA)
+	if got.B < 240 || got.R > 15 || got.A < 240 {
+		t.Fatalf("foreign href replaced SVG feImage source: %#v, want opaque blue", got)
+	}
+}
+
+
+func TestSVGFilterFeImageRendersPercentEncodedUTF8Fragment(t *testing.T) {
+	source := `<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10" viewBox="0 0 10 10">
+		<defs>
+			<rect id="café" x="1" y="1" width="3" height="3" fill="#ff0000"/>
+			<filter id="imageFilter" filterUnits="userSpaceOnUse" x="0" y="0" width="10" height="10">
+				<feImage href="#caf%C3%A9" x="0" y="0" width="10" height="10" preserveAspectRatio="none"/>
+			</filter>
+		</defs>
+		<rect width="10" height="10" fill="#0000ff" filter="url(#imageFilter)"/>
+	</svg>`
+
+	img, err := Render([]byte(source), Options{Width: 10, Height: 10})
+	if err != nil {
+		t.Fatalf("Render() with percent-encoded UTF-8 feImage fragment: %v", err)
+	}
+	got := color.RGBAModel.Convert(img.At(2, 2)).(color.RGBA)
+	if got.R < 240 || got.G > 15 || got.B > 15 || got.A < 240 {
+		t.Fatalf("encoded fragment center pixel = %#v, want opaque red", got)
+	}
+	outside := color.RGBAModel.Convert(img.At(8, 8)).(color.RGBA)
+	if outside.A != 0 {
+		t.Fatalf("pixel outside referenced element = %#v, want transparent", outside)
+	}
+}
+
+func TestSVGFilterFeImageRendersFragmentWithLiteralPlus(t *testing.T) {
+	source := `<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10" viewBox="0 0 10 10">
+		<defs>
+			<rect id="icon+name" x="1" y="1" width="3" height="3" fill="#00ff00"/>
+			<filter id="imageFilter" filterUnits="userSpaceOnUse" x="0" y="0" width="10" height="10">
+				<feImage href="#icon+name" x="0" y="0" width="10" height="10" preserveAspectRatio="none"/>
+			</filter>
+		</defs>
+		<rect width="10" height="10" fill="#0000ff" filter="url(#imageFilter)"/>
+	</svg>`
+
+	img, err := Render([]byte(source), Options{Width: 10, Height: 10})
+	if err != nil {
+		t.Fatalf("Render() with plus-containing feImage fragment: %v", err)
+	}
+	got := color.RGBAModel.Convert(img.At(2, 2)).(color.RGBA)
+	if got.G < 240 || got.R > 15 || got.B > 15 || got.A < 240 {
+		t.Fatalf("plus fragment center pixel = %#v, want opaque green", got)
+	}
+}
+
+
+func TestSVGFilterFeImageAcceptsInertAnimateTransform(t *testing.T) {
+	source := `<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10" viewBox="0 0 10 10">
+		<defs>
+			<rect id="source" x="1" y="1" width="3" height="3" fill="#ff0000"/>
+			<filter id="imageFilter" filterUnits="userSpaceOnUse" x="0" y="0" width="10" height="10">
+				<feImage href="#source" x="0" y="0" width="10" height="10" preserveAspectRatio="none">
+					<animateTransform attributeName="transform" type="translate" from="0 0" to="5 5" dur="1s"/>
+				</feImage>
+			</filter>
+		</defs>
+		<rect width="10" height="10" fill="#0000ff" filter="url(#imageFilter)"/>
+	</svg>`
+	img, err := Render([]byte(source), Options{Width: 10, Height: 10})
+	if err != nil {
+		t.Fatalf("Render() rejected permitted inert feImage animateTransform child: %v", err)
+	}
+	got := color.RGBAModel.Convert(img.At(2, 2)).(color.RGBA)
+	if got.R < 240 || got.G > 15 || got.B > 15 || got.A < 240 {
+		t.Fatalf("static feImage result = %#v, want unanimated opaque red", got)
+	}
+}
+
+func TestSVGFilterFeImageRejectsUnsupportedAnimationChild(t *testing.T) {
+	source := `<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10">
+		<defs><rect id="source" width="3" height="3" fill="red"/>
+			<filter id="f"><feImage href="#source"><animateMotion dur="1s"/></feImage></filter>
+		</defs>
+		<rect width="10" height="10" filter="url(#f)"/>
+	</svg>`
+	if _, err := Render([]byte(source), Options{Width: 10, Height: 10}); err == nil {
+		t.Fatal("feImage animateMotion child should remain unsupported")
+	}
+}
+
+
+func TestSVGFilterFeImageExplicitEmptyHrefOverridesXLinkHref(t *testing.T) {
+	source := `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="10" height="10">
+		<defs>
+			<rect id="source" width="3" height="3" fill="red"/>
+			<filter id="f"><feImage href="" xlink:href="#source"/></filter>
+		</defs>
+		<rect width="10" height="10" filter="url(#f)"/>
+	</svg>`
+	if _, err := Render([]byte(source), Options{Width: 10, Height: 10}); err == nil {
+		t.Fatal("explicit empty href must take precedence over xlink:href and fail closed")
+	}
+}
+
+
+func TestSVGFilterFeImageFragmentInheritsFeImageFill(t *testing.T) {
+	source := `<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10">
+		<defs>
+			<g id="source"><rect x="1" y="1" width="3" height="3"/></g>
+			<filter id="f" x="0" y="0" width="10" height="10" filterUnits="userSpaceOnUse">
+				<feImage href="#source" fill="#ff0000"/>
+			</filter>
+		</defs>
+		<rect width="10" height="10" fill="#0000ff" filter="url(#f)"/>
+	</svg>`
+	img, err := Render([]byte(source), Options{Width: 10, Height: 10})
+	if err != nil { t.Fatalf("Render() error = %v", err) }
+	got := color.RGBAModel.Convert(img.At(2, 2)).(color.RGBA)
+	if got.R < 240 || got.G > 15 || got.B > 15 || got.A < 240 {
+		t.Fatalf("fragment inherited fill = %#v, want opaque red from feImage host", got)
+	}
+}
+
+func TestSVGFilterFeImageFragmentInheritsFeImageVisibility(t *testing.T) {
+	source := `<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10">
+		<defs>
+			<rect id="source" x="1" y="1" width="3" height="3" fill="#ff0000"/>
+			<filter id="f" x="0" y="0" width="10" height="10" filterUnits="userSpaceOnUse">
+				<feImage href="#source" visibility="hidden"/>
+			</filter>
+		</defs>
+		<rect width="10" height="10" fill="#0000ff" filter="url(#f)"/>
+	</svg>`
+	img, err := Render([]byte(source), Options{Width: 10, Height: 10})
+	if err != nil { t.Fatalf("Render() error = %v", err) }
+	got := color.RGBAModel.Convert(img.At(2, 2)).(color.RGBA)
+	if got.A != 0 {
+		t.Fatalf("hidden feImage fragment pixel = %#v, want transparent", got)
+	}
+}
+
+
+func TestSVGFilterFeImageFragmentExplicitFillOverridesInheritedFill(t *testing.T) {
+	source := `<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10">
+		<defs>
+			<rect id="source" x="1" y="1" width="3" height="3" fill="#ff0000"/>
+			<filter id="f" x="0" y="0" width="10" height="10" filterUnits="userSpaceOnUse">
+				<feImage href="#source" fill="#0000ff"/>
+			</filter>
+		</defs>
+		<rect width="10" height="10" fill="#0000ff" filter="url(#f)"/>
+	</svg>`
+	img, err := Render([]byte(source), Options{Width: 10, Height: 10})
+	if err != nil { t.Fatalf("Render() error = %v", err) }
+	got := color.RGBAModel.Convert(img.At(2, 2)).(color.RGBA)
+	if got.R < 240 || got.G > 15 || got.B > 15 || got.A < 240 {
+		t.Fatalf("explicit target fill = %#v, want opaque red overriding inherited blue", got)
+	}
+}
+
+func TestSVGFilterFeImageFragmentCanOverrideInheritedHiddenVisibility(t *testing.T) {
+	source := `<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10">
+		<defs>
+			<rect id="source" x="1" y="1" width="3" height="3" fill="#ff0000" visibility="visible"/>
+			<filter id="f" x="0" y="0" width="10" height="10" filterUnits="userSpaceOnUse">
+				<feImage href="#source" visibility="hidden"/>
+			</filter>
+		</defs>
+		<rect width="10" height="10" fill="#0000ff" filter="url(#f)"/>
+	</svg>`
+	img, err := Render([]byte(source), Options{Width: 10, Height: 10})
+	if err != nil { t.Fatalf("Render() error = %v", err) }
+	got := color.RGBAModel.Convert(img.At(2, 2)).(color.RGBA)
+	if got.R < 240 || got.G > 15 || got.B > 15 || got.A < 240 {
+		t.Fatalf("visible target pixel = %#v, want opaque red overriding inherited hidden", got)
+	}
+}
+
+func TestSVGFilterFeImageFragmentHonorsReferencedDisplayNone(t *testing.T) {
+	source := `<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10">
+		<defs>
+			<rect id="source" x="1" y="1" width="3" height="3" fill="#ff0000" display="none"/>
+			<filter id="f" x="0" y="0" width="10" height="10" filterUnits="userSpaceOnUse">
+				<feImage href="#source"/>
+			</filter>
+		</defs>
+		<rect width="10" height="10" fill="#0000ff" filter="url(#f)"/>
+	</svg>`
+	img, err := Render([]byte(source), Options{Width: 10, Height: 10})
+	if err != nil { t.Fatalf("Render() error = %v", err) }
+	got := color.RGBAModel.Convert(img.At(2, 2)).(color.RGBA)
+	if got.A != 0 {
+		t.Fatalf("display:none target pixel = %#v, want transparent", got)
+	}
+}
+
+func TestSVGFilterFeImageFragmentInheritsCurrentColor(t *testing.T) {
+	source := `<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10">
+		<defs>
+			<rect id="source" x="1" y="1" width="3" height="3" fill="currentColor"/>
+			<filter id="f" x="0" y="0" width="10" height="10" filterUnits="userSpaceOnUse">
+				<feImage href="#source" color="#00ff00"/>
+			</filter>
+		</defs>
+		<rect width="10" height="10" fill="#0000ff" filter="url(#f)"/>
+	</svg>`
+	img, err := Render([]byte(source), Options{Width: 10, Height: 10})
+	if err != nil { t.Fatalf("Render() error = %v", err) }
+	got := color.RGBAModel.Convert(img.At(2, 2)).(color.RGBA)
+	if got.G < 240 || got.R > 15 || got.B > 15 || got.A < 240 {
+		t.Fatalf("currentColor fragment pixel = %#v, want opaque green inherited from feImage", got)
+	}
+}
+
+
+func TestSVGFilterFeImageFragmentInheritsFillOpacity(t *testing.T) {
+	source := `<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10">
+		<defs>
+			<rect id="source" x="1" y="1" width="3" height="3" fill="#ff0000"/>
+			<filter id="f" x="0" y="0" width="10" height="10" filterUnits="userSpaceOnUse">
+				<feImage href="#source" fill-opacity="0.5"/>
+			</filter>
+		</defs>
+		<rect width="10" height="10" fill="#0000ff" filter="url(#f)"/>
+	</svg>`
+	img, err := Render([]byte(source), Options{Width: 10, Height: 10})
+	if err != nil { t.Fatalf("Render() error = %v", err) }
+	got := color.RGBAModel.Convert(img.At(2, 2)).(color.RGBA)
+	if got.R < 240 || got.G > 15 || got.B > 15 || got.A < 120 || got.A > 136 {
+		t.Fatalf("inherited fill-opacity pixel = %#v, want red with approximately 50%% alpha", got)
+	}
+}
+
+func TestSVGFilterFeImageFragmentInheritsStrokeProperties(t *testing.T) {
+	source := `<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10">
+		<defs>
+			<rect id="source" x="2" y="2" width="4" height="4" fill="none"/>
+			<filter id="f" x="0" y="0" width="10" height="10" filterUnits="userSpaceOnUse">
+				<feImage href="#source" stroke="#00ff00" stroke-width="2"/>
+			</filter>
+		</defs>
+		<rect width="10" height="10" fill="#0000ff" filter="url(#f)"/>
+	</svg>`
+	img, err := Render([]byte(source), Options{Width: 10, Height: 10})
+	if err != nil { t.Fatalf("Render() error = %v", err) }
+	got := color.RGBAModel.Convert(img.At(2, 3)).(color.RGBA)
+	if got.G < 200 || got.R > 20 || got.B > 20 || got.A < 200 {
+		t.Fatalf("inherited stroke pixel = %#v, want opaque green stroke", got)
+	}
+}
+
+func TestSVGFilterFeImageFragmentDisplayNonePrimitiveIsSkipped(t *testing.T) {
+	source := `<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10">
+		<defs>
+			<rect id="source" x="1" y="1" width="3" height="3" fill="#ff0000"/>
+			<filter id="f" x="0" y="0" width="10" height="10" filterUnits="userSpaceOnUse">
+				<feFlood flood-color="#0000ff" result="base"/>
+				<feImage href="#source" display="none"/>
+			</filter>
+		</defs>
+		<rect width="10" height="10" filter="url(#f)"/>
+	</svg>`
+	img, err := Render([]byte(source), Options{Width: 10, Height: 10})
+	if err != nil { t.Fatalf("Render() error = %v", err) }
+	got := color.RGBAModel.Convert(img.At(2, 2)).(color.RGBA)
+	if got.B < 240 || got.R > 15 || got.G > 15 || got.A < 240 {
+		t.Fatalf("display:none feImage output = %#v, want preceding blue result unchanged", got)
+	}
+}
+
+func TestSVGFilterFeImageOpacityCompositesReferencedSubtreeOnce(t *testing.T) {
+	source := `<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10">
+		<defs>
+			<g id="source">
+				<rect x="1" y="1" width="4" height="4" fill="#ff0000"/>
+				<rect x="3" y="1" width="4" height="4" fill="#ff0000"/>
+			</g>
+			<filter id="f" x="0" y="0" width="10" height="10" filterUnits="userSpaceOnUse">
+				<feImage href="#source" opacity="0.5"/>
+			</filter>
+		</defs>
+		<rect width="10" height="10" fill="#0000ff" filter="url(#f)"/>
+	</svg>`
+	img, err := Render([]byte(source), Options{Width: 10, Height: 10})
+	if err != nil { t.Fatalf("Render() error = %v", err) }
+	got := color.RGBAModel.Convert(img.At(4, 2)).(color.RGBA)
+	if got.R < 240 || got.G > 15 || got.B > 15 || got.A < 120 || got.A > 136 {
+		t.Fatalf("feImage group opacity pixel = %#v, want red with approximately 50%% alpha after one group composite", got)
+	}
+}
+
+func TestSVGFilterFeImageOpacityResolvesInheritedCustomProperty(t *testing.T) {
+	source := `<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10" style="--image-opacity:0.5">
+		<defs>
+			<rect id="source" x="1" y="1" width="4" height="4" fill="#ff0000"/>
+			<filter id="f" x="0" y="0" width="10" height="10" filterUnits="userSpaceOnUse">
+				<feImage href="#source" opacity="var(--image-opacity)"/>
+			</filter>
+		</defs>
+		<rect width="10" height="10" fill="#0000ff" filter="url(#f)"/>
+	</svg>`
+	img, err := Render([]byte(source), Options{Width: 10, Height: 10})
+	if err != nil { t.Fatalf("Render() error = %v", err) }
+	got := color.RGBAModel.Convert(img.At(2, 2)).(color.RGBA)
+	if got.R < 240 || got.G > 15 || got.B > 15 || got.A < 120 || got.A > 136 {
+		t.Fatalf("feImage inherited custom-property opacity pixel = %#v, want red with approximately 50%% alpha", got)
+	}
+}
+
+func TestSVGFilterFeImageSymbolFragmentEstablishesViewport(t *testing.T) {
+	source := `<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10" viewBox="0 0 10 10">
+		<defs>
+			<symbol id="source" viewBox="0 0 2 2" preserveAspectRatio="none">
+				<rect width="2" height="2" fill="#ff0000"/>
+			</symbol>
+			<filter id="f" filterUnits="userSpaceOnUse" x="0" y="0" width="10" height="10">
+				<feImage href="#source" x="2" y="2" width="4" height="4" preserveAspectRatio="none"/>
+			</filter>
+		</defs>
+		<rect width="10" height="10" fill="#0000ff" filter="url(#f)"/>
+	</svg>`
+	img, err := Render([]byte(source), Options{Width: 10, Height: 10})
+	if err != nil { t.Fatalf("Render() error = %v", err) }
+	for _, point := range [][2]int{{2, 2}, {4, 4}, {5, 5}} {
+		got := color.RGBAModel.Convert(img.At(point[0], point[1])).(color.RGBA)
+		if got.R < 240 || got.G > 15 || got.B > 15 || got.A < 240 {
+			t.Errorf("symbol viewport pixel %v = %#v, want opaque red", point, got)
+		}
+	}
+	for _, point := range [][2]int{{1, 1}, {6, 6}, {8, 8}} {
+		got := color.RGBAModel.Convert(img.At(point[0], point[1])).(color.RGBA)
+		if got.A != 0 { t.Errorf("pixel %v = %#v, want transparent outside symbol viewport", point, got) }
+	}
+}
+
+func TestSVGFilterFeImageSymbolFragmentRendersNestedUse(t *testing.T) {
+	source := `<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10" viewBox="0 0 10 10">
+		<defs>
+			<rect id="shape" width="2" height="2" fill="#ff0000"/>
+			<symbol id="source" viewBox="0 0 2 2" preserveAspectRatio="none">
+				<use href="#shape"/>
+			</symbol>
+			<filter id="f" filterUnits="userSpaceOnUse" x="0" y="0" width="10" height="10">
+				<feImage href="#source" x="2" y="2" width="4" height="4" preserveAspectRatio="none"/>
+			</filter>
+		</defs>
+		<rect width="10" height="10" fill="#0000ff" filter="url(#f)"/>
+	</svg>`
+	img, err := Render([]byte(source), Options{Width: 10, Height: 10})
+	if err != nil { t.Fatalf("Render() error = %v", err) }
+	got := color.RGBAModel.Convert(img.At(4, 4)).(color.RGBA)
+	if got.R < 240 || got.G > 15 || got.B > 15 || got.A < 240 {
+		t.Fatalf("symbol nested use pixel = %#v, want opaque red", got)
+	}
+}
+
+func TestSVGFilterFeImageSymbolUseCycleIsBounded(t *testing.T) {
+	source := `<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10">
+		<defs>
+			<symbol id="source" viewBox="0 0 2 2"><use href="#source"/></symbol>
+			<filter id="f" x="0" y="0" width="10" height="10" filterUnits="userSpaceOnUse">
+				<feImage href="#source"/>
+			</filter>
+		</defs>
+		<rect width="10" height="10" fill="red" filter="url(#f)"/>
+	</svg>`
+	img, err := Render([]byte(source), Options{Width: 10, Height: 10})
+	if err != nil { t.Fatalf("Render() error = %v; cyclic use content should be safely suppressed", err) }
+	got := color.RGBAModel.Convert(img.At(4, 4)).(color.RGBA)
+	if got.A != 0 { t.Fatalf("cyclic symbol use pixel = %#v, want transparent", got) }
+}
+
+func TestSVGFilterFeImageSymbolPreserveAspectRatioMeetCentersViewBox(t *testing.T) {
+	source := `<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10" viewBox="0 0 10 10">
+		<defs>
+			<symbol id="source" viewBox="0 0 2 1" preserveAspectRatio="xMidYMid meet">
+				<rect width="2" height="1" fill="#ff0000"/>
+			</symbol>
+			<filter id="f" filterUnits="userSpaceOnUse" x="0" y="0" width="10" height="10">
+				<feImage href="#source" x="2" y="2" width="4" height="4"/>
+			</filter>
+		</defs>
+		<rect width="10" height="10" fill="#0000ff" filter="url(#f)"/>
+	</svg>`
+	img, err := Render([]byte(source), Options{Width: 10, Height: 10})
+	if err != nil { t.Fatalf("Render() error = %v", err) }
+	for _, point := range [][2]int{{2, 2}, {3, 2}, {2, 5}, {5, 5}} {
+		got := color.RGBAModel.Convert(img.At(point[0], point[1])).(color.RGBA)
+		if got.A != 0 { t.Errorf("letterbox pixel %v = %#v, want transparent", point, got) }
+	}
+	for _, point := range [][2]int{{2, 3}, {4, 3}, {2, 4}, {5, 4}} {
+		got := color.RGBAModel.Convert(img.At(point[0], point[1])).(color.RGBA)
+		if got.R < 240 || got.G > 15 || got.B > 15 || got.A < 240 {
+			t.Errorf("meet viewport pixel %v = %#v, want opaque red", point, got)
+		}
+	}
+}
+
+// Source: filter_image_test.go
+func TestDrawFilterRasterPreserveAspectRatioModesNonZeroOriginAndReuse(t *testing.T) {
+	src := image.NewRGBA(image.Rect(5, 7, 7, 8))
+	src.Set(5, 7, color.RGBA{R: 255, A: 255})
+	src.Set(6, 7, color.RGBA{B: 255, A: 255})
+
+	tests := []struct {
+		name       string
+		preserve   string
+		redPoint   image.Point
+		bluePoint  image.Point
+		emptyPoint image.Point
+	}{
+		{
+			name:       "none stretches independently",
+			preserve:   "none",
+			redPoint:   image.Pt(10, 20),
+			bluePoint:  image.Pt(13, 23),
+			emptyPoint: image.Pt(-1, -1),
+		},
+		{
+			name:       "default meet centers content",
+			preserve:   "",
+			redPoint:   image.Pt(10, 21),
+			bluePoint:  image.Pt(13, 22),
+			emptyPoint: image.Pt(10, 20),
+		},
+		{
+			name:       "slice crops centered content",
+			preserve:   "xMidYMid slice",
+			redPoint:   image.Pt(10, 21),
+			bluePoint:  image.Pt(13, 22),
+			emptyPoint: image.Pt(-1, -1),
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			dst := image.NewRGBA(image.Rect(10, 20, 14, 24))
+			// A reused destination must not leak old pixels into letterboxed
+			// areas that the raster image does not cover.
+			for y := dst.Bounds().Min.Y; y < dst.Bounds().Max.Y; y++ {
+				for x := dst.Bounds().Min.X; x < dst.Bounds().Max.X; x++ {
+					dst.Set(x, y, color.RGBA{R: 17, G: 23, B: 31, A: 255})
+				}
+			}
+			if err := drawFilterRaster(dst, src, dst.Bounds(), tt.preserve); err != nil {
+				t.Fatal(err)
+			}
+
+			if tt.redPoint.In(dst.Bounds()) {
+				if got := dst.RGBAAt(tt.redPoint.X, tt.redPoint.Y); got.R != 255 || got.G != 0 || got.B != 0 || got.A != 255 {
+					t.Fatalf("red sample at %v = %#v", tt.redPoint, got)
+				}
+			}
+			if tt.bluePoint.In(dst.Bounds()) {
+				if got := dst.RGBAAt(tt.bluePoint.X, tt.bluePoint.Y); got.R != 0 || got.G != 0 || got.B != 255 || got.A != 255 {
+					t.Fatalf("blue sample at %v = %#v", tt.bluePoint, got)
+				}
+			}
+			if tt.emptyPoint.In(dst.Bounds()) {
+				if got := dst.RGBAAt(tt.emptyPoint.X, tt.emptyPoint.Y); got.A != 0 {
+					t.Fatalf("letterbox sample at %v = %#v, want transparent", tt.emptyPoint, got)
+				}
+			}
+		})
+	}
+}
+
+func TestDrawFilterRasterRejectsInvalidPreserveAspectRatioWithoutMutatingDestination(t *testing.T) {
+	src := image.NewRGBA(image.Rect(0, 0, 1, 1))
+
+	for _, value := range []string{"xBogusYMid meet", "xMidYMid stretch", "defer"} {
+		t.Run(value, func(t *testing.T) {
+			dst := image.NewRGBA(image.Rect(0, 0, 4, 4))
+			for y := dst.Bounds().Min.Y; y < dst.Bounds().Max.Y; y++ {
+				for x := dst.Bounds().Min.X; x < dst.Bounds().Max.X; x++ {
+					dst.Set(x, y, color.RGBA{R: 17, G: 23, B: 31, A: 255})
+				}
+			}
+			before := append([]byte(nil), dst.Pix...)
+			if err := drawFilterRaster(dst, src, dst.Bounds(), value); err == nil {
+				t.Fatalf("drawFilterRaster(%q) succeeded, want validation error", value)
+			}
+			if !bytes.Equal(dst.Pix, before) {
+				t.Fatalf("drawFilterRaster(%q) mutated destination on validation error", value)
+			}
+		})
+	}
+}
+
+func TestDrawFilterRasterOnlyReplacesPrimitiveRegion(t *testing.T) {
+	src := image.NewRGBA(image.Rect(0, 0, 1, 1))
+	src.Set(0, 0, color.RGBA{R: 255, G: 255, B: 255, A: 255})
+	dst := image.NewRGBA(image.Rect(0, 0, 4, 4))
+	for y := dst.Bounds().Min.Y; y < dst.Bounds().Max.Y; y++ {
+		for x := dst.Bounds().Min.X; x < dst.Bounds().Max.X; x++ {
+			dst.Set(x, y, color.RGBA{R: 17, G: 23, B: 31, A: 255})
+		}
+	}
+
+	region := image.Rect(1, 1, 3, 3)
+	if err := drawFilterRaster(dst, src, region, "none"); err != nil {
+		t.Fatal(err)
+	}
+	for y := dst.Bounds().Min.Y; y < dst.Bounds().Max.Y; y++ {
+		for x := dst.Bounds().Min.X; x < dst.Bounds().Max.X; x++ {
+			got := dst.RGBAAt(x, y)
+			if image.Pt(x, y).In(region) {
+				if got != (color.RGBA{R: 255, G: 255, B: 255, A: 255}) {
+					t.Fatalf("pixel inside primitive region at (%d,%d) = %#v, want opaque white", x, y, got)
+				}
+			} else if got != (color.RGBA{R: 17, G: 23, B: 31, A: 255}) {
+				t.Fatalf("pixel outside primitive region at (%d,%d) = %#v, want unchanged sentinel", x, y, got)
+			}
+		}
+	}
+}
+
+func TestDrawFilterRasterPreservesAliasedSource(t *testing.T) {
+	surface := image.NewRGBA(image.Rect(0, 0, 2, 2))
+	want := []color.RGBA{
+		{R: 255, A: 255}, {G: 255, A: 255},
+		{B: 255, A: 255}, {R: 255, G: 255, A: 255},
+	}
+	for i, c := range want {
+		x, y := i%2, i/2
+		surface.SetRGBA(x, y, c)
+	}
+
+	if err := drawFilterRaster(surface, surface, surface.Bounds(), "none"); err != nil {
+		t.Fatal(err)
+	}
+	for i, expected := range want {
+		x, y := i%2, i/2
+		if got := surface.RGBAAt(x, y); got != expected {
+			t.Errorf("pixel (%d,%d) = %#v, want %#v", x, y, got, expected)
+		}
+	}
+}
+
+func TestDrawFilterRasterPreservesOverlappingSubImageSource(t *testing.T) {
+	surface := image.NewRGBA(image.Rect(0, 0, 4, 2))
+	source := surface.SubImage(image.Rect(0, 0, 2, 2)).(*image.RGBA)
+	want := []color.RGBA{
+		{R: 255, A: 255}, {G: 255, A: 255},
+		{B: 255, A: 255}, {R: 255, G: 255, B: 255, A: 255},
+	}
+	for i, c := range want {
+		source.SetRGBA(i%2, i/2, c)
+	}
+
+	if source == surface {
+		t.Fatal("fixture must use distinct RGBA views")
+	}
+	if err := drawFilterRaster(surface, source, surface.Bounds(), "none"); err != nil {
+		t.Fatal(err)
+	}
+	for y := 0; y < 2; y++ {
+		for x := 0; x < 4; x++ {
+			expected := want[y*2+x/2]
+			if got := surface.RGBAAt(x, y); got != expected {
+				t.Errorf("pixel (%d,%d) = %#v, want %#v", x, y, got, expected)
+			}
+		}
+	}
+}
+
+
+func TestDrawFilterRasterValidatesPreserveAspectRatioForEmptyInputs(t *testing.T) {
+	invalid := "xBogusYMid meet"
+	tests := []struct {
+		name   string
+		dst    *image.RGBA
+		src    image.Image
+		region image.Rectangle
+	}{
+		{
+			name:   "empty destination region",
+			dst:    image.NewRGBA(image.Rect(0, 0, 2, 2)),
+			src:    image.NewRGBA(image.Rect(0, 0, 1, 1)),
+			region: image.Rect(3, 3, 4, 4),
+		},
+		{
+			name:   "empty source bounds",
+			dst:    image.NewRGBA(image.Rect(0, 0, 2, 2)),
+			src:    image.NewRGBA(image.Rectangle{}),
+			region: image.Rect(0, 0, 2, 2),
+		},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			if err := drawFilterRaster(tc.dst, tc.src, tc.region, invalid); err == nil {
+				t.Fatalf("drawFilterRaster with %s accepted invalid preserveAspectRatio %q", tc.name, invalid)
+			}
+		})
+	}
+}
+
+
+func TestDrawFilterRasterNoneIgnoresMeetOrSlice(t *testing.T) {
+	src := image.NewRGBA(image.Rect(0, 0, 2, 2))
+	for y := 0; y < 2; y++ {
+		for x := 0; x < 2; x++ {
+			src.Set(x, y, color.RGBA{R: 240, G: 20, B: 30, A: 255})
+		}
+	}
+	render := func(value string) *image.RGBA {
+		t.Helper()
+		dst := image.NewRGBA(image.Rect(0, 0, 4, 2))
+		if err := drawFilterRaster(dst, src, dst.Bounds(), value); err != nil {
+			t.Fatalf("drawFilterRaster(%q) error = %v", value, err)
+		}
+		return dst
+	}
+	want := render("none")
+	for _, value := range []string{"none meet", "none slice"} {
+		if got := render(value); !bytes.Equal(got.Pix, want.Pix) {
+			t.Fatalf("feImage preserveAspectRatio=%q differs from none", value)
+		}
+	}
+}
+
+
+func TestDrawFilterRasterIgnoresLegacyDeferPrefix(t *testing.T) {
+	src := image.NewRGBA(image.Rect(0, 0, 2, 1))
+	src.Set(0, 0, color.RGBA{R: 255, A: 255})
+	src.Set(1, 0, color.RGBA{B: 255, A: 255})
+	render := func(value string) *image.RGBA {
+		t.Helper()
+		dst := image.NewRGBA(image.Rect(0, 0, 4, 4))
+		if err := drawFilterRaster(dst, src, dst.Bounds(), value); err != nil {
+			t.Fatalf("drawFilterRaster(%q) error = %v", value, err)
+		}
+		return dst
+	}
+	want := render("xMidYMid meet")
+	got := render("defer xMidYMid meet")
+	if !bytes.Equal(got.Pix, want.Pix) {
+		t.Fatal("feImage defer prefix must not alter raster fitting")
+	}
+}
+
+// SVG data URI schemes are case-insensitive. Keep feImage execution aligned
+// with validation so an uppercase DATA: scheme is decoded as an image rather
+// than misclassified as a same-document fragment.
+func TestSVGFilterFeImageAcceptsCaseInsensitiveDataScheme(t *testing.T) {
+	uri := embeddedPNG(t)
+	for _, scheme := range []string{"data:", "DATA:", "DaTa:"} {
+		t.Run(scheme, func(t *testing.T) {
+			imageURI := scheme + strings.TrimPrefix(uri, "data:")
+			src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="2" height="2">
+				<defs><filter id="f"><feImage href="` + imageURI + `" x="0" y="0" width="2" height="2" preserveAspectRatio="none"/></filter></defs>
+				<rect width="2" height="2" filter="url(#f)"/>
+			</svg>`)
+			opts := DefaultOptions()
+			opts.Width, opts.Height = 2, 2
+			img, err := Render(src, opts)
+			if err != nil {
+				t.Fatalf("Render() error = %v", err)
+			}
+			got := color.NRGBAModel.Convert(img.At(1, 1)).(color.NRGBA)
+			if got.R < 200 || got.G > 60 || got.B > 70 || got.A < 240 {
+				t.Fatalf("feImage pixel = %#v, want opaque embedded red", got)
+			}
+		})
+	}
+}
+
+// Source: filter_image_validation_test.go
+func TestSVGFilterValidatesFeImagePreserveAspectRatioForEmptyRegion(t *testing.T) {
+	filter := &svgNode{
+		name: "filter",
+		attrs: map[string]string{
+			"filterUnits": "userSpaceOnUse",
+			"width":       "0",
+			"height":      "0",
+		},
+		children: []*svgNode{{
+			name: "feImage",
+			attrs: map[string]string{
+				"href":                "#paint",
+				"preserveAspectRatio": "xMidYMid stretch",
+			},
+		}},
+	}
+	target := &svgNode{
+		name: "rect",
+		attrs: map[string]string{"width": "2", "height": "2"},
+	}
+	paint := &svgNode{
+		name: "rect",
+		attrs: map[string]string{"width": "1", "height": "1"},
+	}
+	ids := map[string]*svgNode{"filter": filter, "paint": paint}
+	budget := &temporarySurfaceBudget{}
+	dst := image.NewRGBA(image.Rect(0, 0, 2, 2))
+
+	err := applySVGFilter(
+		dst, target, svgStyle{}, identity(), nil, nil, ids,
+		make(map[string]bool), make(map[string]bool), budget, "filter",
+	)
+	if err == nil || !strings.Contains(err.Error(), "unsupported preserveAspectRatio mode") {
+		t.Fatalf("applySVGFilter() error = %v, want preserveAspectRatio validation error", err)
+	}
+	if budget.usedPixels != 0 {
+		t.Fatalf("temporary pixel budget = %d, want 0 after validation failure", budget.usedPixels)
+	}
+}
+
+
+func TestSVGFilterRejectsCorruptFeImagePayloadForEmptyRegion(t *testing.T) {
+	var encoded bytes.Buffer
+	if err := png.Encode(&encoded, image.NewRGBA(image.Rect(0, 0, 1, 1))); err != nil {
+		t.Fatal(err)
+	}
+	data := append([]byte(nil), encoded.Bytes()...)
+	idat := bytes.Index(data, []byte("IDAT"))
+	if idat < 0 || idat+4 >= len(data) {
+		t.Fatal("generated PNG has no image data")
+	}
+	data[idat+4] ^= 0xff
+	uri := "DATA:image/png;base64," + base64.StdEncoding.EncodeToString(data)
+
+	filter := &svgNode{
+		name: "filter",
+		attrs: map[string]string{
+			"filterUnits": "userSpaceOnUse",
+			"width":       "0",
+			"height":      "0",
+		},
+		children: []*svgNode{{
+			name: "feImage",
+			attrs: map[string]string{"href": uri},
+		}},
+	}
+	target := &svgNode{
+		name: "rect",
+		attrs: map[string]string{"width": "2", "height": "2"},
+	}
+	budget := &temporarySurfaceBudget{}
+	dst := image.NewRGBA(image.Rect(0, 0, 2, 2))
+
+	err := applySVGFilter(
+		dst, target, svgStyle{}, identity(), nil, nil,
+		map[string]*svgNode{"filter": filter},
+		make(map[string]bool), make(map[string]bool), budget, "filter",
+	)
+	if err == nil {
+		t.Fatal("expected corrupt feImage payload to fail validation for an empty filter region")
+	}
+	if budget.usedPixels != 0 || budget.usedEmbeddedSVGBytes != 0 || budget.embeddedSVGDepth != 0 {
+		t.Fatalf("budget after corrupt raster payload: pixels=%d embeddedBytes=%d depth=%d, want all zero",
+			budget.usedPixels, budget.usedEmbeddedSVGBytes, budget.embeddedSVGDepth)
+	}
+}
+
+
+
+func TestSVGFilterValidRasterFeImagePayloadDecodesForEmptyRegion(t *testing.T) {
+	var encoded bytes.Buffer
+	if err := png.Encode(&encoded, image.NewRGBA(image.Rect(0, 0, 2, 1))); err != nil {
+		t.Fatal(err)
+	}
+	uri := "data:image/png;base64," + base64.StdEncoding.EncodeToString(encoded.Bytes())
+	filter := &svgNode{
+		name: "filter",
+		attrs: map[string]string{"filterUnits": "userSpaceOnUse", "width": "0", "height": "0"},
+		children: []*svgNode{{name: "feImage", attrs: map[string]string{"href": uri}}},
+	}
+	budget := &temporarySurfaceBudget{}
+	err := applySVGFilter(
+		image.NewRGBA(image.Rect(0, 0, 2, 2)),
+		&svgNode{name: "rect", attrs: map[string]string{"width": "2", "height": "2"}},
+		svgStyle{}, identity(), nil, nil, map[string]*svgNode{"filter": filter},
+		make(map[string]bool), make(map[string]bool), budget, "filter",
+	)
+	if err != nil {
+		t.Fatalf("applySVGFilter() with valid raster feImage and empty region: %v", err)
+	}
+	if budget.usedPixels != 0 || budget.usedEmbeddedSVGBytes != 0 || budget.embeddedSVGDepth != 0 {
+		t.Fatalf("budget after valid raster decode: pixels=%d embeddedBytes=%d depth=%d, want all zero",
+			budget.usedPixels, budget.usedEmbeddedSVGBytes, budget.embeddedSVGDepth)
+	}
+}
+
+
+func TestSVGFilterEmptyFeImagePrimitiveSkipsRasterizationAfterValidation(t *testing.T) {
+	tests := []struct {
+		name string
+		markup string
+		width string
+		height string
+		wantErr bool
+	}{
+		{
+			name: "valid embedded SVG", width: "0", height: "1",
+			markup: `<svg xmlns="http://www.w3.org/2000/svg" width="2" height="1"><rect width="2" height="1" fill="green"/></svg>`,
+		},
+		{
+			name: "malformed embedded SVG is still rejected",
+			markup: `<svg xmlns="http://www.w3.org/2000/svg" width="2"><rect></svg>`,
+			width: "0", height: "1", wantErr: true,
+		},
+		{
+			name: "zero-height primitive",
+			markup: `<svg xmlns="http://www.w3.org/2000/svg" width="2" height="1"><rect width="2" height="1" fill="green"/></svg>`,
+			width: "1", height: "0",
+		},
+		{
+			name: "zero-height malformed embedded SVG is still rejected",
+			markup: `<svg xmlns="http://www.w3.org/2000/svg" width="2"><rect></svg>`,
+			width: "1", height: "0", wantErr: true,
+		},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			uri := "data:image/svg+xml;base64," + base64.StdEncoding.EncodeToString([]byte(tc.markup))
+			filter := &svgNode{
+				name: "filter",
+				attrs: map[string]string{
+					"filterUnits": "userSpaceOnUse",
+					"x": "0", "y": "0", "width": "2", "height": "2",
+				},
+				children: []*svgNode{{
+					name: "feImage",
+					attrs: map[string]string{
+						"href": uri, "x": "0", "y": "0", "width": tc.width, "height": tc.height,
+					},
+				}},
+			}
+			target := &svgNode{name: "rect", attrs: map[string]string{"width": "2", "height": "2"}}
+			budget := &temporarySurfaceBudget{}
+			dst := image.NewRGBA(image.Rect(0, 0, 2, 2))
+
+			err := applySVGFilter(
+				dst, target, svgStyle{}, identity(), nil, nil,
+				map[string]*svgNode{"filter": filter},
+				make(map[string]bool), make(map[string]bool), budget, "filter",
+			)
+			if (err != nil) != tc.wantErr {
+				t.Fatalf("applySVGFilter() error = %v, wantErr %v", err, tc.wantErr)
+			}
+			if budget.usedPixels != 0 || budget.usedEmbeddedSVGBytes != 0 || budget.embeddedSVGDepth != 0 {
+				t.Errorf("budget after empty feImage primitive: pixels=%d embeddedBytes=%d depth=%d, want all zero",
+					budget.usedPixels, budget.usedEmbeddedSVGBytes, budget.embeddedSVGDepth)
+			}
+		})
+	}
+}
+
+func TestSVGFilterEmptyRegionValidatesEmbeddedSVGAndReleasesBudget(t *testing.T) {
+	markup := `<svg xmlns="http://www.w3.org/2000/svg" width="2" height="1" viewBox="0 0 2 1"><rect width="2" height="1" fill="green"/></svg>`
+	uri := "data:image/svg+xml;base64," + base64.StdEncoding.EncodeToString([]byte(markup))
+	filter := &svgNode{
+		name: "filter",
+		attrs: map[string]string{
+			"filterUnits": "userSpaceOnUse",
+			"width":       "0",
+			"height":      "0",
+		},
+		children: []*svgNode{{
+			name:  "feImage",
+			attrs: map[string]string{"href": uri},
+		}},
+	}
+	target := &svgNode{name: "rect", attrs: map[string]string{"width": "2", "height": "2"}}
+	budget := &temporarySurfaceBudget{}
+	dst := image.NewRGBA(image.Rect(0, 0, 2, 2))
+
+	err := applySVGFilter(
+		dst, target, svgStyle{}, identity(), nil, nil,
+		map[string]*svgNode{"filter": filter},
+		make(map[string]bool), make(map[string]bool), budget, "filter",
+	)
+	if err != nil {
+		t.Fatalf("applySVGFilter() with valid embedded SVG and empty region: %v", err)
+	}
+	if budget.usedPixels != 0 {
+		t.Errorf("temporary pixels after empty-region validation = %d, want 0", budget.usedPixels)
+	}
+	if budget.usedEmbeddedSVGBytes != 0 {
+		t.Errorf("embedded SVG bytes after empty-region validation = %d, want 0", budget.usedEmbeddedSVGBytes)
+	}
+	if budget.embeddedSVGDepth != 0 {
+		t.Errorf("embedded SVG depth after empty-region validation = %d, want 0", budget.embeddedSVGDepth)
+	}
+}
+
+func TestDecodeFilterImageDataURIMalformedEmbeddedSVGReleasesBudget(t *testing.T) {
+	malformed := `<svg xmlns="http://www.w3.org/2000/svg" width="4" height="3"><rect width="4"></svg>`
+	uri := "data:image/svg+xml;base64," + base64.StdEncoding.EncodeToString([]byte(malformed))
+	budget := &temporarySurfaceBudget{}
+
+	img, release, err := decodeFilterImageDataURI(uri, budget)
+	if err == nil {
+		if release != nil {
+			release()
+		}
+		t.Fatalf("decodeFilterImageDataURI() accepted malformed embedded SVG (image %T)", img)
+	}
+	if img != nil || release != nil {
+		t.Fatalf("failed decode retained image=%T release=%v", img, release != nil)
+	}
+	if budget.usedPixels != 0 {
+		t.Errorf("temporary pixel budget after malformed SVG = %d, want 0", budget.usedPixels)
+	}
+	if budget.usedEmbeddedSVGBytes != 0 {
+		t.Errorf("embedded SVG byte budget after malformed SVG = %d, want 0", budget.usedEmbeddedSVGBytes)
+	}
+	if budget.embeddedSVGDepth != 0 {
+		t.Errorf("embedded SVG depth after malformed SVG = %d, want 0", budget.embeddedSVGDepth)
+	}
+}
+
+func TestFeImageDataURIAcceptsMIMEParametersBeforeBase64Marker(t *testing.T) {
+	var encoded bytes.Buffer
+	if err := png.Encode(&encoded, image.NewRGBA(image.Rect(0, 0, 2, 1))); err != nil {
+		t.Fatal(err)
+	}
+	payload := base64.StdEncoding.EncodeToString(encoded.Bytes())
+	for _, header := range []string{
+		"data:image/png;name=sample.png;base64,",
+		"DATA:IMAGE/PNG;NAME=sample.PNG;BASE64,",
+	} {
+		t.Run(header, func(t *testing.T) {
+			uri := header + payload
+			if err := validateFilterImageDataURI(uri); err != nil {
+				t.Fatalf("valid MIME parameter was rejected: %v", err)
+			}
+			budget := &temporarySurfaceBudget{}
+			img, release, err := decodeFilterImageDataURI(uri, budget)
+			if err != nil {
+				t.Fatalf("decode feImage with MIME parameter: %v", err)
+			}
+			if img == nil || release == nil {
+				t.Fatalf("decoded image=%T release=%v, want image and release", img, release != nil)
+			}
+			release()
+			if budget.usedPixels != 0 {
+				t.Fatalf("temporary pixel budget after release = %d, want 0", budget.usedPixels)
+			}
+		})
+	}
+}
+
+// Consolidated from filter_lighting_test.go
+// Source: filter_lighting_test.go
+// Source: filter_lighting_test.go
+// Source: filter_lighting_test.go
+// Source: filter_lighting_test.go
+// Source: filter_lighting_affine_kernel_regression_test.go
+// A planar alpha height field has a constant device-space gradient. Sampling
+// it through rotated, sheared and non-uniformly scaled kernel vectors must
+// recover that same gradient after the inverse-transpose conversion.
+func TestSVGFilterSurfaceNormalFractionalKernelUnitsUnderComposedAffineTransform(t *testing.T) {
+	src := image.NewRGBA(image.Rect(0, 0, 21, 21))
+	for y := 0; y < 21; y++ {
+		for x := 0; x < 21; x++ {
+			setLightingAlpha(src, x, y, uint8(5*x+3*y))
+		}
+	}
+
+	want, ok := (svgFilterVector3{
+		x: -4 * 5.0 / 255,
+		y: -4 * 3.0 / 255,
+		z: 1,
+	}).normalized()
+	if !ok {
+		t.Fatal("failed to normalize expected planar surface normal")
+	}
+
+	transforms := []struct {
+		name string
+		m    matrix
+	}{
+		{"rotation and non-uniform scale", matrix{a: 0, b: 2, c: -3, d: 0}},
+		{"shear and non-uniform scale", matrix{a: 1.5, b: 0.4, c: 0.7, d: 2}},
+		{"reflection and shear", matrix{a: -1.2, b: 0.3, c: 0.5, d: 1.7}},
+	}
+	for _, test := range transforms {
+		t.Run(test.name, func(t *testing.T) {
+			got, err := svgFilterSurfaceNormalForTransform(
+				src, 10, 10, 2, 0.75, 1.4, test.m,
+			)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if math.Abs(got.x-want.x) > 1e-10 ||
+				math.Abs(got.y-want.y) > 1e-10 ||
+				math.Abs(got.z-want.z) > 1e-10 {
+				t.Fatalf("normal = %+v, want affine-invariant planar normal %+v", got, want)
+			}
+		})
+	}
+}
+
+
+// A planar field has the same analytic normal at every source position. The
+// edge/corner stencil selection must therefore remain correct when the
+// kernel axes are rotated or reflected, not only when the CTM is identity or
+// a mild shear. Use offset image bounds to exercise PixOffset as well.
+func TestSVGFilterSurfaceNormalAffineKernelsAtAllOffsetBoundaries(t *testing.T) {
+	bounds := image.Rect(-5, 4, 16, 25)
+	src := image.NewRGBA(bounds)
+	const alphaX, alphaY = 5.0, 3.0
+	for y := bounds.Min.Y; y < bounds.Max.Y; y++ {
+		for x := bounds.Min.X; x < bounds.Max.X; x++ {
+			setLightingAlpha(src, x, y, uint8(alphaX*float64(x-bounds.Min.X)+alphaY*float64(y-bounds.Min.Y)))
+		}
+	}
+	want, ok := (svgFilterVector3{
+		x: -4 * alphaX / 255,
+		y: -4 * alphaY / 255,
+		z: 1,
+	}).normalized()
+	if !ok {
+		t.Fatal("failed to normalize expected planar surface normal")
+	}
+
+	positions := []struct {
+		name string
+		x, y int
+	}{
+		{"top-left", bounds.Min.X, bounds.Min.Y},
+		{"top", 5, bounds.Min.Y},
+		{"top-right", bounds.Max.X - 1, bounds.Min.Y},
+		{"left", bounds.Min.X, 14},
+		{"interior", 5, 14},
+		{"right", bounds.Max.X - 1, 14},
+		{"bottom-left", bounds.Min.X, bounds.Max.Y - 1},
+		{"bottom", 5, bounds.Max.Y - 1},
+		{"bottom-right", bounds.Max.X - 1, bounds.Max.Y - 1},
+	}
+	transforms := []struct {
+		name string
+		m    matrix
+	}{
+		{"identity", identity()},
+		{"quarter-turn", matrix{a: 0, b: 1, c: -1, d: 0}},
+		{"horizontal-reflection", matrix{a: -1, d: 1}},
+		{"vertical-reflection", matrix{a: 1, d: -1}},
+		{"rotated-reflection", matrix{a: 0, b: 1, c: 1, d: 0}},
+		{"30-degree-rotation", matrix{a: 0.8660254037844386, b: 0.5, c: -0.5, d: 0.8660254037844386}},
+		{"45-degree-rotation", matrix{a: 0.7071067811865476, b: 0.7071067811865475, c: -0.7071067811865475, d: 0.7071067811865476}},
+		{"rotated-anisotropic-scale", matrix{a: 1.7320508075688772, b: 1, c: -0.5, d: 0.8660254037844386}},
+		{"rotated-reflection-anisotropic-scale", matrix{a: -1.7320508075688772, b: 1, c: 0.5, d: 0.8660254037844386}},
+		{"shear", matrix{a: 1, b: 0.35, c: -0.2, d: 1}},
+	}
+	kernels := []struct {
+		name string
+		x, y float64
+	}{
+		{"fractional-isotropic", 0.5, 0.5},
+		{"fractional-anisotropic", 0.5, 1.75},
+		{"noninteger-anisotropic", 1.25, 2.5},
+	}
+	for _, transform := range transforms {
+		t.Run(transform.name, func(t *testing.T) {
+			for _, kernel := range kernels {
+				t.Run(kernel.name, func(t *testing.T) {
+					for _, position := range positions {
+						t.Run(position.name, func(t *testing.T) {
+							got, err := svgFilterSurfaceNormalForTransform(
+								src, position.x, position.y, 2, kernel.x, kernel.y, transform.m,
+							)
+							if err != nil {
+								t.Fatal(err)
+							}
+							if math.Abs(got.x-want.x) > 0.012 ||
+								math.Abs(got.y-want.y) > 0.012 ||
+								math.Abs(got.z-want.z) > 0.012 {
+								t.Fatalf("normal at (%d,%d), kernelUnitLength=(%v,%v), transform=%+v: got %+v, want %+v",
+									position.x, position.y, kernel.x, kernel.y, transform.m, got, want)
+							}
+						})
+					}
+				})
+			}
+		})
+	}
+}
+
+// Source: filter_lighting_alpha_height_rgb_independence_render_test.go
+func TestSVGFilterLightingSurfaceHeightDependsOnAlphaNotSourceRGB(t *testing.T) {
+	bounds := image.Rect(-2, 3, 5, 10)
+	withRGB := image.NewRGBA(bounds)
+	withoutRGB := image.NewRGBA(bounds)
+	for y := bounds.Min.Y; y < bounds.Max.Y; y++ {
+		for x := bounds.Min.X; x < bounds.Max.X; x++ {
+			i := withRGB.PixOffset(x, y)
+			alpha := uint8(35 + (x-bounds.Min.X)*19 + (y-bounds.Min.Y)*13)
+			withRGB.Pix[i], withRGB.Pix[i+1], withRGB.Pix[i+2], withRGB.Pix[i+3] = uint8(x*31+17), uint8(y*23+9), uint8(x*y*7+101), alpha
+			j := withoutRGB.PixOffset(x, y)
+			withoutRGB.Pix[j], withoutRGB.Pix[j+1], withoutRGB.Pix[j+2], withoutRGB.Pix[j+3] = 0, 0, 0, alpha
+		}
+	}
+
+	for _, specular := range []bool{false, true} {
+		name := "diffuse"
+		if specular {
+			name = "specular"
+		}
+		t.Run(name, func(t *testing.T) {
+			parameters := svgFilterLightingParameters{
+				surfaceScale: 2.25, kernelUnitX: 0.75, kernelUnitY: 1.25,
+				lightingColor: "#c08050",
+				light: svgFilterLightSource{kind: "fePointLight", values: map[string]float64{
+					"x": 1.5, "y": 7, "z": 13,
+				}},
+			}
+			if specular {
+				parameters.specularConstant, parameters.specularExponent = 0.85, 7
+			} else {
+				parameters.diffuseConstant = 0.9
+			}
+			render := func(src *image.RGBA) *image.RGBA {
+				dst := image.NewRGBA(bounds)
+				var err error
+				if specular {
+					err = renderSVGFilterSpecularLighting(dst, src, parameters, identity(), "sRGB")
+				} else {
+					err = renderSVGFilterDiffuseLighting(dst, src, parameters, identity(), "sRGB")
+				}
+				if err != nil {
+					t.Fatalf("render %s lighting: %v", name, err)
+				}
+				return dst
+			}
+			got, want := render(withRGB), render(withoutRGB)
+			for y := bounds.Min.Y + 1; y < bounds.Max.Y-1; y++ {
+				for x := bounds.Min.X + 1; x < bounds.Max.X-1; x++ {
+					gi, wi := got.PixOffset(x, y), want.PixOffset(x, y)
+					for channel := 0; channel < 4; channel++ {
+						if got.Pix[gi+channel] != want.Pix[wi+channel] {
+							t.Fatalf("pixel (%d,%d) channel %d = %d with source RGB, want %d with identical alpha and zero RGB", x, y, channel, got.Pix[gi+channel], want.Pix[wi+channel])
+						}
+					}
+				}
+			}
+		})
+	}
+}
+
+// Source: filter_lighting_alpha_step_sheared_fractional_sampling_test.go
+func TestSVGFilterLightingAlphaStepFractionalSamplesAcrossShearedBoundary(t *testing.T) {
+	// A hand-authored vertical alpha step: the two columns on the left are
+	// transparent and the two on the right are opaque. Both rows are equal,
+	// making the independently calculated bilinear edge samples unambiguous.
+	src := image.NewRGBA(image.Rect(0, 0, 4, 2))
+	for y := 0; y < 2; y++ {
+		for x := 2; x < 4; x++ {
+			i := src.PixOffset(x, y)
+			src.Pix[i+3] = 255
+		}
+	}
+
+	// These are pixel-edge coordinates after mapping device-space sample
+	// positions through the inverse of a shear. The mapped x coordinates
+	// straddle the alpha discontinuity at the boundary between columns 1 and 2.
+	// y is held at a pixel center so the expected values reduce to 1-D lerps.
+	cases := []struct {
+		name string
+		x    float64
+		want float64
+	}{
+		{name: "transparent side", x: 1.25, want: 0},
+		{name: "quarter across step", x: 1.75, want: 0.5},
+		{name: "middle of step", x: 2.0, want: 1},
+		{name: "three quarters across step", x: 2.25, want: 1.5},
+		{name: "opaque side", x: 2.75, want: 2},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			got := svgFilterAlphaHeightAt(src, tc.x, 0.5, 2)
+			if math.Abs(got-tc.want) > 1e-12 {
+				t.Fatalf("height at sheared fractional sample (%v,0.5) = %.15f, want %.15f", tc.x, got, tc.want)
+			}
+		})
+	}
+}
+
+// Source: filter_lighting_alpha_step_sheared_svg_render_test.go
+func TestSVGFilterLightingAlphaStepUnderShearedTargetTransform(t *testing.T) {
+	for _, primitiveTag := range []string{"feDiffuseLighting", "feSpecularLighting"} {
+		t.Run(primitiveTag, func(t *testing.T) {
+			lightingAttrs := `surfaceScale="2.5" lighting-color="#d08040"`
+			if primitiveTag == "feDiffuseLighting" {
+				lightingAttrs += ` diffuseConstant="1"`
+			} else {
+				lightingAttrs += ` specularConstant="1" specularExponent="5"`
+			}
+			svg := `<svg xmlns="http://www.w3.org/2000/svg" width="20" height="16">
+				<defs>
+					<filter id="alpha-step-light" filterUnits="userSpaceOnUse" x="0" y="0" width="20" height="16" primitiveUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+						<PRIMITIVE in="SourceGraphic" x="2" y="2" width="8" height="6" ` + lightingAttrs + `>
+							<feDistantLight azimuth="35" elevation="55"/>
+						</PRIMITIVE>
+					</filter>
+				</defs>
+				<g transform="matrix(1 0 0.35 1 0.25 0.5)" filter="url(#alpha-step-light)">
+					<rect x="2" y="2" width="4" height="6" fill="black" opacity="0.25"/>
+					<rect x="6" y="2" width="4" height="6" fill="black"/>
+				</g>
+			</svg>`
+			svg = strings.ReplaceAll(svg, "PRIMITIVE", primitiveTag)
+			img, err := Render([]byte(svg), Options{Width: 20, Height: 16})
+			if err != nil {
+				t.Fatalf("Render %s with sheared SVG alpha step: %v", primitiveTag, err)
+			}
+
+			seen := make(map[[4]uint8]bool)
+			for y := 0; y < 16; y++ {
+				for x := 0; x < 20; x++ {
+					p := img.RGBAAt(x, y)
+					if p.A == 0 {
+						continue
+					}
+					// The transformed group bounds are [2.95,12.35] x
+					// [2.5,8.5]. Keep the assertion conservative at fractional edges.
+					if x < 2 || x >= 13 || y < 2 || y >= 9 {
+						t.Errorf("%s leaked beyond transformed alpha-step target at (%d,%d): %#v", primitiveTag, x, y, p)
+					}
+					if primitiveTag == "feDiffuseLighting" && p.A != 255 {
+						t.Errorf("diffuse output alpha at (%d,%d) = %d, want 255", x, y, p.A)
+					}
+					if primitiveTag == "feSpecularLighting" && p.A != max(p.R, max(p.G, p.B)) {
+						t.Errorf("specular output alpha at (%d,%d) = %d, want max RGB %d", x, y, p.A, max(p.R, max(p.G, p.B)))
+					}
+					seen[[4]uint8{p.R, p.G, p.B, p.A}] = true
+				}
+			}
+			if len(seen) < 2 {
+				t.Fatalf("%s did not preserve distinct lighting responses across the source alpha step: %d colors", primitiveTag, len(seen))
+			}
+		})
+	}
+}
+
+// Source: filter_lighting_background_affine_transform_render_test.go
+// The enable-background rectangle is expressed in the transformed group's
+// user coordinate system. Compare it with an equivalent local filter region;
+// the group transform must affect both identically.
+func TestSVGLightingBackgroundInputsHonorAffineTransformedEnableBackgroundRegion(t *testing.T) {
+	transforms := []struct {
+		name string
+		value string
+	}{
+		{name: "translate", value: "translate(1.25 0.5)"},
+		{name: "non-uniform-scale", value: "scale(0.75 1.25)"},
+		{name: "rotate", value: "rotate(12 2 2)"},
+		{name: "shear-and-translate", value: "matrix(0.9 0.2 -0.15 1.1 1.25 0.5)"},
+	}
+	for _, transform := range transforms {
+		for _, primitiveTag := range []string{"feDiffuseLighting", "feSpecularLighting"} {
+			for _, backdropInput := range []string{"BackgroundImage", "BackgroundAlpha"} {
+				t.Run(transform.name+"/"+primitiveTag+"/"+backdropInput, func(t *testing.T) {
+					lightingAttrs := `surfaceScale="2" lighting-color="#e0b080"`
+					if primitiveTag == "feDiffuseLighting" {
+						lightingAttrs += ` diffuseConstant="1"`
+					} else {
+						lightingAttrs += ` specularConstant="1" specularExponent="6"`
+					}
+					render := func(useBackdrop bool) []byte {
+						t.Helper()
+						heightSource := `<feFlood flood-color="white" flood-opacity="0.5" x="-1.5" y="0.5" width="5.25" height="3.5" result="height-map"/>`
+						scope := ""
+						if useBackdrop {
+							heightSource = `<feComposite in="` + backdropInput + `" in2="SourceGraphic" operator="in" result="height-map"/>`
+							scope = `<g transform="` + transform.value + `" enable-background="new -1.5 0.5 5.25 3.5"><rect width="6" height="4" fill="#804020" opacity="0.5"/>`
+						} else {
+							scope = `<g transform="` + transform.value + `">`
+						}
+						filter := `<filter id="lighting" filterUnits="userSpaceOnUse" x="-2" y="0" width="7" height="5" primitiveUnits="userSpaceOnUse" color-interpolation-filters="sRGB">` + heightSource + `
+							<PRIMITIVE in="height-map" x="-2" y="0" width="7" height="5" ` + lightingAttrs + `><feDistantLight azimuth="25" elevation="40"/></PRIMITIVE>
+						</filter>`
+						svg := `<svg xmlns="http://www.w3.org/2000/svg" width="8" height="7"><defs>` + filter + `</defs>` + scope + `
+							<rect width="6" height="4" fill="#204060" filter="url(#lighting)"/>
+						</g></svg>`
+						svg = strings.ReplaceAll(svg, "PRIMITIVE", primitiveTag)
+						img, err := Render([]byte(svg), Options{Width: 8, Height: 7})
+						if err != nil {
+							t.Fatalf("Render affine-transformed enable-background Lighting fixture (backdrop=%t): %v", useBackdrop, err)
+						}
+						return append([]byte(nil), img.Pix...)
+					}
+					if got, want := render(true), render(false); !bytes.Equal(got, want) {
+						t.Fatalf("Lighting from %s differs from equivalent transformed local height map", backdropInput)
+					}
+				})
+			}
+		}
+	}
+}
+
+// Source: filter_lighting_background_alpha_explicit_scope_region_render_test.go
+func TestSVGLightingBackgroundAlphaHonorsExplicitEnableBackgroundRegion(t *testing.T) {
+	for _, primitiveTag := range []string{"feDiffuseLighting", "feSpecularLighting"} {
+		for _, backdropInput := range []string{"BackgroundImage", "BackgroundAlpha"} {
+			t.Run(primitiveTag+"/"+backdropInput, func(t *testing.T) {
+			lightingAttrs := `surfaceScale="3" lighting-color="#f0c080"`
+			if primitiveTag == "feDiffuseLighting" {
+				lightingAttrs += ` diffuseConstant="1"`
+			} else {
+				lightingAttrs += ` specularConstant="1" specularExponent="8"`
+			}
+			render := func(useBackdrop bool) []byte {
+				t.Helper()
+				heightSource := `<feFlood flood-color="white" flood-opacity="0.5"
+					x="2" y="1" width="4" height="3" result="height-map"/>`
+				scope := ""
+				if useBackdrop {
+					heightSource = `<feComposite in="` + backdropInput + `" in2="SourceGraphic"
+						operator="in" result="height-map"/>`
+					scope = `<g enable-background="new 2 1 4 3">
+						<rect width="8" height="5" fill="#804020" opacity="0.5"/>`
+				}
+				filter := `<filter id="lighting" filterUnits="userSpaceOnUse"
+					x="0" y="0" width="8" height="5" primitiveUnits="userSpaceOnUse"
+					color-interpolation-filters="sRGB">` + heightSource + `
+					<PRIMITIVE in="height-map" x="0" y="0" width="8" height="5" ` + lightingAttrs + `>
+						<feDistantLight azimuth="25" elevation="40"/>
+					</PRIMITIVE>
+				</filter>`
+				svg := `<svg xmlns="http://www.w3.org/2000/svg" width="8" height="5">
+					<defs>` + filter + `</defs>` + scope + `
+					<rect width="8" height="5" fill="#204060" filter="url(#lighting)"/>
+					` + func() string {
+						if useBackdrop {
+							return `</g>`
+						}
+						return ""
+					}() + `
+				</svg>`
+				svg = strings.ReplaceAll(svg, "PRIMITIVE", primitiveTag)
+				img, err := Render([]byte(svg), Options{Width: 8, Height: 5})
+				if err != nil {
+					t.Fatalf("Render explicit enable-background Lighting fixture (backdrop=%t): %v", useBackdrop, err)
+				}
+				return append([]byte(nil), img.Pix...)
+			}
+
+			got := render(true)
+			want := render(false)
+			if !bytes.Equal(got, want) {
+				t.Fatalf("Lighting from %s differs from an equivalent half-alpha height map clipped to the explicit enable-background region", backdropInput)
+			}
+			})
+		}
+	}
+}
+
+// Source: filter_lighting_background_fractional_negative_region_render_test.go
+// Fractional and negative enable-background bounds are rasterized in the
+// same user-space region as an equivalent explicit filter height map.
+func TestSVGLightingBackgroundInputsHonorFractionalNegativeEnableBackgroundRegion(t *testing.T) {
+	for _, primitiveTag := range []string{"feDiffuseLighting", "feSpecularLighting"} {
+		for _, backdropInput := range []string{"BackgroundImage", "BackgroundAlpha"} {
+			t.Run(primitiveTag+"/"+backdropInput, func(t *testing.T) {
+				lightingAttrs := `surfaceScale="2" lighting-color="#e0b080"`
+				if primitiveTag == "feDiffuseLighting" {
+					lightingAttrs += ` diffuseConstant="1"`
+				} else {
+					lightingAttrs += ` specularConstant="1" specularExponent="6"`
+				}
+				render := func(useBackdrop bool) []byte {
+					t.Helper()
+					heightSource := `<feFlood flood-color="white" flood-opacity="0.5" x="-1.5" y="0.5" width="5.25" height="3.5" result="height-map"/>`
+					scope := ""
+					if useBackdrop {
+						heightSource = `<feComposite in="` + backdropInput + `" in2="SourceGraphic" operator="in" result="height-map"/>`
+						scope = `<g enable-background="new -1.5 0.5 5.25 3.5"><rect width="6" height="4" fill="#804020" opacity="0.5"/>`
+					}
+					filter := `<filter id="lighting" filterUnits="userSpaceOnUse" x="-2" y="0" width="7" height="5" primitiveUnits="userSpaceOnUse" color-interpolation-filters="sRGB">` + heightSource + `
+						<PRIMITIVE in="height-map" x="-2" y="0" width="7" height="5" ` + lightingAttrs + `><feDistantLight azimuth="25" elevation="40"/></PRIMITIVE>
+					</filter>`
+					closeScope := ""
+					if useBackdrop {
+						closeScope = `</g>`
+					}
+					svg := `<svg xmlns="http://www.w3.org/2000/svg" width="6" height="4"><defs>` + filter + `</defs>` + scope + `
+						<rect width="6" height="4" fill="#204060" filter="url(#lighting)"/>` + closeScope + `
+					</svg>`
+					svg = strings.ReplaceAll(svg, "PRIMITIVE", primitiveTag)
+					img, err := Render([]byte(svg), Options{Width: 6, Height: 4})
+					if err != nil {
+						t.Fatalf("Render fractional/negative enable-background Lighting fixture (backdrop=%t): %v", useBackdrop, err)
+					}
+					return append([]byte(nil), img.Pix...)
+				}
+
+				if got, want := render(true), render(false); !bytes.Equal(got, want) {
+					t.Fatalf("Lighting from %s differs from equivalent height map clipped to fractional negative enable-background region", backdropInput)
+				}
+			})
+		}
+	}
+}
+
+// Source: filter_lighting_background_transform_order_scope_render_test.go
+// SVG transform lists are order-sensitive. The list and matrix fixtures below
+// encode the same affine transforms; nested groups additionally verify that
+// the enable-background owner inherits the complete ancestor transform.
+func TestSVGLightingBackgroundTransformListOrderAndNestedScopeComposition(t *testing.T) {
+	cases := []struct {
+		name string
+		group string
+	}{
+		{
+			name: "translate-then-scale",
+			group: `<g transform="translate(1 0) scale(0.75 1.25)" enable-background="new -1.5 0.5 5.25 3.5">`,
+		},
+		{
+			name: "scale-then-translate",
+			group: `<g transform="scale(0.75 1.25) translate(1 0)" enable-background="new -1.5 0.5 5.25 3.5">`,
+		},
+	}
+	matrixGroups := []string{
+		`<g transform="matrix(0.75 0 0 1.25 1 0)" enable-background="new -1.5 0.5 5.25 3.5">`,
+		`<g transform="matrix(0.75 0 0 1.25 0.75 0)" enable-background="new -1.5 0.5 5.25 3.5">`,
+	}
+	for i, tc := range cases {
+		for _, primitiveTag := range []string{"feDiffuseLighting", "feSpecularLighting"} {
+			for _, backdropInput := range []string{"BackgroundImage", "BackgroundAlpha"} {
+				t.Run(tc.name+"/"+primitiveTag+"/"+backdropInput, func(t *testing.T) {
+					render := func(group, nestedPrefix, nestedSuffix string) []byte {
+						t.Helper()
+						lightingAttrs := `surfaceScale="2" lighting-color="#e0b080"`
+						if primitiveTag == "feDiffuseLighting" {
+							lightingAttrs += ` diffuseConstant="1"`
+						} else {
+							lightingAttrs += ` specularConstant="1" specularExponent="6"`
+						}
+						filter := `<filter id="lighting" filterUnits="userSpaceOnUse" x="-2" y="0" width="7" height="5" primitiveUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+							<feComposite in="` + backdropInput + `" in2="SourceGraphic" operator="in" result="height-map"/>
+							<PRIMITIVE in="height-map" x="-2" y="0" width="7" height="5" ` + lightingAttrs + `><feDistantLight azimuth="25" elevation="40"/></PRIMITIVE>
+						</filter>`
+						svg := `<svg xmlns="http://www.w3.org/2000/svg" width="8" height="7"><defs>` + filter + `</defs>` + nestedPrefix + group + `
+							<rect width="6" height="4" fill="#804020" opacity="0.5"/>
+							<rect width="6" height="4" fill="#204060" filter="url(#lighting)"/>
+						` + nestedSuffix + `</g></svg>`
+						svg = strings.ReplaceAll(svg, "PRIMITIVE", primitiveTag)
+						img, err := Render([]byte(svg), Options{Width: 8, Height: 7})
+						if err != nil {
+							t.Fatalf("Render transform-list Lighting fixture: %v", err)
+						}
+						return append([]byte(nil), img.Pix...)
+					}
+					got := render(tc.group, "", "")
+					want := render(matrixGroups[i], "", "")
+					if !bytes.Equal(got, want) {
+						t.Fatalf("transform list output differs from its equivalent affine matrix for %s", backdropInput)
+					}
+				})
+			}
+		}
+	}
+
+	// The nested transform product translate(1,0) * scale(0.75,1.25)
+	// is matrix(0.75,0,0,1.25,1,0) under SVG's transform-list rules.
+	for _, primitiveTag := range []string{"feDiffuseLighting", "feSpecularLighting"} {
+		for _, backdropInput := range []string{"BackgroundImage", "BackgroundAlpha"} {
+			t.Run("nested-scope/"+primitiveTag+"/"+backdropInput, func(t *testing.T) {
+				render := func(nested bool) []byte {
+					t.Helper()
+					lightingAttrs := `surfaceScale="2" lighting-color="#e0b080"`
+					if primitiveTag == "feDiffuseLighting" {
+						lightingAttrs += ` diffuseConstant="1"`
+					} else {
+						lightingAttrs += ` specularConstant="1" specularExponent="6"`
+					}
+					filter := `<filter id="lighting" filterUnits="userSpaceOnUse" x="-2" y="0" width="7" height="5" primitiveUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+						<feComposite in="` + backdropInput + `" in2="SourceGraphic" operator="in" result="height-map"/>
+						<PRIMITIVE in="height-map" x="-2" y="0" width="7" height="5" ` + lightingAttrs + `><feDistantLight azimuth="25" elevation="40"/></PRIMITIVE>
+					</filter>`
+					prefix, group, suffix := "", "", ""
+					if nested {
+						prefix = `<g transform="translate(1 0)">`
+						group = `<g transform="scale(0.75 1.25)" enable-background="new -1.5 0.5 5.25 3.5">`
+						suffix = `</g>`
+					} else {
+						group = `<g transform="matrix(0.75 0 0 1.25 1 0)" enable-background="new -1.5 0.5 5.25 3.5">`
+					}
+					svg := `<svg xmlns="http://www.w3.org/2000/svg" width="8" height="7"><defs>` + filter + `</defs>` + prefix + group + `
+						<rect width="6" height="4" fill="#804020" opacity="0.5"/>
+						<rect width="6" height="4" fill="#204060" filter="url(#lighting)"/>
+					</g>` + suffix + `</svg>`
+					svg = strings.ReplaceAll(svg, "PRIMITIVE", primitiveTag)
+					img, err := Render([]byte(svg), Options{Width: 8, Height: 7})
+					if err != nil {
+						t.Fatalf("Render nested transformed Lighting scope: %v", err)
+					}
+					return append([]byte(nil), img.Pix...)
+				}
+				if got, want := render(true), render(false); !bytes.Equal(got, want) {
+					t.Fatalf("nested transformed enable-background scope differs from equivalent flattened matrix for %s", backdropInput)
+				}
+			})
+		}
+	}
+}
+
+// Source: filter_lighting_builtin_inputs_render_test.go
+func renderLightingBuiltinInput(t *testing.T, primitive, input, target string, background bool) []byte {
+	t.Helper()
+	lightingAttrs := `surfaceScale="2" lighting-color="#d08040"`
+	if primitive == "feDiffuseLighting" {
+		lightingAttrs += ` diffuseConstant="1"`
+	} else {
+		lightingAttrs += ` specularConstant="1" specularExponent="8"`
+	}
+	filter := `<filter id="lighting" filterUnits="userSpaceOnUse" x="0" y="0" width="12" height="10" color-interpolation-filters="linearRGB">
+		<` + primitive + ` in="` + input + `" ` + lightingAttrs + `><feDistantLight azimuth="35" elevation="55"/></` + primitive + `>
+	</filter>`
+	prefix := ""
+	if background {
+		prefix = `<g enable-background="new"><rect x="1" y="1" width="8" height="6" fill="white" opacity="0.65"/>`
+	}
+	suffix := ""
+	if background {
+		suffix = `</g>`
+	}
+	svg := `<svg xmlns="http://www.w3.org/2000/svg" width="12" height="10">
+		<defs>` + filter + `</defs>` + prefix + target + suffix + `
+	</svg>`
+	img, err := Render([]byte(svg), Options{Width: 12, Height: 10})
+	if err != nil {
+		t.Fatalf("Render %s with %s: %v", primitive, input, err)
+	}
+	return append([]byte(nil), img.Pix...)
+}
+
+func TestSVGLightingBuiltinInputAlphaEquivalence(t *testing.T) {
+	for _, primitive := range []string{"feDiffuseLighting", "feSpecularLighting"} {
+		t.Run(primitive, func(t *testing.T) {
+			cases := []struct {
+				name string
+				a, b string
+				target string
+				background bool
+			}{
+				{name: "SourceGraphic and SourceAlpha", a: "SourceGraphic", b: "SourceAlpha", target: `<rect x="2" y="2" width="5" height="4" fill="white" opacity="0.7" filter="url(#lighting)"/>`},
+				{name: "BackgroundImage and BackgroundAlpha", a: "BackgroundImage", b: "BackgroundAlpha", target: `<rect x="2" y="2" width="5" height="4" fill="black" filter="url(#lighting)"/>`, background: true},
+				{name: "FillPaint and SourceGraphic", a: "FillPaint", b: "SourceGraphic", target: `<rect x="2" y="2" width="5" height="4" fill="white" stroke="none" filter="url(#lighting)"/>`},
+				{name: "StrokePaint and SourceGraphic", a: "StrokePaint", b: "SourceGraphic", target: `<path d="M2 4H8" fill="none" stroke="white" stroke-width="3" filter="url(#lighting)"/>`},
+			}
+			for _, tc := range cases {
+				t.Run(tc.name, func(t *testing.T) {
+					got := renderLightingBuiltinInput(t, primitive, tc.a, tc.target, tc.background)
+					want := renderLightingBuiltinInput(t, primitive, tc.b, tc.target, tc.background)
+					if !bytes.Equal(got, want) {
+						t.Fatalf("%s and %s must produce identical Lighting because only input alpha defines the height field", tc.a, tc.b)
+					}
+				})
+			}
+		})
+	}
+}
+
+// Source: filter_lighting_color_alpha_semantics_render_test.go
+func renderLightingAlphaFixture(t *testing.T, primitive, lightingColor string) []byte {
+	t.Helper()
+	var lighting string
+	switch primitive {
+	case "feDiffuseLighting":
+		lighting = `<feDiffuseLighting surfaceScale="1" diffuseConstant="0.5" lighting-color="` + lightingColor + `"><feDistantLight azimuth="0" elevation="90"/></feDiffuseLighting>`
+	case "feSpecularLighting":
+		lighting = `<feSpecularLighting surfaceScale="1" specularConstant="0.5" specularExponent="1" lighting-color="` + lightingColor + `"><feDistantLight azimuth="0" elevation="90"/></feSpecularLighting>`
+	default:
+		t.Fatalf("unsupported lighting primitive %q", primitive)
+	}
+	source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="9" height="9">
+		<defs><filter id="f"><feFlood flood-color="white" result="height"/>` + lighting + `</filter></defs>
+		<rect width="9" height="9" fill="black" filter="url(#f)"/>
+	</svg>`)
+	img, err := Render(source, Options{Width: 9, Height: 9})
+	if err != nil {
+		t.Fatalf("Render(%s lighting-color=%q): %v", primitive, lightingColor, err)
+	}
+	p := img.RGBAAt(4, 4)
+	return []byte{p.R, p.G, p.B, p.A}
+}
+
+func TestSVGFilterDiffuseLightingIgnoresLightingColorAlpha(t *testing.T) {
+	opaque := renderLightingAlphaFixture(t, "feDiffuseLighting", "#ff8040")
+	translucent := renderLightingAlphaFixture(t, "feDiffuseLighting", "#ff804080")
+	if !bytes.Equal(opaque, translucent) {
+		t.Fatalf("feDiffuseLighting must use lighting-color RGB while retaining opaque output: opaque=%v translucent=%v", opaque, translucent)
+	}
+	if opaque[3] != 255 {
+		t.Fatalf("feDiffuseLighting alpha = %d, want opaque 255", opaque[3])
+	}
+}
+
+func TestSVGFilterSpecularLightingIgnoresLightingColorAlpha(t *testing.T) {
+	opaque := renderLightingAlphaFixture(t, "feSpecularLighting", "#ff8040")
+	translucent := renderLightingAlphaFixture(t, "feSpecularLighting", "#ff804080")
+	if !bytes.Equal(opaque, translucent) {
+		t.Fatalf("feSpecularLighting must derive output alpha from maximum specular RGB, not lighting-color alpha: opaque=%v translucent=%v", opaque, translucent)
+	}
+	if opaque[3] != opaque[0] {
+		t.Fatalf("feSpecularLighting alpha = %d, want max RGB %d", opaque[3], opaque[0])
+	}
+}
+
+// Source: filter_lighting_color_interpolation_pipeline_test.go
+func renderLightingColorInterpolationFixture(t *testing.T, primitive, filterAttrs, primitiveAttrs string) []byte {
+	return renderLightingColorInterpolationFixtureWithColor(t, primitive, filterAttrs, primitiveAttrs, "#808080")
+}
+
+func renderLightingColorInterpolationFixtureWithColor(t *testing.T, primitive, filterAttrs, primitiveAttrs, lightingColor string) []byte {
+	t.Helper()
+	lighting := ""
+	switch primitive {
+	case "feDiffuseLighting":
+		lighting = `<feDiffuseLighting surfaceScale="1" diffuseConstant="0.5" lighting-color="` + lightingColor + `" ` + primitiveAttrs + `><feDistantLight azimuth="0" elevation="90"/></feDiffuseLighting>`
+	case "feSpecularLighting":
+		lighting = `<feSpecularLighting surfaceScale="1" specularConstant="0.5" specularExponent="1" lighting-color="` + lightingColor + `" ` + primitiveAttrs + `><feDistantLight azimuth="0" elevation="90"/></feSpecularLighting>`
+	default:
+		t.Fatalf("unsupported lighting fixture %q", primitive)
+	}
+	source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="9" height="9">
+		<defs><filter id="f" ` + filterAttrs + `>` + lighting + `</filter></defs>
+		<rect x="1" y="1" width="7" height="7" fill="#204060" filter="url(#f)"/>
+	</svg>`)
+	opts := DefaultOptions()
+	opts.Width, opts.Height = 9, 9
+	img, err := Render(source, opts)
+	if err != nil {
+		t.Fatalf("Render(%s, filterAttrs=%q, primitiveAttrs=%q): %v", primitive, filterAttrs, primitiveAttrs, err)
+	}
+	pixel := img.RGBAAt(4, 4)
+	return []byte{pixel.R, pixel.G, pixel.B, pixel.A}
+}
+
+func TestSVGFilterDiffuseLightingColorInterpolationPipeline(t *testing.T) {
+	defaultResult := renderLightingColorInterpolationFixture(t, "feDiffuseLighting", "", "")
+	explicitLinear := renderLightingColorInterpolationFixture(t, "feDiffuseLighting", `color-interpolation-filters="linearRGB"`, "")
+	explicitSRGB := renderLightingColorInterpolationFixture(t, "feDiffuseLighting", `color-interpolation-filters="sRGB"`, "")
+	primitiveOverride := renderLightingColorInterpolationFixture(t, "feDiffuseLighting", `color-interpolation-filters="sRGB"`, `color-interpolation-filters="linearRGB"`)
+
+	if !bytes.Equal(defaultResult, explicitLinear) {
+		t.Fatalf("feDiffuseLighting default = %v, explicit linearRGB = %v", defaultResult, explicitLinear)
+	}
+	if !bytes.Equal(defaultResult, primitiveOverride) {
+		t.Fatalf("feDiffuseLighting primitive linearRGB override = %v, default = %v", primitiveOverride, defaultResult)
+	}
+	if bytes.Equal(defaultResult, explicitSRGB) {
+		t.Fatalf("feDiffuseLighting sRGB output %v must differ from default linearRGB %v", explicitSRGB, defaultResult)
+	}
+	if defaultResult[3] != 255 || explicitSRGB[3] != 255 {
+		t.Fatalf("diffuse lighting must produce opaque pixels: default=%v sRGB=%v", defaultResult, explicitSRGB)
+	}
+	if defaultResult[0] < 90 || defaultResult[0] > 96 || explicitSRGB[0] < 63 || explicitSRGB[0] > 65 {
+		t.Fatalf("unexpected diffuse lighting transfer results: linearRGB=%v sRGB=%v", defaultResult, explicitSRGB)
+	}
+}
+
+func TestSVGFilterSpecularLightingColorInterpolationPipeline(t *testing.T) {
+	defaultResult := renderLightingColorInterpolationFixture(t, "feSpecularLighting", "", "")
+	explicitLinear := renderLightingColorInterpolationFixture(t, "feSpecularLighting", `color-interpolation-filters="linearRGB"`, "")
+	explicitSRGB := renderLightingColorInterpolationFixture(t, "feSpecularLighting", `color-interpolation-filters="sRGB"`, "")
+	primitiveOverride := renderLightingColorInterpolationFixture(t, "feSpecularLighting", `color-interpolation-filters="sRGB"`, `color-interpolation-filters="linearRGB"`)
+
+	if !bytes.Equal(defaultResult, explicitLinear) {
+		t.Fatalf("feSpecularLighting default = %v, explicit linearRGB = %v", defaultResult, explicitLinear)
+	}
+	if !bytes.Equal(defaultResult, primitiveOverride) {
+		t.Fatalf("feSpecularLighting primitive linearRGB override = %v, default = %v", primitiveOverride, defaultResult)
+	}
+	if bytes.Equal(defaultResult, explicitSRGB) {
+		t.Fatalf("feSpecularLighting sRGB output %v must differ from default linearRGB %v", explicitSRGB, defaultResult)
+	}
+	if defaultResult[3] == 0 || explicitSRGB[3] == 0 {
+		t.Fatalf("specular lighting should produce a visible highlight: linearRGB=%v sRGB=%v", defaultResult, explicitSRGB)
+	}
+	if defaultResult[0] <= explicitSRGB[0] {
+		t.Fatalf("linearRGB specular output should be brighter: linearRGB=%v sRGB=%v", defaultResult, explicitSRGB)
+	}
+}
+
+func TestSVGFilterLightingColorInterpolationPreservesColoredChannelRatios(t *testing.T) {
+	for _, primitive := range []string{"feDiffuseLighting", "feSpecularLighting"} {
+		t.Run(primitive, func(t *testing.T) {
+			linear := renderLightingColorInterpolationFixtureWithColor(t, primitive, `color-interpolation-filters="linearRGB"`, "", "#804020")
+			srgb := renderLightingColorInterpolationFixtureWithColor(t, primitive, `color-interpolation-filters="sRGB"`, "", "#804020")
+			if len(linear) != 4 || len(srgb) != 4 {
+				t.Fatalf("unexpected pixel sizes: linear=%v sRGB=%v", linear, srgb)
+			}
+			// A flat, front-facing height field gives equal scalar lighting
+			// intensity to each channel. The selected color space changes the
+			// transfer curve, but must not collapse the authored RGB ratios.
+			for name, pixel := range map[string][]byte{"linearRGB": linear, "sRGB": srgb} {
+				if pixel[0] == 0 || pixel[1] == 0 || pixel[2] == 0 {
+					t.Fatalf("%s colored lighting pixel has a zero channel: %v", name, pixel)
+				}
+				if !(pixel[0] > pixel[1] && pixel[1] > pixel[2]) {
+					t.Fatalf("%s colored lighting channels lost #804020 ordering: %v", name, pixel)
+				}
+			}
+			if primitive == "feDiffuseLighting" {
+				if linear[3] != 255 || srgb[3] != 255 {
+					t.Fatalf("diffuse lighting must remain opaque: linear=%v sRGB=%v", linear, srgb)
+				}
+			} else {
+				if linear[3] <= linear[0] || srgb[3] <= srgb[0] {
+					t.Fatalf("specular alpha must be the maximum straight channel and exceed premultiplied red: linear=%v sRGB=%v", linear, srgb)
+				}
+			}
+		})
+	}
+}
+
+// Source: filter_lighting_composed_ancestor_element_transform_render_test.go
+func TestSVGFilterLightingInheritedInputBoundsComposeAncestorAndElementTransforms(t *testing.T) {
+	for _, primitiveTag := range []string{"feDiffuseLighting", "feSpecularLighting"} {
+		t.Run(primitiveTag, func(t *testing.T) {
+			lightingAttrs := `surfaceScale="1" lighting-color="#ffffff"`
+			if primitiveTag == "feDiffuseLighting" {
+				lightingAttrs += ` diffuseConstant="1"`
+			} else {
+				lightingAttrs += ` specularConstant="1" specularExponent="1"`
+			}
+			svg := `<svg xmlns="http://www.w3.org/2000/svg" width="20" height="16">
+				<defs>
+					<filter id="composed-light-input" filterUnits="userSpaceOnUse" x="0" y="0" width="20" height="16" primitiveUnits="objectBoundingBox" color-interpolation-filters="sRGB">
+						<feFlood flood-color="white" x="0.25" y="0.25" width="0.5" height="0.5" result="height-map"/>
+						<PRIMITIVE in="height-map" ` + lightingAttrs + `>
+							<feDistantLight azimuth="0" elevation="90"/>
+						</PRIMITIVE>
+					</filter>
+				</defs>
+				<g transform="matrix(1 0.5 0.75 1 0.5 0.25)">
+					<rect x="2" y="2" width="8" height="8" transform="translate(0.5 0.25)" fill="black" filter="url(#composed-light-input)"/>
+				</g>
+			</svg>`
+			svg = strings.ReplaceAll(svg, "PRIMITIVE", primitiveTag)
+			img, err := Render([]byte(svg), Options{Width: 20, Height: 16})
+			if err != nil {
+				t.Fatalf("Render %s with composed ancestor and element transforms: %v", primitiveTag, err)
+			}
+			// The named height-map occupies local [4,8] x [4,8] in the
+			// target's objectBoundingBox. The element translation is applied
+			// before the ancestor shear, producing device bounds
+			// [8.1875,15.1875] x [6.75,12.75].
+			for y := 0; y < 16; y++ {
+				for x := 0; x < 20; x++ {
+					got := img.RGBAAt(x, y)
+					inside := x >= 8 && x < 16 && y >= 6 && y < 13
+					if inside {
+						if got.A != 255 {
+							t.Errorf("inside composed inherited input region (%d,%d) = %#v, want opaque output", x, y, got)
+						}
+					} else if got.A != 0 {
+						t.Errorf("outside composed inherited input region (%d,%d) = %#v, want transparent", x, y, got)
+					}
+				}
+			}
+		})
+	}
+}
+
+// Source: filter_lighting_composed_transform_matrix_equivalence_test.go
+func TestSVGFilterLightingComposedTransformsMatchEquivalentMatrix(t *testing.T) {
+	for _, primitiveTag := range []string{"feDiffuseLighting", "feSpecularLighting"} {
+		t.Run(primitiveTag, func(t *testing.T) {
+			lightingAttrs := `surfaceScale="1" lighting-color="#ffffff"`
+			if primitiveTag == "feDiffuseLighting" {
+				lightingAttrs += ` diffuseConstant="1"`
+			} else {
+				lightingAttrs += ` specularConstant="1" specularExponent="1"`
+			}
+			filter := `<defs>
+				<filter id="composed-light-input" filterUnits="userSpaceOnUse" x="0" y="0" width="20" height="16" primitiveUnits="objectBoundingBox" color-interpolation-filters="sRGB">
+					<feFlood flood-color="white" x="0.25" y="0.25" width="0.5" height="0.5" result="height-map"/>
+					<PRIMITIVE in="height-map" ` + lightingAttrs + `><feDistantLight azimuth="0" elevation="90"/></PRIMITIVE>
+				</filter>
+			</defs>`
+			nested := `<svg xmlns="http://www.w3.org/2000/svg" width="20" height="16">` + filter + `
+				<g transform="matrix(1 0.5 0.75 1 0.5 0.25)">
+					<rect x="2" y="2" width="8" height="8" transform="translate(0.5 0.25)" fill="black" filter="url(#composed-light-input)"/>
+				</g></svg>`
+			flat := `<svg xmlns="http://www.w3.org/2000/svg" width="20" height="16">` + filter + `
+				<rect x="2" y="2" width="8" height="8" transform="matrix(1 0.5 0.75 1 1.1875 0.75)" fill="black" filter="url(#composed-light-input)"/>
+			</svg>`
+			nested = strings.ReplaceAll(nested, "PRIMITIVE", primitiveTag)
+			flat = strings.ReplaceAll(flat, "PRIMITIVE", primitiveTag)
+			gotNested, err := Render([]byte(nested), Options{Width: 20, Height: 16})
+			if err != nil {
+				t.Fatalf("Render nested transform form: %v", err)
+			}
+			gotFlat, err := Render([]byte(flat), Options{Width: 20, Height: 16})
+			if err != nil {
+				t.Fatalf("Render equivalent matrix form: %v", err)
+			}
+			if !bytes.Equal(gotNested.Pix, gotFlat.Pix) {
+				t.Errorf("nested ancestor/element transforms differ from equivalent composed matrix")
+			}
+		})
+	}
+}
+
+// Source: filter_lighting_css_wide_keywords_render_test.go
+func renderLightingPropertyFixture(t *testing.T, primitive, lightingColor, style, parentStyle string) []byte {
+	t.Helper()
+	var lighting string
+	switch primitive {
+	case "feDiffuseLighting":
+		lighting = `<feDiffuseLighting surfaceScale="1" diffuseConstant="1" lighting-color="` + lightingColor + `" style="` + style + `"><feDistantLight azimuth="0" elevation="90"/></feDiffuseLighting>`
+	case "feSpecularLighting":
+		lighting = `<feSpecularLighting surfaceScale="1" specularConstant="1" specularExponent="1" lighting-color="` + lightingColor + `" style="` + style + `"><feDistantLight azimuth="0" elevation="90"/></feSpecularLighting>`
+	default:
+		t.Fatalf("unsupported lighting primitive %q", primitive)
+	}
+	source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="9" height="9">
+		<defs><filter id="f" style="` + parentStyle + `"><feFlood flood-color="white" result="height"/>` + lighting + `</filter></defs>
+		<rect width="9" height="9" fill="black" filter="url(#f)"/>
+	</svg>`)
+	img, err := Render(source, Options{Width: 9, Height: 9})
+	if err != nil {
+		t.Fatalf("Render(%s lighting-color=%q style=%q parentStyle=%q): %v", primitive, lightingColor, style, parentStyle, err)
+	}
+	p := img.RGBAAt(4, 4)
+	return []byte{p.R, p.G, p.B, p.A}
+}
+
+func TestSVGFilterLightingColorCSSWideKeywords(t *testing.T) {
+	for _, primitive := range []string{"feDiffuseLighting", "feSpecularLighting"} {
+		t.Run(primitive, func(t *testing.T) {
+			parent := "lighting-color:#12a0e0"
+			inherited := renderLightingPropertyFixture(t, primitive, "inherit", "", parent)
+			literal := renderLightingPropertyFixture(t, primitive, "#12a0e0", "", "")
+			if !bytes.Equal(inherited, literal) {
+				t.Fatalf("inherit = %v, parent computed color = %v", inherited, literal)
+			}
+
+			for _, keyword := range []string{"initial", "unset"} {
+				got := renderLightingPropertyFixture(t, primitive, keyword, "", parent)
+				want := renderLightingPropertyFixture(t, primitive, "white", "", "")
+				if !bytes.Equal(got, want) {
+					t.Errorf("%s = %v, initial white = %v", keyword, got, want)
+				}
+			}
+		})
+	}
+}
+
+func TestSVGFilterLightingColorStyleOverridesPresentationAttribute(t *testing.T) {
+	for _, primitive := range []string{"feDiffuseLighting", "feSpecularLighting"} {
+		t.Run(primitive, func(t *testing.T) {
+			got := renderLightingPropertyFixture(t, primitive, "#ff0000", "lighting-color:#12a0e0", "")
+			want := renderLightingPropertyFixture(t, primitive, "#12a0e0", "", "")
+			if !bytes.Equal(got, want) {
+				t.Fatalf("style declaration did not override presentation attribute: got %v, want %v", got, want)
+			}
+		})
+	}
+}
+
+func TestSVGFilterLightingColorAcceptsCSSColorFunction(t *testing.T) {
+	for _, primitive := range []string{"feDiffuseLighting", "feSpecularLighting"} {
+		t.Run(primitive, func(t *testing.T) {
+			got := renderLightingPropertyFixture(t, primitive, "color(srgb 1 0 0)", "", "")
+			want := renderLightingPropertyFixture(t, primitive, "#ff0000", "", "")
+			if !bytes.Equal(got, want) {
+				t.Fatalf("color(srgb 1 0 0) = %v, literal red = %v", got, want)
+			}
+		})
+	}
+}
+
+func TestSVGFilterLightingAcceptsLabColorFunctions(t *testing.T) {
+	for _, primitive := range []string{"feDiffuseLighting", "feSpecularLighting"} {
+		for _, input := range []string{"lab(100% 0 0)", "lch(100% 0 120)", "oklab(1 0 0)", "oklch(100% 0 240)"} {
+			got := renderLightingPropertyFixture(t, primitive, input, "", "")
+			want := renderLightingPropertyFixture(t, primitive, "#ffffff", "", "")
+			if !bytes.Equal(got, want) { t.Errorf("%s %s = %v, white = %v", primitive, input, got, want) }
+		}
+	}
+}
+
+// Source: filter_lighting_current_color_render_test.go
+func renderLightingCurrentColorFixture(t *testing.T, primitive, colorMarkup string) []byte {
+	t.Helper()
+	var lighting string
+	switch primitive {
+	case "feDiffuseLighting":
+		lighting = `<feDiffuseLighting surfaceScale="1" diffuseConstant="1" lighting-color="currentColor" ` + colorMarkup + `><feDistantLight azimuth="0" elevation="90"/></feDiffuseLighting>`
+	case "feSpecularLighting":
+		lighting = `<feSpecularLighting surfaceScale="1" specularConstant="1" specularExponent="1" lighting-color="currentColor" ` + colorMarkup + `><feDistantLight azimuth="0" elevation="90"/></feSpecularLighting>`
+	default:
+		t.Fatalf("unsupported lighting primitive %q", primitive)
+	}
+	source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="9" height="9">
+		<g color="#12a0e0"><defs><filter id="f"><feFlood flood-color="white" result="height"/>` + lighting + `</filter></defs>
+		<rect width="9" height="9" fill="black" filter="url(#f)"/></g>
+	</svg>`)
+	img, err := Render(source, Options{Width: 9, Height: 9})
+	if err != nil {
+		t.Fatalf("Render(%s currentColor fixture): %v", primitive, err)
+	}
+	p := img.RGBAAt(4, 4)
+	return []byte{p.R, p.G, p.B, p.A}
+}
+
+func renderLightingLiteralColorFixture(t *testing.T, primitive, lightingColor string) []byte {
+	t.Helper()
+	var lighting string
+	switch primitive {
+	case "feDiffuseLighting":
+		lighting = `<feDiffuseLighting surfaceScale="1" diffuseConstant="1" lighting-color="` + lightingColor + `"><feDistantLight azimuth="0" elevation="90"/></feDiffuseLighting>`
+	case "feSpecularLighting":
+		lighting = `<feSpecularLighting surfaceScale="1" specularConstant="1" specularExponent="1" lighting-color="` + lightingColor + `"><feDistantLight azimuth="0" elevation="90"/></feSpecularLighting>`
+	default:
+		t.Fatalf("unsupported lighting primitive %q", primitive)
+	}
+	source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="9" height="9">
+		<g color="#12a0e0"><defs><filter id="f"><feFlood flood-color="white" result="height"/>` + lighting + `</filter></defs>
+		<rect width="9" height="9" fill="black" filter="url(#f)"/></g>
+	</svg>`)
+	img, err := Render(source, Options{Width: 9, Height: 9})
+	if err != nil {
+		t.Fatalf("Render(%s literal color fixture): %v", primitive, err)
+	}
+	p := img.RGBAAt(4, 4)
+	return []byte{p.R, p.G, p.B, p.A}
+}
+
+func TestSVGFilterDiffuseLightingResolvesCurrentColor(t *testing.T) {
+	got := renderLightingCurrentColorFixture(t, "feDiffuseLighting", "")
+	want := renderLightingLiteralColorFixture(t, "feDiffuseLighting", "#12a0e0")
+	if !bytes.Equal(got, want) {
+		t.Fatalf("diffuse lighting currentColor = %v, literal inherited color = %v", got, want)
+	}
+	styled := renderLightingCurrentColorFixture(t, "feDiffuseLighting", `style="color:#12a0e0; lighting-color:currentColor"`)
+	if !bytes.Equal(styled, want) {
+		t.Fatalf("diffuse lighting style currentColor = %v, literal inherited color = %v", styled, want)
+	}
+	localOverride := renderLightingCurrentColorFixture(t, "feDiffuseLighting", `style="color:#e04020; lighting-color:currentColor"`)
+	localLiteral := renderLightingLiteralColorFixture(t, "feDiffuseLighting", "#e04020")
+	if !bytes.Equal(localOverride, localLiteral) {
+		t.Fatalf("diffuse lighting primitive-local color override = %v, literal local color = %v", localOverride, localLiteral)
+	}
+}
+
+func TestSVGFilterSpecularLightingResolvesCurrentColor(t *testing.T) {
+	got := renderLightingCurrentColorFixture(t, "feSpecularLighting", "")
+	want := renderLightingLiteralColorFixture(t, "feSpecularLighting", "#12a0e0")
+	if !bytes.Equal(got, want) {
+		t.Fatalf("specular lighting currentColor = %v, literal inherited color = %v", got, want)
+	}
+	styled := renderLightingCurrentColorFixture(t, "feSpecularLighting", `style="color:#12a0e0; lighting-color:currentColor"`)
+	if !bytes.Equal(styled, want) {
+		t.Fatalf("specular lighting style currentColor = %v, literal inherited color = %v", styled, want)
+	}
+	localOverride := renderLightingCurrentColorFixture(t, "feSpecularLighting", `style="color:#e04020; lighting-color:currentColor"`)
+	localLiteral := renderLightingLiteralColorFixture(t, "feSpecularLighting", "#e04020")
+	if !bytes.Equal(localOverride, localLiteral) {
+		t.Fatalf("specular lighting primitive-local color override = %v, literal local color = %v", localOverride, localLiteral)
+	}
+}
+
+// SVG 1.1 permits descriptive children on the lighting primitive, not on
+// the nested light-source element. Keep the content models distinct.
+func TestParseSVGFilterLightingAllowsDescriptiveChildrenOnPrimitive(t *testing.T) {
+	for _, primitiveName := range []string{"feDiffuseLighting", "feSpecularLighting"} {
+		for _, kind := range []string{"feDistantLight", "fePointLight", "feSpotLight"} {
+			t.Run(primitiveName+"/"+kind, func(t *testing.T) {
+				light := lightingNode(kind, nil)
+				primitive := lightingNode(primitiveName, nil,
+					lightingNode("title", nil),
+					lightingNode("desc", nil),
+					lightingNode("metadata", nil, lightingNode("rdf:RDF", nil, lightingNode("rdf:Description", nil))),
+					light,
+				)
+				got, err := parseSVGFilterLighting(primitive)
+				if err != nil {
+					t.Fatalf("parse descriptive lighting-primitive children: %v", err)
+				}
+				if got.light.kind != kind {
+					t.Fatalf("light kind = %q, want %q", got.light.kind, kind)
+				}
+			})
+		}
+	}
+}
+
+func TestParseSVGFilterLightingAcceptsOnlyAnimateAndSetOnLightSource(t *testing.T) {
+	for _, kind := range []string{"feDistantLight", "fePointLight", "feSpotLight"} {
+		t.Run(kind, func(t *testing.T) {
+			light := lightingNode(kind, nil,
+				lightingNode("animate", map[string]string{"attributeName": "x"}),
+				lightingNode("set", map[string]string{"attributeName": "y"}),
+			)
+			if _, err := parseSVGFilterLighting(lightingNode("feDiffuseLighting", nil, light)); err != nil {
+				t.Fatalf("expected SVG 1.1 animate/set children to be accepted inertly: %v", err)
+			}
+		})
+	}
+}
+
+func TestParseSVGFilterLightingRejectsNonAnimationLightSourceChildren(t *testing.T) {
+	for _, childName := range []string{"title", "desc", "metadata", "script", "feOffset"} {
+		t.Run(childName, func(t *testing.T) {
+			primitive := lightingNode("feDiffuseLighting", nil,
+				lightingNode("fePointLight", nil, lightingNode(childName, nil)),
+			)
+			if _, err := parseSVGFilterLighting(primitive); err == nil {
+				t.Fatalf("expected light-source child %q to be rejected by SVG 1.1 content model", childName)
+			}
+		})
+	}
+}
+
+func TestParseSVGFilterLightingRejectsScriptOnPrimitive(t *testing.T) {
+	for _, primitiveName := range []string{"feDiffuseLighting", "feSpecularLighting"} {
+		t.Run(primitiveName, func(t *testing.T) {
+			primitive := lightingNode(primitiveName, nil,
+				lightingNode("script", nil),
+				lightingNode("fePointLight", nil),
+			)
+			if _, err := parseSVGFilterLighting(primitive); err == nil {
+				t.Fatal("expected script child on lighting primitive to be rejected")
+			}
+		})
+	}
+}
+
+func TestSVGFilterLightingDescriptivePrimitiveChildrenPreservePixels(t *testing.T) {
+	render := func(primitiveChildren string) []byte {
+		t.Helper()
+		svg := `<svg xmlns="http://www.w3.org/2000/svg" xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#" width="12" height="12">
+			<defs><filter id="f" x="0" y="0" width="100%" height="100%">
+				<feDiffuseLighting surfaceScale="2" diffuseConstant="1">` + primitiveChildren + `</feDiffuseLighting>
+			</filter></defs>
+			<rect width="12" height="12" fill="white" filter="url(#f)"/>
+		</svg>`
+		opts := DefaultOptions()
+		opts.Width, opts.Height = 12, 12
+		img, err := Render([]byte(svg), opts)
+		if err != nil {
+			t.Fatalf("Render(%s): %v", primitiveChildren, err)
+		}
+		return append([]byte(nil), img.Pix...)
+	}
+	plain := render(`<fePointLight x="6" y="6" z="12"/>`)
+	descriptive := render(`<title>Diffuse light</title><desc>Surface illumination</desc><metadata><rdf:RDF><rdf:Description/></rdf:RDF></metadata><fePointLight x="6" y="6" z="12"/>`)
+	if !bytes.Equal(plain, descriptive) {
+		t.Fatal("descriptive lighting-primitive children changed rendered pixels")
+	}
+}
+
+// Source: filter_lighting_directional_overlap_region_render_test.go
+func TestSVGFilterLightingInputExtendingPastOutputEdgesPreservesOutputRegion(t *testing.T) {
+	cases := []struct {
+		name string
+		inputX, inputY, inputWidth, inputHeight string
+		outputX, outputY, outputWidth, outputHeight string
+	}{
+		{
+			name: "input extends left and top",
+			inputX: "1", inputY: "1", inputWidth: "5", inputHeight: "4",
+			outputX: "3", outputY: "2", outputWidth: "4", outputHeight: "4",
+		},
+		{
+			name: "input extends right and bottom",
+			inputX: "4", inputY: "3", inputWidth: "4", inputHeight: "3",
+			outputX: "1", outputY: "1", outputWidth: "4", outputHeight: "4",
+		},
+	}
+	for _, primitiveTag := range []string{"feDiffuseLighting", "feSpecularLighting"} {
+		for _, tc := range cases {
+			t.Run(primitiveTag+"/"+tc.name, func(t *testing.T) {
+				lightingAttrs := `surfaceScale="1" lighting-color="#ffffff"`
+				if primitiveTag == "feDiffuseLighting" {
+					lightingAttrs += ` diffuseConstant="1"`
+				} else {
+					lightingAttrs += ` specularConstant="1" specularExponent="1"`
+				}
+				svg := `<svg xmlns="http://www.w3.org/2000/svg" width="8" height="7">
+					<defs>
+						<filter id="directional-light-overlap" filterUnits="userSpaceOnUse" x="0" y="0" width="8" height="7" primitiveUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+							<feFlood flood-color="white" x="` + tc.inputX + `" y="` + tc.inputY + `" width="` + tc.inputWidth + `" height="` + tc.inputHeight + `" result="height-map"/>
+							<PRIMITIVE in="height-map" x="` + tc.outputX + `" y="` + tc.outputY + `" width="` + tc.outputWidth + `" height="` + tc.outputHeight + `" ` + lightingAttrs + `>
+								<feDistantLight azimuth="0" elevation="90"/>
+							</PRIMITIVE>
+						</filter>
+					</defs>
+					<rect width="8" height="7" fill="black" filter="url(#directional-light-overlap)"/>
+				</svg>`
+				svg = strings.ReplaceAll(svg, "PRIMITIVE", primitiveTag)
+				img, err := Render([]byte(svg), Options{Width: 8, Height: 7})
+				if err != nil {
+					t.Fatalf("Render %s with %s: %v", primitiveTag, tc.name, err)
+				}
+				minX, minY := 0, 0
+				maxX, maxY := 0, 0
+				switch tc.name {
+				case "input extends left and top":
+					minX, minY, maxX, maxY = 3, 2, 7, 6
+				case "input extends right and bottom":
+					minX, minY, maxX, maxY = 1, 1, 5, 5
+				}
+				for y := 0; y < 7; y++ {
+					for x := 0; x < 8; x++ {
+						got := img.RGBAAt(x, y)
+						inside := x >= minX && x < maxX && y >= minY && y < maxY
+						if inside && got.A != 255 {
+							t.Errorf("inside output region (%d,%d) = %#v, want opaque", x, y, got)
+						} else if !inside && got.A != 0 {
+							t.Errorf("outside output region (%d,%d) = %#v, want transparent", x, y, got)
+						}
+					}
+				}
+			})
+		}
+	}
+}
+
+// Source: filter_lighting_disjoint_input_region_render_test.go
+func TestSVGFilterLightingInputRegionDisjointFromPrimitiveOutputRegion(t *testing.T) {
+	for _, primitiveTag := range []string{"feDiffuseLighting", "feSpecularLighting"} {
+		t.Run(primitiveTag, func(t *testing.T) {
+			lightingAttrs := `surfaceScale="1" lighting-color="#ffffff"`
+			if primitiveTag == "feDiffuseLighting" {
+				lightingAttrs += ` diffuseConstant="1"`
+			} else {
+				lightingAttrs += ` specularConstant="1" specularExponent="1"`
+			}
+			svg := `<svg xmlns="http://www.w3.org/2000/svg" width="8" height="6">
+				<defs>
+					<filter id="disjoint-light-input" filterUnits="userSpaceOnUse" x="0" y="0" width="8" height="6" primitiveUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+						<feFlood flood-color="white" x="0" y="1" width="2" height="3" result="height-map"/>
+						<PRIMITIVE in="height-map" x="4" y="1" width="3" height="3" ` + lightingAttrs + `>
+							<feDistantLight azimuth="0" elevation="90"/>
+						</PRIMITIVE>
+					</filter>
+				</defs>
+				<rect width="8" height="6" fill="black" filter="url(#disjoint-light-input)"/>
+			</svg>`
+			svg = strings.ReplaceAll(svg, "PRIMITIVE", primitiveTag)
+			img, err := Render([]byte(svg), Options{Width: 8, Height: 6})
+			if err != nil {
+				t.Fatalf("Render %s with disjoint input and output regions: %v", primitiveTag, err)
+			}
+			for y := 0; y < 6; y++ {
+				for x := 0; x < 8; x++ {
+					got := img.RGBAAt(x, y)
+					inside := x >= 4 && x < 7 && y >= 1 && y < 4
+					if inside {
+						if got.R != 255 || got.G != 255 || got.B != 255 || got.A != 255 {
+							t.Errorf("inside disjoint-input lighting output (%d,%d) = %#v, want opaque white from the flat transparent height field", x, y, got)
+						}
+					} else if got.A != 0 {
+						t.Errorf("outside disjoint-input lighting output (%d,%d) = %#v, want transparent", x, y, got)
+					}
+				}
+			}
+		})
+	}
+}
+
+// Source: filter_lighting_distant_transform_render_test.go
+func TestSVGFilterDistantLightingNestedRotationAndReflectionMatchComposedMatrix(t *testing.T) {
+	cases := []struct {
+		name       string
+		parent     string
+		child      string
+		composed   string
+	}{
+		{
+			name:     "reflection-with-shear",
+			parent:   "matrix(0 1 1 0 0 0)",
+			child:    "matrix(1 0.25 0.5 1 0.5 0.25)",
+			composed: "matrix(0.25 1 1 0.5 0.25 0.5)",
+		},
+		{
+			name:     "rotation-with-shear",
+			parent:   "matrix(0 1 -1 0 20 0)",
+			child:    "matrix(1 0.25 0.5 1 0.5 0.25)",
+			composed: "matrix(-0.25 1 -1 0.5 19.75 0.5)",
+		},
+	}
+
+	for _, tc := range cases {
+		for _, primitive := range []string{"feDiffuseLighting", "feSpecularLighting"} {
+			t.Run(tc.name+"/"+primitive, func(t *testing.T) {
+				lighting := `<` + primitive + ` in="height-map" surfaceScale="2" lighting-color="#ffffff"`
+				if primitive == "feDiffuseLighting" {
+					lighting += ` diffuseConstant="1"><feDistantLight azimuth="35" elevation="45"/></feDiffuseLighting>`
+				} else {
+					lighting += ` specularConstant="1" specularExponent="8"><feDistantLight azimuth="35" elevation="45"/></feSpecularLighting>`
+				}
+				filter := `<defs>
+					<filter id="distant-transform" filterUnits="userSpaceOnUse" x="0" y="0" width="24" height="20" color-interpolation-filters="sRGB">
+						<feFlood flood-color="white" x="2" y="2" width="20" height="16" result="height-map"/>
+						` + lighting + `
+					</filter>
+				</defs>`
+				nested := `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="20">` + filter + `
+					<g transform="` + tc.parent + `">
+						<rect x="2" y="2" width="12" height="12" transform="` + tc.child + `" fill="black" filter="url(#distant-transform)"/>
+					</g></svg>`
+				flat := `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="20">` + filter + `
+					<rect x="2" y="2" width="12" height="12" transform="` + tc.composed + `" fill="black" filter="url(#distant-transform)"/>
+				</svg>`
+
+				gotNested, err := Render([]byte(nested), Options{Width: 24, Height: 20})
+				if err != nil {
+					t.Fatalf("Render nested transforms: %v", err)
+				}
+				gotFlat, err := Render([]byte(flat), Options{Width: 24, Height: 20})
+				if err != nil {
+					t.Fatalf("Render composed matrix: %v", err)
+				}
+				if !bytes.Equal(gotNested.Pix, gotFlat.Pix) {
+					t.Fatal("nested rotation/reflection and shear differ from the equivalent composed matrix for DistantLight")
+				}
+
+				visible := 0
+				for i := 0; i < len(gotNested.Pix); i += 4 {
+					if gotNested.Pix[i] != 0 || gotNested.Pix[i+1] != 0 || gotNested.Pix[i+2] != 0 || gotNested.Pix[i+3] != 0 {
+						visible++
+					}
+				}
+				if visible == 0 {
+					t.Fatal("transformed DistantLight produced no visible contribution")
+				}
+			})
+		}
+	}
+}
+
+// Source: filter_lighting_fill_stroke_paint_alpha_render_test.go
+func renderLightingPaintAlphaInput(t *testing.T, primitive, input, target string) []byte {
+	t.Helper()
+	// Keep the primitive output region identical for the paint input and its
+	// full-region SourceGraphic reference. Without explicit primitive bounds,
+	// the default subregion can be tied to the filtered element's object bounds,
+	// making pixels outside that geometry incomparable.
+	lightingAttrs := `x="0" y="0" width="16" height="12" surfaceScale="3" lighting-color="#d08040"`
+	if primitive == "feDiffuseLighting" {
+		lightingAttrs += ` diffuseConstant="1"`
+	} else {
+		lightingAttrs += ` specularConstant="1" specularExponent="8"`
+	}
+	filter := `<filter id="lighting" filterUnits="userSpaceOnUse" x="0" y="0" width="16" height="12" color-interpolation-filters="linearRGB">
+		<` + primitive + ` in="` + input + `" ` + lightingAttrs + `><feDistantLight azimuth="35" elevation="55"/></` + primitive + `>
+	</filter>`
+	svg := `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="12"><defs>` + filter + `</defs>` + target + `</svg>`
+	img, err := Render([]byte(svg), Options{Width: 16, Height: 12})
+	if err != nil {
+		t.Fatalf("Render %s using %s: %v", primitive, input, err)
+	}
+	pixels := make([]byte, 0, len(img.Pix))
+	for y := 0; y < 12; y++ {
+		for x := 0; x < 16; x++ {
+			p := img.RGBAAt(x, y)
+			pixels = append(pixels, p.R, p.G, p.B, p.A)
+		}
+	}
+	return pixels
+}
+
+// FillPaint and StrokePaint are paint-source built-ins. These tests compare
+// their Lighting results against equivalent full-region SourceGraphic paint
+// fixtures with an identical explicit primitive subregion.
+func TestSVGLightingPaintBuiltinsPreserveFillAndStrokeAlpha(t *testing.T) {
+	cases := []struct {
+		name string
+		paintInput string
+		target string
+		referenceTarget string
+	}{
+		{
+			name: "fill-opacity",
+			paintInput: "FillPaint",
+			target: `<rect x="2" y="2" width="9" height="7" fill="#e08030" fill-opacity="0.35" stroke="none" filter="url(#lighting)"/>`,
+			referenceTarget: `<rect x="0" y="0" width="16" height="12" fill="#e08030" fill-opacity="0.35" stroke="none" filter="url(#lighting)"/>`,
+		},
+		{
+			name: "fill-opacity-and-element-opacity",
+			paintInput: "FillPaint",
+			target: `<rect x="2" y="2" width="9" height="7" fill="#40a0e0" fill-opacity="0.6" opacity="0.5" stroke="none" filter="url(#lighting)"/>`,
+			// FillPaint is the fill paint value, not the target's post-filter
+			// element opacity. The reference therefore keeps fill-opacity but
+			// deliberately omits the element opacity.
+			referenceTarget: `<rect x="0" y="0" width="16" height="12" fill="#40a0e0" fill-opacity="0.6" stroke="none" filter="url(#lighting)"/>`,
+		},
+		{
+			name: "gradient-stop-opacity",
+			paintInput: "FillPaint",
+			target: `<defs><linearGradient id="g" gradientUnits="userSpaceOnUse" x1="2" y1="2" x2="11" y2="2"><stop offset="0" stop-color="#e04020" stop-opacity="0.2"/><stop offset="1" stop-color="#2040e0" stop-opacity="0.8"/></linearGradient></defs><rect x="2" y="2" width="9" height="7" fill="url(#g)" stroke="none" filter="url(#lighting)"/>`,
+			referenceTarget: `<defs><linearGradient id="g" gradientUnits="userSpaceOnUse" x1="2" y1="2" x2="11" y2="2"><stop offset="0" stop-color="#e04020" stop-opacity="0.2"/><stop offset="1" stop-color="#2040e0" stop-opacity="0.8"/></linearGradient></defs><rect x="0" y="0" width="16" height="12" fill="url(#g)" stroke="none" filter="url(#lighting)"/>`,
+		},
+		{
+			name: "stroke-opacity",
+			paintInput: "StrokePaint",
+			target: `<path d="M2 5H12" fill="none" stroke="#30c080" stroke-width="5" stroke-opacity="0.4" filter="url(#lighting)"/>`,
+			referenceTarget: `<rect x="0" y="0" width="16" height="12" fill="#30c080" fill-opacity="0.4" filter="url(#lighting)"/>`,
+		},
+		{
+			name: "stroke-opacity-and-element-opacity",
+			paintInput: "StrokePaint",
+			target: `<path d="M2 5H12" fill="none" stroke="#d08040" stroke-width="5" stroke-opacity="0.7" opacity="0.5" filter="url(#lighting)"/>`,
+			referenceTarget: `<rect x="0" y="0" width="16" height="12" fill="#d08040" fill-opacity="0.7" filter="url(#lighting)"/>`,
+		},
+		{
+			name: "gradient-stroke-stop-opacity",
+			paintInput: "StrokePaint",
+			target: `<defs><linearGradient id="sg" gradientUnits="userSpaceOnUse" x1="2" y1="0" x2="12" y2="0"><stop offset="0" stop-color="#e04020" stop-opacity="0.2"/><stop offset="1" stop-color="#2040e0" stop-opacity="0.8"/></linearGradient></defs><path d="M2 5H12" fill="none" stroke="url(#sg)" stroke-width="5" filter="url(#lighting)"/>`,
+			referenceTarget: `<defs><linearGradient id="sg" gradientUnits="userSpaceOnUse" x1="2" y1="0" x2="12" y2="0"><stop offset="0" stop-color="#e04020" stop-opacity="0.2"/><stop offset="1" stop-color="#2040e0" stop-opacity="0.8"/></linearGradient></defs><rect x="0" y="0" width="16" height="12" fill="url(#sg)" filter="url(#lighting)"/>`,
+		},
+	}
+	for _, primitive := range []string{"feDiffuseLighting", "feSpecularLighting"} {
+		for _, tc := range cases {
+			t.Run(primitive+"/"+tc.name, func(t *testing.T) {
+				got := renderLightingPaintAlphaInput(t, primitive, tc.paintInput, tc.target)
+				want := renderLightingPaintAlphaInput(t, primitive, "SourceGraphic", tc.referenceTarget)
+				// FillPaint/StrokePaint have conceptually infinite extent.
+				// Compare them with an equivalent paint rendered as SourceGraphic
+				// over the whole filter region, not with the filtered element's
+				// geometry-clipped SourceGraphic.
+				for y := 0; y < 12; y++ {
+					for x := 0; x < 16; x++ {
+						offset := (y*16 + x) * 4
+						for channel := 0; channel < 4; channel++ {
+							if got[offset+channel] != want[offset+channel] {
+								t.Fatalf("%s %s Lighting channel %d at (%d,%d) = %d, full-region paint reference = %d",
+									primitive, tc.paintInput, channel, x, y, got[offset+channel], want[offset+channel])
+							}
+						}
+					}
+				}
+			})
+		}
+	}
+}
+func TestSVGLightingFillPaintAndStrokePaintRemainIndependent(t *testing.T) {
+	cases := []struct {
+		name string
+		input string
+		target string
+	}{
+		{
+			name: "fill-does-not-include-stroke",
+			input: "FillPaint",
+			target: `<rect x="3" y="2" width="8" height="7" fill="#e04020" fill-opacity="0.4" stroke="#2040e0" stroke-width="4" filter="url(#lighting)"/>`,
+		},
+		{
+			name: "stroke-does-not-include-fill",
+			input: "StrokePaint",
+			target: `<rect x="3" y="2" width="8" height="7" fill="#e04020" fill-opacity="0.4" stroke="#2040e0" stroke-width="4" stroke-opacity="0.6" filter="url(#lighting)"/>`,
+		},
+	}
+	for _, primitive := range []string{"feDiffuseLighting", "feSpecularLighting"} {
+		for _, tc := range cases {
+			t.Run(primitive+"/"+tc.name, func(t *testing.T) {
+				paint := renderLightingPaintAlphaInput(t, primitive, tc.input, tc.target)
+				source := renderLightingPaintAlphaInput(t, primitive, "SourceGraphic", tc.target)
+				if bytes.Equal(paint, source) {
+					t.Fatalf("%s should remain distinct from SourceGraphic when the opposite paint component contributes alpha", tc.input)
+				}
+			})
+		}
+	}
+}
+
+// Source: filter_lighting_filter_region_clip_render_test.go
+func TestSVGFilterLightingOutputIsClippedToFilterRegion(t *testing.T) {
+	cases := []struct {
+		name string
+		filterX, filterY, filterWidth, filterHeight string
+		primitiveX, primitiveY, primitiveWidth, primitiveHeight string
+		wantVisible bool
+	}{
+		{
+			name: "filter region partially clips primitive output",
+			filterX: "2", filterY: "1", filterWidth: "3", filterHeight: "3",
+			primitiveX: "0", primitiveY: "0", primitiveWidth: "8", primitiveHeight: "8",
+			wantVisible: true,
+		},
+		{
+			name: "filter region and primitive output are disjoint",
+			filterX: "2", filterY: "1", filterWidth: "3", filterHeight: "3",
+			primitiveX: "0", primitiveY: "0", primitiveWidth: "1", primitiveHeight: "1",
+			wantVisible: false,
+		},
+	}
+
+	for _, primitiveTag := range []string{"feDiffuseLighting", "feSpecularLighting"} {
+		for _, tc := range cases {
+			t.Run(primitiveTag+"/"+tc.name, func(t *testing.T) {
+				lightingAttrs := `surfaceScale="1" lighting-color="white"`
+				if primitiveTag == "feDiffuseLighting" {
+					lightingAttrs += ` diffuseConstant="1"`
+				} else {
+					lightingAttrs += ` specularConstant="1" specularExponent="1"`
+				}
+				svg := `<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8">
+					<defs><filter id="lighting-clip" filterUnits="userSpaceOnUse"
+						x="` + tc.filterX + `" y="` + tc.filterY + `" width="` + tc.filterWidth + `" height="` + tc.filterHeight + `"
+						primitiveUnits="userSpaceOnUse">
+						<PRIMITIVE in="SourceGraphic" x="` + tc.primitiveX + `" y="` + tc.primitiveY + `"
+							width="` + tc.primitiveWidth + `" height="` + tc.primitiveHeight + `" ` + lightingAttrs + `>
+							<feDistantLight azimuth="0" elevation="90"/>
+						</PRIMITIVE>
+					</filter></defs>
+					<rect width="8" height="8" fill="black" filter="url(#lighting-clip)"/>
+				</svg>`
+				svg = strings.ReplaceAll(svg, "PRIMITIVE", primitiveTag)
+				img, err := Render([]byte(svg), Options{Width: 8, Height: 8})
+				if err != nil {
+					t.Fatalf("Render %s with %s: %v", primitiveTag, tc.name, err)
+				}
+				visible := false
+				for y := 0; y < 8; y++ {
+					for x := 0; x < 8; x++ {
+						pixel := img.RGBAAt(x, y)
+						insideFilter := x >= 2 && x < 5 && y >= 1 && y < 4
+						insidePrimitive := x >= 0 && x < 8 && y >= 0 && y < 8
+						if tc.name == "filter region and primitive output are disjoint" {
+							insidePrimitive = x >= 0 && x < 1 && y >= 0 && y < 1
+						}
+						wantVisible := insideFilter && insidePrimitive
+						if wantVisible && pixel.A != 0 {
+							visible = true
+						}
+						if !wantVisible && pixel.A != 0 {
+							t.Errorf("pixel outside filter/primitive intersection at (%d,%d) = %#v, want transparent", x, y, pixel)
+						}
+					}
+				}
+				if visible != tc.wantVisible {
+					t.Fatalf("visible output = %v, want %v", visible, tc.wantVisible)
+				}
+			})
+		}
+	}
+}
+
+// Source: filter_lighting_fractional_anisotropic_kernel_normal_test.go
+func TestSVGFilterSurfaceNormalFractionalAnisotropicKernelsPreservePlanarGradient(t *testing.T) {
+	bounds := image.Rect(7, 11, 14, 18)
+	src := image.NewRGBA(bounds)
+	const alphaX, alphaY = 15, 10
+	for y := bounds.Min.Y; y < bounds.Max.Y; y++ {
+		for x := bounds.Min.X; x < bounds.Max.X; x++ {
+			setLightingAlpha(src, x, y, uint8(20+(x-bounds.Min.X)*alphaX+(y-bounds.Min.Y)*alphaY))
+		}
+	}
+
+	positions := []struct {
+		name string
+		x, y int
+	}{
+		{"top-left", bounds.Min.X, bounds.Min.Y},
+		{"top", bounds.Min.X + 3, bounds.Min.Y},
+		{"top-right", bounds.Max.X - 1, bounds.Min.Y},
+		{"left", bounds.Min.X, bounds.Min.Y + 3},
+		{"interior", bounds.Min.X + 3, bounds.Min.Y + 3},
+		{"right", bounds.Max.X - 1, bounds.Min.Y + 3},
+		{"bottom-left", bounds.Min.X, bounds.Max.Y - 1},
+		{"bottom", bounds.Min.X + 3, bounds.Max.Y - 1},
+		{"bottom-right", bounds.Max.X - 1, bounds.Max.Y - 1},
+	}
+
+	const surfaceScale = 1.7
+	for _, position := range positions {
+		t.Run(position.name, func(t *testing.T) {
+			// A planar alpha field has a constant gradient. Changing the
+			// sampling distance must therefore leave its normal unchanged.
+			// The fractional, anisotropic offsets exercise bilinear samples
+			// while the integer-unit result provides a metamorphic baseline.
+			fractional, err := svgFilterSurfaceNormal(src, position.x, position.y, surfaceScale, 0.65, 1.35)
+			if err != nil {
+				t.Fatal(err)
+			}
+			unit, err := svgFilterSurfaceNormal(src, position.x, position.y, surfaceScale, 1, 1)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if math.Abs(fractional.x-unit.x) > 1e-12 ||
+				math.Abs(fractional.y-unit.y) > 1e-12 ||
+				math.Abs(fractional.z-unit.z) > 1e-12 {
+				t.Fatalf("fractional anisotropic normal = %+v, unit-kernel normal = %+v", fractional, unit)
+			}
+		})
+	}
+}
+
+// Source: filter_lighting_fractional_edge_height_sampling_test.go
+func TestSVGFilterAlphaHeightAtFractionalSamplesAcrossAllBoundaries(t *testing.T) {
+	bounds := image.Rect(7, 11, 9, 13)
+	src := image.NewRGBA(bounds)
+	setLightingAlpha(src, 7, 11, 255)
+	setLightingAlpha(src, 8, 11, 64)
+	setLightingAlpha(src, 7, 12, 128)
+	setLightingAlpha(src, 8, 12, 0)
+
+	// Coordinates are in pixel-edge space. Expected values below are computed
+	// from the four source alpha values and transparent samples outside bounds;
+	// they intentionally do not call the production interpolation helper.
+	cases := []struct {
+		name string
+		x, y float64
+		want float64
+	}{
+		{name: "top-left corner", x: 7, y: 11, want: 0.5},
+		{name: "top edge fractional x", x: 7.75, y: 11, want: (255*0.75+64*0.25)/255},
+		{name: "top-right corner", x: 9, y: 11, want: 64*0.25*2/255},
+		{name: "left edge fractional y", x: 7, y: 11.75, want: (255*0.75+128*0.25)/255},
+		{name: "interior fractional x and y", x: 7.75, y: 11.75, want: 2*(255*0.75*0.75+64*0.25*0.75+128*0.75*0.25)/255},
+		{name: "right edge fractional y", x: 9, y: 11.75, want: 64*0.5*0.75*2/255},
+		{name: "bottom-left corner", x: 7, y: 13, want: 128*0.25*2/255},
+		{name: "bottom edge fractional x", x: 7.75, y: 13, want: 128*0.75/255},
+		{name: "bottom-right corner", x: 9, y: 13, want: 0},
+		{name: "outside left", x: 6.25, y: 12, want: 0},
+		{name: "outside bottom", x: 8, y: 13.75, want: 0},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			got := svgFilterAlphaHeightAt(src, tc.x, tc.y, 2)
+			if math.Abs(got-tc.want) > 1e-12 {
+				t.Fatalf("height at (%v,%v) = %.15f, want %.15f", tc.x, tc.y, got, tc.want)
+			}
+		})
+	}
+}
+
+// Source: filter_lighting_fractional_input_output_overlap_render_test.go
+func TestSVGFilterLightingFractionalInputOutputOverlapEdges(t *testing.T) {
+	cases := []struct {
+		name, inputX, inputY, inputWidth, inputHeight string
+		outputX, outputY, outputWidth, outputHeight string
+		minX, minY, maxX, maxY int
+	}{
+		{
+			name: "fractional input extends past output left and top",
+			inputX: "1.25", inputY: "0.5", inputWidth: "3.5", inputHeight: "3.25",
+			outputX: "2", outputY: "1", outputWidth: "4", outputHeight: "4",
+			minX: 2, minY: 1, maxX: 6, maxY: 5,
+		},
+		{
+			name: "fractional input extends past output right and bottom",
+			inputX: "3.25", inputY: "2.25", inputWidth: "3.5", inputHeight: "3.5",
+			outputX: "2", outputY: "1", outputWidth: "4", outputHeight: "4",
+			minX: 2, minY: 1, maxX: 6, maxY: 5,
+		},
+		{
+			name: "fractional input clips across all output edges",
+			inputX: "0.75", inputY: "0.5", inputWidth: "6.5", inputHeight: "5.75",
+			outputX: "2", outputY: "1", outputWidth: "4", outputHeight: "4",
+			minX: 2, minY: 1, maxX: 6, maxY: 5,
+		},
+	}
+	for _, primitiveTag := range []string{"feDiffuseLighting", "feSpecularLighting"} {
+		for _, tc := range cases {
+			t.Run(primitiveTag+"/"+tc.name, func(t *testing.T) {
+				lightingAttrs := `surfaceScale="1" lighting-color="#ffffff"`
+				if primitiveTag == "feDiffuseLighting" {
+					lightingAttrs += ` diffuseConstant="1"`
+				} else {
+					lightingAttrs += ` specularConstant="1" specularExponent="1"`
+				}
+				svg := `<svg xmlns="http://www.w3.org/2000/svg" width="8" height="7">
+					<defs>
+						<filter id="fractional-light-overlap" filterUnits="userSpaceOnUse" x="0" y="0" width="8" height="7" primitiveUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+							<feFlood flood-color="white" x="` + tc.inputX + `" y="` + tc.inputY + `" width="` + tc.inputWidth + `" height="` + tc.inputHeight + `" result="height-map"/>
+							<PRIMITIVE in="height-map" x="` + tc.outputX + `" y="` + tc.outputY + `" width="` + tc.outputWidth + `" height="` + tc.outputHeight + `" ` + lightingAttrs + `>
+								<feDistantLight azimuth="0" elevation="90"/>
+							</PRIMITIVE>
+						</filter>
+					</defs>
+					<rect width="8" height="7" fill="black" filter="url(#fractional-light-overlap)"/>
+				</svg>`
+				svg = strings.ReplaceAll(svg, "PRIMITIVE", primitiveTag)
+				img, err := Render([]byte(svg), Options{Width: 8, Height: 7})
+				if err != nil {
+					t.Fatalf("Render %s with %s: %v", primitiveTag, tc.name, err)
+				}
+				for y := 0; y < 7; y++ {
+					for x := 0; x < 8; x++ {
+						got := img.RGBAAt(x, y)
+						inside := x >= tc.minX && x < tc.maxX && y >= tc.minY && y < tc.maxY
+						if inside {
+							if got.A != 255 {
+								t.Errorf("inside fractional-overlap output (%d,%d) = %#v, want opaque output", x, y, got)
+							}
+						} else if got.A != 0 {
+							t.Errorf("outside fractional-overlap output (%d,%d) = %#v, want transparent", x, y, got)
+						}
+					}
+				}
+			})
+		}
+	}
+}
+
+// Source: filter_lighting_fractional_negative_subregion_filter_clip_test.go
+func TestSVGFilterLightingFractionalNegativePrimitiveRegionIntersectsFilterClip(t *testing.T) {
+	for _, primitiveTag := range []string{"feDiffuseLighting", "feSpecularLighting"} {
+		t.Run(primitiveTag, func(t *testing.T) {
+			lightingAttrs := `surfaceScale="1" lighting-color="white"`
+			if primitiveTag == "feDiffuseLighting" {
+				lightingAttrs += ` diffuseConstant="1"`
+			} else {
+				lightingAttrs += ` specularConstant="1" specularExponent="1"`
+			}
+			svg := `<svg xmlns="http://www.w3.org/2000/svg" width="8" height="7">
+				<defs><filter id="fractional-negative-clip" filterUnits="userSpaceOnUse"
+					x="0.5" y="0.5" width="3" height="3" primitiveUnits="userSpaceOnUse">
+					<PRIMITIVE in="SourceGraphic" x="-0.75" y="1.25" width="3.5" height="2.5" ` + lightingAttrs + `>
+						<feDistantLight azimuth="0" elevation="90"/>
+					</PRIMITIVE>
+				</filter></defs>
+				<rect width="8" height="7" fill="black" filter="url(#fractional-negative-clip)"/>
+			</svg>`
+			svg = strings.ReplaceAll(svg, "PRIMITIVE", primitiveTag)
+			img, err := Render([]byte(svg), Options{Width: 8, Height: 7})
+			if err != nil {
+				t.Fatalf("Render %s with negative/fractional primitive region and filter clip: %v", primitiveTag, err)
+			}
+
+			visible := false
+			for y := 0; y < 7; y++ {
+				for x := 0; x < 8; x++ {
+					pixel := img.RGBAAt(x, y)
+					// Intersection of primitive [-0.75,2.75)×[1.25,3.75)
+					// and filter [0.5,3.5)×[0.5,3.5), conservatively
+					// raster-bounded to x=[0,3), y=[1,4).
+					insideIntersection := x >= 0 && x < 3 && y >= 1 && y < 4
+					if insideIntersection && pixel.A != 0 {
+						visible = true
+					}
+					if !insideIntersection && pixel.A != 0 {
+						t.Errorf("outside fractional primitive/filter intersection at (%d,%d) = %#v, want transparent", x, y, pixel)
+					}
+				}
+			}
+			if !visible {
+				t.Fatal("expected visible Lighting output within the clipped intersection")
+			}
+		})
+	}
+}
+
+// Source: filter_lighting_fractional_transform_inherited_input_region_render_test.go
+func TestSVGFilterLightingInheritedNamedInputBoundsUnderFractionalAndScaledTransforms(t *testing.T) {
+	transforms := []struct {
+		name, value string
+		minX, minY, maxX, maxY int
+	}{
+		{name: "fractional translation", value: "translate(0.5 0.25)", minX: 4, minY: 4, maxX: 9, maxY: 9},
+		{name: "non-uniform scale", value: "scale(1.5 1.25)", minX: 6, minY: 5, maxX: 12, maxY: 10},
+	}
+	for _, primitiveTag := range []string{"feDiffuseLighting", "feSpecularLighting"} {
+		for _, transform := range transforms {
+			t.Run(primitiveTag+"/"+transform.name, func(t *testing.T) {
+				lightingAttrs := `surfaceScale="1" lighting-color="#ffffff"`
+				if primitiveTag == "feDiffuseLighting" {
+					lightingAttrs += ` diffuseConstant="1"`
+				} else {
+					lightingAttrs += ` specularConstant="1" specularExponent="1"`
+				}
+				svg := `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16">
+					<defs>
+						<filter id="transformed-light-input" filterUnits="userSpaceOnUse" x="0" y="0" width="16" height="16" primitiveUnits="objectBoundingBox" color-interpolation-filters="sRGB">
+							<feFlood flood-color="white" x="0.25" y="0.25" width="0.5" height="0.5" result="height-map"/>
+							<PRIMITIVE in="height-map" ` + lightingAttrs + `>
+								<feDistantLight azimuth="0" elevation="90"/>
+							</PRIMITIVE>
+						</filter>
+					</defs>
+					<rect x="2" y="2" width="8" height="8" transform="` + transform.value + `" fill="black" filter="url(#transformed-light-input)"/>
+				</svg>`
+				svg = strings.ReplaceAll(svg, "PRIMITIVE", primitiveTag)
+				img, err := Render([]byte(svg), Options{Width: 16, Height: 16})
+				if err != nil {
+					t.Fatalf("Render %s with %s: %v", primitiveTag, transform.name, err)
+				}
+				for y := 0; y < 16; y++ {
+					for x := 0; x < 16; x++ {
+						got := img.RGBAAt(x, y)
+						inside := x >= transform.minX && x < transform.maxX && y >= transform.minY && y < transform.maxY
+						if inside {
+							if got.A != 255 {
+								t.Errorf("inside %s inherited input region (%d,%d) = %#v, want opaque output", transform.name, x, y, got)
+							}
+						} else if got.A != 0 {
+							t.Errorf("outside %s inherited input region (%d,%d) = %#v, want transparent", transform.name, x, y, got)
+						}
+					}
+				}
+			})
+		}
+	}
+}
+
+// Source: filter_lighting_geometry_test.go
+func setLightingAlpha(src *image.RGBA, x, y int, alpha uint8) {
+	offset := src.PixOffset(x, y)
+	src.Pix[offset+3] = alpha
+}
+
+func TestSVGFilterAlphaHeightAndSurfaceNormal(t *testing.T) {
+	flat := image.NewRGBA(image.Rect(0, 0, 5, 5))
+	for y := 0; y < 5; y++ {
+		for x := 0; x < 5; x++ {
+			setLightingAlpha(flat, x, y, 255)
+		}
+	}
+	height := svgFilterAlphaHeight(flat, 2, 2, 4)
+	if height != 4 {
+		t.Fatalf("alpha height = %v, want 4", height)
+	}
+	normal, err := svgFilterSurfaceNormal(flat, 2, 2, 4, 1, 1)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if math.Abs(normal.x) > 1e-12 || math.Abs(normal.y) > 1e-12 || math.Abs(normal.z-1) > 1e-12 {
+		t.Fatalf("flat surface normal = %+v, want (0,0,1)", normal)
+	}
+
+	ramp := image.NewRGBA(image.Rect(0, 0, 5, 5))
+	for y := 0; y < 5; y++ {
+		for x := 0; x < 5; x++ {
+			setLightingAlpha(ramp, x, y, uint8(x*50))
+		}
+	}
+	slope, err := svgFilterSurfaceNormal(ramp, 2, 2, 2, 1, 1)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if slope.x >= 0 || slope.z <= 0 {
+		t.Fatalf("increasing alpha ramp normal = %+v, want negative x and positive z", slope)
+	}
+	if math.Abs(slope.length()-1) > 1e-12 {
+		t.Fatalf("surface normal length = %v, want 1", slope.length())
+	}
+}
+
+func TestSVGFilterSurfaceNormalRejectsInvalidParameters(t *testing.T) {
+	src := image.NewRGBA(image.Rect(0, 0, 2, 2))
+	tests := []struct {
+		name string
+		x, y int
+		scale, kx, ky float64
+	}{
+		{"non-finite scale", 0, 0, math.Inf(1), 1, 1},
+		{"zero kernel x", 0, 0, 1, 0, 1},
+		{"non-finite kernel y", 0, 0, 1, 1, math.Inf(1)},
+		{"outside sample", 2, 0, 1, 1, 1},
+	}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			if _, err := svgFilterSurfaceNormal(src, test.x, test.y, test.scale, test.kx, test.ky); err == nil {
+				t.Fatal("expected invalid normal parameters to be rejected")
+			}
+		})
+	}
+}
+
+func TestSVGFilterLightDirectionVectors(t *testing.T) {
+	distant, err := svgFilterDistantLightDirection(0, 90)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if math.Abs(distant.x) > 1e-12 || math.Abs(distant.y) > 1e-12 || math.Abs(distant.z-1) > 1e-12 {
+		t.Fatalf("zenith direction = %+v, want (0,0,1)", distant)
+	}
+
+	point, distance, ok := svgFilterPointLightDirection(svgFilterVector3{x: 0, y: 0, z: 10}, svgFilterVector3{x: 0, y: 0, z: 2})
+	if !ok || distance != 8 || math.Abs(point.z-1) > 1e-12 {
+		t.Fatalf("point-light direction = %+v, distance=%v, ok=%v", point, distance, ok)
+	}
+	if _, _, ok := svgFilterPointLightDirection(svgFilterVector3{}, svgFilterVector3{}); ok {
+		t.Fatal("coincident point light and surface must not produce a direction")
+	}
+}
+
+func TestSVGFilterSpotLightAngularFactor(t *testing.T) {
+	light := svgFilterVector3{x: 0, y: 0, z: 10}
+	target := svgFilterVector3{x: 0, y: 0, z: 0}
+	inside := svgFilterVector3{x: 0, y: 0, z: 0}
+	angle := 30.0
+	factor, err := svgFilterSpotLightFactor(light, target, inside, 2, &angle)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if math.Abs(factor-1) > 1e-12 {
+		t.Fatalf("on-axis spot factor = %v, want 1", factor)
+	}
+	outside := svgFilterVector3{x: 10, y: 0, z: 0}
+	factor, err = svgFilterSpotLightFactor(light, target, outside, 2, &angle)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if factor != 0 {
+		t.Fatalf("outside-cone spot factor = %v, want 0", factor)
+	}
+}
+
+ 
+func TestSVGFilterSurfaceNormalUsesFullAffineInverseTranspose(t *testing.T) {
+	src := image.NewRGBA(image.Rect(0, 0, 9, 9))
+	for y := 0; y < 9; y++ {
+		for x := 0; x < 9; x++ {
+			setLightingAlpha(src, x, y, uint8(x*31))
+		}
+	}
+	// The device-space alpha gradient points along +X. Under this shear,
+	// both user-space basis directions have an X component. Applying the
+	// inverse transpose must recover a device normal with no Y component.
+	transform := matrix{a: 1, b: 0, c: 1, d: 1}
+	normal, err := svgFilterSurfaceNormalForTransform(src, 4, 4, 8, 1, 1, transform)
+	if err != nil { t.Fatal(err) }
+	slope := 2 * 31.0 / 255 * 8
+	want := (svgFilterVector3{x: -slope, z: 1})
+	want, _ = want.normalized()
+	if math.Abs(normal.x-want.x) > 0.015 || math.Abs(normal.y-want.y) > 0.015 || math.Abs(normal.z-want.z) > 0.015 {
+		t.Fatalf("sheared surface normal = %+v, want approximately %+v", normal, want)
+	}
+}
+
+func TestSVGFilterSurfaceNormalRejectsSingularAffineTransform(t *testing.T) {
+	src := image.NewRGBA(image.Rect(0, 0, 3, 3))
+	transform := matrix{a: 1, b: 2, c: 2, d: 4}
+	if _, err := svgFilterSurfaceNormalForTransform(src, 1, 1, 1, 1, 1, transform); err == nil {
+		t.Fatal("expected singular affine transform to be rejected")
+	}
+}
+
+ 
+func TestSVGFilterAlphaHeightAtUsesBilinearTransparentBoundary(t *testing.T) {
+	src := image.NewRGBA(image.Rect(0, 0, 2, 1))
+	setLightingAlpha(src, 0, 0, 255)
+	setLightingAlpha(src, 1, 0, 0)
+	if got := svgFilterAlphaHeightAt(src, 1, 0.5, 1); math.Abs(got-0.5) > 1e-12 {
+		t.Fatalf("halfway alpha sample = %v, want 0.5", got)
+	}
+	if got := svgFilterAlphaHeightAt(src, 0, 0.5, 1); math.Abs(got-0.5) > 1e-12 {
+		t.Fatalf("transparent-edge alpha sample = %v, want 0.5", got)
+	}
+	if got := svgFilterAlphaHeightAt(src, 1e300, 0.5, 1); got != 0 {
+		t.Fatalf("far out-of-bounds alpha sample = %v, want 0", got)
+	}
+}
+
+ 
+func TestSVGFilterSpotLightFocusExponentAndConeBoundary(t *testing.T) {
+	light := svgFilterVector3{x: 0, y: 0, z: 10}
+	target := svgFilterVector3{x: 0, y: 0, z: 0}
+	cone := 30.0
+	angle := cone * math.Pi / 180
+	surfaceAtBoundary := svgFilterVector3{x: 10 * math.Tan(angle), y: 0, z: 0}
+
+	factor, err := svgFilterSpotLightFactor(light, target, surfaceAtBoundary, 2, &cone)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := math.Pow(math.Cos(angle), 2)
+	if math.Abs(factor-want) > 1e-12 {
+		t.Fatalf("spot factor at cone boundary = %.15f, want %.15f", factor, want)
+	}
+
+	outside := svgFilterVector3{x: 10 * math.Tan((cone+0.1) * math.Pi / 180), y: 0, z: 0}
+	factor, err = svgFilterSpotLightFactor(light, target, outside, 2, &cone)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if factor != 0 {
+		t.Fatalf("spot factor outside cone = %v, want 0", factor)
+	}
+
+	wideConeFactor, err := svgFilterSpotLightFactor(light, target, surfaceAtBoundary, 1, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if math.Abs(wideConeFactor-math.Cos(angle)) > 1e-12 {
+		t.Fatalf("focus exponent 1 factor = %.15f, want %.15f", wideConeFactor, math.Cos(angle))
+	}
+	if !(factor < wideConeFactor) {
+		t.Fatal("outside-cone sample should receive less light than an unbounded-cone sample")
+	}
+
+	// cos(90 degrees) is a small positive float rather than exact zero.
+	// A mathematically perpendicular sample is on the inclusive cone edge.
+	ninetyDegrees := 90.0
+	perpendicular := svgFilterVector3{x: 10, y: 0, z: 10}
+	factor, err = svgFilterSpotLightFactor(light, target, perpendicular, 0, &ninetyDegrees)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if factor != 1 {
+		t.Fatalf("spot factor at exact 90-degree cone boundary = %v, want 1", factor)
+	}
+
+	// Do not use a broad epsilon: a narrow cone must still reject even a
+	// small but genuinely off-axis sample.
+	// Exactly collinear vectors with different magnitudes can normalize
+	// to directions whose dot product is a few ULPs below one.
+	narrowCone := 0.0
+	zeroConeLight := svgFilterVector3{}
+	zeroConeTarget := svgFilterVector3{x: -5.1693474080876092, y: 8.7717380712984756, z: 6.2188152361093358}
+	zeroConeSurface := svgFilterVector3{x: -10.338694816175218, y: 17.543476142596951, z: 12.437630472218672}
+	axisDirection, _, axisOK := svgFilterVectorDirection(zeroConeTarget, zeroConeLight)
+	surfaceDirection, _, surfaceOK := svgFilterVectorDirection(zeroConeSurface, zeroConeLight)
+	if !axisOK || !surfaceOK || axisDirection.dot(surfaceDirection) >= 1 {
+		t.Fatalf("regression setup must produce an exact-axis dot product below one: axis=%#v surface=%#v", axisDirection, surfaceDirection)
+	}
+	factor, err = svgFilterSpotLightFactor(zeroConeLight, zeroConeTarget, zeroConeSurface, 1, &narrowCone)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if math.Abs(factor-1) > 1e-15 {
+		t.Fatalf("spot factor on exact zero-degree axis = %.17g, want 1", factor)
+	}
+
+	narrowOutside := svgFilterVector3{x: 1e-3, y: 0, z: 0}
+	factor, err = svgFilterSpotLightFactor(light, target, narrowOutside, 0, &narrowCone)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if factor != 0 {
+		t.Fatalf("spot factor just outside zero-degree cone = %v, want 0", factor)
+	}
+}
+
+func TestSVGFilterSpotLightRejectsInvalidFocusAndTarget(t *testing.T) {
+	light := svgFilterVector3{x: 0, y: 0, z: 1}
+	surface := svgFilterVector3{x: 0, y: 0, z: 0}
+	if _, err := svgFilterSpotLightFactor(light, light, surface, 1, nil); err == nil {
+		t.Fatal("expected coincident light and target to be rejected")
+	}
+	if _, err := svgFilterSpotLightFactor(light, svgFilterVector3{x: 0, y: 0, z: 0}, surface, math.NaN(), nil); err == nil {
+		t.Fatal("expected non-finite focus exponent to be rejected")
+	}
+}
+
+ 
+func TestSVGFilterSpotLightSupportsWideLimitingCone(t *testing.T) {
+	light := svgFilterVector3{x: 0, y: 0, z: 10}
+	target := svgFilterVector3{x: 0, y: 0, z: 0}
+	surface := svgFilterVector3{x: 100, y: 0, z: 0}
+	angle := 120.0
+	factor, err := svgFilterSpotLightFactor(light, target, surface, 1, &angle)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if factor <= 0 {
+		t.Fatalf("wide 120-degree cone factor = %v, want positive forward-hemisphere illumination", factor)
+	}
+}
+
+ 
+func TestSVGFilterSpotLightPixelFactorAntialiasesConeBoundary(t *testing.T) {
+	src := image.NewRGBA(image.Rect(0, 0, 5, 5))
+	for i := 3; i < len(src.Pix); i += 4 {
+		src.Pix[i] = 255
+	}
+	light := svgFilterVector3{x: 2.5, y: 2.5, z: 10}
+	target := svgFilterVector3{x: 2.5, y: 2.5, z: 0}
+	cone := 2.0
+	factor, err := svgFilterSpotLightPixelFactor(src, 2, 2, 1, light, target, 1, &cone)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if factor <= 0 || factor >= 1 {
+		t.Fatalf("partially covered pixel spotlight factor = %v, want fractional coverage", factor)
+	}
+	outside, err := svgFilterSpotLightPixelFactor(src, 3, 2, 1, light, target, 1, &cone)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if outside != 0 {
+		t.Fatalf("fully outside pixel spotlight factor = %v, want 0", outside)
+	}
+}
+
+ 
+func TestSVGFilterSpotLightPixelFactorWithoutConeUsesCenterSample(t *testing.T) {
+	src := image.NewRGBA(image.Rect(0, 0, 3, 3))
+	for i := 3; i < len(src.Pix); i += 4 {
+		src.Pix[i] = 255
+	}
+	light := svgFilterVector3{x: 0.5, y: 0.5, z: 4}
+	target := svgFilterVector3{x: 0.5, y: 0.5, z: 0}
+	surface := svgFilterVector3{x: 1.5, y: 1.5, z: 1}
+	want, err := svgFilterSpotLightFactor(light, target, surface, 3, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got, err := svgFilterSpotLightPixelFactor(src, 1, 1, 1, light, target, 3, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if math.Abs(got-want) > 1e-12 {
+		t.Fatalf("unbounded spot pixel factor = %.15f, want center sample %.15f", got, want)
+	}
+}
+
+ 
+func TestSVGFilterSurfaceNormalUsesNormativeSobelKernelsAtEdges(t *testing.T) {
+	src := image.NewRGBA(image.Rect(0, 0, 5, 5))
+	for y := 0; y < 5; y++ {
+		for x := 0; x < 5; x++ {
+			setLightingAlpha(src, x, y, uint8(x*20+y*30))
+		}
+	}
+	// SVG 1.1's Sobel tables produce a factor of two for a linear ramp:
+	// FACTOR=1/4 and the interior Sobel weights sum to eight samples.
+	dx := 2 * 2 * 20.0 / 255
+	dy := 2 * 2 * 30.0 / 255
+	want, ok := (svgFilterVector3{x: -dx, y: -dy, z: 1}).normalized()
+	if !ok { t.Fatal("failed to normalize expected normal") }
+	positions := []struct{name string; x,y int}{
+		{"top-left",0,0}, {"top",2,0}, {"top-right",4,0},
+		{"left",0,2}, {"interior",2,2}, {"right",4,2},
+		{"bottom-left",0,4}, {"bottom",2,4}, {"bottom-right",4,4},
+	}
+	for _, position := range positions {
+		t.Run(position.name, func(t *testing.T) {
+			got, err := svgFilterSurfaceNormalForTransform(src, position.x, position.y, 2, 1, 1, matrix{a:1,d:1})
+			if err != nil { t.Fatal(err) }
+			if math.Abs(got.x-want.x) > 1e-12 || math.Abs(got.y-want.y) > 1e-12 || math.Abs(got.z-want.z) > 1e-12 {
+				t.Fatalf("normal at %s = %+v, want Sobel plane normal %+v", position.name, got, want)
+			}
+		})
+	}
+}
+
+
+func TestSVGFilterSurfaceNormalHandlesSingletonDimensions(t *testing.T) {
+	t.Run("single column preserves vertical slope", func(t *testing.T) {
+		src := image.NewRGBA(image.Rect(0, 0, 1, 5))
+		for y := 0; y < 5; y++ { setLightingAlpha(src, 0, y, uint8(y*40)) }
+		got, err := svgFilterSurfaceNormal(src, 0, 2, 2, 1, 1)
+		if err != nil { t.Fatal(err) }
+		slope := 2 * 40.0 / 255
+		want, _ := (svgFilterVector3{y:-slope,z:1}).normalized()
+		if math.Abs(got.x-want.x)>1e-12 || math.Abs(got.y-want.y)>1e-12 || math.Abs(got.z-want.z)>1e-12 {
+			t.Fatalf("single-column normal = %+v, want %+v", got, want)
+		}
+	})
+	t.Run("single row preserves horizontal slope", func(t *testing.T) {
+		src := image.NewRGBA(image.Rect(0, 0, 5, 1))
+		for x := 0; x < 5; x++ { setLightingAlpha(src, x, 0, uint8(x*40)) }
+		got, err := svgFilterSurfaceNormal(src, 2, 0, 2, 1, 1)
+		if err != nil { t.Fatal(err) }
+		slope := 2 * 40.0 / 255
+		want, _ := (svgFilterVector3{x:-slope,z:1}).normalized()
+		if math.Abs(got.x-want.x)>1e-12 || math.Abs(got.y-want.y)>1e-12 || math.Abs(got.z-want.z)>1e-12 {
+			t.Fatalf("single-row normal = %+v, want %+v", got, want)
+		}
+	})
+	t.Run("single pixel is flat", func(t *testing.T) {
+		src := image.NewRGBA(image.Rect(0, 0, 1, 1))
+		setLightingAlpha(src, 0, 0, 255)
+		got, err := svgFilterSurfaceNormal(src, 0, 0, 8, 1, 1)
+		if err != nil { t.Fatal(err) }
+		if math.Abs(got.x)>1e-12 || math.Abs(got.y)>1e-12 || math.Abs(got.z-1)>1e-12 {
+			t.Fatalf("single-pixel normal = %+v, want (0,0,1)", got)
+		}
+	})
+}
+
+
+func TestSVGFilterSurfaceNormalHandlesNonZeroOriginSingletonBounds(t *testing.T) {
+	t.Run("single column", func(t *testing.T) {
+		bounds := image.Rect(7, 11, 8, 16)
+		src := image.NewRGBA(bounds)
+		for y := bounds.Min.Y; y < bounds.Max.Y; y++ {
+			setLightingAlpha(src, bounds.Min.X, y, uint8((y-bounds.Min.Y)*40))
+		}
+		got, err := svgFilterSurfaceNormal(src, bounds.Min.X, bounds.Min.Y+2, 2, 1, 1)
+		if err != nil {
+			t.Fatal(err)
+		}
+		slope := 2 * 40.0 / 255
+		want, _ := (svgFilterVector3{y: -slope, z: 1}).normalized()
+		if math.Abs(got.x-want.x) > 1e-12 || math.Abs(got.y-want.y) > 1e-12 || math.Abs(got.z-want.z) > 1e-12 {
+			t.Fatalf("non-zero-origin single-column normal = %+v, want %+v", got, want)
+		}
+	})
+	t.Run("single row", func(t *testing.T) {
+		bounds := image.Rect(7, 11, 12, 12)
+		src := image.NewRGBA(bounds)
+		for x := bounds.Min.X; x < bounds.Max.X; x++ {
+			setLightingAlpha(src, x, bounds.Min.Y, uint8((x-bounds.Min.X)*40))
+		}
+		got, err := svgFilterSurfaceNormal(src, bounds.Min.X+2, bounds.Min.Y, 2, 1, 1)
+		if err != nil {
+			t.Fatal(err)
+		}
+		slope := 2 * 40.0 / 255
+		want, _ := (svgFilterVector3{x: -slope, z: 1}).normalized()
+		if math.Abs(got.x-want.x) > 1e-12 || math.Abs(got.y-want.y) > 1e-12 || math.Abs(got.z-want.z) > 1e-12 {
+			t.Fatalf("non-zero-origin single-row normal = %+v, want %+v", got, want)
+		}
+	})
+}
+
+
+func TestSVGFilterSurfaceNormalSupportsFractionalAnisotropicKernelUnits(t *testing.T) {
+	src := image.NewRGBA(image.Rect(0, 0, 9, 9))
+	for y := 0; y < 9; y++ {
+		for x := 0; x < 9; x++ {
+			// A planar alpha ramp has a constant analytic gradient. Fractional
+			// bilinear samples should preserve that gradient for every kernel
+			// spacing, including independent X and Y distances.
+			setLightingAlpha(src, x, y, uint8(x*20+y*10))
+		}
+	}
+
+	tests := []struct {
+		name string
+		kernelX, kernelY float64
+		transform matrix
+	}{
+		{name: "fractional isotropic", kernelX: 0.5, kernelY: 0.5, transform: matrix{a: 1, d: 1}},
+		{name: "fractional anisotropic", kernelX: 0.5, kernelY: 1.75, transform: matrix{a: 1, d: 1}},
+		{name: "non-integer anisotropic", kernelX: 1.25, kernelY: 2.5, transform: matrix{a: 1, d: 1}},
+		{name: "fractional under nonuniform scale", kernelX: 0.5, kernelY: 1.25, transform: matrix{a: 2, d: 3}},
+	}
+	var reference svgFilterVector3
+	for i, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			got, err := svgFilterSurfaceNormalForTransform(src, 4, 4, 2, test.kernelX, test.kernelY, test.transform)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if i == 0 {
+				reference = got
+			}
+			want := reference
+			if test.transform.a != 1 || test.transform.d != 1 {
+				// A device-space ramp has a correspondingly steeper
+				// user-space gradient under scale. The inverse-transpose
+				// mapping must preserve that expected scale dependence.
+				want, _ = (svgFilterVector3{x: reference.x / reference.z * test.transform.a, y: reference.y / reference.z * test.transform.d, z: 1}).normalized()
+			}
+			if math.Abs(got.x-want.x) > 0.01 || math.Abs(got.y-want.y) > 0.01 || math.Abs(got.z-want.z) > 0.01 {
+				t.Fatalf("normal = %+v, want analytic affine normal %+v", got, want)
+			}
+			if math.Abs(got.length()-1) > 1e-12 {
+				t.Fatalf("normal length = %v, want 1", got.length())
+			}
+		})
+	}
+}
+
+func TestParseSVGFilterLightingAllowsNegativeSurfaceScale(t *testing.T) {
+	for _, primitiveName := range []string{"feDiffuseLighting", "feSpecularLighting"} {
+		t.Run(primitiveName, func(t *testing.T) {
+			got, err := parseSVGFilterLighting(lightingNode(primitiveName,
+				map[string]string{"surfaceScale": "-2.5"},
+				lightingNode("feDistantLight", nil)))
+			if err != nil {
+				t.Fatalf("parseSVGFilterLighting: %v", err)
+			}
+			if got.surfaceScale != -2.5 {
+				t.Fatalf("surfaceScale = %v, want -2.5", got.surfaceScale)
+			}
+		})
+	}
+}
+
+func TestSVGFilterLightingRendersWithNegativeSurfaceScale(t *testing.T) {
+	src := image.NewRGBA(image.Rect(0, 0, 2, 2))
+	for y := 0; y < 2; y++ {
+		for x := 0; x < 2; x++ {
+			o := src.PixOffset(x, y)
+			src.Pix[o], src.Pix[o+1], src.Pix[o+2], src.Pix[o+3] = 80, 120, 160, 255
+		}
+	}
+	light := svgFilterLightSource{kind: "feDistantLight", values: map[string]float64{"azimuth": 0, "elevation": 90}}
+	for _, primitive := range []string{"diffuse", "specular"} {
+		t.Run(primitive, func(t *testing.T) {
+			dst := image.NewRGBA(src.Bounds())
+			parameters := svgFilterLightingParameters{
+				surfaceScale: -2, diffuseConstant: 1, specularConstant: 1,
+				specularExponent: 8, kernelUnitX: 1, kernelUnitY: 1,
+				lightingColor: "white", light: light,
+			}
+			var err error
+			if primitive == "diffuse" {
+				err = renderSVGFilterDiffuseLighting(dst, src, parameters, identity(), "sRGB")
+			} else {
+				err = renderSVGFilterSpecularLighting(dst, src, parameters, identity(), "sRGB")
+			}
+			if err != nil {
+				t.Fatalf("render negative surfaceScale: %v", err)
+			}
+		})
+	}
+}
+
+func TestParseSVGFilterLightingOmittedKernelUnitLengthKeepsImplicitState(t *testing.T) {
+	for _, primitiveName := range []string{"feDiffuseLighting", "feSpecularLighting"} {
+		t.Run(primitiveName, func(t *testing.T) {
+			got, err := parseSVGFilterLighting(lightingNode(primitiveName, nil, lightingNode("feDistantLight", nil)))
+			if err != nil {
+				t.Fatal(err)
+			}
+			if got.kernelUnitXSpecified || got.kernelUnitYSpecified {
+				t.Fatalf("omitted kernelUnitLength marked explicit: (%v,%v)", got.kernelUnitXSpecified, got.kernelUnitYSpecified)
+			}
+			if got.kernelUnitX != 1 || got.kernelUnitY != 1 {
+				t.Fatalf("legacy fallback placeholders = (%v,%v), want (1,1)", got.kernelUnitX, got.kernelUnitY)
+			}
+		})
+	}
+}
+
+
+func TestSVGFilterLightingResolvesImplicitKernelUnitsFromTransform(t *testing.T) {
+	tests := []struct {
+		name      string
+		transform matrix
+		wantX     float64
+		wantY     float64
+	}{
+		{name: "identity", transform: identity(), wantX: 1, wantY: 1},
+		{name: "nonuniform scale", transform: matrix{a: 2, d: 4}, wantX: 0.5, wantY: 0.25},
+		{name: "rotated and scaled basis", transform: matrix{a: 0, b: 3, c: -2, d: 0}, wantX: 1.0 / 3, wantY: 0.5},
+		{name: "sheared basis", transform: matrix{a: 1, b: 2, c: 3, d: 4}, wantX: 1 / math.Sqrt(5), wantY: 0.2},
+		{name: "reflected basis", transform: matrix{a: -2, d: 4}, wantX: 0.5, wantY: 0.25},
+	}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			parameters := svgFilterLightingParameters{kernelUnitX: 1, kernelUnitY: 1}
+			gotX, gotY, err := svgFilterLightingKernelUnits(parameters, test.transform)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if math.Abs(gotX-test.wantX) > 1e-12 || math.Abs(gotY-test.wantY) > 1e-12 {
+				t.Fatalf("implicit kernel units = (%v,%v), want (%v,%v)", gotX, gotY, test.wantX, test.wantY)
+			}
+		})
+	}
+}
+
+
+
+func TestSVGFilterLightingImplicitKernelUnitsUseFilterResMapping(t *testing.T) {
+	userBounds := image.Rect(10, 20, 110, 70)
+	space, err := newSVGFilterRasterSpace(userBounds, 300, 125)
+	if err != nil {
+		t.Fatalf("create filterRes raster space: %v", err)
+	}
+	primitiveUnits := matrix{a: 1.25, b: 0.4, c: -0.3, d: 0.8, e: 7, f: -2}
+	rasterTransform, err := svgFilterRasterMatrix(space, primitiveUnits)
+	if err != nil {
+		t.Fatalf("compose filterRes and primitive-unit transforms: %v", err)
+	}
+	parameters := svgFilterLightingParameters{kernelUnitX: 1, kernelUnitY: 1}
+	gotX, gotY, err := svgFilterLightingKernelUnits(parameters, rasterTransform)
+	if err != nil {
+		t.Fatalf("resolve implicit filterRes sampling intervals: %v", err)
+	}
+	wantX := 1 / math.Hypot(rasterTransform.a, rasterTransform.b)
+	wantY := 1 / math.Hypot(rasterTransform.c, rasterTransform.d)
+	if math.Abs(gotX-wantX) > 1e-12 || math.Abs(gotY-wantY) > 1e-12 {
+		t.Fatalf("implicit filterRes intervals = (%v,%v), want (%v,%v)", gotX, gotY, wantX, wantY)
+	}
+	if math.Abs(gotX-1/math.Hypot(primitiveUnits.a, primitiveUnits.b)) < 1e-6 {
+		t.Fatal("X interval ignored filterRes scale")
+	}
+	if math.Abs(gotY-1/math.Hypot(primitiveUnits.c, primitiveUnits.d)) < 1e-6 {
+		t.Fatal("Y interval ignored filterRes scale")
+	}
+
+	parameters.kernelUnitX, parameters.kernelUnitY = 0.375, 1.625
+	parameters.kernelUnitXSpecified, parameters.kernelUnitYSpecified = true, true
+	explicitX, explicitY, err := svgFilterLightingKernelUnits(parameters, rasterTransform)
+	if err != nil {
+		t.Fatalf("resolve explicit filterRes sampling intervals: %v", err)
+	}
+	if explicitX != 0.375 || explicitY != 1.625 {
+		t.Fatalf("explicit primitive-unit intervals changed under filterRes: (%v,%v)", explicitX, explicitY)
+	}
+}
+
+
+func TestSVGFilterLightingResultResamplingPreservesIdentityPixels(t *testing.T) {
+	bounds := image.Rect(-4, 7, 3, 12)
+	lattice, err := newSVGFilterLightingSamplingLattice(bounds, identity(), 1, 1)
+	if err != nil {
+		t.Fatal(err)
+	}
+	source := image.NewRGBA(lattice.bounds)
+	for y := source.Bounds().Min.Y; y < source.Bounds().Max.Y; y++ {
+		for x := source.Bounds().Min.X; x < source.Bounds().Max.X; x++ {
+			offset := source.PixOffset(x, y)
+			source.Pix[offset], source.Pix[offset+1] = byte(x+10), byte(y+20)
+			source.Pix[offset+2], source.Pix[offset+3] = 17, 200
+		}
+	}
+	destination := image.NewRGBA(bounds)
+	if err := resampleSVGFilterLightingResult(destination, source, bounds, lattice); err != nil {
+		t.Fatalf("identity output resampling: %v", err)
+	}
+	for y := bounds.Min.Y; y < bounds.Max.Y; y++ {
+		for x := bounds.Min.X; x < bounds.Max.X; x++ {
+			got := destination.Pix[destination.PixOffset(x, y):]
+			sourceX, sourceY := x-bounds.Min.X, y-bounds.Min.Y
+			want := source.Pix[source.PixOffset(sourceX, sourceY):]
+			for channel := 0; channel < 4; channel++ {
+				if got[channel] != want[channel] {
+					t.Fatalf("identity resample pixel (%d,%d) channel %d = %d, want %d", x, y, channel, got[channel], want[channel])
+				}
+			}
+		}
+	}
+}
+
+func TestSVGFilterLightingResultResamplingHandlesAffinePremultipliedPixels(t *testing.T) {
+	bounds := image.Rect(2, -3, 11, 8)
+	lattice, err := newSVGFilterLightingSamplingLattice(bounds, matrix{a: 0.8, b: 0.3, c: -0.2, d: 1.1}, 0.75, 1.25)
+	if err != nil {
+		t.Fatal(err)
+	}
+	source := image.NewRGBA(lattice.bounds)
+	for y := source.Bounds().Min.Y; y < source.Bounds().Max.Y; y++ {
+		for x := source.Bounds().Min.X; x < source.Bounds().Max.X; x++ {
+			offset := source.PixOffset(x, y)
+			source.Pix[offset], source.Pix[offset+1], source.Pix[offset+2], source.Pix[offset+3] = 20, 40, 60, 100
+		}
+	}
+	destination := image.NewRGBA(bounds)
+	if err := resampleSVGFilterLightingResult(destination, source, bounds, lattice); err != nil {
+		t.Fatalf("affine output resampling: %v", err)
+	}
+	nonTransparent := 0
+	for y := bounds.Min.Y; y < bounds.Max.Y; y++ {
+		for x := bounds.Min.X; x < bounds.Max.X; x++ {
+			pixel := destination.Pix[destination.PixOffset(x, y):]
+			if pixel[0] > pixel[3] || pixel[1] > pixel[3] || pixel[2] > pixel[3] {
+				t.Fatalf("resampled pixel (%d,%d) is not premultiplied: %v", x, y, pixel[:4])
+			}
+			if pixel[3] > 0 {
+				nonTransparent++
+			}
+		}
+	}
+	if nonTransparent == 0 {
+		t.Fatal("affine output resampling produced no covered pixels")
+	}
+}
+
+func TestSVGFilterLightingResultResamplingRejectsInvalidSurfaces(t *testing.T) {
+	bounds := image.Rect(0, 0, 2, 2)
+	lattice, err := newSVGFilterLightingSamplingLattice(bounds, identity(), 1, 1)
+	if err != nil {
+		t.Fatal(err)
+	}
+	source, destination := image.NewRGBA(bounds), image.NewRGBA(bounds)
+	if err := resampleSVGFilterLightingResult(nil, source, bounds, lattice); err == nil {
+		t.Fatal("expected nil destination to be rejected")
+	}
+	if err := resampleSVGFilterLightingResult(destination, source, image.Rectangle{}, lattice); err == nil {
+		t.Fatal("expected empty raster bounds to be rejected")
+	}
+	if err := resampleSVGFilterLightingResult(destination, source, bounds, svgFilterLightingSamplingLattice{}); err == nil {
+		t.Fatal("expected empty lattice geometry to be rejected")
+	}
+}
+
+func TestSVGFilterLightingLatticeSurfaceNormalUsesLatticeNeighbors(t *testing.T) {
+	source := image.NewRGBA(image.Rect(4, -2, 12, 6))
+	for y := source.Bounds().Min.Y; y < source.Bounds().Max.Y; y++ {
+		for x := source.Bounds().Min.X; x < source.Bounds().Max.X; x++ {
+			source.Pix[source.PixOffset(x, y)+3] = byte((x-source.Bounds().Min.X)*21 + (y-source.Bounds().Min.Y)*13)
+		}
+	}
+	identityLattice, err := newSVGFilterLightingSamplingLattice(source.Bounds(), identity(), 1, 1)
+	if err != nil {
+		t.Fatal(err)
+	}
+	identityHeight := image.NewRGBA(identityLattice.bounds)
+	if err := resampleSVGFilterLightingHeightMap(identityHeight, source, identityLattice); err != nil {
+		t.Fatal(err)
+	}
+	for y := identityHeight.Bounds().Min.Y; y < identityHeight.Bounds().Max.Y; y++ {
+		for x := identityHeight.Bounds().Min.X; x < identityHeight.Bounds().Max.X; x++ {
+			got, err := svgFilterLightingLatticeSurfaceNormal(identityHeight, x, y, 1, identityLattice)
+			if err != nil {
+				t.Fatalf("identity lattice normal at (%d,%d): %v", x, y, err)
+			}
+			want, err := svgFilterSurfaceNormalForTransform(identityHeight, x, y, 1, 1, 1, identity())
+			if err != nil {
+				t.Fatal(err)
+			}
+			if math.Abs(got.x-want.x) > 1e-10 || math.Abs(got.y-want.y) > 1e-10 || math.Abs(got.z-want.z) > 1e-10 {
+				t.Fatalf("identity lattice normal at (%d,%d) = %+v, want %+v", x, y, got, want)
+			}
+		}
+	}
+
+	affine := matrix{a: 0.8, b: 0.35, c: -0.25, d: 1.1}
+	lattice, err := newSVGFilterLightingSamplingLattice(source.Bounds(), affine, 0.75, 1.4)
+	if err != nil {
+		t.Fatal(err)
+	}
+	heightMap := image.NewRGBA(lattice.bounds)
+	if err := resampleSVGFilterLightingHeightMap(heightMap, source, lattice); err != nil {
+		t.Fatal(err)
+	}
+	for y := heightMap.Bounds().Min.Y; y < heightMap.Bounds().Max.Y; y++ {
+		for x := heightMap.Bounds().Min.X; x < heightMap.Bounds().Max.X; x++ {
+			normal, err := svgFilterLightingLatticeSurfaceNormal(heightMap, x, y, 1, lattice)
+			if err != nil {
+				t.Fatalf("affine lattice normal at (%d,%d): %v", x, y, err)
+			}
+			if !finiteMatrixValue(normal.x) || !finiteMatrixValue(normal.y) || !finiteMatrixValue(normal.z) ||
+				math.Abs(normal.length()-1) > 1e-10 || normal.z <= 0 {
+				t.Fatalf("invalid affine lattice normal at (%d,%d): %+v", x, y, normal)
+			}
+		}
+	}
+}
+
+func TestSVGFilterLightingLatticeSurfaceNormalRejectsMismatchedGeometry(t *testing.T) {
+	src := image.NewRGBA(image.Rect(0, 0, 3, 3))
+	lattice, err := newSVGFilterLightingSamplingLattice(src.Bounds(), identity(), 1, 1)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := svgFilterLightingLatticeSurfaceNormal(src, 0, 0, 1, svgFilterLightingSamplingLattice{}); err == nil {
+		t.Fatal("expected empty lattice geometry to be rejected")
+	}
+	if _, err := svgFilterLightingLatticeSurfaceNormal(src, 0, 0, 1, svgFilterLightingSamplingLattice{
+		bounds: lattice.bounds, latticeToRaster: matrix{a: 1, d: 1},
+	}); err != nil {
+		t.Fatalf("valid identity lattice normal: %v", err)
+	}
+}
+
+func TestSVGFilterLightingHeightMapResamplingUsesAffinePixelCenters(t *testing.T) {
+	source := image.NewRGBA(image.Rect(-3, 5, 2, 9))
+	for y := source.Bounds().Min.Y; y < source.Bounds().Max.Y; y++ {
+		for x := source.Bounds().Min.X; x < source.Bounds().Max.X; x++ {
+			source.Pix[source.PixOffset(x, y)+3] = byte((x-source.Bounds().Min.X)*37 + (y-source.Bounds().Min.Y)*19)
+		}
+	}
+	transform := matrix{a: 0.75, b: 0.25, c: -0.2, d: 0.9}
+	lattice, err := newSVGFilterLightingSamplingLattice(source.Bounds(), transform, 0.8, 1.25)
+	if err != nil {
+		t.Fatalf("create affine sampling lattice: %v", err)
+	}
+	destination := image.NewRGBA(lattice.bounds)
+	if err := resampleSVGFilterLightingHeightMap(destination, source, lattice); err != nil {
+		t.Fatalf("resample alpha height map: %v", err)
+	}
+	for y := destination.Bounds().Min.Y; y < destination.Bounds().Max.Y; y++ {
+		for x := destination.Bounds().Min.X; x < destination.Bounds().Max.X; x++ {
+			rasterX, rasterY := lattice.latticeToRaster.point(float64(x)+0.5, float64(y)+0.5)
+			want := filterByte(svgFilterAlphaHeightAt(source, rasterX, rasterY, 1) * 255)
+			got := destination.Pix[destination.PixOffset(x, y)+3]
+			if got != want {
+				t.Fatalf("resampled alpha at lattice (%d,%d) = %d, want %d (source coordinate %v,%v)", x, y, got, want, rasterX, rasterY)
+			}
+			pixel := destination.Pix[destination.PixOffset(x, y):]
+			if pixel[0] != 0 || pixel[1] != 0 || pixel[2] != 0 {
+				t.Fatalf("resampled height-map RGB at (%d,%d) = %v, want transparent-black RGB", x, y, pixel[:3])
+			}
+		}
+	}
+}
+
+func TestSVGFilterLightingHeightMapResamplingRejectsInvalidSurfaces(t *testing.T) {
+	source := image.NewRGBA(image.Rect(0, 0, 2, 2))
+	destination := image.NewRGBA(image.Rect(0, 0, 2, 2))
+	lattice, err := newSVGFilterLightingSamplingLattice(source.Bounds(), identity(), 1, 1)
+	if err != nil {
+		t.Fatal(err)
+	}
+	tests := []struct {
+		name string
+		dst, src *image.RGBA
+		lattice svgFilterLightingSamplingLattice
+	}{
+		{name: "nil destination", dst: nil, src: source, lattice: lattice},
+		{name: "nil source", dst: destination, src: nil, lattice: lattice},
+		{name: "mismatched destination bounds", dst: image.NewRGBA(image.Rect(1, 1, 3, 3)), src: source, lattice: lattice},
+		{name: "empty lattice", dst: destination, src: source, lattice: svgFilterLightingSamplingLattice{}},
+	}
+	for _, testCase := range tests {
+		t.Run(testCase.name, func(t *testing.T) {
+			if err := resampleSVGFilterLightingHeightMap(testCase.dst, testCase.src, testCase.lattice); err == nil {
+				t.Fatal("expected invalid resampling inputs to be rejected")
+			}
+		})
+	}
+}
+
+func TestSVGFilterLightingSamplingLatticeAffineGeometry(t *testing.T) {
+	rasterBounds := image.Rect(13, 19, 43, 37)
+	transforms := []struct {
+		name string
+		transform matrix
+	}{
+		{name: "rotation and shear", transform: matrix{a: 0.8, b: 0.6, c: -0.35, d: 1.1, e: 5, f: -3}},
+		{name: "reflection", transform: matrix{a: -1.2, b: 0.25, c: 0.4, d: 0.9}},
+		{name: "nonuniform scale", transform: matrix{a: 2, d: 0.5}},
+	}
+	for _, testCase := range transforms {
+		t.Run(testCase.name, func(t *testing.T) {
+			lattice, err := newSVGFilterLightingSamplingLattice(rasterBounds, testCase.transform, 0.75, 1.4)
+			if err != nil {
+				t.Fatalf("create affine sampling lattice: %v", err)
+			}
+			anchorX, anchorY := float64(rasterBounds.Min.X)+0.5, float64(rasterBounds.Min.Y)+0.5
+			gotAnchorX, gotAnchorY := lattice.latticeToRaster.point(0.5, 0.5)
+			if math.Abs(gotAnchorX-anchorX) > 1e-10 || math.Abs(gotAnchorY-anchorY) > 1e-10 {
+				t.Fatalf("first lattice pixel center = (%v,%v), want (%v,%v)", gotAnchorX, gotAnchorY, anchorX, anchorY)
+			}
+			for _, point := range [][2]float64{
+				{float64(rasterBounds.Min.X), float64(rasterBounds.Min.Y)},
+				{float64(rasterBounds.Max.X), float64(rasterBounds.Min.Y)},
+				{float64(rasterBounds.Min.X), float64(rasterBounds.Max.Y)},
+				{float64(rasterBounds.Max.X), float64(rasterBounds.Max.Y)},
+				{float64(rasterBounds.Min.X) + 8.25, float64(rasterBounds.Min.Y) + 6.75},
+			} {
+				lx, ly := lattice.rasterToLattice.point(point[0], point[1])
+				rx, ry := lattice.latticeToRaster.point(lx, ly)
+				if math.Abs(rx-point[0]) > 1e-9 || math.Abs(ry-point[1]) > 1e-9 {
+					t.Fatalf("affine lattice round trip (%v,%v) = (%v,%v)", point[0], point[1], rx, ry)
+				}
+			}
+			if lattice.bounds.Empty() {
+				t.Fatal("sampling lattice has empty bounds")
+			}
+		})
+	}
+}
+
+func TestSVGFilterLightingSamplingLatticeRejectsInvalidGeometry(t *testing.T) {
+	tests := []struct {
+		name string
+		bounds image.Rectangle
+		transform matrix
+		kernelX, kernelY float64
+	}{
+		{name: "empty raster", bounds: image.Rectangle{}, transform: identity(), kernelX: 1, kernelY: 1},
+		{name: "singular transform", bounds: image.Rect(0, 0, 4, 4), transform: matrix{a: 1, c: 2, b: 2, d: 4}, kernelX: 1, kernelY: 1},
+		{name: "zero X interval", bounds: image.Rect(0, 0, 4, 4), transform: identity(), kernelX: 0, kernelY: 1},
+		{name: "non-finite transform", bounds: image.Rect(0, 0, 4, 4), transform: matrix{a: math.Inf(1), d: 1}, kernelX: 1, kernelY: 1},
+		{name: "exceeds temporary pixel budget", bounds: image.Rect(0, 0, 100, 100), transform: matrix{a: 1e-6, d: 1e-6}, kernelX: 1, kernelY: 1},
+	}
+	for _, testCase := range tests {
+		t.Run(testCase.name, func(t *testing.T) {
+			if _, err := newSVGFilterLightingSamplingLattice(testCase.bounds, testCase.transform, testCase.kernelX, testCase.kernelY); err == nil {
+				t.Fatal("expected invalid sampling lattice geometry to be rejected")
+			}
+		})
+	}
+}
+
+func TestSVGFilterLightingRenderersConsumeImplicitKernelUnits(t *testing.T) {
+	src := image.NewRGBA(image.Rect(0, 0, 7, 7))
+	for y := 0; y < 7; y++ {
+		for x := 0; x < 7; x++ {
+			alpha := uint8(32 + x*19 + y*11)
+			offset := src.PixOffset(x, y)
+			src.Pix[offset], src.Pix[offset+1], src.Pix[offset+2], src.Pix[offset+3] = alpha, alpha, alpha, alpha
+		}
+	}
+	filterSpace, err := newSVGFilterRasterSpace(image.Rect(0, 0, 7, 7), 14, 21)
+	if err != nil {
+		t.Fatalf("create anisotropic filterRes raster space: %v", err)
+	}
+	transform, err := svgFilterRasterMatrix(filterSpace, matrix{a: 1.25, b: 0.4, c: -0.3, d: 0.8})
+	if err != nil {
+		t.Fatalf("compose Lighting raster transform: %v", err)
+	}
+	light := svgFilterLightSource{kind: "feDistantLight", values: map[string]float64{"azimuth": 25, "elevation": 55}}
+	for _, primitive := range []string{"diffuse", "specular"} {
+		t.Run(primitive, func(t *testing.T) {
+			implicit := svgFilterLightingParameters{
+				surfaceScale: 2, diffuseConstant: 1, specularConstant: 1,
+				specularExponent: 8, kernelUnitX: 1, kernelUnitY: 1,
+				lightingColor: "white", light: light,
+			}
+			explicit := implicit
+			resolvedX, resolvedY, resolveErr := svgFilterLightingKernelUnits(implicit, transform)
+			if resolveErr != nil {
+				t.Fatalf("resolve implicit intervals for renderer parity: %v", resolveErr)
+			}
+			explicit.kernelUnitX, explicit.kernelUnitY = resolvedX, resolvedY
+			explicit.kernelUnitXSpecified, explicit.kernelUnitYSpecified = true, true
+			got, want := image.NewRGBA(src.Bounds()), image.NewRGBA(src.Bounds())
+			render := func(dst *image.RGBA, parameters svgFilterLightingParameters) error {
+				if primitive == "diffuse" {
+					return renderSVGFilterDiffuseLighting(dst, src, parameters, transform, "sRGB")
+				}
+				return renderSVGFilterSpecularLighting(dst, src, parameters, transform, "sRGB")
+			}
+			if err := render(got, implicit); err != nil {
+				t.Fatalf("render implicit intervals: %v", err)
+			}
+			if err := render(want, explicit); err != nil {
+				t.Fatalf("render explicit intervals: %v", err)
+			}
+			for y := 0; y < got.Bounds().Dy(); y++ {
+				for x := 0; x < got.Bounds().Dx(); x++ {
+					offset := got.PixOffset(x, y)
+					for channel := 0; channel < 4; channel++ {
+						if got.Pix[offset+channel] != want.Pix[offset+channel] {
+							t.Fatalf("implicit and equivalent explicit output differ at (%d,%d) channel %d: got %d, want %d",
+								x, y, channel, got.Pix[offset+channel], want.Pix[offset+channel])
+						}
+					}
+				}
+			}
+		})
+	}
+}
+
+func TestSVGFilterLightingExplicitKernelUnitsRemainInPrimitiveUnits(t *testing.T) {
+	parameters := svgFilterLightingParameters{
+		kernelUnitX: 0.5, kernelUnitY: 2.25,
+		kernelUnitXSpecified: true, kernelUnitYSpecified: true,
+	}
+	gotX, gotY, err := svgFilterLightingKernelUnits(parameters, matrix{a: 4, b: 3, c: -8, d: 6})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if gotX != 0.5 || gotY != 2.25 {
+		t.Fatalf("explicit kernel units were transformed: got (%v,%v), want (0.5,2.25)", gotX, gotY)
+	}
+}
+
+func TestParseSVGFilterLightingKernelUnitLengthPreservesAxisValues(t *testing.T) {
+	tests := []struct {
+		name, raw string
+		wantX, wantY float64
+	}{
+		{name: "single value applies to both axes", raw: "0.5", wantX: 0.5, wantY: 0.5},
+		{name: "two values remain anisotropic", raw: "0.5 1.75", wantX: 0.5, wantY: 1.75},
+	}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			got, err := parseSVGFilterLighting(lightingNode("feDiffuseLighting", map[string]string{"kernelUnitLength": test.raw}, lightingNode("feDistantLight", nil)))
+			if err != nil {
+				t.Fatal(err)
+			}
+			if got.kernelUnitX != test.wantX || got.kernelUnitY != test.wantY {
+				t.Fatalf("kernel units = (%v,%v), want (%v,%v)", got.kernelUnitX, got.kernelUnitY, test.wantX, test.wantY)
+			}
+			if !got.kernelUnitXSpecified || !got.kernelUnitYSpecified {
+				t.Fatalf("positive explicit kernel units lost specified state: (%v,%v)", got.kernelUnitXSpecified, got.kernelUnitYSpecified)
+			}
+		})
+	}
+}
+
+func TestParseSVGFilterLightingRejectsNonPositiveKernelUnitLength(t *testing.T) {
+	tests := []struct {
+		name, raw string
+	}{
+		{name: "zero scalar", raw: "0"},
+		{name: "negative scalar", raw: "-2"},
+		{name: "zero first axis", raw: "0 2"},
+		{name: "negative first axis", raw: "-2 3"},
+		{name: "zero second axis", raw: "2 0"},
+		{name: "negative second axis", raw: "2 -3"},
+	}
+	for _, test := range tests {
+		for _, primitiveName := range []string{"feDiffuseLighting", "feSpecularLighting"} {
+			t.Run(primitiveName+"/"+test.name, func(t *testing.T) {
+				_, err := parseSVGFilterLighting(lightingNode(primitiveName,
+					map[string]string{"kernelUnitLength": test.raw},
+					lightingNode("feDistantLight", nil)))
+				if err == nil {
+					t.Fatalf("parseSVGFilterLighting accepted non-positive kernelUnitLength %q", test.raw)
+				}
+			})
+		}
+	}
+}
+
+
+func TestSVGFilterSpotLightLimitingConeExtremeAngles(t *testing.T) {
+	light := svgFilterVector3{}
+	target := svgFilterVector3{z: 1}
+	tests := []struct {
+		name   string
+		surface svgFilterVector3
+		angle  float64
+		want   float64
+	}{
+		{name: "zero angle on axis", surface: svgFilterVector3{z: 2}, angle: 0, want: 1},
+		{name: "zero angle off axis", surface: svgFilterVector3{x: 0.01, z: 2}, angle: 0, want: 0},
+		{name: "180 degrees forward hemisphere", surface: svgFilterVector3{x: 1, z: 0.01}, angle: 180, want: math.Pow(0.01/math.Sqrt(1.0001), 2)},
+		{name: "180 degrees does not illuminate behind source", surface: svgFilterVector3{z: -2}, angle: 180, want: 0},
+	}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			angle := test.angle
+			got, err := svgFilterSpotLightFactor(light, target, test.surface, 2, &angle)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if math.Abs(got-test.want) > 1e-12 {
+				t.Fatalf("spot factor = %.15f, want %.15f", got, test.want)
+			}
+		})
+	}
+}
+
+
+func TestSVGFilterPointLightDirectionNormalizesExtremeFiniteDistances(t *testing.T) {
+	tests := []struct {
+		name string
+		light, surface svgFilterVector3
+		wantDistance float64
+		want svgFilterVector3
+	}{
+		{
+			name: "very small nonzero vector",
+			light: svgFilterVector3{x: 1e-15, y: 2e-15, z: 2e-15},
+			surface: svgFilterVector3{},
+			wantDistance: 3e-15,
+			want: svgFilterVector3{x: 1.0 / 3, y: 2.0 / 3, z: 2.0 / 3},
+		},
+		{
+			name: "very large finite vector",
+			light: svgFilterVector3{x: 1e200, y: 2e200, z: 2e200},
+			surface: svgFilterVector3{},
+			wantDistance: 3e200,
+			want: svgFilterVector3{x: 1.0 / 3, y: 2.0 / 3, z: 2.0 / 3},
+		},
+	}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			direction, distance, ok := svgFilterPointLightDirection(test.light, test.surface)
+			if !ok { t.Fatal("expected finite nonzero light vector to have a direction") }
+			if math.Abs(distance/test.wantDistance-1) > 1e-12 {
+				t.Fatalf("distance = %g, want approximately %g", distance, test.wantDistance)
+			}
+			if math.Abs(direction.x-test.want.x) > 1e-12 ||
+				math.Abs(direction.y-test.want.y) > 1e-12 ||
+				math.Abs(direction.z-test.want.z) > 1e-12 {
+				t.Fatalf("direction = %+v, want %+v", direction, test.want)
+			}
+		})
+	}
+}
+
+
+func TestSVGFilterPointLightDirectionAvoidsSubtractionOverflow(t *testing.T) {
+	direction, distance, ok := svgFilterPointLightDirection(
+		svgFilterVector3{x: 1e308, y: 1e308, z: 1e308},
+		svgFilterVector3{x: -1e308, y: -1e308, z: -1e308},
+	)
+	if !ok { t.Fatal("finite coordinates with a nonzero direction must remain usable") }
+	want := 1 / math.Sqrt(3)
+	if math.Abs(direction.x-want) > 1e-12 ||
+		math.Abs(direction.y-want) > 1e-12 ||
+		math.Abs(direction.z-want) > 1e-12 {
+		t.Fatalf("direction = %+v, want equal positive components near %v", direction, want)
+	}
+	if !math.IsInf(distance, 1) {
+		t.Fatalf("unrepresentable distance = %v, want +Inf while retaining direction", distance)
+	}
+}
+
+func TestSVGFilterSpotLightDirectionAvoidsSubtractionOverflow(t *testing.T) {
+	light := svgFilterVector3{x: -1e308, y: -1e308, z: -1e308}
+	target := svgFilterVector3{x: 1e308, y: 1e308, z: 1e308}
+	surface := svgFilterVector3{x: 1e308, y: 1e308, z: 1e308}
+	factor, err := svgFilterSpotLightFactor(light, target, surface, 4, nil)
+	if err != nil { t.Fatal(err) }
+	if math.Abs(factor-1) > 1e-12 {
+		t.Fatalf("spot factor = %v, want 1 for aligned extreme finite vectors", factor)
+	}
+}
+
+
+func TestSVGFilterLightingNormalTransformAcceptsExtremeFiniteScales(t *testing.T) {
+	tests := []struct {
+		name string
+		scale float64
+	}{
+		{name: "very small", scale: 1e-200},
+		{name: "very large", scale: 1e200},
+		{name: "small nonzero determinant", scale: 1e-14},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			transform := matrix{a: tc.scale, d: tc.scale}
+			if err := validateSVGFilterLightingTransform(transform); err != nil {
+				t.Fatalf("valid finite uniform scale %g rejected: %v", tc.scale, err)
+			}
+		})
+	}
+}
+
+func TestSVGFilterSurfaceNormalIsInvariantAcrossExtremeUniformScales(t *testing.T) {
+	src := image.NewRGBA(image.Rect(0, 0, 9, 9))
+	for y := 0; y < 9; y++ {
+		for x := 0; x < 9; x++ {
+			setLightingAlpha(src, x, y, uint8(x*31))
+		}
+	}
+	want, err := svgFilterSurfaceNormalForTransform(src, 4, 4, 8, 1, 1, identity())
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, scale := range []float64{1e-200, 1e200} {
+		t.Run(fmt.Sprintf("scale_%g", scale), func(t *testing.T) {
+			transform := matrix{a: scale, d: scale}
+			kernel := 1 / scale
+			got, err := svgFilterSurfaceNormalForTransform(src, 4, 4, 8, kernel, kernel, transform)
+			if err != nil {
+				t.Fatalf("normal calculation rejected scale %g: %v", scale, err)
+			}
+			if math.Abs(got.x-want.x) > 1e-12 ||
+				math.Abs(got.y-want.y) > 1e-12 ||
+				math.Abs(got.z-want.z) > 1e-12 {
+				t.Fatalf("normal at scale %g = %+v, want %+v", scale, got, want)
+			}
+		})
+	}
+}
+
+
+func TestSVGFilterLightingSurfaceNormalHandlesNearSingularTransform(t *testing.T) {
+	determinant := 1e-320
+	normal, ok := svgFilterLightingSurfaceNormal(1, 0, 1, determinant, 0, 0, 1, determinant)
+	if !ok {
+		t.Fatal("near-singular but invertible transform should produce a finite normal")
+	}
+	if math.Abs(normal.x+1) > 1e-12 || math.Abs(normal.y) > 1e-12 || normal.z > 1e-12 {
+		t.Fatalf("near-singular transformed normal = %+v, want approximately (-1,0,0)", normal)
+	}
+}
+
+
+func TestSVGFilterDistantLightDirectionTransformsAffineLinearPart(t *testing.T) {
+	direction, err := svgFilterDistantLightDirection(35, 25)
+	if err != nil {
+		t.Fatal(err)
+	}
+	tests := []struct {
+		name string
+		transform matrix
+		want svgFilterVector3
+	}{
+		{
+			name: "rotation",
+			transform: matrix{a: 0, b: 1, c: -1, d: 0, e: 40, f: -20},
+			want: svgFilterVector3{x: -direction.y, y: direction.x, z: direction.z},
+		},
+		{
+			name: "reflection",
+			transform: matrix{a: -1, d: 1, e: 100, f: 50},
+			want: svgFilterVector3{x: -direction.x, y: direction.y, z: direction.z},
+		},
+		{
+			name: "non-uniform scale and shear",
+			transform: matrix{a: 2, b: 0.5, c: 1.25, d: 0.75, e: -300, f: 900},
+			want: svgFilterVector3{
+				x: 2*direction.x + 1.25*direction.y,
+				y: 0.5*direction.x + 0.75*direction.y,
+				z: direction.z,
+			},
+		},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			want, ok := tc.want.normalized()
+			if !ok {
+				t.Fatal("invalid expected direction")
+			}
+			got, err := svgFilterTransformDistantLightDirection(direction, tc.transform)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if math.Abs(got.x-want.x) > 1e-12 ||
+				math.Abs(got.y-want.y) > 1e-12 ||
+				math.Abs(got.z-want.z) > 1e-12 {
+				t.Fatalf("transformed distant-light direction = %+v, want %+v", got, want)
+			}
+		})
+	}
+}
+
+func TestSVGFilterDistantLightDirectionIgnoresTranslation(t *testing.T) {
+	direction, err := svgFilterDistantLightDirection(120, 15)
+	if err != nil {
+		t.Fatal(err)
+	}
+	first, err := svgFilterTransformDistantLightDirection(direction, matrix{a: 1.5, b: 0.25, c: -0.5, d: 2, e: 0, f: 0})
+	if err != nil {
+		t.Fatal(err)
+	}
+	second, err := svgFilterTransformDistantLightDirection(direction, matrix{a: 1.5, b: 0.25, c: -0.5, d: 2, e: 1e6, f: -1e6})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if math.Abs(first.x-second.x) > 1e-12 ||
+		math.Abs(first.y-second.y) > 1e-12 ||
+		math.Abs(first.z-second.z) > 1e-12 {
+		t.Fatalf("translation changed distant-light direction: %+v vs %+v", first, second)
+	}
+}
+
+
+func TestSVGFilterDistantLightDirectionIsStableAcrossExtremeAffineScales(t *testing.T) {
+	direction, err := svgFilterDistantLightDirection(35, 25)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want, err := svgFilterTransformDistantLightDirection(direction, matrix{a: 1, d: 1})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, scale := range []float64{1e-300, 1e300} {
+		t.Run(fmt.Sprintf("scale_%g", scale), func(t *testing.T) {
+			got, err := svgFilterTransformDistantLightDirection(direction, matrix{a: scale, d: scale})
+			if err != nil {
+				t.Fatalf("finite invertible scale %g rejected: %v", scale, err)
+			}
+			if math.Abs(got.x-want.x) > 1e-12 ||
+				math.Abs(got.y-want.y) > 1e-12 ||
+				math.Abs(got.z-want.z) > 1e-12 {
+				t.Fatalf("direction at scale %g = %+v, want %+v", scale, got, want)
+			}
+		})
+	}
+}
+
+func TestSVGFilterDistantLightDirectionPreservesZAtExtremeXYScale(t *testing.T) {
+	direction, err := svgFilterDistantLightDirection(35, 25)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, scale := range []float64{1e-300, 1e300} {
+		got, err := svgFilterTransformDistantLightDirection(direction, matrix{a: scale, d: scale})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !finiteMatrixValue(got.x) || !finiteMatrixValue(got.y) || !finiteMatrixValue(got.z) {
+			t.Fatalf("non-finite transformed direction at scale %g: %+v", scale, got)
+		}
+		if scale < 1 && got.z < 0.99 {
+			t.Fatalf("tiny XY transform should leave Z dominant, got %+v", got)
+		}
+		if scale > 1 && math.Abs(got.z) > 1e-299 {
+			t.Fatalf("huge XY transform should make Z negligible, got %+v", got)
+		}
+	}
+}
+
+
+func TestSVGFilterDistantLightDirectionHandlesExtremeAnisotropicAndShearedTransforms(t *testing.T) {
+	direction, err := svgFilterDistantLightDirection(41, 32)
+	if err != nil {
+		t.Fatal(err)
+	}
+	tests := []struct {
+		name      string
+		transform matrix
+	}{
+		{
+			name:      "extreme anisotropic scale",
+			transform: matrix{a: 1e300, d: 1e-20},
+		},
+		{
+			name:      "large sheared reflection",
+			transform: matrix{a: -8e299, b: 2e299, c: 3e299, d: 7e299},
+		},
+		{
+			name:      "small sheared reflection",
+			transform: matrix{a: -8e-250, b: 2e-250, c: 3e-250, d: 7e-250},
+		},
+		{
+			name:      "near singular but representable determinant",
+			transform: matrix{a: 1, b: 1, c: 1, d: 1 + 1e-12},
+		},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			got, err := svgFilterTransformDistantLightDirection(direction, tc.transform)
+			if err != nil {
+				t.Fatalf("valid finite transform rejected: %v", err)
+			}
+			if !finiteMatrixValue(got.x) || !finiteMatrixValue(got.y) || !finiteMatrixValue(got.z) {
+				t.Fatalf("non-finite direction: %+v", got)
+			}
+			length := got.length()
+			if math.Abs(length-1) > 1e-12 {
+				t.Fatalf("direction length = %.17g, want 1", length)
+			}
+		})
+	}
+}
+
+
+func TestSVGFilterPointLightDirectionPreservesAdjacentLargeCoordinates(t *testing.T) {
+	surfaceX := 1e308
+	lightX := math.Nextafter(surfaceX, math.Inf(1))
+	direction, distance, ok := svgFilterPointLightDirection(
+		svgFilterVector3{x: lightX, y: -2e307, z: 3e307},
+		svgFilterVector3{x: surfaceX, y: -2e307, z: 3e307},
+	)
+	if !ok {
+		t.Fatal("adjacent representable finite coordinates must retain their non-zero direction")
+	}
+	if direction.x < 1-1e-12 || math.Abs(direction.y) > 1e-12 || math.Abs(direction.z) > 1e-12 {
+		t.Fatalf("direction = %+v, want +X", direction)
+	}
+	wantDistance := lightX - surfaceX
+	if math.Abs(distance/wantDistance-1) > 1e-12 {
+		t.Fatalf("distance = %g, want %g", distance, wantDistance)
+	}
+}
+
+func TestSVGFilterSpotLightFactorIsInvariantAcrossCoordinateScales(t *testing.T) {
+	baseLight := svgFilterVector3{}
+	baseTarget := svgFilterVector3{x: 0, y: 0, z: 10}
+	baseSurface := svgFilterVector3{x: 3, y: 0, z: 4}
+	want, err := svgFilterSpotLightFactor(baseLight, baseTarget, baseSurface, 3, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, scale := range []float64{1e-300, 1e300} {
+		t.Run(fmt.Sprintf("scale_%g", scale), func(t *testing.T) {
+			multiply := func(v svgFilterVector3) svgFilterVector3 {
+				return svgFilterVector3{x: v.x * scale, y: v.y * scale, z: v.z * scale}
+			}
+			got, err := svgFilterSpotLightFactor(
+				multiply(baseLight), multiply(baseTarget), multiply(baseSurface), 3, nil,
+			)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if math.Abs(got-want) > 1e-12 {
+				t.Fatalf("spot factor at scale %g = %.17g, want %.17g", scale, got, want)
+			}
+		})
+	}
+}
+
+
+func TestSVGFilterSurfaceNormalUsesNormativeSobelKernelsAtNonZeroOriginEdges(t *testing.T) {
+	bounds := image.Rect(-3, 5, 2, 10)
+	src := image.NewRGBA(bounds)
+	for y := bounds.Min.Y; y < bounds.Max.Y; y++ {
+		for x := bounds.Min.X; x < bounds.Max.X; x++ {
+			setLightingAlpha(src, x, y, uint8((x-bounds.Min.X)*20+(y-bounds.Min.Y)*30))
+		}
+	}
+	dx := 2 * 2 * 20.0 / 255
+	dy := 2 * 2 * 30.0 / 255
+	want, ok := (svgFilterVector3{x: -dx, y: -dy, z: 1}).normalized()
+	if !ok {
+		t.Fatal("failed to normalize expected normal")
+	}
+	positions := []struct {
+		name string
+		x, y int
+	}{
+		{"top-left", bounds.Min.X, bounds.Min.Y},
+		{"top", 0, bounds.Min.Y},
+		{"top-right", bounds.Max.X - 1, bounds.Min.Y},
+		{"left", bounds.Min.X, 7},
+		{"interior", -1, 7},
+		{"right", bounds.Max.X - 1, 7},
+		{"bottom-left", bounds.Min.X, bounds.Max.Y - 1},
+		{"bottom", 0, bounds.Max.Y - 1},
+		{"bottom-right", bounds.Max.X - 1, bounds.Max.Y - 1},
+	}
+	for _, position := range positions {
+		t.Run(position.name, func(t *testing.T) {
+			got, err := svgFilterSurfaceNormalForTransform(src, position.x, position.y, 2, 1, 1, identity())
+			if err != nil {
+				t.Fatal(err)
+			}
+			if math.Abs(got.x-want.x) > 1e-12 ||
+				math.Abs(got.y-want.y) > 1e-12 ||
+				math.Abs(got.z-want.z) > 1e-12 {
+				t.Fatalf("normal at (%d,%d) = %+v, want %+v", position.x, position.y, got, want)
+			}
+		})
+	}
+}
+
+
+func TestSVGFilterSurfaceNormalUsesAffineSobelKernelsAtNonZeroOriginEdges(t *testing.T) {
+	bounds := image.Rect(-4, 3, 5, 12)
+	src := image.NewRGBA(bounds)
+	const alphaX, alphaY = 12.0, 17.0
+	for y := bounds.Min.Y; y < bounds.Max.Y; y++ {
+		for x := bounds.Min.X; x < bounds.Max.X; x++ {
+			alpha := alphaX*float64(x-bounds.Min.X) + alphaY*float64(y-bounds.Min.Y)
+			setLightingAlpha(src, x, y, uint8(alpha))
+		}
+	}
+	// A mild shear exercises both affine kernel basis vectors without
+	// collapsing the edge/corner support onto a different image boundary.
+	transform := matrix{a: 1, b: 0, c: 0.2, d: 1}
+	gradientX, gradientY := 4*alphaX/255, 4*alphaY/255
+	want, ok := (svgFilterVector3{x: -gradientX, y: -gradientY, z: 1}).normalized()
+	if !ok {
+		t.Fatal("failed to normalize expected device-space normal")
+	}
+	positions := []struct {
+		name string
+		x, y int
+	}{
+		{"top-left", bounds.Min.X, bounds.Min.Y},
+		{"top", 0, bounds.Min.Y},
+		{"top-right", bounds.Max.X - 1, bounds.Min.Y},
+		{"left", bounds.Min.X, 7},
+		{"interior", 0, 7},
+		{"right", bounds.Max.X - 1, 7},
+		{"bottom-left", bounds.Min.X, bounds.Max.Y - 1},
+		{"bottom", 0, bounds.Max.Y - 1},
+		{"bottom-right", bounds.Max.X - 1, bounds.Max.Y - 1},
+	}
+	for _, position := range positions {
+		t.Run(position.name, func(t *testing.T) {
+			got, err := svgFilterSurfaceNormalForTransform(src, position.x, position.y, 2, 1, 1, transform)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if math.Abs(got.x-want.x) > 0.01 ||
+				math.Abs(got.y-want.y) > 0.01 ||
+				math.Abs(got.z-want.z) > 0.01 {
+				t.Fatalf("affine normal at (%d,%d) = %+v, want device-space plane normal %+v", position.x, position.y, got, want)
+			}
+		})
+	}
+}
+
+
+func TestSVGFilterSurfaceNormalUsesAnisotropicKernelsAtNonZeroOriginEdges(t *testing.T) {
+	bounds := image.Rect(-5, 4, 6, 15)
+	src := image.NewRGBA(bounds)
+	const alphaX, alphaY = 9.0, 13.0
+	for y := bounds.Min.Y; y < bounds.Max.Y; y++ {
+		for x := bounds.Min.X; x < bounds.Max.X; x++ {
+			setLightingAlpha(src, x, y, uint8(alphaX*float64(x-bounds.Min.X)+alphaY*float64(y-bounds.Min.Y)))
+		}
+	}
+	want, ok := (svgFilterVector3{x: -4 * alphaX / 255, y: -4 * alphaY / 255, z: 1}).normalized()
+	if !ok {
+		t.Fatal("failed to normalize expected normal")
+	}
+	positions := []struct {
+		name string
+		x, y int
+	}{
+		{"top-left", bounds.Min.X, bounds.Min.Y},
+		{"top", 0, bounds.Min.Y},
+		{"top-right", bounds.Max.X - 1, bounds.Min.Y},
+		{"left", bounds.Min.X, 9},
+		{"interior", 0, 9},
+		{"right", bounds.Max.X - 1, 9},
+		{"bottom-left", bounds.Min.X, bounds.Max.Y - 1},
+		{"bottom", 0, bounds.Max.Y - 1},
+		{"bottom-right", bounds.Max.X - 1, bounds.Max.Y - 1},
+	}
+	kernels := []struct {
+		name string
+		x, y float64
+	}{
+		{"fractional-isotropic", 0.5, 0.5},
+		{"fractional-anisotropic", 0.5, 1.75},
+		{"noninteger-anisotropic", 1.25, 2.5},
+	}
+	for _, kernel := range kernels {
+		t.Run(kernel.name, func(t *testing.T) {
+			for _, position := range positions {
+				t.Run(position.name, func(t *testing.T) {
+					got, err := svgFilterSurfaceNormalForTransform(src, position.x, position.y, 2, kernel.x, kernel.y, identity())
+					if err != nil {
+						t.Fatal(err)
+					}
+					if math.Abs(got.x-want.x) > 0.01 ||
+						math.Abs(got.y-want.y) > 0.01 ||
+						math.Abs(got.z-want.z) > 0.01 {
+						t.Fatalf("normal at (%d,%d) with kernelUnitLength (%v,%v) = %+v, want %+v", position.x, position.y, kernel.x, kernel.y, got, want)
+					}
+				})
+			}
+		})
+	}
+}
+
+
+func TestParseSVGFilterLightingAcceptsFiniteDistantElevationsOutsideNinetyDegrees(t *testing.T) {
+	for _, tc := range []struct {
+		raw  string
+		want float64
+	}{
+		{raw: "120", want: 120},
+		{raw: "-120", want: -120},
+		{raw: "450", want: 450},
+		{raw: "1e308", want: 1e308},
+	} {
+		t.Run(tc.raw, func(t *testing.T) {
+			got, err := parseSVGFilterLighting(lightingNode("feDiffuseLighting", nil,
+				lightingNode("feDistantLight", map[string]string{"elevation": tc.raw})))
+			if err != nil {
+				t.Fatalf("finite elevation %s should be accepted: %v", tc.raw, err)
+			}
+			if got.light.values["elevation"] != tc.want {
+				t.Fatalf("parsed elevation = %v, want %v", got.light.values["elevation"], tc.want)
+			}
+		})
+	}
+
+	got, err := parseSVGFilterLighting(lightingNode("feDiffuseLighting", nil,
+		lightingNode("feDistantLight", map[string]string{"azimuth": "-1e308"})))
+	if err != nil {
+		t.Fatalf("large finite azimuth should be accepted: %v", err)
+	}
+	if got.light.values["azimuth"] != -1e308 {
+		t.Fatalf("parsed azimuth = %v, want -1e308", got.light.values["azimuth"])
+	}
+}
+
+func TestSVGFilterDistantLightAcceptsFiniteElevationsOutsideNinetyDegrees(t *testing.T) {
+	for _, tc := range []struct {
+		elevation          float64
+		azimuth            float64
+		referenceAzimuth   float64
+		referenceElevation float64
+	}{
+		{elevation: 120, azimuth: 0, referenceAzimuth: 180, referenceElevation: 60},
+		{elevation: -120, azimuth: 0, referenceAzimuth: 180, referenceElevation: -60},
+		{elevation: 450, azimuth: 0, referenceAzimuth: 0, referenceElevation: 90},
+	} {
+		got, err := svgFilterDistantLightDirection(tc.azimuth, tc.elevation)
+		if err != nil {
+			t.Fatalf("elevation %v: %v", tc.elevation, err)
+		}
+		want, err := svgFilterDistantLightDirection(tc.referenceAzimuth, tc.referenceElevation)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if math.Abs(got.x-want.x) > 1e-12 ||
+			math.Abs(got.y-want.y) > 1e-12 ||
+			math.Abs(got.z-want.z) > 1e-12 {
+			t.Fatalf("elevation %v direction = %+v, want periodic equivalent %+v", tc.elevation, got, want)
+		}
+	}
+}
+
+func TestSVGFilterDistantLightReducesHugeFiniteAnglesBeforeRadiansConversion(t *testing.T) {
+	got, err := svgFilterDistantLightDirection(1e308, -1e308)
+	if err != nil {
+		t.Fatalf("large finite angles should produce a direction: %v", err)
+	}
+	if !finiteMatrixValue(got.x) || !finiteMatrixValue(got.y) || !finiteMatrixValue(got.z) {
+		t.Fatalf("large finite angles produced a non-finite direction: %+v", got)
+	}
+	if math.Abs(got.length()-1) > 1e-12 {
+		t.Fatalf("large finite angle direction length = %.17g, want 1", got.length())
+	}
+}
+
+func TestSVGFilterDistantLightAzimuthWrapAndElevationEndpoints(t *testing.T) {
+	base, err := svgFilterDistantLightDirection(45, 30)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, azimuth := range []float64{405, -315, 1125} {
+		got, err := svgFilterDistantLightDirection(azimuth, 30)
+		if err != nil {
+			t.Fatalf("azimuth %v: %v", azimuth, err)
+		}
+		if math.Abs(got.x-base.x) > 1e-12 || math.Abs(got.y-base.y) > 1e-12 || math.Abs(got.z-base.z) > 1e-12 {
+			t.Fatalf("azimuth %v direction = %+v, want equivalent to %+v", azimuth, got, base)
+		}
+	}
+
+	for _, tc := range []struct {
+		elevation float64
+		wantZ     float64
+	}{
+		{elevation: -90, wantZ: -1},
+		{elevation: 90, wantZ: 1},
+	} {
+		got, err := svgFilterDistantLightDirection(137, tc.elevation)
+		if err != nil {
+			t.Fatalf("elevation %v: %v", tc.elevation, err)
+		}
+		if math.Abs(got.x) > 1e-12 || math.Abs(got.y) > 1e-12 || math.Abs(got.z-tc.wantZ) > 1e-12 {
+			t.Fatalf("elevation %v direction = %+v, want (0,0,%v)", tc.elevation, got, tc.wantZ)
+		}
+	}
+}
+
+// Source: filter_lighting_larger_input_region_render_test.go
+func TestSVGFilterLightingLargerInputRegionDoesNotExpandPrimitiveOutput(t *testing.T) {
+	for _, primitiveTag := range []string{"feDiffuseLighting", "feSpecularLighting"} {
+		t.Run(primitiveTag, func(t *testing.T) {
+			lightingAttrs := `surfaceScale="1" lighting-color="#ffffff"`
+			if primitiveTag == "feDiffuseLighting" {
+				lightingAttrs += ` diffuseConstant="1"`
+			} else {
+				lightingAttrs += ` specularConstant="1" specularExponent="1"`
+			}
+			svg := `<svg xmlns="http://www.w3.org/2000/svg" width="8" height="6">
+				<defs>
+					<filter id="large-light-input" filterUnits="userSpaceOnUse" x="0" y="0" width="8" height="6" primitiveUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+						<feFlood flood-color="white" x="0" y="0" width="8" height="6" result="height-map"/>
+						<PRIMITIVE in="height-map" x="3" y="2" width="2" height="2" ` + lightingAttrs + `>
+							<feDistantLight azimuth="0" elevation="90"/>
+						</PRIMITIVE>
+					</filter>
+				</defs>
+				<rect width="8" height="6" fill="black" filter="url(#large-light-input)"/>
+			</svg>`
+			svg = strings.ReplaceAll(svg, "PRIMITIVE", primitiveTag)
+			img, err := Render([]byte(svg), Options{Width: 8, Height: 6})
+			if err != nil {
+				t.Fatalf("Render %s with input region larger than output region: %v", primitiveTag, err)
+			}
+			for y := 0; y < 6; y++ {
+				for x := 0; x < 8; x++ {
+					got := img.RGBAAt(x, y)
+					inside := x >= 3 && x < 5 && y >= 2 && y < 4
+					if inside {
+						if got.R != 255 || got.G != 255 || got.B != 255 || got.A != 255 {
+							t.Errorf("inside lighting output (%d,%d) = %#v, want opaque white", x, y, got)
+						}
+					} else if got.A != 0 {
+						t.Errorf("outside lighting output (%d,%d) = %#v, want transparent; larger input must not expand primitive output", x, y, got)
+					}
+				}
+			}
+		})
+	}
+}
+
+// Source: filter_lighting_named_nonuniform_height_subregion_render_test.go
+func TestSVGFilterLightingNamedTurbulenceHeightAndPrimitiveSubregion(t *testing.T) {
+	for _, primitiveTag := range []string{"feDiffuseLighting", "feSpecularLighting"} {
+		t.Run(primitiveTag, func(t *testing.T) {
+			lightingAttrs := `surfaceScale="4" lighting-color="#d08040"`
+			if primitiveTag == "feDiffuseLighting" {
+				lightingAttrs += ` diffuseConstant="1"`
+			} else {
+				lightingAttrs += ` specularConstant="1" specularExponent="8"`
+			}
+			svg := `<svg xmlns="http://www.w3.org/2000/svg" width="14" height="12">
+				<defs><filter id="noise-light" filterUnits="userSpaceOnUse" x="0" y="0" width="14" height="12" primitiveUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+					<feTurbulence type="fractalNoise" baseFrequency="0.19 0.13" numOctaves="2" seed="7" result="height-field"/>
+					<PRIMITIVE in="height-field" x="3" y="2" width="7" height="7" ` + lightingAttrs + `>
+						<feDistantLight azimuth="35" elevation="55"/>
+					</PRIMITIVE>
+				</filter></defs>
+				<rect width="14" height="12" fill="black" filter="url(#noise-light)"/>
+			</svg>`
+			svg = strings.ReplaceAll(svg, "PRIMITIVE", primitiveTag)
+			img, err := Render([]byte(svg), Options{Width: 14, Height: 12})
+			if err != nil {
+				t.Fatalf("Render %s with named non-uniform alpha height field: %v", primitiveTag, err)
+			}
+
+			seen := make(map[[4]uint8]bool)
+			for y := 0; y < 12; y++ {
+				for x := 0; x < 14; x++ {
+					p := img.RGBAAt(x, y)
+					inside := x >= 3 && x < 10 && y >= 2 && y < 9
+					if !inside {
+						if p.A != 0 {
+							t.Errorf("outside %s primitive subregion (%d,%d) = %#v, want transparent", primitiveTag, x, y, p)
+						}
+						continue
+					}
+					if primitiveTag == "feDiffuseLighting" && p.A != 255 {
+						t.Errorf("inside diffuse subregion (%d,%d) alpha = %d, want 255", x, y, p.A)
+					}
+					if primitiveTag == "feSpecularLighting" && p.A != max(p.R, max(p.G, p.B)) {
+						t.Errorf("inside specular subregion (%d,%d) alpha = %d, want max RGB %d", x, y, p.A, max(p.R, max(p.G, p.B)))
+					}
+					seen[[4]uint8{p.R, p.G, p.B, p.A}] = true
+				}
+			}
+			if len(seen) < 3 {
+				t.Fatalf("%s output has only %d distinct pixels in clipped region; expected non-uniform height-driven lighting", primitiveTag, len(seen))
+			}
+		})
+	}
+}
+
+// Source: filter_lighting_named_result_reuse_render_test.go
+func TestSVGFilterLightingReadsLatestReusedNamedResultAfterInterveningPrimitives(t *testing.T) {
+	for _, primitiveTag := range []string{"feDiffuseLighting", "feSpecularLighting"} {
+		t.Run(primitiveTag, func(t *testing.T) {
+			lightingAttrs := `surfaceScale="1" lighting-color="white"`
+			if primitiveTag == "feDiffuseLighting" {
+				lightingAttrs += ` diffuseConstant="1"`
+			} else {
+				lightingAttrs += ` specularConstant="1" specularExponent="1"`
+			}
+			svg := `<svg xmlns="http://www.w3.org/2000/svg" width="8" height="4">
+				<defs><filter id="lighting-result-reuse" filterUnits="userSpaceOnUse"
+					x="0" y="0" width="8" height="4" primitiveUnits="userSpaceOnUse">
+					<feFlood flood-color="white" x="0" y="0" width="2" height="4" result="height"/>
+					<feFlood flood-color="red" x="2" y="0" width="2" height="4" result="intervening"/>
+					<feFlood flood-color="white" x="5" y="0" width="2" height="4" result="height"/>
+					<PRIMITIVE in="height" x="0" y="0" width="8" height="4" ` + lightingAttrs + `>
+						<feDistantLight azimuth="0" elevation="90"/>
+					</PRIMITIVE>
+				</filter></defs>
+				<rect width="8" height="4" fill="black" filter="url(#lighting-result-reuse)"/>
+			</svg>`
+			svg = strings.ReplaceAll(svg, "PRIMITIVE", primitiveTag)
+			img, err := Render([]byte(svg), Options{Width: 8, Height: 4})
+			if err != nil {
+				t.Fatalf("Render %s reading a redefined named result: %v", primitiveTag, err)
+			}
+
+			latestResultVisible := false
+			for y := 0; y < 4; y++ {
+				for x := 0; x < 8; x++ {
+					pixel := img.RGBAAt(x, y)
+					inLatestResult := x >= 5 && x < 7
+					if inLatestResult && pixel.A != 0 {
+						latestResultVisible = true
+					}
+					if !inLatestResult && pixel.A != 0 {
+						t.Errorf("%s output outside latest height result at (%d,%d) = %#v, want transparent", primitiveTag, x, y, pixel)
+					}
+				}
+			}
+			if !latestResultVisible {
+				t.Fatalf("%s produced no output from the most recent result named height", primitiveTag)
+			}
+		})
+	}
+}
+
+// Source: filter_lighting_named_result_scope_render_test.go
+func TestSVGLightingNamedResultCaseSensitivityAndFilterLocalScope(t *testing.T) {
+	for _, primitiveTag := range []string{"feDiffuseLighting", "feSpecularLighting"} {
+		t.Run(primitiveTag, func(t *testing.T) {
+			lightingAttrs := `surfaceScale="1" lighting-color="white"`
+			if primitiveTag == "feDiffuseLighting" {
+				lightingAttrs += ` diffuseConstant="1"`
+			} else {
+				lightingAttrs += ` specularConstant="1" specularExponent="2"`
+			}
+			render := func(defs, target string) []byte {
+				t.Helper()
+				svg := `<svg xmlns="http://www.w3.org/2000/svg" width="12" height="8">
+					<defs>` + defs + `</defs>` + target + `
+				</svg>`
+				img, err := Render([]byte(svg), Options{Width: 12, Height: 8})
+				if err != nil {
+					t.Fatalf("Render: %v", err)
+				}
+				return append([]byte(nil), img.Pix...)
+			}
+			makeFilter := func(id, input string) string {
+				return `<filter id="` + id + `" filterUnits="userSpaceOnUse" x="0" y="0" width="12" height="8">
+					<feFlood flood-color="white" x="0" y="0" width="3" height="8" result="Height"/>
+					<PRIMITIVE in="` + input + `" ` + lightingAttrs + `>
+						<feDistantLight azimuth="25" elevation="60"/>
+					</PRIMITIVE>
+				</filter>`
+			}
+			t.Run("result names are case-sensitive", func(t *testing.T) {
+				defs := makeFilter("case-sensitive", "height")
+				defs = strings.ReplaceAll(defs, "PRIMITIVE", primitiveTag)
+				target := `<rect x="0" y="0" width="12" height="8" fill="black" filter="url(#case-sensitive)"/>`
+				got := render(defs, target)
+				baselineDefs := makeFilter("case-sensitive", "")
+				baselineDefs = strings.ReplaceAll(baselineDefs, "PRIMITIVE", primitiveTag)
+				want := render(baselineDefs, target)
+				if !bytes.Equal(got, want) {
+					t.Fatal("lowercase height unexpectedly resolved the result named Height; result identifiers must be case-sensitive")
+				}
+			})
+			t.Run("named results do not leak between filter invocations", func(t *testing.T) {
+				producer := `<filter id="producer" filterUnits="userSpaceOnUse" x="0" y="0" width="12" height="8">
+					<feFlood flood-color="white" result="private-height"/>
+					<feOffset dx="0" dy="0"/>
+				</filter>`
+				consumer := makeFilter("consumer", "private-height")
+				consumer = strings.ReplaceAll(consumer, "PRIMITIVE", primitiveTag)
+				baseline := makeFilter("consumer", "")
+				baseline = strings.ReplaceAll(baseline, "PRIMITIVE", primitiveTag)
+				target := `<rect x="0" y="0" width="5" height="8" fill="white" filter="url(#producer)"/>
+					<rect x="6" y="0" width="5" height="8" fill="black" filter="url(#consumer)"/>`
+				got := render(producer+consumer, target)
+				want := render(producer+baseline, target)
+				if !bytes.Equal(got, want) {
+					t.Fatal("consumer filter resolved a named result created by a different filter invocation")
+				}
+			})
+		})
+	}
+}
+
+// Source: filter_lighting_negative_fractional_input_origin_render_test.go
+func TestSVGFilterLightingNegativeFractionalNamedInputOrigins(t *testing.T) {
+	cases := []struct {
+		name, x, y, width, height string
+	}{
+		{name: "negative x origin", x: "-0.75", y: "1.25", width: "3.5", height: "2.5"},
+		{name: "negative y origin", x: "1.25", y: "-0.5", width: "2.5", height: "3.5"},
+		{name: "negative x and y origins", x: "-0.75", y: "-0.5", width: "3.5", height: "3.5"},
+	}
+	for _, primitiveTag := range []string{"feDiffuseLighting", "feSpecularLighting"} {
+		for _, tc := range cases {
+			t.Run(primitiveTag+"/"+tc.name, func(t *testing.T) {
+				lightingAttrs := `surfaceScale="1" lighting-color="#ffffff"`
+				if primitiveTag == "feDiffuseLighting" {
+					lightingAttrs += ` diffuseConstant="1"`
+				} else {
+					lightingAttrs += ` specularConstant="1" specularExponent="1"`
+				}
+				svg := `<svg xmlns="http://www.w3.org/2000/svg" width="8" height="7">
+					<defs>
+						<filter id="negative-light-input" filterUnits="userSpaceOnUse" x="0" y="0" width="8" height="7" primitiveUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+							<feFlood flood-color="white" x="` + tc.x + `" y="` + tc.y + `" width="` + tc.width + `" height="` + tc.height + `" result="height-map"/>
+							<PRIMITIVE in="height-map" x="0" y="0" width="4" height="4" ` + lightingAttrs + `>
+								<feDistantLight azimuth="0" elevation="90"/>
+							</PRIMITIVE>
+						</filter>
+					</defs>
+					<rect width="8" height="7" fill="black" filter="url(#negative-light-input)"/>
+				</svg>`
+				svg = strings.ReplaceAll(svg, "PRIMITIVE", primitiveTag)
+				img, err := Render([]byte(svg), Options{Width: 8, Height: 7})
+				if err != nil {
+					t.Fatalf("Render %s with %s: %v", primitiveTag, tc.name, err)
+				}
+				for y := 0; y < 7; y++ {
+					for x := 0; x < 8; x++ {
+						got := img.RGBAAt(x, y)
+						inside := x < 4 && y < 4
+						if inside && got.A != 255 {
+							t.Errorf("inside output region (%d,%d) = %#v, want opaque lighting output", x, y, got)
+						} else if !inside && got.A != 0 {
+							t.Errorf("outside output region (%d,%d) = %#v, want transparent", x, y, got)
+						}
+					}
+				}
+			})
+		}
+	}
+}
+
+// Source: filter_lighting_nested_feimage_background_scope_render_test.go
+func TestSVGLightingKeepsCallerBackdropAcrossNestedFeImageFilter(t *testing.T) {
+	for _, primitiveTag := range []string{"feDiffuseLighting", "feSpecularLighting"} {
+		t.Run(primitiveTag, func(t *testing.T) {
+			lightingAttrs := `surfaceScale="2" lighting-color="#e0c080"`
+			if primitiveTag == "feDiffuseLighting" {
+				lightingAttrs += ` diffuseConstant="1"`
+			} else {
+				lightingAttrs += ` specularConstant="1" specularExponent="6"`
+			}
+			render := func(nestedBackdropRead bool) []byte {
+				t.Helper()
+				innerFilter, nestedFilter := "", ""
+				if nestedBackdropRead {
+					innerFilter = `<filter id="inner-backdrop">
+						<feBlend in="SourceGraphic" in2="BackgroundImage" mode="multiply"/>
+						<feComposite in="SourceGraphic" in2="BackgroundAlpha" operator="in"/>
+					</filter>`
+					nestedFilter = `filter="url(#inner-backdrop)"`
+				}
+				svg := `<svg xmlns="http://www.w3.org/2000/svg" width="10" height="8">
+					<defs>
+						` + innerFilter + `
+						<filter id="outer-filter" filterUnits="userSpaceOnUse" x="0" y="0" width="10" height="8">
+							<feOffset in="BackgroundImage" dx="0" dy="0" result="caller-backdrop"/>
+							<feImage href="#nested-target" x="0" y="0" width="10" height="8" result="nested-image"/>
+							<PRIMITIVE in="BackgroundAlpha" ` + lightingAttrs + `>
+								<feDistantLight azimuth="35" elevation="55"/>
+							</PRIMITIVE>
+						</filter>
+						<rect id="nested-target" width="10" height="8" fill="#80c0e0" ` + nestedFilter + `/>
+					</defs>
+					<g enable-background="new">
+						<rect width="10" height="8" fill="#d04020" opacity="0.55"/>
+						<rect width="10" height="8" fill="#204080" filter="url(#outer-filter)"/>
+					</g>
+				</svg>`
+				svg = strings.ReplaceAll(svg, "PRIMITIVE", primitiveTag)
+				img, err := Render([]byte(svg), Options{Width: 10, Height: 8})
+				if err != nil {
+					t.Fatalf("Render nested backdrop Lighting fixture: %v", err)
+				}
+				return append([]byte(nil), img.Pix...)
+			}
+
+			withNestedBackdropRead := render(true)
+			withoutNestedBackdropRead := render(false)
+			if !bytes.Equal(withNestedBackdropRead, withoutNestedBackdropRead) {
+				t.Fatal("nested feImage filter changed the caller's pinned BackgroundAlpha used by Lighting")
+			}
+		})
+	}
+}
+
+// Source: filter_lighting_nested_feimage_scope_render_test.go
+func TestSVGLightingNamedResultsAreIsolatedAcrossNestedFeImageFilters(t *testing.T) {
+	for _, primitiveTag := range []string{"feDiffuseLighting", "feSpecularLighting"} {
+		t.Run(primitiveTag, func(t *testing.T) {
+			lightingAttrs := `surfaceScale="1" lighting-color="white"`
+			if primitiveTag == "feDiffuseLighting" {
+				lightingAttrs += ` diffuseConstant="1"`
+			} else {
+				lightingAttrs += ` specularConstant="1" specularExponent="3"`
+			}
+			render := func(outerLightingInput, innerLightingInput string) []byte {
+				t.Helper()
+				inner := `<filter id="inner" filterUnits="userSpaceOnUse" x="0" y="0" width="8" height="8">
+					<PRIMITIVE in="` + innerLightingInput + `" ` + lightingAttrs + `>
+						<feDistantLight azimuth="35" elevation="55"/>
+					</PRIMITIVE>
+					<feFlood flood-color="white" result="inner-secret"/>
+				</filter>`
+				outer := `<filter id="outer" filterUnits="userSpaceOnUse" x="0" y="0" width="8" height="8">
+					<feFlood flood-color="white" result="outer-secret"/>
+					<feImage href="#nested-shape" x="0" y="0" width="8" height="8"/>
+					<feFlood flood-color="white" result="outer-secret-copy"/>
+					<PRIMITIVE in="` + outerLightingInput + `" ` + lightingAttrs + `>
+						<feDistantLight azimuth="35" elevation="55"/>
+					</PRIMITIVE>
+				</filter>`
+				inner = strings.ReplaceAll(inner, "PRIMITIVE", primitiveTag)
+				outer = strings.ReplaceAll(outer, "PRIMITIVE", primitiveTag)
+				svg := `<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8">
+					<defs>` + inner + outer + `</defs>
+					<rect id="nested-shape" width="8" height="8" fill="#80a0c0" filter="url(#inner)"/>
+					<rect width="8" height="8" fill="#406080" filter="url(#outer)"/>
+				</svg>`
+				img, err := Render([]byte(svg), Options{Width: 8, Height: 8})
+				if err != nil {
+					t.Fatalf("Render nested feImage filter: %v", err)
+				}
+				return append([]byte(nil), img.Pix...)
+			}
+
+			t.Run("inner filter cannot resolve outer result", func(t *testing.T) {
+				got := render("", "outer-secret")
+				want := render("", "")
+				if !bytes.Equal(got, want) {
+					t.Fatal("nested filter resolved a named result belonging to its outer filter invocation")
+				}
+			})
+			t.Run("outer filter cannot resolve inner result", func(t *testing.T) {
+				got := render("inner-secret", "")
+				want := render("", "")
+				if !bytes.Equal(got, want) {
+					t.Fatal("outer filter resolved a named result created by nested feImage rendering")
+				}
+			})
+			t.Run("outer result survives nested filter invocation", func(t *testing.T) {
+				got := render("outer-secret", "")
+				want := render("outer-secret-copy", "")
+				if !bytes.Equal(got, want) {
+					t.Fatal("nested filter invocation displaced an outer named result that should remain available")
+				}
+			})
+		})
+	}
+}
+
+// Source: filter_lighting_nonplanar_fractional_anisotropic_reference_test.go
+// lightingTestBilinearAlpha independently evaluates a pixel-center bilinear
+// sample. The fixture keeps every requested coordinate inside the source.
+func lightingTestBilinearAlpha(src *image.RGBA, x, y float64) float64 {
+	fx, fy := x-0.5, y-0.5
+	x0, y0 := int(math.Floor(fx)), int(math.Floor(fy))
+	tx, ty := fx-float64(x0), fy-float64(y0)
+	alpha := func(px, py int) float64 {
+		return float64(src.RGBAAt(px, py).A) / 255
+	}
+	a := alpha(x0, y0)*(1-tx) + alpha(x0+1, y0)*tx
+	b := alpha(x0, y0+1)*(1-tx) + alpha(x0+1, y0+1)*tx
+	return a*(1-ty) + b*ty
+}
+
+// lightingTestBilinearAlphaTransparent independently evaluates a pixel-edge
+// bilinear sample, treating every source pixel outside src.Bounds as transparent.
+func lightingTestBilinearAlphaTransparent(src *image.RGBA, x, y float64) float64 {
+	fx, fy := x-0.5, y-0.5
+	x0, y0 := int(math.Floor(fx)), int(math.Floor(fy))
+	tx, ty := fx-float64(x0), fy-float64(y0)
+	alpha := func(px, py int) float64 {
+		if !image.Pt(px, py).In(src.Bounds()) {
+			return 0
+		}
+		return float64(src.RGBAAt(px, py).A) / 255
+	}
+	a := alpha(x0, y0)*(1-tx) + alpha(x0+1, y0)*tx
+	b := alpha(x0, y0+1)*(1-tx) + alpha(x0+1, y0+1)*tx
+	return a*(1-ty) + b*ty
+}
+
+// This reference keeps the existing left-edge Sobel support table but
+// independently accounts for the fractional, transparent-outside bilinear
+// footprint of each transformed kernel tap.
+func TestSVGFilterLightingFractionalAffineBoundaryUsesWeightedTapSupport(t *testing.T) {
+	bounds := image.Rect(3, 5, 12, 14)
+	src := image.NewRGBA(bounds)
+	for y := bounds.Min.Y; y < bounds.Max.Y; y++ {
+		for x := bounds.Min.X; x < bounds.Max.X; x++ {
+			u, v := float64(x-bounds.Min.X), float64(y-bounds.Min.Y)
+			setLightingAlpha(src, x, y, uint8(20+4*u+3*v+u*v))
+		}
+	}
+
+	const (
+		x, y = 3, 9
+		kernelX, kernelY = 0.65, 1.2
+		surfaceScale = 1.75
+	)
+	transform := matrix{a: 1, b: 0.35, c: 0.45, d: 1}
+	kx := [3][3]float64{{0, -1, 1}, {0, -2, 2}, {0, -1, 1}}
+	ky := [3][3]float64{{0, -2, -1}, {0, 0, 0}, {0, 2, 1}}
+	var sumX, sumY float64
+	for row := 0; row < 3; row++ {
+		for col := 0; col < 3; col++ {
+			sampleX := float64(x)+0.5+float64(col-1)*transform.a*kernelX+float64(row-1)*transform.c*kernelY
+			sampleY := float64(y)+0.5+float64(col-1)*transform.b*kernelX+float64(row-1)*transform.d*kernelY
+			alpha := lightingTestBilinearAlphaTransparent(src, sampleX, sampleY)
+			sumX += kx[row][col]*alpha
+			sumY += ky[row][col]*alpha
+		}
+	}
+	du := sumX/(2*kernelX)
+	dv := sumY/(3*kernelY)
+	det := transform.a*transform.d-transform.b*transform.c
+	gx := (transform.d*du-transform.b*dv)/det
+	gy := (-transform.c*du+transform.a*dv)/det
+	want, ok := (svgFilterVector3{x: -surfaceScale*gx, y: -surfaceScale*gy, z: 1}).normalized()
+	if !ok {
+		t.Fatal("failed to normalize independent weighted-tap reference")
+	}
+	got, err := svgFilterSurfaceNormalForTransform(src, x, y, surfaceScale, kernelX, kernelY, transform)
+	if err != nil {
+		t.Fatalf("surface normal: %v", err)
+	}
+	if math.Abs(got.x-want.x) > 1e-12 ||
+		math.Abs(got.y-want.y) > 1e-12 ||
+		math.Abs(got.z-want.z) > 1e-12 {
+		t.Fatalf("fractional affine boundary normal = %+v, independent weighted-tap reference = %+v (du=%v dv=%v)", got, want, du, dv)
+	}
+}
+
+func TestSVGFilterSurfaceNormalNonPlanarFractionalAnisotropicReference(t *testing.T) {
+	bounds := image.Rect(3, 5, 14, 16)
+	src := image.NewRGBA(bounds)
+	// The cross term makes the local gradient position-dependent.
+	for y := bounds.Min.Y; y < bounds.Max.Y; y++ {
+		for x := bounds.Min.X; x < bounds.Max.X; x++ {
+			u, v := float64(x-bounds.Min.X), float64(y-bounds.Min.Y)
+			alpha := 30 + 3*u + 2*v + u*v
+			setLightingAlpha(src, x, y, uint8(alpha))
+		}
+	}
+
+	const (
+		x, y        = 8, 10
+		kx, ky      = 0.65, 1.35
+		surfaceScale = 2.25
+	)
+	transforms := []struct {
+		name string
+		m    matrix
+	}{
+		{"identity", matrix{a: 1, d: 1}},
+		{"rotation", matrix{a: 0, b: 1, c: -1, d: 0}},
+		{"non-uniform-scale", matrix{a: 2, d: 0.5}},
+		{"shear", matrix{a: 1, b: 0.4, c: 0.7, d: 1}},
+	}
+	for _, test := range transforms {
+		t.Run(test.name, func(t *testing.T) {
+			m := test.m
+			var sumX, sumY float64
+			for row := -1; row <= 1; row++ {
+				for col := -1; col <= 1; col++ {
+					sx := float64(x) + 0.5 + float64(col)*m.a*kx + float64(row)*m.c*ky
+					sy := float64(y) + 0.5 + float64(col)*m.b*kx + float64(row)*m.d*ky
+					sample := lightingTestBilinearAlpha(src, sx, sy)
+					wx := []float64{1, 2, 1}[row+1] * []float64{-1, 0, 1}[col+1]
+					wy := []float64{-1, 0, 1}[row+1] * []float64{1, 2, 1}[col+1]
+					sumX += wx * sample
+					sumY += wy * sample
+				}
+			}
+			du := surfaceScale * sumX / (4 * kx)
+			dv := surfaceScale * sumY / (4 * ky)
+			got, err := svgFilterSurfaceNormalForTransform(src, x, y, surfaceScale, kx, ky, m)
+			if err != nil {
+				t.Fatal(err)
+			}
+			det := m.a*m.d - m.b*m.c
+			gx := (m.d*du - m.b*dv) / det
+			gy := (-m.c*du + m.a*dv) / det
+			want, ok := (svgFilterVector3{x: -gx, y: -gy, z: 1}).normalized()
+			if !ok {
+				t.Fatal("failed to normalize independently calculated normal")
+			}
+			if math.Abs(got.x-want.x) > 1e-12 ||
+				math.Abs(got.y-want.y) > 1e-12 ||
+				math.Abs(got.z-want.z) > 1e-12 {
+				t.Fatalf("normal = %+v, independent reference = %+v (du=%v dv=%v)", got, want, du, dv)
+			}
+		})
+	}
+}
+
+// Source: filter_lighting_nonuniform_sheared_fractional_height_render_test.go
+func TestSVGFilterLightingNonuniformAlphaAcrossShearedFractionalBoundary(t *testing.T) {
+	for _, primitiveTag := range []string{"feDiffuseLighting", "feSpecularLighting"} {
+		t.Run(primitiveTag, func(t *testing.T) {
+			lightingAttrs := `surfaceScale="3" lighting-color="#d08040"`
+			if primitiveTag == "feDiffuseLighting" {
+				lightingAttrs += ` diffuseConstant="1"`
+			} else {
+				lightingAttrs += ` specularConstant="1" specularExponent="4"`
+			}
+			svg := `<svg xmlns="http://www.w3.org/2000/svg" width="20" height="16">
+				<defs>
+					<filter id="sheared-fractional-height" filterUnits="userSpaceOnUse" x="0" y="0" width="20" height="16" primitiveUnits="objectBoundingBox" color-interpolation-filters="sRGB">
+						<feTurbulence type="fractalNoise" baseFrequency="0.31 0.23" numOctaves="2" seed="19" result="noise"/>
+						<!-- feTurbulence is opaque; derive a varying alpha height field from its RGB noise. -->
+						<feColorMatrix in="noise" type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0.2126 0.7152 0.0722 0 0" result="height-source"/>
+						<feComponentTransfer in="height-source" result="height-map"><feFuncA type="discrete" tableValues="0 0.25 1"/></feComponentTransfer>
+						<PRIMITIVE in="height-map" x="0.24" y="0.22" width="0.52" height="0.56" ` + lightingAttrs + `>
+							<feDistantLight azimuth="35" elevation="55"/>
+						</PRIMITIVE>
+					</filter>
+				</defs>
+				<rect x="2" y="2" width="10" height="8" transform="matrix(1 0 0.35 1 0.25 0.5)" fill="black" filter="url(#sheared-fractional-height)"/>
+			</svg>`
+			svg = strings.ReplaceAll(svg, "PRIMITIVE", primitiveTag)
+			img, err := Render([]byte(svg), Options{Width: 20, Height: 16})
+			if err != nil {
+				t.Fatalf("Render %s with non-uniform sheared fractional height field: %v", primitiveTag, err)
+			}
+
+			seen := make(map[[4]uint8]bool)
+			interiorDiffuseSamples := 0
+			for y := 0; y < 16; y++ {
+				for x := 0; x < 20; x++ {
+					p := img.RGBAAt(x, y)
+					// The target's sheared bounding box is [2.95,15.75] x
+					// [2.5,10.5]. The primitive subregion is strictly inside
+					// that box; assert clipping to the target's conservative
+					// raster bounds without overfitting fractional edge rounding.
+					if p.A != 0 {
+						if x < 2 || x >= 16 || y < 2 || y >= 11 {
+							t.Errorf("%s leaked outside transformed target bounds at (%d,%d): %#v", primitiveTag, x, y, p)
+						}
+						seen[[4]uint8{p.R, p.G, p.B, p.A}] = true
+					}
+					// Fractional transformed target and primitive boundaries are
+					// antialiased during final composition. Only assert fully opaque
+					// alpha at pixel centers safely inside both regions; boundary
+					// pixels may correctly carry partial geometric coverage.
+					if primitiveTag == "feDiffuseLighting" {
+						localY := float64(y) + 0.5 - 0.5
+						localX := float64(x) + 0.5 - 0.25 - 0.35*localY
+						if localX >= 5.4 && localX <= 8.6 && localY >= 4.76 && localY <= 7.24 {
+							interiorDiffuseSamples++
+							if p.A != 255 {
+								t.Errorf("interior diffuse alpha at (%d,%d), local (%.2f,%.2f) = %d, want opaque", x, y, localX, localY, p.A)
+							}
+						}
+					}
+					if primitiveTag == "feSpecularLighting" {
+						// image.RGBA stores premultiplied channels. Compare alpha with
+						// the straight-color maximum after unpremultiplication; allow
+						// two byte values for the round trip through raster resampling.
+						straight := color.NRGBAModel.Convert(img.At(x, y)).(color.NRGBA)
+						maxChannel := max(straight.R, max(straight.G, straight.B))
+						delta := int(straight.A) - int(maxChannel)
+						if delta < 0 { delta = -delta }
+						if delta > 2 {
+							t.Errorf("specular alpha at (%d,%d) = %d, want straight RGB maximum %d (premultiplied pixel %#v)", x, y, straight.A, maxChannel, p)
+						}
+					}
+				}
+			}
+			if primitiveTag == "feDiffuseLighting" && interiorDiffuseSamples == 0 {
+				t.Fatal("diffuse lighting fixture did not cover any fully interior sample centers")
+			}
+			if len(seen) < 3 {
+				t.Fatalf("%s produced %d distinct nontransparent pixels; want height-field variation", primitiveTag, len(seen))
+			}
+		})
+	}
+}
+
+// Source: filter_lighting_paint_clip_mask_render_test.go
+func TestSVGLightingPaintBuiltinsRespectClipAndMaskAlpha(t *testing.T) {
+	cases := []struct {
+		name string
+		input string
+		target string
+	}{
+		{
+			name: "fill-clip-path",
+			input: "FillPaint",
+			target: `<defs><clipPath id="c"><rect x="2" y="2" width="5" height="7"/></clipPath></defs><rect x="2" y="2" width="10" height="7" fill="#d06030" stroke="none" clip-path="url(#c)" filter="url(#lighting)"/>`,
+		},
+		{
+			name: "stroke-alpha-mask",
+			input: "StrokePaint",
+			target: `<defs><mask id="m" mask-type="alpha" maskUnits="userSpaceOnUse" x="0" y="0" width="16" height="12"><rect x="2" y="2" width="5" height="7" fill="white" fill-opacity="0.5"/></mask></defs><path d="M2 5H12" fill="none" stroke="#30b080" stroke-width="5" mask="url(#m)" filter="url(#lighting)"/>`,
+		},
+		{
+			name: "fill-luminance-mask",
+			input: "FillPaint",
+			target: `<defs><mask id="m" mask-type="luminance" maskUnits="userSpaceOnUse" x="0" y="0" width="16" height="12"><rect x="2" y="2" width="5" height="7" fill="#808080"/></mask></defs><rect x="2" y="2" width="10" height="7" fill="#d06030" stroke="none" mask="url(#m)" filter="url(#lighting)"/>`,
+		},
+		{
+			name: "fill-clip-and-alpha-mask",
+			input: "FillPaint",
+			target: `<defs><clipPath id="c"><rect x="2" y="2" width="8" height="7"/></clipPath><mask id="m" mask-type="alpha" maskUnits="userSpaceOnUse" x="0" y="0" width="16" height="12"><rect x="5" y="2" width="5" height="7" fill="white" fill-opacity="0.4"/></mask></defs><rect x="2" y="2" width="10" height="7" fill="#d06030" stroke="none" clip-path="url(#c)" mask="url(#m)" filter="url(#lighting)"/>`,
+		},
+		{
+			name: "transformed-stroke-alpha-mask",
+			input: "StrokePaint",
+			target: `<defs><mask id="m" mask-type="alpha" maskUnits="userSpaceOnUse" x="0" y="0" width="16" height="12"><rect x="2" y="2" width="7" height="7" fill="white" fill-opacity="0.6"/></mask></defs><g transform="translate(1 0) scale(0.9 1)"><path d="M2 5H12" fill="none" stroke="#30b080" stroke-width="5" mask="url(#m)" filter="url(#lighting)"/></g>`,
+		},
+	}
+	for _, primitive := range []string{"feDiffuseLighting", "feSpecularLighting"} {
+		for _, tc := range cases {
+			t.Run(primitive+"/"+tc.name, func(t *testing.T) {
+				got := renderLightingPaintAlphaInput(t, primitive, tc.input, tc.target)
+				want := renderLightingPaintAlphaInput(t, primitive, "SourceGraphic", tc.target)
+				if !bytes.Equal(got, want) {
+					t.Fatalf("%s Lighting paint input differs from SourceGraphic after clip/mask composition", tc.input)
+				}
+			})
+		}
+	}
+}
+
+// Source: filter_lighting_paint_fallback_current_color_render_test.go
+func TestSVGLightingPaintFallbackCurrentColorMatchesSourceGraphic(t *testing.T) {
+	cases := []struct {
+		name string
+		input string
+		target string
+		referenceTarget string
+	}{
+		{
+			name: "fill-currentColor-fallback",
+			input: "FillPaint",
+			target: `<g color="#8040c0"><rect x="2" y="2" width="10" height="7" fill="url(#missing-fill) currentColor" stroke="none" filter="url(#lighting)"/></g>`,
+			referenceTarget: `<rect x="0" y="0" width="16" height="12" fill="#8040c0" stroke="none" filter="url(#lighting)"/>`,
+		},
+		{
+			name: "stroke-currentColor-fallback",
+			input: "StrokePaint",
+			target: `<g color="#20a060"><path d="M2 5H12" fill="none" stroke="url('#missing-stroke') currentColor" stroke-width="5" filter="url(#lighting)"/></g>`,
+			referenceTarget: `<rect x="0" y="0" width="16" height="12" fill="#20a060" stroke="none" filter="url(#lighting)"/>`,
+		},
+	}
+	for _, primitive := range []string{"feDiffuseLighting", "feSpecularLighting"} {
+		for _, tc := range cases {
+			t.Run(primitive+"/"+tc.name, func(t *testing.T) {
+				got := renderLightingPaintAlphaInput(t, primitive, tc.input, tc.target)
+				// FillPaint and StrokePaint are paint fields over the filter
+				// region, not geometry-clipped SourceGraphic. Compare against
+				// the same resolved fallback color painted over that full region.
+				want := renderLightingPaintAlphaInput(t, primitive, "SourceGraphic", tc.referenceTarget)
+				if !bytes.Equal(got, want) {
+					t.Fatalf("%s Lighting %s fallback differs from full-region SourceGraphic fallback", primitive, tc.name)
+				}
+			})
+		}
+	}
+}
+
+// Source: filter_lighting_paint_fallback_reference_render_test.go
+func TestSVGLightingPaintFallbackWithCyclicServersMatchesFallbackColor(t *testing.T) {
+	cases := []struct {
+		name string
+		input string
+		target string
+		fallbackTarget string
+	}{
+		{
+			name: "fill-cyclic-gradient",
+			input: "FillPaint",
+			target: `<defs><linearGradient id="a" href="#b"/><linearGradient id="b" href="#a"/></defs><rect x="2" y="2" width="10" height="7" fill="url(#a) #d05030" stroke="none" filter="url(#lighting)"/>`,
+			fallbackTarget: `<rect x="2" y="2" width="10" height="7" fill="#d05030" stroke="none" filter="url(#lighting)"/>`,
+		},
+		{
+			name: "stroke-cyclic-gradient",
+			input: "StrokePaint",
+			target: `<defs><linearGradient id="a" href="#b"/><linearGradient id="b" href="#a"/></defs><path d="M2 5H12" fill="none" stroke="url(#a) #30b080" stroke-width="5" filter="url(#lighting)"/>`,
+			fallbackTarget: `<path d="M2 5H12" fill="none" stroke="#30b080" stroke-width="5" filter="url(#lighting)"/>`,
+		},
+		{
+			name: "fill-cyclic-pattern",
+			input: "FillPaint",
+			target: `<defs><pattern id="a" href="#b"/><pattern id="b" href="#a"/></defs><rect x="2" y="2" width="10" height="7" fill="url(#a) #d05030" stroke="none" filter="url(#lighting)"/>`,
+			fallbackTarget: `<rect x="2" y="2" width="10" height="7" fill="#d05030" stroke="none" filter="url(#lighting)"/>`,
+		},
+	}
+	for _, primitive := range []string{"feDiffuseLighting", "feSpecularLighting"} {
+		for _, tc := range cases {
+			t.Run(primitive+"/"+tc.name, func(t *testing.T) {
+				got := renderLightingPaintAlphaInput(t, primitive, tc.input, tc.target)
+				want := renderLightingPaintAlphaInput(t, primitive, tc.input, tc.fallbackTarget)
+				if !bytes.Equal(got, want) {
+					t.Fatalf("%s did not use its declared fallback paint for %s", tc.input, tc.name)
+				}
+			})
+		}
+	}
+}
+
+
+func TestSVGLightingResolvedPaintServersOverrideFallback(t *testing.T) {
+	cases := []struct {
+		name string
+		input string
+		target string
+		resolvedTarget string
+	}{
+		{
+			name: "fill-inherited-gradient",
+			input: "FillPaint",
+			target: `<defs><linearGradient id="base"><stop offset="0" stop-color="#d05030"/><stop offset="1" stop-color="#d05030"/></linearGradient><linearGradient id="paint" href="#base"/></defs><rect x="2" y="2" width="10" height="7" fill="url(#paint) blue" stroke="none" filter="url(#lighting)"/>`,
+			resolvedTarget: `<defs><linearGradient id="paint"><stop offset="0" stop-color="#d05030"/><stop offset="1" stop-color="#d05030"/></linearGradient></defs><rect x="2" y="2" width="10" height="7" fill="url(#paint)" stroke="none" filter="url(#lighting)"/>`,
+		},
+		{
+			name: "stroke-inherited-pattern",
+			input: "StrokePaint",
+			target: `<defs><pattern id="base" patternUnits="userSpaceOnUse" width="4" height="4"><rect width="4" height="4" fill="#30b080"/></pattern><pattern id="paint" href="#base"/></defs><path d="M2 5H12" fill="none" stroke="url(#paint) blue" stroke-width="5" filter="url(#lighting)"/>`,
+			resolvedTarget: `<defs><pattern id="paint" patternUnits="userSpaceOnUse" width="4" height="4"><rect width="4" height="4" fill="#30b080"/></pattern></defs><path d="M2 5H12" fill="none" stroke="url(#paint)" stroke-width="5" filter="url(#lighting)"/>`,
+		},
+	}
+	for _, primitive := range []string{"feDiffuseLighting", "feSpecularLighting"} {
+		for _, tc := range cases {
+			t.Run(primitive+"/"+tc.name, func(t *testing.T) {
+				got := renderLightingPaintAlphaInput(t, primitive, tc.input, tc.target)
+				want := renderLightingPaintAlphaInput(t, primitive, tc.input, tc.resolvedTarget)
+				if !bytes.Equal(got, want) {
+					t.Fatalf("%s did not resolve the inherited paint server identically to its expanded definition for %s", tc.input, tc.name)
+				}
+			})
+		}
+	}
+}
+
+// Source: filter_lighting_parse_test.go
+func lightingNode(name string, attrs map[string]string, children ...*svgNode) *svgNode {
+	if attrs == nil { attrs = map[string]string{} }
+	return &svgNode{name: name, namespaceURI: svgNamespaceURI, attrs: attrs, children: children}
+}
+
+func TestParseSVGFilterLightingDefaultsAndLightSources(t *testing.T) {
+	tests := []struct {
+		name string
+		primitive *svgNode
+		wantKind string
+	}{
+		{
+			name: "diffuse distant light",
+			primitive: lightingNode("feDiffuseLighting", nil,
+				lightingNode("metadata", nil, lightingNode("rdf:RDF", nil, lightingNode("rdf:Description", nil))),
+				lightingNode("feDistantLight", nil)),
+			wantKind: "feDistantLight",
+		},
+		{
+			name: "diffuse point light",
+			primitive: lightingNode("feDiffuseLighting", map[string]string{"surfaceScale":"2.5", "diffuseConstant":"0.8", "kernelUnitLength":"2 3"},
+				lightingNode("fePointLight", map[string]string{"x":"10", "y":"20", "z":"30"})),
+			wantKind: "fePointLight",
+		},
+		{
+			name: "specular spot light",
+			primitive: lightingNode("feSpecularLighting", map[string]string{"specularConstant":"0.7", "specularExponent":"24", "lighting-color":"#abcdef"},
+				lightingNode("title", nil), lightingNode("feSpotLight", map[string]string{"x":"1", "y":"2", "z":"3", "pointsAtX":"4", "pointsAtY":"5", "pointsAtZ":"6", "specularExponent":"8", "limitingConeAngle":"45"})),
+			wantKind: "feSpotLight",
+		},
+	}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			got, err := parseSVGFilterLighting(test.primitive)
+			if err != nil { t.Fatal(err) }
+			if got.light.kind != test.wantKind { t.Fatalf("light kind = %q, want %q", got.light.kind, test.wantKind) }
+			if got.lightingColor == "" { t.Fatal("lighting-color default was not populated") }
+		})
+	}
+}
+
+func TestParseSVGFilterLightingRejectsInvalidContent(t *testing.T) {
+	tests := []struct {
+		name string
+		primitive *svgNode
+		want string
+	}{
+		{"missing light", lightingNode("feDiffuseLighting", nil), "requires exactly one"},
+		{"duplicate lights", lightingNode("feDiffuseLighting", nil, lightingNode("fePointLight", nil), lightingNode("feDistantLight", nil)), "exactly one"},
+		{"unknown child", lightingNode("feDiffuseLighting", nil, lightingNode("feUnknownLight", nil)), "lighting child"},
+		{"nested light child", lightingNode("feDiffuseLighting", nil, lightingNode("fePointLight", nil, lightingNode("g", nil))), "must not contain child"},
+		{"empty surface scale", lightingNode("feDiffuseLighting", map[string]string{"surfaceScale":""}, lightingNode("fePointLight", nil)), "surfaceScale"},
+		{"whitespace diffuse constant", lightingNode("feDiffuseLighting", map[string]string{"diffuseConstant":"  "}, lightingNode("fePointLight", nil)), "diffuseConstant"},
+		{"empty specular exponent", lightingNode("feSpecularLighting", map[string]string{"specularExponent":""}, lightingNode("fePointLight", nil)), "specularExponent"},
+		{"empty point coordinate", lightingNode("feDiffuseLighting", nil, lightingNode("fePointLight", map[string]string{"x":""})), "fePointLight x"},
+		{"empty distant angle", lightingNode("feDiffuseLighting", nil, lightingNode("feDistantLight", map[string]string{"azimuth":" "})), "azimuth"},
+		{"empty spot exponent", lightingNode("feDiffuseLighting", nil, lightingNode("feSpotLight", map[string]string{"specularExponent":""})), "specularExponent"},
+		{"empty kernel unit length", lightingNode("feDiffuseLighting", map[string]string{"kernelUnitLength":"  "}, lightingNode("fePointLight", nil)), "kernelUnitLength"},
+		{"empty limiting cone angle", lightingNode("feDiffuseLighting", nil, lightingNode("feSpotLight", map[string]string{"limitingConeAngle":""})), "limitingConeAngle"},
+		{"negative diffuse constant", lightingNode("feDiffuseLighting", map[string]string{"diffuseConstant":"-0.1"}, lightingNode("fePointLight", nil)), "diffuseConstant"},
+		{"specular exponent too high", lightingNode("feSpecularLighting", map[string]string{"specularExponent":"129"}, lightingNode("fePointLight", nil)), "specularExponent"},
+		{"invalid lighting color", lightingNode("feDiffuseLighting", map[string]string{"lighting-color":"not-a-color"}, lightingNode("fePointLight", nil)), "lighting-color"},
+		{"non-finite distant elevation", lightingNode("feDiffuseLighting", nil, lightingNode("feDistantLight", map[string]string{"elevation":"NaN"})), "elevation"},
+		{"non-finite limiting cone angle", lightingNode("feDiffuseLighting", nil, lightingNode("feSpotLight", map[string]string{"limitingConeAngle":"NaN"})), "limitingConeAngle"},
+		{"non-finite coordinate", lightingNode("feDiffuseLighting", nil, lightingNode("fePointLight", map[string]string{"x":"NaN"})), "invalid SVG"},
+		{"non-SVG hexadecimal number", lightingNode("feDiffuseLighting", nil, lightingNode("fePointLight", map[string]string{"x":"0x1p2"})), "invalid SVG"},
+	}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			_, err := parseSVGFilterLighting(test.primitive)
+			if err == nil || !strings.Contains(err.Error(), test.want) {
+				t.Fatalf("parseSVGFilterLighting error = %v, want substring %q", err, test.want)
+			}
+		})
+	}
+}
+
+func TestParseSVGFilterLightingRequiresLightingPrimitive(t *testing.T) {
+	if _, err := parseSVGFilterLighting(lightingNode("feOffset", nil)); err == nil {
+		t.Fatal("expected non-lighting primitive to be rejected")
+	}
+}
+
+ 
+func TestParseSVGFilterLightingAcceptsUnrestrictedFiniteSpotCone(t *testing.T) {
+	for _, raw := range []string{"-45", "120", "181", "270", "450", "1e308", "-1e308"} {
+		t.Run(raw, func(t *testing.T) {
+			got, err := parseSVGFilterLighting(lightingNode("feDiffuseLighting", nil,
+				lightingNode("feSpotLight", map[string]string{"limitingConeAngle": raw})))
+			if err != nil {
+				t.Fatalf("finite limitingConeAngle %q should be accepted: %v", raw, err)
+			}
+			want, parseErr := strconv.ParseFloat(raw, 64)
+			if parseErr != nil {
+				t.Fatal(parseErr)
+			}
+			if angle := got.light.values["limitingConeAngle"]; angle != want {
+				t.Fatalf("limitingConeAngle = %v, want %v", angle, want)
+			}
+		})
+	}
+}
+
+func TestSVGFilterSpotLightLimitingConeAngleUsesPeriodicDegrees(t *testing.T) {
+	light := svgFilterVector3{x: 0, y: 0, z: 10}
+	target := svgFilterVector3{x: 0, y: 0, z: 0}
+	surface := svgFilterVector3{x: 3, y: 0, z: 0}
+	angle20, angle380, angleMinus340 := 20.0, 380.0, -340.0
+	want, err := svgFilterSpotLightFactor(light, target, surface, 1, &angle20)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for name, angle := range map[string]float64{
+		"positive full turn": angle380,
+		"negative full turn": angleMinus340,
+	} {
+		got, factorErr := svgFilterSpotLightFactor(light, target, surface, 1, &angle)
+		if factorErr != nil {
+			t.Fatalf("%s: %v", name, factorErr)
+		}
+		if math.Abs(got-want) > 1e-12 {
+			t.Errorf("%s factor = %.17g, want %.17g", name, got, want)
+		}
+	}
+	veryLarge := 1e308
+	got, err := svgFilterSpotLightFactor(light, target, surface, 1, &veryLarge)
+	if err != nil || !finiteMatrixValue(got) {
+		t.Fatalf("very large finite cone angle produced factor %g, err %v", got, err)
+	}
+}
+
+
+func TestParseSVGFilterLightingAppliesNormativeDefaults(t *testing.T) {
+	tests := []struct {
+		name string
+		primitive *svgNode
+		wantKind string
+		wantValues map[string]float64
+	}{
+		{
+			name: "diffuse distant light",
+			primitive: lightingNode("feDiffuseLighting", nil, lightingNode("feDistantLight", nil)),
+			wantKind: "feDistantLight",
+			wantValues: map[string]float64{"azimuth": 0, "elevation": 0},
+		},
+		{
+			name: "diffuse point light",
+			primitive: lightingNode("feDiffuseLighting", nil, lightingNode("fePointLight", nil)),
+			wantKind: "fePointLight",
+			wantValues: map[string]float64{"x": 0, "y": 0, "z": 0},
+		},
+		{
+			name: "specular spot light",
+			primitive: lightingNode("feSpecularLighting", nil, lightingNode("feSpotLight", nil)),
+			wantKind: "feSpotLight",
+			wantValues: map[string]float64{
+				"x": 0, "y": 0, "z": 0,
+				"pointsAtX": 0, "pointsAtY": 0, "pointsAtZ": 0,
+				"specularExponent": 1,
+			},
+		},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			got, err := parseSVGFilterLighting(tc.primitive)
+			if err != nil {
+				t.Fatalf("parseSVGFilterLighting: %v", err)
+			}
+			if got.surfaceScale != 1 {
+				t.Errorf("surfaceScale = %v, want default 1", got.surfaceScale)
+			}
+			if got.kernelUnitX != 1 || got.kernelUnitY != 1 {
+				t.Errorf("kernelUnitLength defaults = (%v,%v), want (1,1)", got.kernelUnitX, got.kernelUnitY)
+			}
+			if got.lightingColor != "white" {
+				t.Errorf("lighting-color default = %q, want white", got.lightingColor)
+			}
+			if got.light.kind != tc.wantKind {
+				t.Fatalf("light kind = %q, want %q", got.light.kind, tc.wantKind)
+			}
+			for key, want := range tc.wantValues {
+				if value, ok := got.light.values[key]; !ok || value != want {
+					t.Errorf("light %s = %v (present %v), want %v", key, value, ok, want)
+				}
+			}
+			if _, exists := got.light.values["limitingConeAngle"]; exists {
+				t.Error("omitted limitingConeAngle must remain absent, not become an explicit zero-degree cone")
+			}
+			if tc.primitive.name == "feDiffuseLighting" {
+				if got.diffuseConstant != 1 {
+					t.Errorf("diffuseConstant default = %v, want 1", got.diffuseConstant)
+				}
+			}
+			if tc.wantKind == "feSpecularLighting" {
+				if got.specularConstant != 1 || got.specularExponent != 1 {
+					t.Errorf("specular defaults = constant %v, exponent %v; want (1,1)", got.specularConstant, got.specularExponent)
+				}
+			}
+		})
+	}
+}
+
+
+func TestParseSVGFilterLightingKeepsNumericParametersXMLOnly(t *testing.T) {
+	primitive := lightingNode("feSpecularLighting", map[string]string{
+		"style": "surfaceScale:9; specularConstant:7; specularExponent:12; kernelUnitLength:4",
+		"lighting-color": "white",
+	}, lightingNode("feSpotLight", map[string]string{
+		"style": "x:8; y:9; z:10; pointsAtX:11; pointsAtY:12; pointsAtZ:13; specularExponent:14; limitingConeAngle:90",
+	}))
+	got, err := parseSVGFilterLighting(primitive)
+	if err != nil {
+		t.Fatalf("parseSVGFilterLighting: %v", err)
+	}
+	if got.surfaceScale != 1 || got.specularConstant != 1 || got.specularExponent != 1 {
+		t.Fatalf("style declarations must not override XML-only lighting parameters: got surfaceScale=%v specularConstant=%v specularExponent=%v", got.surfaceScale, got.specularConstant, got.specularExponent)
+	}
+	if got.kernelUnitX != 1 || got.kernelUnitY != 1 {
+		t.Fatalf("style declaration must not override kernelUnitLength XML parameter: got (%v,%v)", got.kernelUnitX, got.kernelUnitY)
+	}
+	for key, want := range map[string]float64{
+		"x": 0, "y": 0, "z": 0, "pointsAtX": 0, "pointsAtY": 0, "pointsAtZ": 0, "specularExponent": 1,
+	} {
+		if value := got.light.values[key]; value != want {
+			t.Errorf("style declaration changed XML-only light parameter %s: got %v, want default %v", key, value, want)
+		}
+	}
+	if _, exists := got.light.values["limitingConeAngle"]; exists {
+		t.Error("style declaration must not create an explicit limitingConeAngle")
+	}
+}
+
+func TestParseSVGFilterLightingDistinguishesOmittedAndZeroLimitingCone(t *testing.T) {
+	parse := func(attrs map[string]string) svgFilterLightingParameters {
+		t.Helper()
+		got, err := parseSVGFilterLighting(lightingNode("feDiffuseLighting", nil,
+			lightingNode("feSpotLight", attrs)))
+		if err != nil {
+			t.Fatalf("parseSVGFilterLighting(%v): %v", attrs, err)
+		}
+		return got
+	}
+
+	omitted := parse(nil)
+	if _, exists := omitted.light.values["limitingConeAngle"]; exists {
+		t.Fatal("omitted limitingConeAngle must not create a limiting cone")
+	}
+
+	explicitZero := parse(map[string]string{"limitingConeAngle": "0"})
+	if angle, exists := explicitZero.light.values["limitingConeAngle"]; !exists || angle != 0 {
+		t.Fatalf("explicit limitingConeAngle=0 stored as (%v, present %v), want (0, true)", angle, exists)
+	}
+
+	explicitWide := parse(map[string]string{"limitingConeAngle": "270"})
+	if angle, exists := explicitWide.light.values["limitingConeAngle"]; !exists || angle != 270 {
+		t.Fatalf("explicit limitingConeAngle=270 stored as (%v, present %v), want (270, true)", angle, exists)
+	}
+}
+
+
+func TestParseSVGFilterSpotLightAcceptsFiniteNumberFocusExponent(t *testing.T) {
+	for _, exponent := range []string{"0", "0.5", "129", "-1", "1e308", "-1e308"} {
+		t.Run(exponent, func(t *testing.T) {
+			got, err := parseSVGFilterLighting(lightingNode("feDiffuseLighting", nil,
+				lightingNode("feSpotLight", map[string]string{"specularExponent": exponent})))
+			if err != nil {
+				t.Fatalf("parse spot focus exponent %q: %v", exponent, err)
+			}
+			want, parseErr := strconv.ParseFloat(exponent, 64)
+			if parseErr != nil { t.Fatal(parseErr) }
+			if got.light.values["specularExponent"] != want {
+				t.Fatalf("spot focus exponent = %v, want %v", got.light.values["specularExponent"], want)
+			}
+		})
+	}
+}
+
+func TestParseSVGFilterLightingAcceptsUnrestrictedFiniteSurfaceScale(t *testing.T) {
+	for _, scale := range []string{"-1e308", "0", "1e308"} {
+		t.Run(scale, func(t *testing.T) {
+			got, err := parseSVGFilterLighting(lightingNode("feDiffuseLighting",
+				map[string]string{"surfaceScale": scale},
+				lightingNode("feDistantLight", nil)))
+			if err != nil {
+				t.Fatalf("parse finite surfaceScale %q: %v", scale, err)
+			}
+			want, _ := strconv.ParseFloat(scale, 64)
+			if got.surfaceScale != want {
+				t.Fatalf("surfaceScale = %g, want %g", got.surfaceScale, want)
+			}
+		})
+	}
+}
+
+func TestSVGFilterLightingSurfaceNormalHandlesExtremeFiniteSurfaceScale(t *testing.T) {
+	src := image.NewRGBA(image.Rect(0, 0, 3, 3))
+	for y := 0; y < 3; y++ {
+		for x := 0; x < 3; x++ {
+			setLightingAlpha(src, x, y, uint8(x*100))
+		}
+	}
+	for _, scale := range []float64{-1e308, 1e308} {
+		normal, err := svgFilterSurfaceNormal(src, 1, 1, scale, 1, 1)
+		if err != nil {
+			t.Fatalf("surfaceScale %g: %v", scale, err)
+		}
+		if !finiteMatrixValue(normal.x) || !finiteMatrixValue(normal.y) || !finiteMatrixValue(normal.z) {
+			t.Fatalf("surfaceScale %g produced non-finite normal: %+v", scale, normal)
+		}
+		if math.Abs(normal.x) < 0.99 || math.Abs(normal.z) > 1e-6 {
+			t.Fatalf("surfaceScale %g normal = %+v, want near-horizontal finite normal", scale, normal)
+		}
+	}
+}
+
+func TestParseSVGFilterLightingAcceptsUnrestrictedFinitePointAndSpotCoordinates(t *testing.T) {
+	for _, tc := range []struct {
+		name string
+		light *svgNode
+		keys []string
+	}{
+		{
+			name: "point light",
+			light: lightingNode("fePointLight", map[string]string{"x":"1e308", "y":"-1e308", "z":"1e308"}),
+			keys: []string{"x", "y", "z"},
+		},
+		{
+			name: "spot light",
+			light: lightingNode("feSpotLight", map[string]string{
+				"x":"1e308", "y":"-1e308", "z":"1e308",
+				"pointsAtX":"-1e308", "pointsAtY":"1e308", "pointsAtZ":"-1e308",
+			}),
+			keys: []string{"x", "y", "z", "pointsAtX", "pointsAtY", "pointsAtZ"},
+		},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			got, err := parseSVGFilterLighting(lightingNode("feDiffuseLighting", nil, tc.light))
+			if err != nil { t.Fatalf("parse unrestricted coordinates: %v", err) }
+			for _, key := range tc.keys {
+				if math.Abs(got.light.values[key]) != 1e308 {
+					t.Errorf("%s = %g, want magnitude 1e308", key, got.light.values[key])
+				}
+			}
+		})
+	}
+}
+
+func TestSVGFilterPointAndSpotDirectionsHandleExtremeFiniteCoordinates(t *testing.T) {
+	light := svgFilterVector3{x: 1e308, y: -1e308, z: 1e308}
+	surface := svgFilterVector3{x: -1e308, y: 1e308, z: -1e308}
+	direction, distance, ok := svgFilterPointLightDirection(light, surface)
+	if !ok || !finiteMatrixValue(direction.x) || !finiteMatrixValue(direction.y) || !finiteMatrixValue(direction.z) {
+		t.Fatalf("extreme point-light direction invalid: %+v", direction)
+	}
+	if !math.IsInf(distance, 1) {
+		t.Fatalf("extreme point-light distance = %g, want +Inf beyond float64 range", distance)
+	}
+	factor, err := svgFilterSpotLightFactor(light, surface, svgFilterVector3{}, 1, nil)
+	if err != nil || !finiteMatrixValue(factor) || factor < 0 {
+		t.Fatalf("extreme spot-light factor = %g, err %v", factor, err)
+	}
+}
+
+func TestParseSVGFilterLightingAcceptsUnrestrictedFiniteLightingConstants(t *testing.T) {
+	for _, tc := range []struct {
+		name string
+		primitive string
+		key string
+	}{
+		{name: "diffuse constant", primitive: "feDiffuseLighting", key: "diffuseConstant"},
+		{name: "specular constant", primitive: "feSpecularLighting", key: "specularConstant"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			got, err := parseSVGFilterLighting(lightingNode(tc.primitive,
+				map[string]string{tc.key: "1e308"},
+				lightingNode("feDistantLight", nil)))
+			if err != nil {
+				t.Fatalf("parse finite %s: %v", tc.key, err)
+			}
+			value := got.diffuseConstant
+			if tc.key == "specularConstant" { value = got.specularConstant }
+			if value != 1e308 {
+				t.Fatalf("%s = %g, want 1e308", tc.key, value)
+			}
+		})
+	}
+}
+
+func TestSVGFilterSpotLightFactorUsesUnrestrictedFiniteExponent(t *testing.T) {
+	light := svgFilterVector3{x: 0, y: 0, z: 2}
+	target := svgFilterVector3{x: 0, y: 0, z: 0}
+	surface := svgFilterVector3{x: 1, y: 0, z: 1}
+	for _, test := range []struct {
+		exponent float64
+		want float64
+	}{{0, 1}, {0.5, math.Pow(math.Sqrt(0.5), 0.5)}, {129, math.Pow(math.Sqrt(0.5), 129)}, {-1, math.Sqrt(2)}, {-1e6, math.MaxFloat64 / (maxSVGFilterLightCoordinate * 16)}, {-1e308, math.MaxFloat64 / (maxSVGFilterLightCoordinate * 16)}} {
+		got, err := svgFilterSpotLightFactor(light, target, surface, test.exponent, nil)
+		if err != nil {
+			t.Fatalf("exponent %v: %v", test.exponent, err)
+		}
+		if !finiteMatrixValue(got) || math.Abs(got-test.want) > 1e-12*math.Max(1, test.want) {
+			t.Errorf("exponent %v factor = %.15g, want finite %.15g", test.exponent, got, test.want)
+		}
+	}
+}
+
+func TestSVGFilterSpotLightPerpendicularAxisUsesPowerSemantics(t *testing.T) {
+	light := svgFilterVector3{x: 0, y: 0, z: 2}
+	target := svgFilterVector3{x: 0, y: 0, z: 0}
+	perpendicular := svgFilterVector3{x: 1, y: 0, z: 2}
+	cases := []struct {
+		name string
+		exponent float64
+		want float64
+	}{
+		{name: "negative exponent saturates zero cosine", exponent: -1, want: math.MaxFloat64 / (maxSVGFilterLightCoordinate * 16)},
+		{name: "zero exponent evaluates zero to zero as one", exponent: 0, want: 1},
+		{name: "positive exponent evaluates zero to zero", exponent: 2, want: 0},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			got, err := svgFilterSpotLightFactor(light, target, perpendicular, tc.exponent, nil)
+			if err != nil {
+				t.Fatalf("spot factor: %v", err)
+			}
+			if !finiteMatrixValue(got) || math.Abs(got-tc.want) > 1e-12*math.Max(1, tc.want) {
+				t.Fatalf("perpendicular spot factor = %.15g, want %.15g", got, tc.want)
+			}
+		})
+	}
+}
+
+func TestSVGFilterLightingNegativeSpotExponentSaturatesWithoutOverflow(t *testing.T) {
+	for _, primitive := range []string{"diffuse", "specular"} {
+		t.Run(primitive, func(t *testing.T) {
+			src := image.NewRGBA(image.Rect(0, 0, 3, 3))
+			for i := 3; i < len(src.Pix); i += 4 {
+				src.Pix[i] = 255
+			}
+			dst := image.NewRGBA(src.Bounds())
+			parameters := svgFilterLightingParameters{
+				surfaceScale: 1, diffuseConstant: 1, specularConstant: 1e308,
+				specularExponent: 1, kernelUnitX: 1, kernelUnitY: 1,
+				lightingColor: "white",
+				light: svgFilterLightSource{kind: "feSpotLight", values: map[string]float64{
+					"x": 1.5, "y": 1.5, "z": 10,
+					"pointsAtX": 1.5, "pointsAtY": 1.5, "pointsAtZ": 0,
+					"specularExponent": -1e308,
+				}},
+			}
+			var err error
+			if primitive == "diffuse" {
+				err = renderSVGFilterDiffuseLighting(dst, src, parameters, identity(), "sRGB")
+			} else {
+				err = renderSVGFilterSpecularLighting(dst, src, parameters, identity(), "sRGB")
+			}
+			if err != nil {
+				t.Fatalf("render %s lighting with negative spot exponent: %v", primitive, err)
+			}
+			got := dst.RGBAAt(2, 1)
+			if got.R < 250 || got.G < 250 || got.B < 250 || got.A < 250 {
+				t.Fatalf("off-axis spotlight pixel = %#v, want saturated opaque white", got)
+			}
+		})
+	}
+}
+
+func TestParseSVGFilterLightingExpandsKernelUnitLengthComponents(t *testing.T) {
+	tests := []struct {
+		name string
+		raw string
+		wantX, wantY float64
+	}{
+		{name: "single value expands to both axes", raw: "1.25", wantX: 1.25, wantY: 1.25},
+		{name: "comma-separated anisotropic values", raw: "0.5, 2.75", wantX: 0.5, wantY: 2.75},
+		{name: "whitespace-separated anisotropic values", raw: "0.75 3.5", wantX: 0.75, wantY: 3.5},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			got, err := parseSVGFilterLighting(lightingNode("feDiffuseLighting",
+				map[string]string{"kernelUnitLength": tc.raw},
+				lightingNode("feDistantLight", nil)))
+			if err != nil {
+				t.Fatalf("parseSVGFilterLighting: %v", err)
+			}
+			if got.kernelUnitX != tc.wantX || got.kernelUnitY != tc.wantY {
+				t.Fatalf("kernelUnitLength = (%v,%v), want (%v,%v)", got.kernelUnitX, got.kernelUnitY, tc.wantX, tc.wantY)
+			}
+		})
+	}
+}
+
+
+func TestParseSVGFilterDistantLightAcceptsAzimuthWrapAndElevationEndpoints(t *testing.T) {
+	tests := []struct {
+		name string
+		azimuth, elevation string
+		wantAzimuth, wantElevation float64
+	}{
+		{name: "negative multi-turn azimuth and lower elevation endpoint", azimuth: "-720", elevation: "-90", wantAzimuth: -720, wantElevation: -90},
+		{name: "wrapped azimuth and upper elevation endpoint", azimuth: "450", elevation: "90", wantAzimuth: 450, wantElevation: 90},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			got, err := parseSVGFilterLighting(lightingNode("feDiffuseLighting", nil,
+				lightingNode("feDistantLight", map[string]string{
+					"azimuth": tc.azimuth, "elevation": tc.elevation,
+				})))
+			if err != nil {
+				t.Fatalf("parseSVGFilterLighting: %v", err)
+			}
+			if got.light.values["azimuth"] != tc.wantAzimuth || got.light.values["elevation"] != tc.wantElevation {
+				t.Fatalf("DistantLight angles = (%v,%v), want (%v,%v)",
+					got.light.values["azimuth"], got.light.values["elevation"], tc.wantAzimuth, tc.wantElevation)
+			}
+		})
+	}
+}
+
+
+
+
+func TestParseSVGFilterLightingRejectsUnsupportedLightSourceChild(t *testing.T) {
+	primitive := lightingNode("feDiffuseLighting", nil,
+		lightingNode("fePointLight", nil, lightingNode("feOffset", nil)))
+	if _, err := parseSVGFilterLighting(primitive); err == nil {
+		t.Fatal("expected unsupported light-source child to be rejected")
+	}
+}
+
+func TestParseSVGFilterLightingRejectsAnimationDirectlyOnPrimitive(t *testing.T) {
+	primitive := lightingNode("feDiffuseLighting", nil,
+		lightingNode("animate", nil),
+		lightingNode("fePointLight", nil))
+	if _, err := parseSVGFilterLighting(primitive); err == nil {
+		t.Fatal("expected animation directly inside lighting primitive to be rejected")
+	}
+}
+
+// Source: filter_lighting_partial_overlap_region_render_test.go
+func TestSVGFilterLightingPartiallyOverlappingInputAndOutputRegions(t *testing.T) {
+	for _, primitiveTag := range []string{"feDiffuseLighting", "feSpecularLighting"} {
+		t.Run(primitiveTag, func(t *testing.T) {
+			lightingAttrs := `surfaceScale="1" lighting-color="#ffffff"`
+			if primitiveTag == "feDiffuseLighting" {
+				lightingAttrs += ` diffuseConstant="1"`
+			} else {
+				lightingAttrs += ` specularConstant="1" specularExponent="1"`
+			}
+			svg := `<svg xmlns="http://www.w3.org/2000/svg" width="8" height="7">
+				<defs>
+					<filter id="partial-light-overlap" filterUnits="userSpaceOnUse" x="0" y="0" width="8" height="7" primitiveUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+						<feFlood flood-color="white" x="1" y="2" width="3" height="2" result="height-map"/>
+						<PRIMITIVE in="height-map" x="3" y="1" width="4" height="5" ` + lightingAttrs + `>
+							<feDistantLight azimuth="0" elevation="90"/>
+						</PRIMITIVE>
+					</filter>
+				</defs>
+				<rect width="8" height="7" fill="black" filter="url(#partial-light-overlap)"/>
+			</svg>`
+			svg = strings.ReplaceAll(svg, "PRIMITIVE", primitiveTag)
+			img, err := Render([]byte(svg), Options{Width: 8, Height: 7})
+			if err != nil {
+				t.Fatalf("Render %s with partially overlapping input/output regions: %v", primitiveTag, err)
+			}
+			for y := 0; y < 7; y++ {
+				for x := 0; x < 8; x++ {
+					got := img.RGBAAt(x, y)
+					inside := x >= 3 && x < 7 && y >= 1 && y < 6
+					if inside {
+						if primitiveTag == "feDiffuseLighting" && got.A != 255 {
+							t.Errorf("inside partial-overlap diffuse lighting output (%d,%d) = %#v, want opaque output", x, y, got)
+						}
+						if primitiveTag == "feSpecularLighting" && got.A == 0 {
+							t.Errorf("inside partial-overlap specular lighting output (%d,%d) = %#v, want non-transparent highlight", x, y, got)
+						}
+					} else if got.A != 0 {
+						t.Errorf("outside partial-overlap lighting output (%d,%d) = %#v, want transparent", x, y, got)
+					}
+				}
+			}
+		})
+	}
+}
+
+// Source: filter_lighting_pattern_clip_mask_render_test.go
+func TestSVGLightingPatternPaintHolesComposeWithClipAndMasks(t *testing.T) {
+	cases := []struct {
+		name string
+		input string
+		target string
+		referenceTarget string
+	}{
+		{
+			name: "fill-pattern-clip",
+			input: "FillPaint",
+			target: `<defs><pattern id="p" patternUnits="userSpaceOnUse" width="4" height="4"><rect width="2" height="4" fill="#d05030"/></pattern><clipPath id="c"><rect x="2" y="2" width="6" height="7"/></clipPath></defs><rect x="2" y="2" width="10" height="7" fill="url(#p)" stroke="none" clip-path="url(#c)" filter="url(#lighting)"/>`,
+			referenceTarget: `<defs><pattern id="p" patternUnits="userSpaceOnUse" width="4" height="4"><rect width="2" height="4" fill="#d05030"/></pattern></defs><rect x="0" y="0" width="16" height="12" fill="url(#p)" filter="url(#lighting)"/>`,
+		},
+		{
+			name: "fill-pattern-alpha-mask",
+			input: "FillPaint",
+			target: `<defs><pattern id="p" patternUnits="userSpaceOnUse" width="4" height="4"><rect width="2" height="4" fill="#d05030"/></pattern><mask id="m" mask-type="alpha" maskUnits="userSpaceOnUse" x="0" y="0" width="16" height="12"><rect x="2" y="2" width="6" height="7" fill="white" fill-opacity="0.5"/></mask></defs><rect x="2" y="2" width="10" height="7" fill="url(#p)" stroke="none" mask="url(#m)" filter="url(#lighting)"/>`,
+			referenceTarget: `<defs><pattern id="p" patternUnits="userSpaceOnUse" width="4" height="4"><rect width="2" height="4" fill="#d05030"/></pattern></defs><rect x="0" y="0" width="16" height="12" fill="url(#p)" filter="url(#lighting)"/>`,
+		},
+		{
+			name: "stroke-pattern-luminance-mask",
+			input: "StrokePaint",
+			target: `<defs><pattern id="p" patternUnits="userSpaceOnUse" width="4" height="4"><rect width="2" height="4" fill="#30b080"/></pattern><mask id="m" mask-type="luminance" maskUnits="userSpaceOnUse" x="0" y="0" width="16" height="12"><rect x="2" y="2" width="6" height="7" fill="#808080"/></mask></defs><path d="M2 5H12" fill="none" stroke="url(#p)" stroke-width="5" mask="url(#m)" filter="url(#lighting)"/>`,
+			referenceTarget: `<defs><pattern id="p" patternUnits="userSpaceOnUse" width="4" height="4"><rect width="2" height="4" fill="#30b080"/></pattern></defs><rect x="0" y="0" width="16" height="12" fill="url(#p)" filter="url(#lighting)"/>`,
+		},
+		{
+			name: "transformed-pattern-clip-mask",
+			input: "FillPaint",
+			target: `<defs><pattern id="p" patternUnits="userSpaceOnUse" width="4" height="4" patternTransform="translate(1 0) scale(0.9 1)"><rect width="2" height="4" fill="#d05030"/></pattern><clipPath id="c"><rect x="2" y="2" width="9" height="7"/></clipPath><mask id="m" mask-type="alpha" maskUnits="userSpaceOnUse" x="0" y="0" width="16" height="12"><rect x="4" y="2" width="5" height="7" fill="white" fill-opacity="0.6"/></mask></defs><rect x="2" y="2" width="10" height="7" fill="url(#p)" stroke="none" clip-path="url(#c)" mask="url(#m)" filter="url(#lighting)"/>`,
+			referenceTarget: `<defs><pattern id="p" patternUnits="userSpaceOnUse" width="4" height="4" patternTransform="translate(1 0) scale(0.9 1)"><rect width="2" height="4" fill="#d05030"/></pattern></defs><rect x="0" y="0" width="16" height="12" fill="url(#p)" filter="url(#lighting)"/>`,
+		},
+	}
+	for _, primitive := range []string{"feDiffuseLighting", "feSpecularLighting"} {
+		for _, tc := range cases {
+			t.Run(primitive+"/"+tc.name, func(t *testing.T) {
+				got := renderLightingPaintAlphaInput(t, primitive, tc.input, tc.target)
+				want := renderLightingPaintAlphaInput(t, primitive, "SourceGraphic", tc.referenceTarget)
+				// FillPaint/StrokePaint are conceptually infinite paint fields.
+				// Clip and mask constrain the target's SourceGraphic, not the
+				// paint field used as a filter input. The full-region reference
+				// preserves the paint server and its coordinate system while
+				// avoiding an invalid geometry/clip/mask equivalence.
+				for y := 0; y < 12; y++ {
+					for x := 0; x < 16; x++ {
+						offset := (y*16 + x) * 4
+						for channel := 0; channel < 4; channel++ {
+							if got[offset+channel] != want[offset+channel] {
+								t.Fatalf("%s %s Lighting channel %d at (%d,%d) = %d, full-region paint reference = %d",
+									primitive, tc.input, channel, x, y, got[offset+channel], want[offset+channel])
+							}
+						}
+					}
+				}
+			})
+		}
+	}
+}
+func TestSVGLightingPatternPaintAlphaHolesMatchSourceGraphic(t *testing.T) {
+	cases := []struct {
+		name string
+		input string
+		target string
+		referenceTarget string
+	}{
+		{
+			name: "fill-pattern-alpha-holes",
+			input: "FillPaint",
+			target: `<defs><pattern id="p" patternUnits="userSpaceOnUse" width="4" height="4"><rect width="2" height="4" fill="#e04020"/></pattern></defs><rect x="2" y="2" width="10" height="7" fill="url(#p)" stroke="none" filter="url(#lighting)"/>`,
+			referenceTarget: `<defs><pattern id="p" patternUnits="userSpaceOnUse" width="4" height="4"><rect width="2" height="4" fill="#e04020"/></pattern></defs><rect x="0" y="0" width="16" height="12" fill="url(#p)" filter="url(#lighting)"/>`,
+		},
+		{
+			name: "stroke-pattern-alpha-holes",
+			input: "StrokePaint",
+			target: `<defs><pattern id="p" patternUnits="userSpaceOnUse" width="4" height="4"><rect width="2" height="4" fill="#20c080"/></pattern></defs><path d="M2 5H12" fill="none" stroke="url(#p)" stroke-width="5" filter="url(#lighting)"/>`,
+			referenceTarget: `<defs><pattern id="p" patternUnits="userSpaceOnUse" width="4" height="4"><rect width="2" height="4" fill="#20c080"/></pattern></defs><rect x="0" y="0" width="16" height="12" fill="url(#p)" filter="url(#lighting)"/>`,
+		},
+		{
+			name: "fill-pattern-with-element-opacity",
+			input: "FillPaint",
+			target: `<defs><pattern id="p" patternUnits="userSpaceOnUse" width="4" height="4"><rect width="2" height="4" fill="#e04020" fill-opacity="0.5"/></pattern></defs><rect x="2" y="2" width="10" height="7" fill="url(#p)" opacity="0.6" stroke="none" filter="url(#lighting)"/>`,
+			// Element opacity is applied to the filtered element, not to the
+			// conceptually infinite FillPaint input.
+			referenceTarget: `<defs><pattern id="p" patternUnits="userSpaceOnUse" width="4" height="4"><rect width="2" height="4" fill="#e04020" fill-opacity="0.5"/></pattern></defs><rect x="0" y="0" width="16" height="12" fill="url(#p)" stroke="none" filter="url(#lighting)"/>`,
+		},
+	}
+	for _, primitive := range []string{"feDiffuseLighting", "feSpecularLighting"} {
+		for _, tc := range cases {
+			t.Run(primitive+"/"+tc.name, func(t *testing.T) {
+				got := renderLightingPaintAlphaInput(t, primitive, tc.input, tc.target)
+				want := renderLightingPaintAlphaInput(t, primitive, "SourceGraphic", tc.referenceTarget)
+				for y := 0; y < 12; y++ {
+					for x := 0; x < 16; x++ {
+						offset := (y*16 + x) * 4
+						for channel := 0; channel < 4; channel++ {
+							if got[offset+channel] != want[offset+channel] {
+								t.Fatalf("%s %s Lighting channel %d at (%d,%d) = %d, full-region paint reference = %d",
+									primitive, tc.input, channel, x, y, got[offset+channel], want[offset+channel])
+							}
+						}
+					}
+				}
+			})
+		}
+	}
+}
+func TestSVGLightingNonePaintInputsAreTransparent(t *testing.T) {
+	cases := []struct {
+		name string
+		input string
+		target string
+	}{
+		{
+			name: "fill-none",
+			input: "FillPaint",
+			target: `<rect x="2" y="2" width="10" height="7" fill="none" stroke="none" filter="url(#lighting)"/>`,
+		},
+		{
+			name: "stroke-none",
+			input: "StrokePaint",
+			target: `<path d="M2 5H12" fill="none" stroke="none" filter="url(#lighting)"/>`,
+		},
+	}
+	for _, primitive := range []string{"feDiffuseLighting", "feSpecularLighting"} {
+		for _, tc := range cases {
+			t.Run(primitive+"/"+tc.name, func(t *testing.T) {
+				pixels := renderLightingPaintAlphaInput(t, primitive, tc.input, tc.target)
+				for i := 3; i < len(pixels); i += 4 {
+					if pixels[i] != 0 {
+						t.Fatalf("%s with %s produced non-zero alpha at pixel %d: %d", primitive, tc.input, (i-3)/4, pixels[i])
+					}
+				}
+			})
+		}
+	}
+}
+
+func TestSVGLightingUnresolvedPaintServerUsesFallbackAlpha(t *testing.T) {
+	cases := []struct {
+		name string
+		input string
+		target string
+		fallbackTarget string
+	}{
+		{
+			name: "fill-fallback",
+			input: "FillPaint",
+			target: `<rect x="2" y="2" width="10" height="7" fill="url(#missing-fill) #e04020" stroke="none" filter="url(#lighting)"/>`,
+			fallbackTarget: `<rect x="2" y="2" width="10" height="7" fill="#e04020" stroke="none" filter="url(#lighting)"/>`,
+		},
+		{
+			name: "stroke-fallback",
+			input: "StrokePaint",
+			target: `<path d="M2 5H12" fill="none" stroke="url(#missing-stroke) #20c080" stroke-width="5" filter="url(#lighting)"/>`,
+			fallbackTarget: `<path d="M2 5H12" fill="none" stroke="#20c080" stroke-width="5" filter="url(#lighting)"/>`,
+		},
+	}
+	for _, primitive := range []string{"feDiffuseLighting", "feSpecularLighting"} {
+		for _, tc := range cases {
+			t.Run(primitive+"/"+tc.name, func(t *testing.T) {
+				got := renderLightingPaintAlphaInput(t, primitive, tc.input, tc.target)
+				want := renderLightingPaintAlphaInput(t, primitive, tc.input, tc.fallbackTarget)
+				if !bytes.Equal(got, want) {
+					t.Fatalf("%s Lighting did not preserve fallback alpha for %s", tc.input, tc.name)
+				}
+			})
+		}
+	}
+}
+
+// Source: filter_lighting_point_spot_alpha_input_render_test.go
+func renderPointSpotLightingAlphaFixture(t *testing.T, primitive, input, fill string) []byte {
+	t.Helper()
+	namedHeight := ""
+	if input == "named-height" {
+		namedHeight = `<feComponentTransfer in="SourceAlpha" result="named-height"><feFuncA type="identity"/></feComponentTransfer>`
+	}
+	var light string
+	switch primitive {
+	case "fePointLight":
+		light = `<fePointLight x="6" y="5" z="12"/>`
+	case "feSpotLight":
+		light = `<feSpotLight x="6" y="5" z="12" pointsAtX="6" pointsAtY="5" pointsAtZ="0" specularExponent="2" limitingConeAngle="45"/>`
+	default:
+		t.Fatalf("unsupported light source %q", primitive)
+	}
+	lighting := `<feSpecularLighting in="` + input + `" surfaceScale="3" specularConstant="1" specularExponent="5" lighting-color="#d08040">` + light + `</feSpecularLighting>`
+	svg := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="12" height="10">
+		<defs><filter id="lighting" x="0" y="0" width="12" height="10" color-interpolation-filters="sRGB">` + namedHeight + lighting + `</filter></defs>
+		<rect x="2" y="2" width="8" height="6" fill="` + fill + `" opacity="0.6" filter="url(#lighting)"/>
+	</svg>`)
+	img, err := Render(svg, Options{Width: 12, Height: 10})
+	if err != nil {
+		t.Fatalf("Render %s with %s input and fill %s: %v", primitive, input, fill, err)
+	}
+	pixels := make([]byte, 0, 12*10*4)
+	for y := 0; y < 10; y++ {
+		for x := 0; x < 12; x++ {
+			p := img.RGBAAt(x, y)
+			pixels = append(pixels, p.R, p.G, p.B, p.A)
+		}
+	}
+	return pixels
+}
+
+func TestSVGFilterPointAndSpotLightingUseAlphaAsHeightNotRGB(t *testing.T) {
+	for _, primitive := range []string{"fePointLight", "feSpotLight"} {
+		t.Run(primitive, func(t *testing.T) {
+			for _, input := range []string{"SourceGraphic", "SourceAlpha"} {
+				t.Run(input, func(t *testing.T) {
+					red := renderPointSpotLightingAlphaFixture(t, primitive, input, "#ff0000")
+					blue := renderPointSpotLightingAlphaFixture(t, primitive, input, "#0000ff")
+					if !bytes.Equal(red, blue) {
+						t.Fatalf("%s with %s input changed when only source RGB changed", primitive, input)
+					}
+				})
+			}
+		})
+	}
+}
+
+func TestSVGFilterPointAndSpotLightingSourceGraphicSourceAlphaEquivalent(t *testing.T) {
+	for _, primitive := range []string{"fePointLight", "feSpotLight"} {
+		t.Run(primitive, func(t *testing.T) {
+			sourceGraphic := renderPointSpotLightingAlphaFixture(t, primitive, "SourceGraphic", "#40a0e0")
+			sourceAlpha := renderPointSpotLightingAlphaFixture(t, primitive, "SourceAlpha", "#40a0e0")
+			if !bytes.Equal(sourceGraphic, sourceAlpha) {
+				t.Fatalf("%s output from SourceGraphic and SourceAlpha should match for identical source alpha", primitive)
+			}
+		})
+	}
+}
+
+func TestSVGFilterPointAndSpotLightingProduceVisibleHighlights(t *testing.T) {
+	for _, primitive := range []string{"fePointLight", "feSpotLight"} {
+		t.Run(primitive, func(t *testing.T) {
+			pixels := renderPointSpotLightingAlphaFixture(t, primitive, "SourceAlpha", "#40a0e0")
+			visible := 0
+			for i := 3; i < len(pixels); i += 4 {
+				if pixels[i] != 0 {
+					visible++
+				}
+			}
+			if visible == 0 {
+				t.Fatalf("%s fixture produced no visible specular highlight; equivalence checks could pass on empty output", primitive)
+			}
+		})
+	}
+}
+
+func TestSVGFilterPointAndSpotLightingNamedAlphaIntermediateEquivalent(t *testing.T) {
+	for _, primitive := range []string{"fePointLight", "feSpotLight"} {
+		t.Run(primitive, func(t *testing.T) {
+			sourceAlpha := renderPointSpotLightingAlphaFixture(t, primitive, "SourceAlpha", "#40a0e0")
+			namedHeight := renderPointSpotLightingAlphaFixture(t, primitive, "named-height", "#40a0e0")
+			if !bytes.Equal(sourceAlpha, namedHeight) {
+				t.Fatalf("%s output from SourceAlpha and a named identity-alpha intermediate should match", primitive)
+			}
+		})
+	}
+}
+
+// Source: filter_lighting_point_spot_composed_transform_render_test.go
+func TestSVGFilterPointSpotLightingComposedTransformsMatchEquivalentMatrix(t *testing.T) {
+	for _, lightTag := range []string{"fePointLight", "feSpotLight"} {
+		t.Run(lightTag, func(t *testing.T) {
+			light := `<fePointLight x="6" y="6" z="14"/>`
+			if lightTag == "feSpotLight" {
+				light = `<feSpotLight x="6" y="6" z="14" pointsAtX="6" pointsAtY="6" pointsAtZ="0" specularExponent="2" limitingConeAngle="70"/>`
+			}
+			filter := `<defs>
+				<filter id="composed-light" filterUnits="userSpaceOnUse" x="0" y="0" width="24" height="20" color-interpolation-filters="sRGB">
+					<feFlood flood-color="white" x="0.2" y="0.2" width="0.6" height="0.6" result="height-map"/>
+					<feSpecularLighting in="height-map" surfaceScale="2" specularConstant="1" specularExponent="4" lighting-color="#ffffff">` + light + `</feSpecularLighting>
+				</filter>
+			</defs>`
+			nested := `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="20">` + filter + `
+				<g transform="matrix(1 0.5 0.75 1 0.5 0.25)">
+					<rect x="2" y="2" width="8" height="8" transform="translate(0.5 0.25)" fill="black" filter="url(#composed-light)"/>
+				</g></svg>`
+			flat := `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="20">` + filter + `
+				<rect x="2" y="2" width="8" height="8" transform="matrix(1 0.5 0.75 1 1.1875 0.75)" fill="black" filter="url(#composed-light)"/>
+			</svg>`
+			gotNested, err := Render([]byte(nested), Options{Width: 24, Height: 20})
+			if err != nil {
+				t.Fatalf("Render nested transforms: %v", err)
+			}
+			gotFlat, err := Render([]byte(flat), Options{Width: 24, Height: 20})
+			if err != nil {
+				t.Fatalf("Render composed matrix: %v", err)
+			}
+			if !bytes.Equal(gotNested.Pix, gotFlat.Pix) {
+				t.Fatal("nested ancestor/element transforms differ from equivalent composed matrix for point/spot Lighting")
+			}
+		})
+	}
+}
+
+
+func TestSVGFilterSpotLightingTransformedAxisAndConeBoundaryMatchEquivalentMatrix(t *testing.T) {
+	for _, primitive := range []string{"feDiffuseLighting", "feSpecularLighting"} {
+		t.Run(primitive, func(t *testing.T) {
+			light := `<feSpotLight x="8" y="8" z="12" pointsAtX="8" pointsAtY="8" pointsAtZ="0" specularExponent="4" limitingConeAngle="12"/>`
+			lighting := `<` + primitive + ` in="height-map" surfaceScale="2" lighting-color="#ffffff"`
+			if primitive == "feDiffuseLighting" {
+				lighting += ` diffuseConstant="1">` + light + `</feDiffuseLighting>`
+			} else {
+				lighting += ` specularConstant="1" specularExponent="8">` + light + `</feSpecularLighting>`
+			}
+			filter := `<defs>
+				<filter id="spot-cone" filterUnits="userSpaceOnUse" x="0" y="0" width="24" height="20" color-interpolation-filters="sRGB">
+					<feFlood flood-color="white" result="height-map"/>
+					` + lighting + `
+				</filter>
+			</defs>`
+			nested := `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="20">` + filter + `
+				<g transform="matrix(1 0.5 0.75 1 0.5 0.25)">
+					<rect x="2" y="2" width="12" height="12" transform="translate(0.5 0.25)" fill="black" filter="url(#spot-cone)"/>
+				</g></svg>`
+			flat := `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="20">` + filter + `
+				<rect x="2" y="2" width="12" height="12" transform="matrix(1 0.5 0.75 1 1.1875 0.75)" fill="black" filter="url(#spot-cone)"/>
+			</svg>`
+			gotNested, err := Render([]byte(nested), Options{Width: 24, Height: 20})
+			if err != nil {
+				t.Fatalf("Render nested spotlight transform: %v", err)
+			}
+			gotFlat, err := Render([]byte(flat), Options{Width: 24, Height: 20})
+			if err != nil {
+				t.Fatalf("Render equivalent composed spotlight transform: %v", err)
+			}
+			if !bytes.Equal(gotNested.Pix, gotFlat.Pix) {
+				t.Fatal("transformed spotlight axis/cone differs from equivalent device-space light and target coordinates")
+			}
+
+			visible := 0
+			partial := 0
+			for i := 0; i < len(gotNested.Pix); i += 4 {
+				r, g, b, a := gotNested.Pix[i], gotNested.Pix[i+1], gotNested.Pix[i+2], gotNested.Pix[i+3]
+				if r != 0 || g != 0 || b != 0 || a != 0 {
+					visible++
+				}
+				if primitive == "feDiffuseLighting" && (r > 0 && r < 255 || g > 0 && g < 255 || b > 0 && b < 255) {
+					partial++
+				}
+				if primitive == "feSpecularLighting" && a > 0 && a < 255 {
+					partial++
+				}
+			}
+			if visible == 0 {
+				t.Fatal("transformed spotlight produced no visible contribution")
+			}
+			if partial == 0 {
+				t.Fatal("narrow transformed spotlight cone produced no partially covered/attenuated pixel")
+			}
+		})
+	}
+}
+
+// Source: filter_lighting_point_spot_diffuse_alpha_input_render_test.go
+func renderDiffusePointSpotAlphaFixture(t *testing.T, lightKind, input, fill string) []byte {
+	t.Helper()
+	var light string
+	switch lightKind {
+	case "fePointLight":
+		light = `<fePointLight x="6" y="5" z="12"/>`
+	case "feSpotLight":
+		light = `<feSpotLight x="6" y="5" z="12" pointsAtX="6" pointsAtY="5" pointsAtZ="0" specularExponent="2" limitingConeAngle="45"/>`
+	default:
+		t.Fatalf("unsupported light source %q", lightKind)
+	}
+	lighting := `<feDiffuseLighting in="` + input + `" surfaceScale="3" diffuseConstant="1" lighting-color="#d08040">` + light + `</feDiffuseLighting>`
+	svg := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="12" height="10">
+		<defs><filter id="lighting" x="0" y="0" width="12" height="10" color-interpolation-filters="sRGB">` + lighting + `</filter></defs>
+		<rect x="2" y="2" width="8" height="6" fill="` + fill + `" opacity="0.6" filter="url(#lighting)"/>
+	</svg>`)
+	img, err := Render(svg, Options{Width: 12, Height: 10})
+	if err != nil {
+		t.Fatalf("Render diffuse Lighting with %s and %s input: %v", lightKind, input, err)
+	}
+	pixels := make([]byte, 0, 12*10*4)
+	for y := 0; y < 10; y++ {
+		for x := 0; x < 12; x++ {
+			p := img.RGBAAt(x, y)
+			pixels = append(pixels, p.R, p.G, p.B, p.A)
+		}
+	}
+	return pixels
+}
+
+func TestSVGFilterDiffusePointAndSpotLightingUseAlphaAsHeightNotRGB(t *testing.T) {
+	for _, lightKind := range []string{"fePointLight", "feSpotLight"} {
+		t.Run(lightKind, func(t *testing.T) {
+			for _, input := range []string{"SourceGraphic", "SourceAlpha"} {
+				t.Run(input, func(t *testing.T) {
+					red := renderDiffusePointSpotAlphaFixture(t, lightKind, input, "#ff0000")
+					blue := renderDiffusePointSpotAlphaFixture(t, lightKind, input, "#0000ff")
+					if !bytes.Equal(red, blue) {
+						t.Fatalf("%s diffuse Lighting with %s input changed when only source RGB changed", lightKind, input)
+					}
+				})
+			}
+		})
+	}
+}
+
+func TestSVGFilterDiffusePointAndSpotLightingSourceGraphicSourceAlphaEquivalent(t *testing.T) {
+	for _, lightKind := range []string{"fePointLight", "feSpotLight"} {
+		t.Run(lightKind, func(t *testing.T) {
+			sourceGraphic := renderDiffusePointSpotAlphaFixture(t, lightKind, "SourceGraphic", "#40a0e0")
+			sourceAlpha := renderDiffusePointSpotAlphaFixture(t, lightKind, "SourceAlpha", "#40a0e0")
+			if !bytes.Equal(sourceGraphic, sourceAlpha) {
+				t.Fatalf("%s diffuse Lighting output from SourceGraphic and SourceAlpha should match for identical source alpha", lightKind)
+			}
+			visible := false
+			for i := 3; i < len(sourceAlpha); i += 4 {
+				if sourceAlpha[i] != 0 {
+					visible = true
+					break
+				}
+			}
+			if !visible {
+				t.Fatalf("%s diffuse Lighting fixture produced no visible output", lightKind)
+			}
+		})
+	}
+}
+
+// Source: filter_lighting_preflight_test.go
+func TestSVGFilterLightingValidationRunsBeforeEmptyRegionSkip(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8">
+		<defs><filter id="f" x="0" y="0" width="0" height="0">
+			<feDiffuseLighting surfaceScale="NaN"><fePointLight x="1"/></feDiffuseLighting>
+		</filter></defs>
+		<rect width="4" height="4" fill="red" filter="url(#f)"/>
+	</svg>`)
+	opts := DefaultOptions()
+	opts.Width, opts.Height = 8, 8
+	_, err := Render(src, opts)
+	if err == nil || !strings.Contains(err.Error(), "surfaceScale") {
+		t.Fatalf("Render error = %v, want lighting surfaceScale validation even for empty region", err)
+	}
+}
+
+
+func TestSVGFilterLightingSnapshotUsesTemporarySurfaceBudget(t *testing.T) {
+	for _, primitiveName := range []string{"feDiffuseLighting", "feSpecularLighting"} {
+		t.Run(primitiveName, func(t *testing.T) {
+			primitive := &svgNode{
+				name: primitiveName,
+				attrs: map[string]string{"lighting-color": "#ffffff"},
+				children: []*svgNode{{
+					name: "feDistantLight",
+					attrs: map[string]string{"azimuth": "0", "elevation": "90"},
+				}},
+			}
+			filter := &svgNode{
+				name: "filter",
+				attrs: map[string]string{
+					"filterUnits": "userSpaceOnUse",
+					"x": "0", "y": "0", "width": "2", "height": "2",
+				},
+				children: []*svgNode{primitive},
+			}
+			target := &svgNode{name: "rect", attrs: map[string]string{
+				"width": "2", "height": "2", "fill": "red",
+			}}
+			dst := image.NewRGBA(image.Rect(0, 0, 2, 2))
+			for i := range dst.Pix {
+				dst.Pix[i] = byte(i*7 + 3)
+			}
+			before := append([]byte(nil), dst.Pix...)
+			// SourceGraphic and the lighting output consume eight pixels.
+			// The snapshot is a third surface and must be rejected.
+			baseline := int64(maxTemporarySurfacePixels) - 8
+			budget := &temporarySurfaceBudget{
+				usedPixels: baseline,
+				filterStack: make(map[string]bool),
+			}
+			err := applySVGFilter(
+				dst, target, svgStyle{}, identity(), nil, nil,
+				map[string]*svgNode{"lighting": filter},
+				make(map[string]bool), make(map[string]bool), budget, "lighting",
+			)
+			if err != ErrTemporaryPixelLimit {
+				t.Fatalf("applySVGFilter() error = %v, want ErrTemporaryPixelLimit", err)
+			}
+			if !bytes.Equal(dst.Pix, before) {
+				t.Fatal("destination changed after lighting snapshot budget rejection")
+			}
+			if got := budget.usedPixels; got != baseline {
+				t.Fatalf("temporary pixel budget after failure = %d, want baseline %d", got, baseline)
+			}
+			if len(budget.filterStack) != 0 {
+				t.Fatalf("filter stack after failure = %v, want empty", budget.filterStack)
+			}
+		})
+	}
+}
+
+
+func TestSVGFilterLightingSnapshotReleasesTemporarySurfaceBudget(t *testing.T) {
+	for _, primitiveName := range []string{"feDiffuseLighting", "feSpecularLighting"} {
+		t.Run(primitiveName, func(t *testing.T) {
+			primitive := &svgNode{
+				name: primitiveName,
+				attrs: map[string]string{"lighting-color": "#ffffff"},
+				children: []*svgNode{{
+					name: "feDistantLight",
+					attrs: map[string]string{"azimuth": "0", "elevation": "90"},
+				}},
+			}
+			filter := &svgNode{
+				name: "filter",
+				attrs: map[string]string{
+					"filterUnits": "userSpaceOnUse",
+					"x": "0", "y": "0", "width": "2", "height": "2",
+				},
+				children: []*svgNode{primitive},
+			}
+			target := &svgNode{name: "rect", attrs: map[string]string{
+				"width": "2", "height": "2", "fill": "red",
+			}}
+			dst := image.NewRGBA(image.Rect(0, 0, 2, 2))
+			baseline := int64(maxTemporarySurfacePixels) - 12
+			budget := &temporarySurfaceBudget{
+				usedPixels: baseline,
+				filterStack: make(map[string]bool),
+			}
+			if err := applySVGFilter(
+				dst, target, svgStyle{}, identity(), nil, nil,
+				map[string]*svgNode{"lighting": filter},
+				make(map[string]bool), make(map[string]bool), budget, "lighting",
+			); err != nil {
+				t.Fatalf("applySVGFilter() = %v", err)
+			}
+			if got := budget.usedPixels; got != baseline {
+				t.Fatalf("temporary pixel budget after success = %d, want baseline %d", got, baseline)
+			}
+			if len(budget.filterStack) != 0 {
+				t.Fatalf("filter stack after success = %v, want empty", budget.filterStack)
+			}
+			if got := dst.RGBAAt(0, 0); got.A == 0 {
+				t.Fatalf("lighting output = %#v, want visible output", got)
+			}
+		})
+	}
+}
+
+// Source: filter_lighting_property_inheritance_test.go
+func TestSVGFilterLightingColorInterpolationInheritance(t *testing.T) {
+	validLight := func() *svgNode {
+		return &svgNode{name: "feDiffuseLighting", children: []*svgNode{{name: "feDistantLight"}}}
+	}
+	filter := func(attrs map[string]string) *svgNode {
+		return &svgNode{name: "filter", attrs: attrs}
+	}
+	tests := []struct {
+		name string
+		primitiveAttrs map[string]string
+		filterAttrs map[string]string
+		inherited []string
+		want string
+		wantErr bool
+	}{
+		{name: "default linearRGB", want: "linearRGB"},
+		{name: "filter presentation attribute sRGB", filterAttrs: map[string]string{"color-interpolation-filters": "sRGB"}, want: "sRGB"},
+		{name: "filter style declaration sRGB", filterAttrs: map[string]string{"style": "color-interpolation-filters: sRGB"}, want: "sRGB"},
+		{name: "primitive style overrides filter", primitiveAttrs: map[string]string{"style": "color-interpolation-filters: linearRGB"}, filterAttrs: map[string]string{"color-interpolation-filters": "sRGB"}, want: "linearRGB"},
+		{name: "primitive initial resets inherited filter", primitiveAttrs: map[string]string{"color-interpolation-filters": "initial"}, filterAttrs: map[string]string{"color-interpolation-filters": "sRGB"}, want: "linearRGB"},
+		{name: "primitive unset inherits filter", primitiveAttrs: map[string]string{"color-interpolation-filters": "unset"}, filterAttrs: map[string]string{"color-interpolation-filters": "sRGB"}, want: "sRGB"},
+		{name: "primitive inherit inherits filter", primitiveAttrs: map[string]string{"color-interpolation-filters": "inherit"}, filterAttrs: map[string]string{"color-interpolation-filters": "sRGB"}, want: "sRGB"},
+		{name: "filter unset falls through to ancestor", filterAttrs: map[string]string{"color-interpolation-filters": "unset"}, inherited: []string{"sRGB"}, want: "sRGB"},
+		{name: "primitive unset inherits ancestor through filter", primitiveAttrs: map[string]string{"color-interpolation-filters": "unset"}, inherited: []string{"sRGB"}, want: "sRGB"},
+		{name: "primitive invalid value rejected", primitiveAttrs: map[string]string{"color-interpolation-filters": "display-p3"}, wantErr: true},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			primitive := validLight()
+			primitive.attrs = tt.primitiveAttrs
+			got, err := filterColorInterpolation(primitive, filter(tt.filterAttrs), tt.inherited...)
+			if tt.wantErr {
+				if err == nil { t.Fatal("expected invalid color-interpolation-filters to fail") }
+				return
+			}
+			if err != nil { t.Fatalf("filterColorInterpolation() error = %v", err) }
+			if got != tt.want { t.Fatalf("filterColorInterpolation() = %q, want %q", got, tt.want) }
+		})
+	}
+}
+
+func TestSVGFilterLightingColorParsing(t *testing.T) {
+	tests := []struct {
+		name string
+		value string
+		want string
+		wantErr bool
+	}{
+		{name: "default white", want: "white"},
+		{name: "named color", value: "rebeccapurple", want: "rebeccapurple"},
+		{name: "six digit hex", value: "#336699", want: "#336699"},
+		{name: "eight digit hex alpha", value: "#33669980", want: "#33669980"},
+		{name: "invalid color", value: "not-a-color", wantErr: true},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			attrs := map[string]string{}
+			if tt.value != "" { attrs["lighting-color"] = tt.value }
+			primitive := &svgNode{
+				name: "feDiffuseLighting",
+				attrs: attrs,
+				children: []*svgNode{{name: "feDistantLight"}},
+			}
+			got, err := parseSVGFilterLighting(primitive)
+			if tt.wantErr {
+				if err == nil { t.Fatal("expected invalid lighting-color to fail") }
+				return
+			}
+			if err != nil { t.Fatalf("parseSVGFilterLighting() error = %v", err) }
+			if got.lightingColor != tt.want { t.Fatalf("lightingColor = %q, want %q", got.lightingColor, tt.want) }
+		})
+	}
+}
+
+// Source: filter_lighting_render_test.go
+func TestSVGFilterDiffuseLightingFlatSurfaceProducesOpaqueLightColor(t *testing.T) {
+	src := image.NewRGBA(image.Rect(0, 0, 3, 3))
+	for y := 0; y < 3; y++ {
+		for x := 0; x < 3; x++ {
+			i := src.PixOffset(x, y)
+			// RGB is deliberately unrelated to the expected light color:
+			// only alpha is the SVG lighting height field.
+			src.Pix[i], src.Pix[i+1], src.Pix[i+2], src.Pix[i+3] = 12, 80, 190, 255
+		}
+	}
+	dst := image.NewRGBA(src.Bounds())
+	parameters := svgFilterLightingParameters{
+		surfaceScale: 1, diffuseConstant: 1,
+		kernelUnitX: 1, kernelUnitY: 1,
+		lightingColor: "#ff8040",
+		light: svgFilterLightSource{kind: "feDistantLight", values: map[string]float64{"azimuth": 0, "elevation": 90}},
+	}
+	if err := renderSVGFilterDiffuseLighting(dst, src, parameters, identity(), "sRGB"); err != nil {
+		t.Fatal(err)
+	}
+	i := dst.PixOffset(1, 1)
+	if got := dst.Pix[i : i+4]; got[0] != 255 || got[1] != 128 || got[2] != 64 || got[3] != 255 {
+		t.Fatalf("flat surface output = %v, want [255 128 64 255]", got)
+	}
+}
+
+func TestSVGFilterDiffuseLightingBackFacingSurfaceIsOpaqueBlack(t *testing.T) {
+	src := image.NewRGBA(image.Rect(0, 0, 2, 2))
+	for i := 3; i < len(src.Pix); i += 4 {
+		src.Pix[i] = 255
+	}
+	dst := image.NewRGBA(src.Bounds())
+	parameters := svgFilterLightingParameters{
+		surfaceScale: 1, diffuseConstant: 1,
+		kernelUnitX: 1, kernelUnitY: 1, lightingColor: "white",
+		light: svgFilterLightSource{kind: "feDistantLight", values: map[string]float64{"azimuth": 0, "elevation": -90}},
+	}
+	if err := renderSVGFilterDiffuseLighting(dst, src, parameters, identity(), "sRGB"); err != nil {
+		t.Fatal(err)
+	}
+	for y := 0; y < 2; y++ {
+		for x := 0; x < 2; x++ {
+			i := dst.PixOffset(x, y)
+			if got := dst.Pix[i : i+4]; got[0] != 0 || got[1] != 0 || got[2] != 0 || got[3] != 255 {
+				t.Fatalf("back-facing pixel (%d,%d) = %v, want opaque black", x, y, got)
+			}
+		}
+	}
+}
+
+func TestSVGFilterDiffuseLightingUsesPointLight(t *testing.T) {
+	src := image.NewRGBA(image.Rect(0, 0, 3, 3))
+	for i := 3; i < len(src.Pix); i += 4 {
+		src.Pix[i] = 255
+	}
+	dst := image.NewRGBA(src.Bounds())
+	parameters := svgFilterLightingParameters{
+		surfaceScale: 1, diffuseConstant: 1,
+		kernelUnitX: 1, kernelUnitY: 1, lightingColor: "white",
+		light: svgFilterLightSource{kind: "fePointLight", values: map[string]float64{"x": 1.5, "y": 1.5, "z": 10}},
+	}
+	if err := renderSVGFilterDiffuseLighting(dst, src, parameters, identity(), "sRGB"); err != nil {
+		t.Fatal(err)
+	}
+	i := dst.PixOffset(1, 1)
+	if dst.Pix[i+3] != 255 || dst.Pix[i] == 0 {
+		t.Fatalf("point-lit center pixel = %v, want an opaque illuminated pixel", dst.Pix[i:i+4])
+	}
+}
+
+func TestSVGFilterDiffuseLightingRendersThroughFilterPipeline(t *testing.T) {
+	source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8">
+		<defs><filter id="light">
+			<feDiffuseLighting surfaceScale="1" diffuseConstant="1" lighting-color="#ff8040">
+				<feDistantLight azimuth="0" elevation="90"/>
+			</feDiffuseLighting>
+		</filter></defs>
+		<rect x="1" y="1" width="6" height="6" fill="#102030" filter="url(#light)"/>
+	</svg>`)
+	opts := DefaultOptions()
+	opts.Width, opts.Height = 8, 8
+	got, err := Render(source, opts)
+	if err != nil {
+		t.Fatalf("Render diffuse-lighting filter: %v", err)
+	}
+	pixel := got.RGBAAt(4, 4)
+	if pixel.R != 255 || pixel.G < 126 || pixel.G > 130 || pixel.B < 62 || pixel.B > 66 || pixel.A != 255 {
+		t.Fatalf("diffuse-lit center pixel = %#v, want opaque #ff8040", pixel)
+	}
+}
+
+func TestSVGFilterDiffuseLightingSpotLightAndLinearRGB(t *testing.T) {
+	src := image.NewRGBA(image.Rect(0, 0, 3, 3))
+	for i := 3; i < len(src.Pix); i += 4 {
+		src.Pix[i] = 255
+	}
+	parameters := svgFilterLightingParameters{
+		surfaceScale: 1, diffuseConstant: 0.5,
+		kernelUnitX: 1, kernelUnitY: 1, lightingColor: "#808080",
+		light: svgFilterLightSource{kind: "feSpotLight", values: map[string]float64{
+			"x": 1.5, "y": 1.5, "z": 10,
+			"pointsAtX": 1.5, "pointsAtY": 1.5, "pointsAtZ": 0,
+			"specularExponent": 1,
+		}},
+	}
+	srgb := image.NewRGBA(src.Bounds())
+	if err := renderSVGFilterDiffuseLighting(srgb, src, parameters, identity(), "sRGB"); err != nil {
+		t.Fatal(err)
+	}
+	linear := image.NewRGBA(src.Bounds())
+	if err := renderSVGFilterDiffuseLighting(linear, src, parameters, identity(), "linearRGB"); err != nil {
+		t.Fatal(err)
+	}
+	si, li := srgb.PixOffset(1, 1), linear.PixOffset(1, 1)
+	if srgb.Pix[si+3] != 255 || srgb.Pix[si] < 63 || srgb.Pix[si] > 65 {
+		t.Fatalf("sRGB spot-light red = %d (alpha %d), want approximately 64/255", srgb.Pix[si], srgb.Pix[si+3])
+	}
+	if linear.Pix[li+3] != 255 || linear.Pix[li] < 91 || linear.Pix[li] > 95 {
+		t.Fatalf("linearRGB spot-light red = %d (alpha %d), want approximately 93/255", linear.Pix[li], linear.Pix[li+3])
+	}
+}
+
+ 
+func TestSVGFilterDiffuseLightingUsesAlphaDerivedSurfaceHeightForPointLight(t *testing.T) {
+	src := image.NewRGBA(image.Rect(0, 0, 3, 3))
+	for i := 3; i < len(src.Pix); i += 4 {
+		src.Pix[i] = 255
+	}
+	dst := image.NewRGBA(src.Bounds())
+	parameters := svgFilterLightingParameters{
+		surfaceScale: 1, diffuseConstant: 1,
+		kernelUnitX: 1, kernelUnitY: 1, lightingColor: "white",
+		// At the center pixel the light vector is (1,0,1) only when
+		// the surface point's alpha-derived z coordinate is included.
+		light: svgFilterLightSource{kind: "fePointLight", values: map[string]float64{
+			"x": 2.5, "y": 1.5, "z": 2,
+		}},
+	}
+	if err := renderSVGFilterDiffuseLighting(dst, src, parameters, identity(), "sRGB"); err != nil {
+		t.Fatal(err)
+	}
+	got := dst.Pix[dst.PixOffset(1, 1)]
+	want := uint8(math.Round(255 / math.Sqrt2))
+	if delta := int(got) - int(want); delta < -1 || delta > 1 {
+		t.Fatalf("point-lit center red = %d, want %d from 3D surface vector (1,0,1)", got, want)
+	}
+}
+
+ 
+func TestSVGFilterDiffuseLightingAppliesSpotLightLimitingCone(t *testing.T) {
+	src := image.NewRGBA(image.Rect(0, 0, 5, 5))
+	for i := 3; i < len(src.Pix); i += 4 {
+		src.Pix[i] = 255
+	}
+	dst := image.NewRGBA(src.Bounds())
+	parameters := svgFilterLightingParameters{
+		surfaceScale: 1, diffuseConstant: 1,
+		kernelUnitX: 1, kernelUnitY: 1, lightingColor: "white",
+		light: svgFilterLightSource{kind: "feSpotLight", values: map[string]float64{
+			"x": 2.5, "y": 2.5, "z": 10,
+			"pointsAtX": 2.5, "pointsAtY": 2.5, "pointsAtZ": 0,
+			"specularExponent": 1, "limitingConeAngle": 2,
+		}},
+	}
+	if err := renderSVGFilterDiffuseLighting(dst, src, parameters, identity(), "sRGB"); err != nil {
+		t.Fatal(err)
+	}
+	center := dst.Pix[dst.PixOffset(2, 2):]
+	adjacent := dst.Pix[dst.PixOffset(3, 2):]
+	if center[0] == 0 || center[3] != 255 {
+		t.Fatalf("on-axis spot sample = %v, want opaque illumination", center[:4])
+	}
+	if adjacent[0] != 0 || adjacent[1] != 0 || adjacent[2] != 0 || adjacent[3] != 255 {
+		t.Fatalf("outside-cone spot sample = %v, want opaque black", adjacent[:4])
+	}
+}
+
+
+func TestSVGFilterDiffuseLightingRejectsSingularTransformBeforeMutatingOutput(t *testing.T) {
+	src := image.NewRGBA(image.Rect(0, 0, 2, 2))
+	dst := image.NewRGBA(src.Bounds())
+	for i := range dst.Pix {
+		dst.Pix[i] = 0x5a
+	}
+	parameters := svgFilterLightingParameters{
+		surfaceScale: 1, diffuseConstant: 1,
+		kernelUnitX: 1, kernelUnitY: 1, lightingColor: "white",
+		light: svgFilterLightSource{kind: "feDistantLight", values: map[string]float64{"azimuth": 0, "elevation": 90}},
+	}
+	singular := matrix{a: 1, b: 2, c: 2, d: 4}
+	if err := renderSVGFilterDiffuseLighting(dst, src, parameters, singular, "sRGB"); err == nil {
+		t.Fatal("expected singular lighting transform to be rejected")
+	}
+	for i, value := range dst.Pix {
+		if value != 0x5a {
+			t.Fatalf("destination byte %d changed to %d after transform validation failed", i, value)
+		}
+	}
+}
+
+
+func TestSVGFilterDiffuseLightingRejectsInvalidSamplingBeforeMutatingOutput(t *testing.T) {
+	src := image.NewRGBA(image.Rect(0, 0, 2, 2))
+	dst := image.NewRGBA(src.Bounds())
+	for i := range dst.Pix { dst.Pix[i] = 0x6b }
+	parameters := svgFilterLightingParameters{
+		surfaceScale: math.NaN(), diffuseConstant: 1,
+		kernelUnitX: 1, kernelUnitY: 1, lightingColor: "white",
+		light: svgFilterLightSource{kind: "feDistantLight", values: map[string]float64{"azimuth": 0, "elevation": 90}},
+	}
+	if err := renderSVGFilterDiffuseLighting(dst, src, parameters, identity(), "sRGB"); err == nil {
+		t.Fatal("expected non-finite surfaceScale to be rejected")
+	}
+	for i, value := range dst.Pix {
+		if value != 0x6b { t.Fatalf("destination byte %d changed to %d after preflight failure", i, value) }
+	}
+}
+
+func TestSVGFilterSpotLightSpecularExponentRange(t *testing.T) {
+	// feSpotLight/@specularExponent is an unrestricted finite number (spot
+	// focus exponent); only feSpecularLighting/@specularExponent has the
+	// normative [1,128] range. Non-finite values must still be rejected.
+	for _, tc := range []struct {
+		name string
+		value string
+		wantErr bool
+	}{
+		{name: "minimum", value: "1"},
+		{name: "maximum", value: "128"},
+		{name: "below one", value: "0"},
+		{name: "above maximum", value: "129"},
+		{name: "non-finite", value: "NaN", wantErr: true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			primitive := &svgNode{
+				name: "feDiffuseLighting",
+				attrs: map[string]string{"lighting-color": "white"},
+				children: []*svgNode{{
+					name: "feSpotLight",
+					attrs: map[string]string{
+						"x": "0", "y": "0", "z": "10",
+						"pointsAtX": "0", "pointsAtY": "0", "pointsAtZ": "0",
+						"specularExponent": tc.value,
+					},
+				}},
+			}
+			_, err := parseSVGFilterLighting(primitive)
+			if (err != nil) != tc.wantErr {
+				t.Fatalf("parseSVGFilterLighting(specularExponent=%s) error = %v, wantErr %v", tc.value, err, tc.wantErr)
+			}
+		})
+	}
+}
+
+func TestSVGFilterDiffuseLightingRejectsInvalidSpotlightBeforeMutatingOutput(t *testing.T) {
+	src := image.NewRGBA(image.Rect(0, 0, 2, 2))
+	dst := image.NewRGBA(src.Bounds())
+	for i := range dst.Pix { dst.Pix[i] = 0x6b }
+	parameters := svgFilterLightingParameters{
+		surfaceScale: 1, diffuseConstant: 1,
+		kernelUnitX: 1, kernelUnitY: 1, lightingColor: "white",
+		light: svgFilterLightSource{kind: "feSpotLight", values: map[string]float64{
+			"x": 0, "y": 0, "z": 10, "pointsAtX": 0, "pointsAtY": 0, "pointsAtZ": 0,
+			"specularExponent": math.NaN(),
+		}},
+	}
+	if err := renderSVGFilterDiffuseLighting(dst, src, parameters, identity(), "sRGB"); err == nil {
+		t.Fatal("expected invalid spotlight exponent to be rejected")
+	}
+	for i, value := range dst.Pix {
+		if value != 0x6b { t.Fatalf("destination byte %d changed to %d after preflight failure", i, value) }
+	}
+}
+
+
+func TestSVGFilterDiffuseLightingRejectsNonFiniteValuesBeforeMutatingOutput(t *testing.T) {
+	cases := []struct {
+		name string
+		parameters svgFilterLightingParameters
+	}{
+		{name: "diffuse constant", parameters: svgFilterLightingParameters{
+			surfaceScale: 1, diffuseConstant: math.NaN(), kernelUnitX: 1, kernelUnitY: 1,
+			lightingColor: "white", light: svgFilterLightSource{kind: "feDistantLight", values: map[string]float64{"azimuth": 0, "elevation": 90}},
+		}},
+		{name: "point-light coordinate", parameters: svgFilterLightingParameters{
+			surfaceScale: 1, diffuseConstant: 1, kernelUnitX: 1, kernelUnitY: 1,
+			lightingColor: "white", light: svgFilterLightSource{kind: "fePointLight", values: map[string]float64{"x": math.NaN(), "y": 1, "z": 10}},
+		}},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			src := image.NewRGBA(image.Rect(0, 0, 2, 2))
+			dst := image.NewRGBA(src.Bounds())
+			for i := range dst.Pix { dst.Pix[i] = 0x73 }
+			if err := renderSVGFilterDiffuseLighting(dst, src, tc.parameters, identity(), "sRGB"); err == nil {
+				t.Fatal("expected invalid lighting value to be rejected")
+			}
+			for i, value := range dst.Pix {
+				if value != 0x73 { t.Fatalf("destination byte %d changed to %d after preflight failure", i, value) }
+			}
+		})
+	}
+}
+
+
+func TestSVGFilterDiffuseLightingSnapshotsAliasedSource(t *testing.T) {
+	inPlace := image.NewRGBA(image.Rect(0, 0, 5, 5))
+	for y := 0; y < 5; y++ {
+		for x := 0; x < 5; x++ {
+			i := inPlace.PixOffset(x, y)
+			inPlace.Pix[i], inPlace.Pix[i+1], inPlace.Pix[i+2] = byte(x*31), byte(y*29), 90
+			inPlace.Pix[i+3] = byte(40 + x*25 + y*15)
+		}
+	}
+	parameters := svgFilterLightingParameters{
+		surfaceScale: 2, diffuseConstant: 1, kernelUnitX: 1, kernelUnitY: 1,
+		lightingColor: "#d08040",
+		light: svgFilterLightSource{kind: "fePointLight", values: map[string]float64{"x": 2.5, "y": 2.5, "z": 12}},
+	}
+	referenceSource := cloneSVGFilterLightingSource(inPlace)
+	want := image.NewRGBA(inPlace.Bounds())
+	if err := renderSVGFilterDiffuseLighting(want, referenceSource, parameters, identity(), "sRGB"); err != nil {
+		t.Fatal(err)
+	}
+	if err := renderSVGFilterDiffuseLighting(inPlace, inPlace, parameters, identity(), "sRGB"); err != nil {
+		t.Fatal(err)
+	}
+	for i, value := range want.Pix {
+		if inPlace.Pix[i] != value {
+			t.Fatalf("in-place output byte %d = %d, want independent-source result %d", i, inPlace.Pix[i], value)
+		}
+	}
+}
+
+
+func TestSVGFilterDiffuseLightingHandlesOverlappingSubImages(t *testing.T) {
+	backing := image.NewRGBA(image.Rect(0, 0, 8, 5))
+	for y := 0; y < 5; y++ {
+		for x := 0; x < 8; x++ {
+			i := backing.PixOffset(x, y)
+			backing.Pix[i], backing.Pix[i+1], backing.Pix[i+2] = byte(x*11), byte(y*17), 80
+			backing.Pix[i+3] = byte(25 + x*19 + y*13)
+		}
+	}
+	source := backing.SubImage(image.Rect(0, 0, 6, 5)).(*image.RGBA)
+	destination := backing.SubImage(image.Rect(2, 0, 8, 5)).(*image.RGBA)
+	parameters := svgFilterLightingParameters{
+		surfaceScale: 2, diffuseConstant: 1, kernelUnitX: 1, kernelUnitY: 1,
+		lightingColor: "#c08040",
+		light: svgFilterLightSource{kind: "fePointLight", values: map[string]float64{"x": 3, "y": 2.5, "z": 12}},
+	}
+	referenceSource := cloneSVGFilterLightingSource(source)
+	want := image.NewRGBA(destination.Bounds())
+	if err := renderSVGFilterDiffuseLighting(want, referenceSource, parameters, identity(), "sRGB"); err != nil {
+		t.Fatal(err)
+	}
+	if err := renderSVGFilterDiffuseLighting(destination, source, parameters, identity(), "sRGB"); err != nil {
+		t.Fatal(err)
+	}
+	bounds := destination.Bounds().Intersect(source.Bounds())
+	for y := bounds.Min.Y; y < bounds.Max.Y; y++ {
+		for x := bounds.Min.X; x < bounds.Max.X; x++ {
+			got := destination.Pix[destination.PixOffset(x, y):]
+			expected := want.Pix[want.PixOffset(x, y):]
+			for channel := 0; channel < 4; channel++ {
+				if got[channel] != expected[channel] {
+					t.Fatalf("pixel (%d,%d) channel %d = %d, want %d", x, y, channel, got[channel], expected[channel])
+				}
+			}
+		}
+	}
+}
+
+
+func TestCloneSVGFilterLightingSourcePreservesNonZeroSubImageBounds(t *testing.T) {
+	parent := image.NewRGBA(image.Rect(-5, 7, 3, 12))
+	for y := parent.Bounds().Min.Y; y < parent.Bounds().Max.Y; y++ {
+		for x := parent.Bounds().Min.X; x < parent.Bounds().Max.X; x++ {
+			i := parent.PixOffset(x, y)
+			parent.Pix[i], parent.Pix[i+1], parent.Pix[i+2], parent.Pix[i+3] = byte(x+9), byte(y*3), byte(x-y), byte((x+5)*(y-4))
+		}
+	}
+	source := parent.SubImage(image.Rect(-3, 8, 2, 11)).(*image.RGBA)
+	snapshot := cloneSVGFilterLightingSource(source)
+	if got, want := snapshot.Bounds(), source.Bounds(); got != want {
+		t.Fatalf("snapshot bounds = %v, want %v", got, want)
+	}
+	if snapshot.Stride != snapshot.Bounds().Dx()*4 {
+		t.Fatalf("snapshot stride = %d, want compact stride %d", snapshot.Stride, snapshot.Bounds().Dx()*4)
+	}
+	for y := source.Bounds().Min.Y; y < source.Bounds().Max.Y; y++ {
+		for x := source.Bounds().Min.X; x < source.Bounds().Max.X; x++ {
+			got := snapshot.Pix[snapshot.PixOffset(x, y):]
+			want := source.Pix[source.PixOffset(x, y):]
+			for channel := 0; channel < 4; channel++ {
+				if got[channel] != want[channel] {
+					t.Fatalf("pixel (%d,%d) channel %d = %d, want %d", x, y, channel, got[channel], want[channel])
+				}
+			}
+		}
+	}
+}
+
+
+func TestSVGFilterDiffuseLightingClampsAfterMultiplyingLightColor(t *testing.T) {
+	src := image.NewRGBA(image.Rect(0, 0, 3, 3))
+	for i := 3; i < len(src.Pix); i += 4 {
+		src.Pix[i] = 255
+	}
+	dst := image.NewRGBA(src.Bounds())
+	parameters := svgFilterLightingParameters{
+		surfaceScale: 1, diffuseConstant: 2,
+		kernelUnitX: 1, kernelUnitY: 1, lightingColor: "#808080",
+		light: svgFilterLightSource{kind: "feDistantLight", values: map[string]float64{"azimuth": 0, "elevation": 90}},
+	}
+	if err := renderSVGFilterDiffuseLighting(dst, src, parameters, identity(), "sRGB"); err != nil {
+		t.Fatal(err)
+	}
+	got := dst.Pix[dst.PixOffset(1, 1):]
+	if got[0] != 255 || got[1] != 255 || got[2] != 255 || got[3] != 255 {
+		t.Fatalf("diffuse output with diffuseConstant > 1 = %v, want saturated opaque white", got[:4])
+	}
+}
+
+
+func TestSVGFilterDiffusePointLightHasNoDistanceAttenuation(t *testing.T) {
+	src := image.NewRGBA(image.Rect(0, 0, 3, 3))
+	for i := 3; i < len(src.Pix); i += 4 { src.Pix[i] = 255 }
+	render := func(z float64) []byte {
+		dst := image.NewRGBA(src.Bounds())
+		parameters := svgFilterLightingParameters{
+			surfaceScale: 1, diffuseConstant: 1,
+			kernelUnitX: 1, kernelUnitY: 1, lightingColor: "white",
+			light: svgFilterLightSource{kind: "fePointLight", values: map[string]float64{"x": 1.5, "y": 1.5, "z": z}},
+		}
+		if err := renderSVGFilterDiffuseLighting(dst, src, parameters, identity(), "sRGB"); err != nil { t.Fatal(err) }
+		i := dst.PixOffset(1, 1)
+		return append([]byte(nil), dst.Pix[i:i+4]...)
+	}
+	near, far := render(10), render(20)
+	if string(near) != string(far) {
+		t.Fatalf("point-light output changed with distance along the same ray: near=%v far=%v", near, far)
+	}
+}
+
+
+func TestSVGFilterDiffuseLightingTransformsPointAndSpotCoordinates(t *testing.T) {
+	src := image.NewRGBA(image.Rect(0, 0, 5, 5))
+	for i := 3; i < len(src.Pix); i += 4 { src.Pix[i] = 255 }
+	transform := matrix{a: 1.7, b: 0.4, c: -0.6, d: 1.3, e: 2.5, f: -1.25}
+	lightX, lightY := transform.point(2.5, 2.5)
+	targetX, targetY := transform.point(1.5, 2.0)
+	cases := []struct {
+		name string
+		light svgFilterLightSource
+		identityLight svgFilterLightSource
+	}{
+		{
+			name: "point",
+			light: svgFilterLightSource{kind: "fePointLight", values: map[string]float64{"x": 2.5, "y": 2.5, "z": 9}},
+			identityLight: svgFilterLightSource{kind: "fePointLight", values: map[string]float64{"x": lightX, "y": lightY, "z": 9}},
+		},
+		{
+			name: "spot",
+			light: svgFilterLightSource{kind: "feSpotLight", values: map[string]float64{
+				"x": 2.5, "y": 2.5, "z": 9, "pointsAtX": 1.5, "pointsAtY": 2.0, "pointsAtZ": 0,
+				"specularExponent": 3, "limitingConeAngle": 80,
+			}},
+			identityLight: svgFilterLightSource{kind: "feSpotLight", values: map[string]float64{
+				"x": lightX, "y": lightY, "z": 9, "pointsAtX": targetX, "pointsAtY": targetY, "pointsAtZ": 0,
+				"specularExponent": 3, "limitingConeAngle": 80,
+			}},
+		},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			render := func(light svgFilterLightSource, transform matrix) *image.RGBA {
+				dst := image.NewRGBA(src.Bounds())
+				parameters := svgFilterLightingParameters{
+					surfaceScale: 1, diffuseConstant: 1, kernelUnitX: 1, kernelUnitY: 1,
+					lightingColor: "#d0b080", light: light,
+				}
+				if err := renderSVGFilterDiffuseLighting(dst, src, parameters, transform, "sRGB"); err != nil { t.Fatal(err) }
+				return dst
+			}
+			got, want := render(tc.light, transform), render(tc.identityLight, identity())
+			// Compare the center pixel: its full Sobel support lies inside the
+			// opaque fixture, so this assertion isolates light-coordinate
+			// transformation from edge-normal sampling behavior.
+			x, y := 2, 2
+			gi, wi := got.PixOffset(x,y), want.PixOffset(x,y)
+			for c := 0; c < 4; c++ {
+				if got.Pix[gi+c] != want.Pix[wi+c] {
+					t.Fatalf("center pixel channel %d = %d, want %d from equivalent device-space light", c,got.Pix[gi+c],want.Pix[wi+c])
+				}
+			}
+		})
+	}
+}
+
+
+func TestSVGFilterDiffuseLightingTransformsPointAndSpotCoordinatesAcrossAffineCases(t *testing.T) {
+	src := image.NewRGBA(image.Rect(0, 0, 7, 7))
+	for i := 3; i < len(src.Pix); i += 4 {
+		src.Pix[i] = 255
+	}
+	transforms := []struct {
+		name string
+		matrix matrix
+	}{
+		{name: "quarter-turn rotation", matrix: matrix{a: 0, b: 1, c: -1, d: 0, e: 7, f: 0}},
+		{name: "reflection", matrix: matrix{a: -1, d: 1, e: 7, f: 0}},
+		{name: "shear and non-uniform scale", matrix: matrix{a: 1.5, b: 0.25, c: 0.75, d: 2, e: -1, f: 0.5}},
+	}
+	for _, transformCase := range transforms {
+		for _, kind := range []string{"fePointLight", "feSpotLight"} {
+			t.Run(transformCase.name+"/"+kind, func(t *testing.T) {
+				transform := transformCase.matrix
+				lightX, lightY := transform.point(3.5, 3.5)
+				targetX, targetY := transform.point(2.5, 2.5)
+				values := map[string]float64{"x": 3.5, "y": 3.5, "z": 11}
+				deviceValues := map[string]float64{"x": lightX, "y": lightY, "z": 11}
+				if kind == "feSpotLight" {
+					values["pointsAtX"], values["pointsAtY"], values["pointsAtZ"] = 2.5, 2.5, 1
+					values["specularExponent"], values["limitingConeAngle"] = 4, 75
+					deviceValues["pointsAtX"], deviceValues["pointsAtY"], deviceValues["pointsAtZ"] = targetX, targetY, 1
+					deviceValues["specularExponent"], deviceValues["limitingConeAngle"] = 4, 75
+				}
+				render := func(lightValues map[string]float64, ctm matrix) *image.RGBA {
+					dst := image.NewRGBA(src.Bounds())
+					parameters := svgFilterLightingParameters{
+						surfaceScale: 1, diffuseConstant: 1, kernelUnitX: 1, kernelUnitY: 1,
+						lightingColor: "#d0b080",
+						light: svgFilterLightSource{kind: kind, values: lightValues},
+					}
+					if err := renderSVGFilterDiffuseLighting(dst, src, parameters, ctm, "sRGB"); err != nil {
+						t.Fatal(err)
+					}
+					return dst
+				}
+				got := render(values, transform)
+				want := render(deviceValues, identity())
+				center := image.Pt(3, 3)
+				gi, wi := got.PixOffset(center.X, center.Y), want.PixOffset(center.X, center.Y)
+				for channel := 0; channel < 4; channel++ {
+					if got.Pix[gi+channel] != want.Pix[wi+channel] {
+						t.Fatalf("center pixel channel %d = %d, want %d for equivalent device-space light", channel, got.Pix[gi+channel], want.Pix[wi+channel])
+					}
+				}
+			})
+		}
+	}
+}
+
+
+func TestSVGFilterSpecularLightingTransformsPointAndSpotCoordinatesAcrossAffineCases(t *testing.T) {
+	src := image.NewRGBA(image.Rect(0, 0, 7, 7))
+	for i := 3; i < len(src.Pix); i += 4 {
+		src.Pix[i] = 255
+	}
+	transforms := []struct {
+		name string
+		matrix matrix
+	}{
+		{name: "quarter-turn rotation", matrix: matrix{a: 0, b: 1, c: -1, d: 0, e: 7, f: 0}},
+		{name: "reflection", matrix: matrix{a: -1, d: 1, e: 7, f: 0}},
+		{name: "shear and non-uniform scale", matrix: matrix{a: 1.5, b: 0.25, c: 0.75, d: 2, e: -1, f: 0.5}},
+	}
+	for _, transformCase := range transforms {
+		for _, kind := range []string{"fePointLight", "feSpotLight"} {
+			t.Run(transformCase.name+"/"+kind, func(t *testing.T) {
+				transform := transformCase.matrix
+				lightX, lightY := transform.point(3.5, 3.5)
+				targetX, targetY := transform.point(2.5, 2.5)
+				values := map[string]float64{"x": 3.5, "y": 3.5, "z": 11}
+				deviceValues := map[string]float64{"x": lightX, "y": lightY, "z": 11}
+				if kind == "feSpotLight" {
+					values["pointsAtX"], values["pointsAtY"], values["pointsAtZ"] = 2.5, 2.5, 1
+					values["specularExponent"], values["limitingConeAngle"] = 4, 75
+					deviceValues["pointsAtX"], deviceValues["pointsAtY"], deviceValues["pointsAtZ"] = targetX, targetY, 1
+					deviceValues["specularExponent"], deviceValues["limitingConeAngle"] = 4, 75
+				}
+				render := func(lightValues map[string]float64, ctm matrix) *image.RGBA {
+					dst := image.NewRGBA(src.Bounds())
+					parameters := svgFilterLightingParameters{
+						surfaceScale: 1, specularConstant: 1, specularExponent: 8,
+						kernelUnitX: 1, kernelUnitY: 1, lightingColor: "#d0b080",
+						light: svgFilterLightSource{kind: kind, values: lightValues},
+					}
+					if err := renderSVGFilterSpecularLighting(dst, src, parameters, ctm, "sRGB"); err != nil {
+						t.Fatal(err)
+					}
+					return dst
+				}
+				got := render(values, transform)
+				want := render(deviceValues, identity())
+				center := image.Pt(3, 3)
+				gi, wi := got.PixOffset(center.X, center.Y), want.PixOffset(center.X, center.Y)
+				for channel := 0; channel < 4; channel++ {
+					if got.Pix[gi+channel] != want.Pix[wi+channel] {
+						t.Fatalf("center pixel channel %d = %d, want %d for equivalent device-space light", channel, got.Pix[gi+channel], want.Pix[wi+channel])
+					}
+				}
+			})
+		}
+	}
+}
+
+
+func TestSVGFilterLightingUsesNonFlatHeightFieldWithNonZeroBounds(t *testing.T) {
+	bounds := image.Rect(-3, 5, 4, 12)
+	src := image.NewRGBA(bounds)
+	for y := bounds.Min.Y; y < bounds.Max.Y; y++ {
+		for x := bounds.Min.X; x < bounds.Max.X; x++ {
+			i := src.PixOffset(x, y)
+			src.Pix[i], src.Pix[i+1], src.Pix[i+2] = byte(20+x*7), byte(30+y*5), 90
+			// A deterministic non-flat alpha field exercises Sobel gradients
+			// rather than only the constant-normal flat-surface case.
+			src.Pix[i+3] = byte(80 + (x-bounds.Min.X)*13 + (y-bounds.Min.Y)*9)
+		}
+	}
+	transform := matrix{a: 0.8, b: 0.35, c: -0.2, d: 1.1, e: 2.75, f: -1.5}
+	lightX, lightY := transform.point(0.5, 8.5)
+	targetX, targetY := transform.point(-0.5, 7.5)
+	for _, kind := range []string{"fePointLight", "feSpotLight"} {
+		for _, specular := range []bool{false, true} {
+			name := kind + "/diffuse"
+			if specular {
+				name = kind + "/specular"
+			}
+			t.Run(name, func(t *testing.T) {
+				values := map[string]float64{"x": 0.5, "y": 8.5, "z": 13}
+				deviceValues := map[string]float64{"x": lightX, "y": lightY, "z": 13}
+				if kind == "feSpotLight" {
+					values["pointsAtX"], values["pointsAtY"], values["pointsAtZ"] = -0.5, 7.5, 1
+					deviceValues["pointsAtX"], deviceValues["pointsAtY"], deviceValues["pointsAtZ"] = targetX, targetY, 1
+					values["specularExponent"], values["limitingConeAngle"] = 3, 80
+					deviceValues["specularExponent"], deviceValues["limitingConeAngle"] = 3, 80
+				}
+				render := func(lightValues map[string]float64, ctm matrix) *image.RGBA {
+					dst := image.NewRGBA(bounds)
+					parameters := svgFilterLightingParameters{
+						surfaceScale: 2, kernelUnitX: 1, kernelUnitY: 1,
+						lightingColor: "#c08050",
+						light: svgFilterLightSource{kind: kind, values: lightValues},
+					}
+					if specular {
+						parameters.specularConstant, parameters.specularExponent = 0.8, 6
+						if err := renderSVGFilterSpecularLighting(dst, src, parameters, ctm, "sRGB"); err != nil {
+							t.Fatal(err)
+						}
+					} else {
+						parameters.diffuseConstant = 0.9
+						if err := renderSVGFilterDiffuseLighting(dst, src, parameters, ctm, "sRGB"); err != nil {
+							t.Fatal(err)
+						}
+					}
+					return dst
+				}
+				got, want := render(values, transform), render(deviceValues, identity())
+				for _, point := range []image.Point{{0, 8}, {-1, 9}, {1, 7}} {
+					gi, wi := got.PixOffset(point.X, point.Y), want.PixOffset(point.X, point.Y)
+					for channel := 0; channel < 4; channel++ {
+						if got.Pix[gi+channel] != want.Pix[wi+channel] {
+							t.Fatalf("pixel %v channel %d = %d, want %d for equivalent device-space light", point, channel, got.Pix[gi+channel], want.Pix[wi+channel])
+						}
+					}
+				}
+			})
+		}
+	}
+}
+
+
+func TestSVGFilterLightingRendersWithinClippedDestinationBounds(t *testing.T) {
+	bounds := image.Rect(-2, 4, 5, 11)
+	src := image.NewRGBA(bounds)
+	for y := bounds.Min.Y; y < bounds.Max.Y; y++ {
+		for x := bounds.Min.X; x < bounds.Max.X; x++ {
+			i := src.PixOffset(x, y)
+			src.Pix[i], src.Pix[i+1], src.Pix[i+2] = 40, 70, 100
+			src.Pix[i+3] = byte(60 + (x-bounds.Min.X)*17 + (y-bounds.Min.Y)*11)
+		}
+	}
+	clip := image.Rect(-1, 5, 3, 9)
+	for _, kind := range []string{"fePointLight", "feSpotLight"} {
+		for _, specular := range []bool{false, true} {
+			name := kind + "/diffuse"
+			if specular {
+				name = kind + "/specular"
+			}
+			t.Run(name, func(t *testing.T) {
+				values := map[string]float64{"x": 1, "y": 8, "z": 14}
+				if kind == "feSpotLight" {
+					values["pointsAtX"], values["pointsAtY"], values["pointsAtZ"] = -1, 7, 1
+					values["specularExponent"], values["limitingConeAngle"] = 5, 90
+				}
+				parameters := svgFilterLightingParameters{
+					surfaceScale: 1.5, kernelUnitX: 1, kernelUnitY: 1,
+					lightingColor: "#a0c080",
+					light: svgFilterLightSource{kind: kind, values: values},
+				}
+				if specular {
+					parameters.specularConstant, parameters.specularExponent = 0.7, 9
+				} else {
+					parameters.diffuseConstant = 0.8
+				}
+				render := func(dst *image.RGBA) error {
+					if specular {
+						return renderSVGFilterSpecularLighting(dst, src, parameters, identity(), "sRGB")
+					}
+					return renderSVGFilterDiffuseLighting(dst, src, parameters, identity(), "sRGB")
+				}
+				full := image.NewRGBA(bounds)
+				if err := render(full); err != nil {
+					t.Fatal(err)
+				}
+				backing := image.NewRGBA(image.Rect(-4, 2, 7, 13))
+				for i := range backing.Pix {
+					backing.Pix[i] = 0x5a
+				}
+				clipped := backing.SubImage(clip).(*image.RGBA)
+				if err := render(clipped); err != nil {
+					t.Fatal(err)
+				}
+				for y := bounds.Min.Y; y < bounds.Max.Y; y++ {
+					for x := bounds.Min.X; x < bounds.Max.X; x++ {
+						got := backing.Pix[backing.PixOffset(x, y):]
+						if image.Pt(x, y).In(clip) {
+							want := full.Pix[full.PixOffset(x, y):]
+							for channel := 0; channel < 4; channel++ {
+								if got[channel] != want[channel] {
+									t.Fatalf("clipped pixel (%d,%d) channel %d = %d, want %d", x, y, channel, got[channel], want[channel])
+								}
+							}
+						} else {
+							for channel := 0; channel < 4; channel++ {
+								if got[channel] != 0x5a {
+									t.Fatalf("pixel outside destination clip (%d,%d) channel %d was modified to %d", x, y, channel, got[channel])
+								}
+							}
+						}
+					}
+				}
+			})
+		}
+	}
+}
+
+
+func TestSVGFilterDiffuseLightingUsesAnalyticAffineDistantDirectionAndIgnoresTranslation(t *testing.T) {
+	src := image.NewRGBA(image.Rect(0, 0, 3, 3))
+	for i := 3; i < len(src.Pix); i += 4 {
+		src.Pix[i] = 255
+	}
+	parameters := svgFilterLightingParameters{
+		surfaceScale: 1, diffuseConstant: 1,
+		kernelUnitX: 1, kernelUnitY: 1, lightingColor: "white",
+		light: svgFilterLightSource{kind: "feDistantLight", values: map[string]float64{
+			"azimuth": 35, "elevation": 25,
+		}},
+	}
+
+	azimuth := 35 * math.Pi / 180
+	elevation := 25 * math.Pi / 180
+	userDirection := svgFilterVector3{
+		x: math.Cos(azimuth) * math.Cos(elevation),
+		y: math.Sin(azimuth) * math.Cos(elevation),
+		z: math.Sin(elevation),
+	}
+	linear := matrix{a: -1.25, b: 0.5, c: 0.75, d: 2}
+	transformed := svgFilterVector3{
+		x: linear.a*userDirection.x + linear.c*userDirection.y,
+		y: linear.b*userDirection.x + linear.d*userDirection.y,
+		z: userDirection.z,
+	}
+	length := transformed.length()
+	if length == 0 {
+		t.Fatal("invalid expected transformed direction")
+	}
+	wantRed := uint8(math.Round(255 * transformed.z / length))
+
+	first := image.NewRGBA(src.Bounds())
+	second := image.NewRGBA(src.Bounds())
+	withTranslation := linear
+	withTranslation.e, withTranslation.f = 1e6, -1e6
+	if err := renderSVGFilterDiffuseLighting(first, src, parameters, linear, "sRGB"); err != nil {
+		t.Fatalf("render affine distant light: %v", err)
+	}
+	if err := renderSVGFilterDiffuseLighting(second, src, parameters, withTranslation, "sRGB"); err != nil {
+		t.Fatalf("render translated affine distant light: %v", err)
+	}
+
+	center := first.PixOffset(1, 1)
+	if got := first.Pix[center : center+4]; got[0] != wantRed || got[1] != wantRed || got[2] != wantRed || got[3] != 255 {
+		t.Fatalf("affine distant-light pixel = %v, want opaque gray %d from analytic transformed Z component", got, wantRed)
+	}
+	if !bytes.Equal(first.Pix, second.Pix) {
+		t.Fatal("affine translation changed DistantLight output; translation must not affect a direction vector")
+	}
+}
+
+
+func TestSVGFilterDiffuseLightingLinearRGBColorSpaceAcrossAllLightSources(t *testing.T) {
+	src := image.NewRGBA(image.Rect(0, 0, 3, 3))
+	for i := 3; i < len(src.Pix); i += 4 {
+		src.Pix[i] = 255
+	}
+	lights := []struct {
+		name string
+		source svgFilterLightSource
+	}{
+		{name: "distant", source: svgFilterLightSource{kind: "feDistantLight", values: map[string]float64{"azimuth": 0, "elevation": 90}}},
+		{name: "point", source: svgFilterLightSource{kind: "fePointLight", values: map[string]float64{"x": 1.5, "y": 1.5, "z": 10}}},
+		{name: "spot", source: svgFilterLightSource{kind: "feSpotLight", values: map[string]float64{
+			"x": 1.5, "y": 1.5, "z": 10,
+			"pointsAtX": 1.5, "pointsAtY": 1.5, "pointsAtZ": 0,
+			"specularExponent": 1,
+		}}},
+	}
+	for _, light := range lights {
+		t.Run(light.name, func(t *testing.T) {
+			parameters := svgFilterLightingParameters{
+				surfaceScale: 1, diffuseConstant: 0.5,
+				kernelUnitX: 1, kernelUnitY: 1, lightingColor: "#808080",
+				light: light.source,
+			}
+			render := func(colorSpace string) []byte {
+				t.Helper()
+				dst := image.NewRGBA(src.Bounds())
+				if err := renderSVGFilterDiffuseLighting(dst, src, parameters, identity(), colorSpace); err != nil {
+					t.Fatalf("render %s: %v", colorSpace, err)
+				}
+				i := dst.PixOffset(1, 1)
+				return append([]byte(nil), dst.Pix[i:i+4]...)
+			}
+			srgb := render("sRGB")
+			linear := render("linearRGB")
+			if srgb[3] != 255 || srgb[0] < 63 || srgb[0] > 65 {
+				t.Fatalf("sRGB center pixel = %v, want opaque channel near 64", srgb)
+			}
+			if linear[3] != 255 || linear[0] < 91 || linear[0] > 95 {
+				t.Fatalf("linearRGB center pixel = %v, want opaque encoded channel near 93", linear)
+			}
+			if linear[0] <= srgb[0] {
+				t.Fatalf("linearRGB channel %d should exceed sRGB channel %d", linear[0], srgb[0])
+			}
+		})
+	}
+}
+
+
+func TestSVGFilterDiffuseLightingPipelineInputAndColorSpaceMatrix(t *testing.T) {
+	inputs := []string{"SourceGraphic", "SourceAlpha", "height-map"}
+	lights := []struct {
+		name string
+		markup string
+	}{
+		{name: "distant", markup: `<feDistantLight azimuth="0" elevation="90"/>`},
+		{name: "point", markup: `<fePointLight x="4" y="4" z="10"/>`},
+		{name: "spot", markup: `<feSpotLight x="4" y="4" z="10" pointsAtX="4" pointsAtY="4" pointsAtZ="0" specularExponent="1"/>`},
+	}
+	for _, light := range lights {
+		for _, colorSpace := range []string{"sRGB", "linearRGB"} {
+			var reference []byte
+			for _, input := range inputs {
+				source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8">
+					<defs><filter id="light" color-interpolation-filters="` + colorSpace + `">
+						<feFlood flood-color="white" flood-opacity="0.5" result="height-map"/>
+						<feDiffuseLighting in="` + input + `" surfaceScale="1" diffuseConstant="1" lighting-color="#808080">` + light.markup + `</feDiffuseLighting>
+					</filter></defs>
+					<rect x="1" y="1" width="6" height="6" fill="white" fill-opacity="0.5" filter="url(#light)"/>
+				</svg>`)
+				opts := DefaultOptions()
+				opts.Width, opts.Height = 8, 8
+				got, err := Render(source, opts)
+				if err != nil {
+					t.Fatalf("Render %s/%s with %s: %v", light.name, colorSpace, input, err)
+				}
+				pixel := got.RGBAAt(4, 4)
+				if pixel.A == 0 || (pixel.R == 0 && pixel.G == 0 && pixel.B == 0) {
+					t.Fatalf("%s/%s with %s produced no visible lighting contribution: %#v", light.name, colorSpace, input, pixel)
+				}
+				current := []byte{pixel.R, pixel.G, pixel.B, pixel.A}
+				if reference == nil {
+					reference = current
+				} else if !bytes.Equal(reference, current) {
+					t.Fatalf("%s/%s input %s pixel %v differs from equivalent alpha-height input %v", light.name, colorSpace, input, current, reference)
+				}
+			}
+		}
+	}
+}
+
+func TestSVGFilterDiffuseLightingUsesNonUniformAlphaHeightThroughFilterPipeline(t *testing.T) {
+	lights := []struct { name string; markup string }{
+		{name: "distant", markup: `<feDistantLight azimuth="0" elevation="45"/>`},
+		{name: "point", markup: `<fePointLight x="6" y="4" z="12"/>`},
+		{name: "spot", markup: `<feSpotLight x="6" y="4" z="12" pointsAtX="6" pointsAtY="4" pointsAtZ="0" specularExponent="1" limitingConeAngle="90"/>`},
+	}
+	for _, light := range lights {
+		t.Run(light.name, func(t *testing.T) {
+			var sourceMarkup strings.Builder
+			sourceMarkup.WriteString(`<svg xmlns="http://www.w3.org/2000/svg" width="12" height="8">
+				<defs><filter id="light" color-interpolation-filters="linearRGB">
+					<feDiffuseLighting in="SourceGraphic" surfaceScale="2" diffuseConstant="1" lighting-color="white">`)
+			sourceMarkup.WriteString(light.markup)
+			sourceMarkup.WriteString(`</feDiffuseLighting></filter></defs><g filter="url(#light)">`)
+			for x := 0; x < 12; x++ {
+				position := float64(x) / 11
+				opacity := 0.05 + 0.95*position*position
+				fmt.Fprintf(&sourceMarkup, `<rect x="%d" y="0" width="1" height="8" fill="white" fill-opacity="%g"/>`, x, opacity)
+			}
+			sourceMarkup.WriteString(`</g></svg>`)
+			source := []byte(sourceMarkup.String())
+			opts := DefaultOptions(); opts.Width, opts.Height = 12, 8
+			got, err := Render(source, opts)
+			if err != nil { t.Fatalf("Render non-uniform alpha height with %s: %v", light.name, err) }
+			left, right := got.RGBAAt(2, 4), got.RGBAAt(9, 4)
+			if left.A == 0 && right.A == 0 { t.Fatalf("%s produced no lighting output on the non-uniform alpha surface", light.name) }
+			if left == right { t.Fatalf("%s output did not respond to the non-uniform alpha-derived surface normal: left=%#v right=%#v", light.name, left, right) }
+		})
+	}
+}
+
+func TestSVGFilterDiffuseLightingHonorsPrimitiveSubregion(t *testing.T) {
+	source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8">
+		<defs><filter id="light" filterUnits="userSpaceOnUse" primitiveUnits="userSpaceOnUse" x="0" y="0" width="8" height="8">
+			<feDiffuseLighting x="2" y="2" width="3" height="3" surfaceScale="1" diffuseConstant="1" lighting-color="white"><feDistantLight azimuth="0" elevation="90"/></feDiffuseLighting>
+		</filter></defs><rect width="8" height="8" fill="black" filter="url(#light)"/>
+	</svg>`)
+	opts := DefaultOptions(); opts.Width, opts.Height = 8, 8
+	got, err := Render(source, opts)
+	if err != nil { t.Fatalf("Render lighting primitive subregion: %v", err) }
+	for y := 0; y < 8; y++ {
+		for x := 0; x < 8; x++ {
+			pixel := got.RGBAAt(x, y)
+			inside := x >= 2 && x < 5 && y >= 2 && y < 5
+			if inside {
+				if pixel.A == 0 || (pixel.R == 0 && pixel.G == 0 && pixel.B == 0) {
+					t.Errorf("pixel inside lighting subregion at (%d,%d) = %#v, want visible lighting", x, y, pixel)
+				}
+			} else if pixel != (color.RGBA{}) {
+				t.Errorf("pixel outside lighting subregion at (%d,%d) = %#v, want transparent", x, y, pixel)
+			}
+		}
+	}
+}
+
+// Source: filter_lighting_rotated_named_input_region_render_test.go
+func TestSVGFilterLightingRotatedNamedInputRegionDefinesInheritedOutput(t *testing.T) {
+	for _, primitiveTag := range []string{"feDiffuseLighting", "feSpecularLighting"} {
+		t.Run(primitiveTag, func(t *testing.T) {
+			lightingAttrs := `surfaceScale="1" lighting-color="#ffffff"`
+			if primitiveTag == "feDiffuseLighting" {
+				lightingAttrs += ` diffuseConstant="1"`
+			} else {
+				lightingAttrs += ` specularConstant="1" specularExponent="1"`
+			}
+			svg := `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16">
+				<defs>
+					<filter id="rotated-light-input" filterUnits="userSpaceOnUse" x="0" y="0" width="16" height="16" primitiveUnits="objectBoundingBox" color-interpolation-filters="sRGB">
+						<feFlood flood-color="white" x="0.25" y="0.25" width="0.5" height="0.5" result="height-map"/>
+						<PRIMITIVE in="height-map" ` + lightingAttrs + `>
+							<feDistantLight azimuth="0" elevation="90"/>
+						</PRIMITIVE>
+					</filter>
+				</defs>
+				<rect x="2" y="2" width="8" height="8" transform="translate(16 0) rotate(90)" fill="black" filter="url(#rotated-light-input)"/>
+			</svg>`
+			svg = strings.ReplaceAll(svg, "PRIMITIVE", primitiveTag)
+			img, err := Render([]byte(svg), Options{Width: 16, Height: 16})
+			if err != nil {
+				t.Fatalf("Render %s with rotated named input bounds: %v", primitiveTag, err)
+			}
+			for y := 0; y < 16; y++ {
+				for x := 0; x < 16; x++ {
+					got := img.RGBAAt(x, y)
+					inside := x >= 8 && x < 12 && y >= 4 && y < 8
+					if inside {
+						if primitiveTag == "feDiffuseLighting" && got.A != 255 {
+							t.Errorf("inside rotated diffuse inherited input region (%d,%d) = %#v, want opaque output", x, y, got)
+						}
+						if primitiveTag == "feSpecularLighting" && got.A != max(got.R, max(got.G, got.B)) {
+							t.Errorf("inside rotated specular inherited input region (%d,%d) alpha = %d, want max RGB %d", x, y, got.A, max(got.R, max(got.G, got.B)))
+						}
+					} else if got.A != 0 {
+						t.Errorf("outside rotated inherited input region (%d,%d) = %#v, want transparent", x, y, got)
+					}
+				}
+			}
+		})
+	}
+}
+
+// Source: filter_lighting_sheared_inherited_input_region_render_test.go
+func TestSVGFilterLightingInheritedNamedInputBoundsUnderShear(t *testing.T) {
+	for _, primitiveTag := range []string{"feDiffuseLighting", "feSpecularLighting"} {
+		t.Run(primitiveTag, func(t *testing.T) {
+			lightingAttrs := `surfaceScale="1" lighting-color="#ffffff"`
+			if primitiveTag == "feDiffuseLighting" {
+				lightingAttrs += ` diffuseConstant="1"`
+			} else {
+				lightingAttrs += ` specularConstant="1" specularExponent="1"`
+			}
+			svg := `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16">
+				<defs>
+					<filter id="sheared-light-input" filterUnits="userSpaceOnUse" x="0" y="0" width="16" height="16" primitiveUnits="objectBoundingBox" color-interpolation-filters="sRGB">
+						<feFlood flood-color="white" x="0.25" y="0.25" width="0.5" height="0.5" result="height-map"/>
+						<PRIMITIVE in="height-map" ` + lightingAttrs + `>
+							<feDistantLight azimuth="0" elevation="90"/>
+						</PRIMITIVE>
+					</filter>
+				</defs>
+				<rect x="2" y="2" width="8" height="8" transform="matrix(1 0 0.5 1 0 0)" fill="black" filter="url(#sheared-light-input)"/>
+			</svg>`
+			svg = strings.ReplaceAll(svg, "PRIMITIVE", primitiveTag)
+			img, err := Render([]byte(svg), Options{Width: 16, Height: 16})
+			if err != nil {
+				t.Fatalf("Render %s with sheared inherited named-input bounds: %v", primitiveTag, err)
+			}
+
+			// The objectBoundingBox input region maps to [4,8]x[4,8]
+			// in target coordinates. The shear x' = x + 0.5*y maps its
+			// conservative device-space bounds to [6,12]x[4,8].
+			seenLit := false
+			for y := 0; y < 16; y++ {
+				for x := 0; x < 16; x++ {
+					got := img.RGBAAt(x, y)
+					inside := x >= 6 && x < 12 && y >= 4 && y < 8
+					if !inside {
+						if got.A != 0 {
+							t.Errorf("outside sheared %s inherited input region (%d,%d) = %#v, want transparent", primitiveTag, x, y, got)
+						}
+						continue
+					}
+					if primitiveTag == "feDiffuseLighting" && got.A != 255 {
+						t.Errorf("inside sheared diffuse region (%d,%d) alpha = %d, want opaque output", x, y, got.A)
+					}
+					if primitiveTag == "feSpecularLighting" && got.A != max(got.R, max(got.G, got.B)) {
+						t.Errorf("inside sheared specular region (%d,%d) alpha = %d, want max RGB %d", x, y, got.A, max(got.R, max(got.G, got.B)))
+					}
+					if got.A != 0 {
+						seenLit = true
+					}
+				}
+			}
+			if !seenLit {
+				t.Fatalf("%s produced no visible pixels in the sheared inherited region", primitiveTag)
+			}
+		})
+	}
+}
+
+// Source: filter_lighting_sheared_named_input_region_render_test.go
+func TestSVGFilterLightingShearedNamedInputBoundsUseConservativeDeviceClip(t *testing.T) {
+	for _, primitiveTag := range []string{"feDiffuseLighting", "feSpecularLighting"} {
+		t.Run(primitiveTag, func(t *testing.T) {
+			lightingAttrs := `surfaceScale="1" lighting-color="#ffffff"`
+			if primitiveTag == "feDiffuseLighting" {
+				lightingAttrs += ` diffuseConstant="1"`
+			} else {
+				lightingAttrs += ` specularConstant="1" specularExponent="1"`
+			}
+			svg := `<svg xmlns="http://www.w3.org/2000/svg" width="20" height="16">
+				<defs>
+					<filter id="sheared-light-input" filterUnits="userSpaceOnUse" x="0" y="0" width="20" height="16" primitiveUnits="objectBoundingBox" color-interpolation-filters="sRGB">
+						<feFlood flood-color="white" x="0.25" y="0.25" width="0.5" height="0.5" result="height-map"/>
+						<PRIMITIVE in="height-map" ` + lightingAttrs + `>
+							<feDistantLight azimuth="0" elevation="90"/>
+						</PRIMITIVE>
+					</filter>
+				</defs>
+				<rect x="2" y="2" width="8" height="8" transform="matrix(1 0.5 0.75 1 0.5 0.25)" transform-origin="0 0" fill="black" filter="url(#sheared-light-input)"/>
+			</svg>`
+			svg = strings.ReplaceAll(svg, "PRIMITIVE", primitiveTag)
+			img, err := Render([]byte(svg), Options{Width: 20, Height: 16})
+			if err != nil {
+				t.Fatalf("Render %s with sheared named input bounds: %v", primitiveTag, err)
+			}
+			// The source height-map occupies target-local [4,8] x [4,8].
+			// Transforming all four corners yields device bounds [7.5,14.5] x
+			// [6.25,12.25], so conservative pixel clipping is [7,15) x [6,13).
+			for y := 0; y < 16; y++ {
+				for x := 0; x < 20; x++ {
+					got := img.RGBAAt(x, y)
+					inside := x >= 7 && x < 15 && y >= 6 && y < 13
+					if inside {
+						if primitiveTag == "feDiffuseLighting" && got.A != 255 {
+							t.Errorf("inside sheared diffuse inherited input region (%d,%d) = %#v, want opaque output", x, y, got)
+						}
+						if primitiveTag == "feSpecularLighting" && got.A != max(got.R, max(got.G, got.B)) {
+							t.Errorf("inside sheared specular inherited input region (%d,%d) alpha = %d, want max RGB %d", x, y, got.A, max(got.R, max(got.G, got.B)))
+						}
+					} else if got.A != 0 {
+						t.Errorf("outside sheared inherited input region (%d,%d) = %#v, want transparent", x, y, got)
+					}
+				}
+			}
+		})
+	}
+}
+
+// Source: filter_lighting_source_alpha_equivalence_render_test.go
+func renderLightingSourceInputFixture(t *testing.T, input, fill string) []byte {
+	t.Helper()
+	lighting := `<feDiffuseLighting in="` + input + `" surfaceScale="3" diffuseConstant="1" lighting-color="#d08040"><feDistantLight azimuth="35" elevation="55"/></feDiffuseLighting>`
+	svg := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="12" height="10">
+		<defs><filter id="lighting" x="0" y="0" width="12" height="10" color-interpolation-filters="sRGB">` + lighting + `</filter></defs>
+		<rect x="2" y="2" width="8" height="6" fill="` + fill + `" opacity="0.6" filter="url(#lighting)"/>
+	</svg>`)
+	img, err := Render(svg, Options{Width: 12, Height: 10})
+	if err != nil {
+		t.Fatalf("Render %s input with fill %s: %v", input, fill, err)
+	}
+	pixels := make([]byte, 0, 12*10*4)
+	for y := 0; y < 10; y++ {
+		for x := 0; x < 12; x++ {
+			p := img.RGBAAt(x, y)
+			pixels = append(pixels, p.R, p.G, p.B, p.A)
+		}
+	}
+	return pixels
+}
+
+func TestSVGFilterLightingSourceGraphicUsesAlphaAsHeightNotRGB(t *testing.T) {
+	for _, input := range []string{"SourceGraphic", "SourceAlpha"} {
+		t.Run(input, func(t *testing.T) {
+			red := renderLightingSourceInputFixture(t, input, "#ff0000")
+			blue := renderLightingSourceInputFixture(t, input, "#0000ff")
+			if !bytes.Equal(red, blue) {
+				t.Fatalf("%s Lighting output changed when only source RGB changed; alpha geometry is identical", input)
+			}
+		})
+	}
+}
+
+func TestSVGFilterLightingSourceGraphicAndSourceAlphaAreEquivalent(t *testing.T) {
+	sourceGraphic := renderLightingSourceInputFixture(t, "SourceGraphic", "#40a0e0")
+	sourceAlpha := renderLightingSourceInputFixture(t, "SourceAlpha", "#40a0e0")
+	if !bytes.Equal(sourceGraphic, sourceAlpha) {
+		t.Fatal("Lighting from SourceGraphic and SourceAlpha should produce identical output for the same source alpha")
+	}
+}
+
+// Source: filter_lighting_specular_alpha_input_equivalence_render_test.go
+func renderSpecularLightingAlphaInputFixture(t *testing.T, input, fill string) []byte {
+	t.Helper()
+	namedHeight := ""
+	if input == "named-height" {
+		namedHeight = `<feComponentTransfer in="SourceAlpha" result="named-height"><feFuncA type="identity"/></feComponentTransfer>`
+	}
+	lighting := `<feSpecularLighting in="` + input + `" surfaceScale="3" specularConstant="1" specularExponent="5" lighting-color="#d08040"><feDistantLight azimuth="35" elevation="55"/></feSpecularLighting>`
+	svg := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="12" height="10">
+		<defs><filter id="lighting" x="0" y="0" width="12" height="10" color-interpolation-filters="sRGB">` + namedHeight + lighting + `</filter></defs>
+		<rect x="2" y="2" width="8" height="6" fill="` + fill + `" opacity="0.6" filter="url(#lighting)"/>
+	</svg>`)
+	img, err := Render(svg, Options{Width: 12, Height: 10})
+	if err != nil {
+		t.Fatalf("Render specular Lighting with %s input and fill %s: %v", input, fill, err)
+	}
+	pixels := make([]byte, 0, 12*10*4)
+	for y := 0; y < 10; y++ {
+		for x := 0; x < 12; x++ {
+			p := img.RGBAAt(x, y)
+			pixels = append(pixels, p.R, p.G, p.B, p.A)
+		}
+	}
+	return pixels
+}
+
+func TestSVGFilterSpecularLightingUsesAlphaAsHeightNotRGB(t *testing.T) {
+	for _, input := range []string{"SourceGraphic", "SourceAlpha"} {
+		t.Run(input, func(t *testing.T) {
+			red := renderSpecularLightingAlphaInputFixture(t, input, "#ff0000")
+			blue := renderSpecularLightingAlphaInputFixture(t, input, "#0000ff")
+			if !bytes.Equal(red, blue) {
+				t.Fatalf("%s specular Lighting output changed when only source RGB changed; alpha geometry is identical", input)
+			}
+		})
+	}
+}
+
+func TestSVGFilterSpecularLightingSourceGraphicSourceAlphaAndNamedResultAreEquivalent(t *testing.T) {
+	sourceGraphic := renderSpecularLightingAlphaInputFixture(t, "SourceGraphic", "#40a0e0")
+	sourceAlpha := renderSpecularLightingAlphaInputFixture(t, "SourceAlpha", "#40a0e0")
+	namedHeight := renderSpecularLightingAlphaInputFixture(t, "named-height", "#40a0e0")
+	if !bytes.Equal(sourceGraphic, sourceAlpha) {
+		t.Fatal("specular Lighting from SourceGraphic and SourceAlpha should produce identical output for the same source alpha")
+	}
+	if !bytes.Equal(sourceAlpha, namedHeight) {
+		t.Fatal("specular Lighting from SourceAlpha and a named identity-alpha intermediate should produce identical output")
+	}
+}
+
+// Source: filter_lighting_specular_test.go
+func TestSVGFilterSpecularLightingProducesPremultipliedHighlight(t *testing.T) {
+	src := image.NewRGBA(image.Rect(0, 0, 3, 3))
+	for i := 3; i < len(src.Pix); i += 4 { src.Pix[i] = 255 }
+	dst := image.NewRGBA(src.Bounds())
+	parameters := svgFilterLightingParameters{
+		surfaceScale: 1, specularConstant: 0.5, specularExponent: 1,
+		kernelUnitX: 1, kernelUnitY: 1, lightingColor: "#804020",
+		light: svgFilterLightSource{kind: "feDistantLight", values: map[string]float64{"azimuth": 0, "elevation": 90}},
+	}
+	if err := renderSVGFilterSpecularLighting(dst, src, parameters, identity(), "sRGB"); err != nil { t.Fatal(err) }
+	i := dst.PixOffset(1, 1)
+	got := dst.Pix[i:i+4]
+	// Straight highlight color is #402010 and alpha is its maximum channel
+	// (64/255); stored RGB must be premultiplied by that alpha.
+	if got[0] != 16 || got[1] != 8 || got[2] != 4 || got[3] != 64 {
+		t.Fatalf("specular highlight = %v, want premultiplied [16 8 4 64]", got)
+	}
+}
+
+func TestSVGFilterSpecularLightingExponentShapesHighlight(t *testing.T) {
+	src := image.NewRGBA(image.Rect(0, 0, 3, 3))
+	for i := 3; i < len(src.Pix); i += 4 { src.Pix[i] = 255 }
+	render := func(exponent float64) uint8 {
+		dst := image.NewRGBA(src.Bounds())
+		parameters := svgFilterLightingParameters{
+			surfaceScale: 1, specularConstant: 1, specularExponent: exponent,
+			kernelUnitX: 1, kernelUnitY: 1, lightingColor: "white",
+			light: svgFilterLightSource{kind: "feDistantLight", values: map[string]float64{"azimuth": 0, "elevation": 0}},
+		}
+		if err := renderSVGFilterSpecularLighting(dst, src, parameters, identity(), "sRGB"); err != nil { t.Fatal(err) }
+		return dst.Pix[dst.PixOffset(1, 1)+3]
+	}
+	soft, sharp := render(1), render(8)
+	if soft <= sharp { t.Fatalf("specular exponent did not sharpen highlight: exponent 1 alpha=%d, exponent 8 alpha=%d", soft, sharp) }
+}
+
+func TestSVGFilterSpecularLightingZeroConstantIsTransparent(t *testing.T) {
+	src := image.NewRGBA(image.Rect(0, 0, 2, 2))
+	dst := image.NewRGBA(src.Bounds())
+	parameters := svgFilterLightingParameters{
+		surfaceScale: 1, specularConstant: 0, specularExponent: 8,
+		kernelUnitX: 1, kernelUnitY: 1, lightingColor: "white",
+		light: svgFilterLightSource{kind: "feDistantLight", values: map[string]float64{"azimuth": 0, "elevation": 90}},
+	}
+	if err := renderSVGFilterSpecularLighting(dst, src, parameters, identity(), "sRGB"); err != nil { t.Fatal(err) }
+	for i := 3; i < len(dst.Pix); i += 4 {
+		if dst.Pix[i] != 0 { t.Fatalf("zero-constant output alpha = %d, want 0", dst.Pix[i]) }
+	}
+}
+
+func TestSVGFilterSpecularLightingRendersThroughFilterPipeline(t *testing.T) {
+	source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8">
+		<defs><filter id="light">
+			<feSpecularLighting surfaceScale="1" specularConstant="0.5" specularExponent="1" lighting-color="#804020">
+				<feDistantLight azimuth="0" elevation="90"/>
+			</feSpecularLighting>
+		</filter></defs>
+		<rect x="1" y="1" width="6" height="6" fill="#102030" filter="url(#light)"/>
+	</svg>`)
+	opts := DefaultOptions()
+	opts.Width, opts.Height = 8, 8
+	got, err := Render(source, opts)
+	if err != nil { t.Fatalf("Render specular-lighting filter: %v", err) }
+	pixel := got.RGBAAt(4, 4)
+	if pixel.R < 15 || pixel.R > 17 || pixel.G < 7 || pixel.G > 9 || pixel.B < 3 || pixel.B > 5 || pixel.A < 62 || pixel.A > 66 {
+		t.Fatalf("specular-lit center pixel = %#v, want premultiplied approximately [16 8 4] at alpha 64", pixel)
+	}
+}
+
+func TestSVGFilterSpecularLightingSupportsPointAndSpotSources(t *testing.T) {
+	src := image.NewRGBA(image.Rect(0, 0, 3, 3))
+	for i := 3; i < len(src.Pix); i += 4 { src.Pix[i] = 255 }
+	cases := []struct {
+		name string
+		light svgFilterLightSource
+	}{
+		{name: "point", light: svgFilterLightSource{kind: "fePointLight", values: map[string]float64{"x": 1.5, "y": 1.5, "z": 10}}},
+		{name: "spot", light: svgFilterLightSource{kind: "feSpotLight", values: map[string]float64{
+			"x": 1.5, "y": 1.5, "z": 10, "pointsAtX": 1.5, "pointsAtY": 1.5, "pointsAtZ": 0, "specularExponent": 1,
+		}}},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			dst := image.NewRGBA(src.Bounds())
+			parameters := svgFilterLightingParameters{
+				surfaceScale: 1, specularConstant: 1, specularExponent: 8,
+				kernelUnitX: 1, kernelUnitY: 1, lightingColor: "white", light: tc.light,
+			}
+			if err := renderSVGFilterSpecularLighting(dst, src, parameters, identity(), "sRGB"); err != nil { t.Fatal(err) }
+			if alpha := dst.Pix[dst.PixOffset(1, 1)+3]; alpha == 0 {
+				t.Fatal("center sample received no specular contribution")
+			}
+		})
+	}
+}
+
+ 
+func TestSVGFilterSpecularLightingAppliesSpotLightLimitingCone(t *testing.T) {
+	src := image.NewRGBA(image.Rect(0, 0, 5, 5))
+	for i := 3; i < len(src.Pix); i += 4 {
+		src.Pix[i] = 255
+	}
+	dst := image.NewRGBA(src.Bounds())
+	parameters := svgFilterLightingParameters{
+		surfaceScale: 1, specularConstant: 1, specularExponent: 8,
+		kernelUnitX: 1, kernelUnitY: 1, lightingColor: "white",
+		light: svgFilterLightSource{kind: "feSpotLight", values: map[string]float64{
+			"x": 2.5, "y": 2.5, "z": 10,
+			"pointsAtX": 2.5, "pointsAtY": 2.5, "pointsAtZ": 0,
+			"specularExponent": 1, "limitingConeAngle": 2,
+		}},
+	}
+	if err := renderSVGFilterSpecularLighting(dst, src, parameters, identity(), "sRGB"); err != nil {
+		t.Fatal(err)
+	}
+	center := dst.Pix[dst.PixOffset(2, 2):]
+	adjacent := dst.Pix[dst.PixOffset(3, 2):]
+	if center[3] == 0 {
+		t.Fatalf("on-axis specular spot sample = %v, want a highlight", center[:4])
+	}
+	if adjacent[3] != 0 {
+		t.Fatalf("outside-cone specular spot sample = %v, want transparent output", adjacent[:4])
+	}
+}
+
+
+func TestSVGFilterSpecularLightingUsesAlphaDerivedSurfaceHeightForPointLight(t *testing.T) {
+	src := image.NewRGBA(image.Rect(0, 0, 3, 3))
+	for i := 3; i < len(src.Pix); i += 4 {
+		src.Pix[i] = 255
+	}
+	dst := image.NewRGBA(src.Bounds())
+	parameters := svgFilterLightingParameters{
+		surfaceScale: 1, specularConstant: 1, specularExponent: 1,
+		kernelUnitX: 1, kernelUnitY: 1, lightingColor: "white",
+		// The center surface is at z=1 because its alpha is fully opaque.
+		// The light vector is therefore (1,0,1), not (1,0,2).
+		light: svgFilterLightSource{kind: "fePointLight", values: map[string]float64{
+			"x": 2.5, "y": 1.5, "z": 2,
+		}},
+	}
+	if err := renderSVGFilterSpecularLighting(dst, src, parameters, identity(), "sRGB"); err != nil {
+		t.Fatal(err)
+	}
+	halfZ := math.Sqrt((1 + 1/math.Sqrt2) / 2)
+	wantAlpha := uint8(math.Round(halfZ * 255))
+	wantPremultiplied := uint8(math.Round(halfZ * halfZ * 255))
+	got := dst.Pix[dst.PixOffset(1, 1):]
+	if delta := int(got[3]) - int(wantAlpha); delta < -1 || delta > 1 {
+		t.Fatalf("point-lit specular alpha = %d, want %d from alpha-derived surface height", got[3], wantAlpha)
+	}
+	for channel := 0; channel < 3; channel++ {
+		if delta := int(got[channel]) - int(wantPremultiplied); delta < -1 || delta > 1 {
+			t.Fatalf("point-lit premultiplied channel %d = %d, want %d", channel, got[channel], wantPremultiplied)
+		}
+	}
+}
+
+
+func TestSVGFilterSpecularLightingRejectsSingularTransformBeforeMutatingOutput(t *testing.T) {
+	src := image.NewRGBA(image.Rect(0, 0, 2, 2))
+	dst := image.NewRGBA(src.Bounds())
+	for i := range dst.Pix {
+		dst.Pix[i] = 0x5a
+	}
+	parameters := svgFilterLightingParameters{
+		surfaceScale: 1, specularConstant: 1, specularExponent: 8,
+		kernelUnitX: 1, kernelUnitY: 1, lightingColor: "white",
+		light: svgFilterLightSource{kind: "feDistantLight", values: map[string]float64{"azimuth": 0, "elevation": 90}},
+	}
+	singular := matrix{a: 1, b: 2, c: 2, d: 4}
+	if err := renderSVGFilterSpecularLighting(dst, src, parameters, singular, "sRGB"); err == nil {
+		t.Fatal("expected singular lighting transform to be rejected")
+	}
+	for i, value := range dst.Pix {
+		if value != 0x5a {
+			t.Fatalf("destination byte %d changed to %d after transform validation failed", i, value)
+		}
+	}
+}
+
+
+func TestSVGFilterSpecularLightingRejectsInvalidSamplingBeforeMutatingOutput(t *testing.T) {
+	src := image.NewRGBA(image.Rect(0, 0, 2, 2))
+	dst := image.NewRGBA(src.Bounds())
+	for i := range dst.Pix { dst.Pix[i] = 0x6b }
+	parameters := svgFilterLightingParameters{
+		surfaceScale: math.NaN(), specularConstant: 1, specularExponent: 8,
+		kernelUnitX: 1, kernelUnitY: 1, lightingColor: "white",
+		light: svgFilterLightSource{kind: "feDistantLight", values: map[string]float64{"azimuth": 0, "elevation": 90}},
+	}
+	if err := renderSVGFilterSpecularLighting(dst, src, parameters, identity(), "sRGB"); err == nil {
+		t.Fatal("expected negative surfaceScale to be rejected")
+	}
+	for i, value := range dst.Pix {
+		if value != 0x6b { t.Fatalf("destination byte %d changed to %d after preflight failure", i, value) }
+	}
+}
+
+func TestSVGFilterSpecularLightingRejectsInvalidSpotlightBeforeMutatingOutput(t *testing.T) {
+	src := image.NewRGBA(image.Rect(0, 0, 2, 2))
+	dst := image.NewRGBA(src.Bounds())
+	for i := range dst.Pix { dst.Pix[i] = 0x6b }
+	parameters := svgFilterLightingParameters{
+		surfaceScale: 1, specularConstant: 1, specularExponent: 8,
+		kernelUnitX: 1, kernelUnitY: 1, lightingColor: "white",
+		light: svgFilterLightSource{kind: "feSpotLight", values: map[string]float64{
+			"x": 0, "y": 0, "z": 10, "pointsAtX": 0, "pointsAtY": 0, "pointsAtZ": 0,
+			"specularExponent": math.NaN(),
+		}},
+	}
+	if err := renderSVGFilterSpecularLighting(dst, src, parameters, identity(), "sRGB"); err == nil {
+		t.Fatal("expected invalid spotlight exponent to be rejected")
+	}
+	for i, value := range dst.Pix {
+		if value != 0x6b { t.Fatalf("destination byte %d changed to %d after preflight failure", i, value) }
+	}
+}
+
+
+func TestSVGFilterSpecularLightingRejectsNonFiniteValuesBeforeMutatingOutput(t *testing.T) {
+	cases := []struct {
+		name string
+		parameters svgFilterLightingParameters
+	}{
+		{name: "specular constant", parameters: svgFilterLightingParameters{
+			surfaceScale: 1, specularConstant: math.NaN(), specularExponent: 8, kernelUnitX: 1, kernelUnitY: 1,
+			lightingColor: "white", light: svgFilterLightSource{kind: "feDistantLight", values: map[string]float64{"azimuth": 0, "elevation": 90}},
+		}},
+		{name: "specular exponent", parameters: svgFilterLightingParameters{
+			surfaceScale: 1, specularConstant: 1, specularExponent: math.Inf(1), kernelUnitX: 1, kernelUnitY: 1,
+			lightingColor: "white", light: svgFilterLightSource{kind: "feDistantLight", values: map[string]float64{"azimuth": 0, "elevation": 90}},
+		}},
+		{name: "point-light coordinate", parameters: svgFilterLightingParameters{
+			surfaceScale: 1, specularConstant: 1, specularExponent: 8, kernelUnitX: 1, kernelUnitY: 1,
+			lightingColor: "white", light: svgFilterLightSource{kind: "fePointLight", values: map[string]float64{"x": 1, "y": 1, "z": math.Inf(1)}},
+		}},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			src := image.NewRGBA(image.Rect(0, 0, 2, 2))
+			dst := image.NewRGBA(src.Bounds())
+			for i := range dst.Pix { dst.Pix[i] = 0x73 }
+			if err := renderSVGFilterSpecularLighting(dst, src, tc.parameters, identity(), "sRGB"); err == nil {
+				t.Fatal("expected invalid lighting value to be rejected")
+			}
+			for i, value := range dst.Pix {
+				if value != 0x73 { t.Fatalf("destination byte %d changed to %d after preflight failure", i, value) }
+			}
+		})
+	}
+}
+
+
+func TestSVGFilterSpecularLightingSnapshotsAliasedSource(t *testing.T) {
+	inPlace := image.NewRGBA(image.Rect(0, 0, 5, 5))
+	for y := 0; y < 5; y++ {
+		for x := 0; x < 5; x++ {
+			i := inPlace.PixOffset(x, y)
+			inPlace.Pix[i], inPlace.Pix[i+1], inPlace.Pix[i+2] = 30, byte(x*17), byte(y*19)
+			inPlace.Pix[i+3] = byte(35 + x*27 + y*13)
+		}
+	}
+	parameters := svgFilterLightingParameters{
+		surfaceScale: 2, specularConstant: 1, specularExponent: 8,
+		kernelUnitX: 1, kernelUnitY: 1, lightingColor: "#e0a060",
+		light: svgFilterLightSource{kind: "fePointLight", values: map[string]float64{"x": 2.5, "y": 2.5, "z": 12}},
+	}
+	referenceSource := cloneSVGFilterLightingSource(inPlace)
+	want := image.NewRGBA(inPlace.Bounds())
+	if err := renderSVGFilterSpecularLighting(want, referenceSource, parameters, identity(), "sRGB"); err != nil {
+		t.Fatal(err)
+	}
+	if err := renderSVGFilterSpecularLighting(inPlace, inPlace, parameters, identity(), "sRGB"); err != nil {
+		t.Fatal(err)
+	}
+	for i, value := range want.Pix {
+		if inPlace.Pix[i] != value {
+			t.Fatalf("in-place output byte %d = %d, want independent-source result %d", i, inPlace.Pix[i], value)
+		}
+	}
+}
+
+
+func TestSVGFilterSpecularLightingHandlesOverlappingSubImages(t *testing.T) {
+	backing := image.NewRGBA(image.Rect(0, 0, 8, 5))
+	for y := 0; y < 5; y++ {
+		for x := 0; x < 8; x++ {
+			i := backing.PixOffset(x, y)
+			backing.Pix[i], backing.Pix[i+1], backing.Pix[i+2] = 70, byte(x*13), byte(y*15)
+			backing.Pix[i+3] = byte(30 + x*17 + y*11)
+		}
+	}
+	source := backing.SubImage(image.Rect(0, 0, 6, 5)).(*image.RGBA)
+	destination := backing.SubImage(image.Rect(2, 0, 8, 5)).(*image.RGBA)
+	parameters := svgFilterLightingParameters{
+		surfaceScale: 2, specularConstant: 1, specularExponent: 8,
+		kernelUnitX: 1, kernelUnitY: 1, lightingColor: "#e0a060",
+		light: svgFilterLightSource{kind: "fePointLight", values: map[string]float64{"x": 3, "y": 2.5, "z": 12}},
+	}
+	referenceSource := cloneSVGFilterLightingSource(source)
+	want := image.NewRGBA(destination.Bounds())
+	if err := renderSVGFilterSpecularLighting(want, referenceSource, parameters, identity(), "sRGB"); err != nil {
+		t.Fatal(err)
+	}
+	if err := renderSVGFilterSpecularLighting(destination, source, parameters, identity(), "sRGB"); err != nil {
+		t.Fatal(err)
+	}
+	bounds := destination.Bounds().Intersect(source.Bounds())
+	for y := bounds.Min.Y; y < bounds.Max.Y; y++ {
+		for x := bounds.Min.X; x < bounds.Max.X; x++ {
+			got := destination.Pix[destination.PixOffset(x, y):]
+			expected := want.Pix[want.PixOffset(x, y):]
+			for channel := 0; channel < 4; channel++ {
+				if got[channel] != expected[channel] {
+					t.Fatalf("pixel (%d,%d) channel %d = %d, want %d", x, y, channel, got[channel], expected[channel])
+				}
+			}
+		}
+	}
+}
+
+
+func TestSVGFilterSpecularLightingClampsAfterMultiplyingLightColor(t *testing.T) {
+	src := image.NewRGBA(image.Rect(0, 0, 3, 3))
+	for i := 3; i < len(src.Pix); i += 4 {
+		src.Pix[i] = 255
+	}
+	dst := image.NewRGBA(src.Bounds())
+	parameters := svgFilterLightingParameters{
+		surfaceScale: 1, specularConstant: 2, specularExponent: 1,
+		kernelUnitX: 1, kernelUnitY: 1, lightingColor: "#804020",
+		light: svgFilterLightSource{kind: "feDistantLight", values: map[string]float64{"azimuth": 0, "elevation": 90}},
+	}
+	if err := renderSVGFilterSpecularLighting(dst, src, parameters, identity(), "sRGB"); err != nil {
+		t.Fatal(err)
+	}
+	got := dst.Pix[dst.PixOffset(1, 1):]
+	// The straight highlight is #804020 with alpha 128. The stored pixel
+	// is premultiplied by that alpha.
+	want := []uint8{64, 32, 16, 128}
+	for channel := range want {
+		if got[channel] != want[channel] {
+			t.Fatalf("specular output channel %d = %d, want %d (pixel %v)", channel, got[channel], want[channel], got[:4])
+		}
+	}
+}
+
+
+func TestSVGFilterSpecularLightingLinearRGBUsesLinearLightColor(t *testing.T) {
+	src := image.NewRGBA(image.Rect(0, 0, 3, 3))
+	for i := 3; i < len(src.Pix); i += 4 {
+		src.Pix[i] = 255
+	}
+	parameters := svgFilterLightingParameters{
+		surfaceScale: 1, specularConstant: 0.5, specularExponent: 1,
+		kernelUnitX: 1, kernelUnitY: 1, lightingColor: "#808080",
+		light: svgFilterLightSource{kind: "feDistantLight", values: map[string]float64{"azimuth": 0, "elevation": 0}},
+	}
+	srgb := image.NewRGBA(src.Bounds())
+	if err := renderSVGFilterSpecularLighting(srgb, src, parameters, identity(), "sRGB"); err != nil {
+		t.Fatal(err)
+	}
+	linear := image.NewRGBA(src.Bounds())
+	if err := renderSVGFilterSpecularLighting(linear, src, parameters, identity(), "linearRGB"); err != nil {
+		t.Fatal(err)
+	}
+	si, li := srgb.PixOffset(1, 1), linear.PixOffset(1, 1)
+	// N·H = 1/sqrt(2), so the straight highlight is 0.5/sqrt(2)
+	// times the lighting-color channel. In linearRGB, encode that result
+	// back to sRGB only after the lighting equation has been evaluated.
+	if srgb.Pix[si+3] < 44 || srgb.Pix[si+3] > 46 {
+		t.Fatalf("sRGB specular alpha = %d, want approximately 45", srgb.Pix[si+3])
+	}
+	if linear.Pix[li+3] < 77 || linear.Pix[li+3] > 79 {
+		t.Fatalf("linearRGB specular alpha = %d, want approximately 78", linear.Pix[li+3])
+	}
+	if linear.Pix[li+3] <= srgb.Pix[si+3] {
+		t.Fatalf("linearRGB specular alpha %d should exceed sRGB alpha %d", linear.Pix[li+3], srgb.Pix[si+3])
+	}
+	wantPremultiplied := uint8((uint16(linear.Pix[li+3])*uint16(linear.Pix[li+3]) + 127) / 255)
+	if delta := int(linear.Pix[li]) - int(wantPremultiplied); delta < -1 || delta > 1 {
+		t.Fatalf("linearRGB premultiplied channel = %d, want approximately %d for alpha %d", linear.Pix[li], wantPremultiplied, linear.Pix[li+3])
+	}
+}
+
+
+func TestSVGFilterSpecularPointLightHasNoDistanceAttenuation(t *testing.T) {
+	src := image.NewRGBA(image.Rect(0, 0, 3, 3))
+	for i := 3; i < len(src.Pix); i += 4 { src.Pix[i] = 255 }
+	render := func(z float64) []byte {
+		dst := image.NewRGBA(src.Bounds())
+		parameters := svgFilterLightingParameters{
+			surfaceScale: 1, specularConstant: 1, specularExponent: 8,
+			kernelUnitX: 1, kernelUnitY: 1, lightingColor: "white",
+			light: svgFilterLightSource{kind: "fePointLight", values: map[string]float64{"x": 1.5, "y": 1.5, "z": z}},
+		}
+		if err := renderSVGFilterSpecularLighting(dst, src, parameters, identity(), "sRGB"); err != nil { t.Fatal(err) }
+		i := dst.PixOffset(1, 1)
+		return append([]byte(nil), dst.Pix[i:i+4]...)
+	}
+	near, far := render(10), render(20)
+	if string(near) != string(far) {
+		t.Fatalf("point-light specular output changed with distance along the same ray: near=%v far=%v", near, far)
+	}
+}
+
+
+func TestSVGFilterSpecularLightingTransformsPointAndSpotCoordinates(t *testing.T) {
+	src := image.NewRGBA(image.Rect(0, 0, 5, 5))
+	for i := 3; i < len(src.Pix); i += 4 { src.Pix[i] = 255 }
+	transform := matrix{a: 1.7, b: 0.4, c: -0.6, d: 1.3, e: 2.5, f: -1.25}
+	lightX, lightY := transform.point(2.5, 2.5)
+	targetX, targetY := transform.point(1.5, 2.0)
+	cases := []struct {
+		name string
+		light svgFilterLightSource
+		identityLight svgFilterLightSource
+	}{
+		{
+			name: "point",
+			light: svgFilterLightSource{kind: "fePointLight", values: map[string]float64{"x": 2.5, "y": 2.5, "z": 9}},
+			identityLight: svgFilterLightSource{kind: "fePointLight", values: map[string]float64{"x": lightX, "y": lightY, "z": 9}},
+		},
+		{
+			name: "spot",
+			light: svgFilterLightSource{kind: "feSpotLight", values: map[string]float64{
+				"x": 2.5, "y": 2.5, "z": 9, "pointsAtX": 1.5, "pointsAtY": 2.0, "pointsAtZ": 0,
+				"specularExponent": 3, "limitingConeAngle": 80,
+			}},
+			identityLight: svgFilterLightSource{kind: "feSpotLight", values: map[string]float64{
+				"x": lightX, "y": lightY, "z": 9, "pointsAtX": targetX, "pointsAtY": targetY, "pointsAtZ": 0,
+				"specularExponent": 3, "limitingConeAngle": 80,
+			}},
+		},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			render := func(light svgFilterLightSource, transform matrix) *image.RGBA {
+				dst := image.NewRGBA(src.Bounds())
+				parameters := svgFilterLightingParameters{
+					surfaceScale: 1, specularConstant: 1, specularExponent: 8,
+					kernelUnitX: 1, kernelUnitY: 1, lightingColor: "#d0b080", light: light,
+				}
+				if err := renderSVGFilterSpecularLighting(dst, src, parameters, transform, "sRGB"); err != nil { t.Fatal(err) }
+				return dst
+			}
+			got, want := render(tc.light, transform), render(tc.identityLight, identity())
+			// Compare the center pixel: its full Sobel support lies inside the
+			// opaque fixture, so this assertion isolates light-coordinate
+			// transformation from edge-normal sampling behavior.
+			x, y := 2, 2
+			gi, wi := got.PixOffset(x,y), want.PixOffset(x,y)
+			for c := 0; c < 4; c++ {
+				if got.Pix[gi+c] != want.Pix[wi+c] {
+					t.Fatalf("center pixel channel %d = %d, want %d from equivalent device-space light", c,got.Pix[gi+c],want.Pix[wi+c])
+				}
+			}
+		})
+	}
+}
+
+
+func TestSVGFilterSpecularLightingUsesAnalyticAffineDistantHalfVector(t *testing.T) {
+	src := image.NewRGBA(image.Rect(0, 0, 3, 3))
+	for i := 3; i < len(src.Pix); i += 4 {
+		src.Pix[i] = 255
+	}
+	parameters := svgFilterLightingParameters{
+		surfaceScale: 1, specularConstant: 1, specularExponent: 4,
+		kernelUnitX: 1, kernelUnitY: 1, lightingColor: "white",
+		light: svgFilterLightSource{kind: "feDistantLight", values: map[string]float64{
+			"azimuth": 35, "elevation": 25,
+		}},
+	}
+
+	azimuth := 35 * math.Pi / 180
+	elevation := 25 * math.Pi / 180
+	userDirection := svgFilterVector3{
+		x: math.Cos(azimuth) * math.Cos(elevation),
+		y: math.Sin(azimuth) * math.Cos(elevation),
+		z: math.Sin(elevation),
+	}
+	linear := matrix{a: -1.25, b: 0.5, c: 0.75, d: 2}
+	direction := svgFilterVector3{
+		x: linear.a*userDirection.x + linear.c*userDirection.y,
+		y: linear.b*userDirection.x + linear.d*userDirection.y,
+		z: userDirection.z,
+	}
+	direction, ok := direction.normalized()
+	if !ok {
+		t.Fatal("invalid expected transformed DistantLight direction")
+	}
+	half, ok := (svgFilterVector3{x: direction.x, y: direction.y, z: direction.z + 1}).normalized()
+	if !ok {
+		t.Fatal("invalid expected specular half vector")
+	}
+	highlight := math.Pow(math.Max(0, half.z), parameters.specularExponent)
+	wantAlpha := uint8(math.Round(highlight * 255))
+	wantPremultiplied := uint8(math.Round(highlight * highlight * 255))
+
+	first := image.NewRGBA(src.Bounds())
+	second := image.NewRGBA(src.Bounds())
+	withTranslation := linear
+	withTranslation.e, withTranslation.f = -1e6, 1e6
+	if err := renderSVGFilterSpecularLighting(first, src, parameters, linear, "sRGB"); err != nil {
+		t.Fatalf("render affine specular DistantLight: %v", err)
+	}
+	if err := renderSVGFilterSpecularLighting(second, src, parameters, withTranslation, "sRGB"); err != nil {
+		t.Fatalf("render translated affine specular DistantLight: %v", err)
+	}
+
+	center := first.PixOffset(1, 1)
+	got := first.Pix[center : center+4]
+	if got[3] != wantAlpha || got[0] != wantPremultiplied || got[1] != wantPremultiplied || got[2] != wantPremultiplied {
+		t.Fatalf("specular affine pixel = %v, want premultiplied [%d %d %d %d] from analytic half vector", got, wantPremultiplied, wantPremultiplied, wantPremultiplied, wantAlpha)
+	}
+	if !bytes.Equal(first.Pix, second.Pix) {
+		t.Fatal("affine translation changed specular DistantLight output")
+	}
+}
+
+
+func TestSVGFilterSpecularLightingLinearRGBColorSpaceAcrossAllLightSources(t *testing.T) {
+	src := image.NewRGBA(image.Rect(0, 0, 3, 3))
+	for i := 3; i < len(src.Pix); i += 4 {
+		src.Pix[i] = 255
+	}
+	lights := []struct {
+		name string
+		source svgFilterLightSource
+	}{
+		{name: "distant", source: svgFilterLightSource{kind: "feDistantLight", values: map[string]float64{"azimuth": 0, "elevation": 0}}},
+		{name: "point", source: svgFilterLightSource{kind: "fePointLight", values: map[string]float64{"x": 1.5, "y": 1.5, "z": 10}}},
+		{name: "spot", source: svgFilterLightSource{kind: "feSpotLight", values: map[string]float64{
+			"x": 1.5, "y": 1.5, "z": 10,
+			"pointsAtX": 1.5, "pointsAtY": 1.5, "pointsAtZ": 0,
+			"specularExponent": 1,
+		}}},
+	}
+	for _, light := range lights {
+		t.Run(light.name, func(t *testing.T) {
+			parameters := svgFilterLightingParameters{
+				surfaceScale: 1, specularConstant: 0.5, specularExponent: 1,
+				kernelUnitX: 1, kernelUnitY: 1, lightingColor: "#808080",
+				light: light.source,
+			}
+			render := func(colorSpace string) []byte {
+				t.Helper()
+				dst := image.NewRGBA(src.Bounds())
+				if err := renderSVGFilterSpecularLighting(dst, src, parameters, identity(), colorSpace); err != nil {
+					t.Fatalf("render %s: %v", colorSpace, err)
+				}
+				i := dst.PixOffset(1, 1)
+				return append([]byte(nil), dst.Pix[i:i+4]...)
+			}
+			srgb := render("sRGB")
+			linear := render("linearRGB")
+			if srgb[3] == 0 || linear[3] == 0 {
+				t.Fatalf("expected visible specular output in both spaces; sRGB=%v linearRGB=%v", srgb, linear)
+			}
+			if linear[3] <= srgb[3] {
+				t.Fatalf("linearRGB alpha %d should exceed sRGB alpha %d for this mid-gray light color", linear[3], srgb[3])
+			}
+			for _, pixel := range [][]byte{srgb, linear} {
+				if pixel[0] > pixel[3] || pixel[1] > pixel[3] || pixel[2] > pixel[3] {
+					t.Fatalf("specular output is not premultiplied: %v", pixel)
+				}
+			}
+		})
+	}
+}
+
+
+func TestSVGFilterSpecularLightingPipelineInputAndColorSpaceMatrix(t *testing.T) {
+	inputs := []string{"SourceGraphic", "SourceAlpha", "height-map"}
+	lights := []struct {
+		name string
+		markup string
+	}{
+		{name: "distant", markup: `<feDistantLight azimuth="0" elevation="90"/>`},
+		{name: "point", markup: `<fePointLight x="4" y="4" z="10"/>`},
+		{name: "spot", markup: `<feSpotLight x="4" y="4" z="10" pointsAtX="4" pointsAtY="4" pointsAtZ="0" specularExponent="1"/>`},
+	}
+	for _, light := range lights {
+		for _, colorSpace := range []string{"sRGB", "linearRGB"} {
+			var reference []byte
+			for _, input := range inputs {
+				source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8">
+					<defs><filter id="light" color-interpolation-filters="` + colorSpace + `">
+						<feFlood flood-color="white" flood-opacity="0.5" result="height-map"/>
+						<feSpecularLighting in="` + input + `" surfaceScale="1" specularConstant="0.5" specularExponent="1" lighting-color="#808080">` + light.markup + `</feSpecularLighting>
+					</filter></defs>
+					<rect x="1" y="1" width="6" height="6" fill="white" fill-opacity="0.5" filter="url(#light)"/>
+				</svg>`)
+				opts := DefaultOptions()
+				opts.Width, opts.Height = 8, 8
+				got, err := Render(source, opts)
+				if err != nil {
+					t.Fatalf("Render %s/%s with %s: %v", light.name, colorSpace, input, err)
+				}
+				pixel := got.RGBAAt(4, 4)
+				if pixel.A == 0 || (pixel.R == 0 && pixel.G == 0 && pixel.B == 0) {
+					t.Fatalf("%s/%s with %s produced no visible lighting contribution: %#v", light.name, colorSpace, input, pixel)
+				}
+				current := []byte{pixel.R, pixel.G, pixel.B, pixel.A}
+				if reference == nil {
+					reference = current
+				} else if !bytes.Equal(reference, current) {
+					t.Fatalf("%s/%s input %s pixel %v differs from equivalent alpha-height input %v", light.name, colorSpace, input, current, reference)
+				}
+			}
+		}
+	}
+}
+
+func TestSVGFilterSpecularLightingUsesNonUniformAlphaHeightThroughFilterPipeline(t *testing.T) {
+	lights := []struct { name string; markup string }{
+		{name: "distant", markup: `<feDistantLight azimuth="0" elevation="45"/>`},
+		{name: "point", markup: `<fePointLight x="6" y="4" z="12"/>`},
+		{name: "spot", markup: `<feSpotLight x="6" y="4" z="12" pointsAtX="6" pointsAtY="4" pointsAtZ="0" specularExponent="1" limitingConeAngle="90"/>`},
+	}
+	for _, light := range lights {
+		t.Run(light.name, func(t *testing.T) {
+			source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="12" height="8">
+				<defs><linearGradient id="alpha-ramp" x1="0" y1="0" x2="1" y2="0">
+					<stop offset="0" stop-color="white" stop-opacity="0.05"/><stop offset="1" stop-color="white" stop-opacity="1"/>
+				</linearGradient><filter id="light" color-interpolation-filters="linearRGB">
+					<feSpecularLighting in="SourceGraphic" surfaceScale="2" specularConstant="1" specularExponent="4" lighting-color="white">` + light.markup + `</feSpecularLighting>
+				</filter></defs><rect x="0" y="0" width="12" height="8" fill="url(#alpha-ramp)" filter="url(#light)"/>
+			</svg>`)
+			opts := DefaultOptions(); opts.Width, opts.Height = 12, 8
+			got, err := Render(source, opts)
+			if err != nil { t.Fatalf("Render non-uniform alpha height with %s: %v", light.name, err) }
+			left, right := got.RGBAAt(2, 4), got.RGBAAt(9, 4)
+			if left.A == 0 && right.A == 0 { t.Fatalf("%s produced no lighting output on the non-uniform alpha surface", light.name) }
+			if left == right { t.Fatalf("%s output did not respond to the non-uniform alpha-derived surface normal: left=%#v right=%#v", light.name, left, right) }
+		})
+	}
+}
+
+func TestSVGFilterSpecularLightingHonorsPrimitiveSubregion(t *testing.T) {
+	source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8">
+		<defs><filter id="light" filterUnits="userSpaceOnUse" primitiveUnits="userSpaceOnUse" x="0" y="0" width="8" height="8">
+			<feSpecularLighting x="2" y="2" width="3" height="3" surfaceScale="1" specularConstant="1" specularExponent="1" lighting-color="white"><feDistantLight azimuth="0" elevation="90"/></feSpecularLighting>
+		</filter></defs><rect width="8" height="8" fill="black" filter="url(#light)"/>
+	</svg>`)
+	opts := DefaultOptions(); opts.Width, opts.Height = 8, 8
+	got, err := Render(source, opts)
+	if err != nil { t.Fatalf("Render specular lighting primitive subregion: %v", err) }
+	for y := 0; y < 8; y++ {
+		for x := 0; x < 8; x++ {
+			pixel := got.RGBAAt(x, y)
+			inside := x >= 2 && x < 5 && y >= 2 && y < 5
+			if inside {
+				if pixel.A == 0 || (pixel.R == 0 && pixel.G == 0 && pixel.B == 0) {
+					t.Errorf("pixel inside specular-lighting subregion at (%d,%d) = %#v, want visible lighting", x, y, pixel)
+				}
+			} else if pixel != (color.RGBA{}) {
+				t.Errorf("pixel outside specular-lighting subregion at (%d,%d) = %#v, want transparent", x, y, pixel)
+			}
+		}
+	}
+}
+
+// Source: filter_lighting_subregion_render_test.go
+func TestSVGFilterDiffuseLightingHonorsNamedInputAndPrimitiveSubregion(t *testing.T) {
+	source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8">
+		<defs><filter id="light" filterUnits="userSpaceOnUse" x="0" y="0" width="8" height="8" primitiveUnits="userSpaceOnUse">
+			<feFlood flood-color="white" result="height"/>
+			<feDiffuseLighting in="height" x="2" y="2" width="3" height="3" surfaceScale="1" diffuseConstant="1" lighting-color="#ff8040">
+				<feDistantLight azimuth="0" elevation="90"/>
+			</feDiffuseLighting>
+		</filter></defs>
+		<rect width="8" height="8" fill="black" filter="url(#light)"/>
+	</svg>`)
+	img, err := Render(source, Options{Width: 8, Height: 8})
+	if err != nil {
+		t.Fatalf("Render diffuse lighting with named input and subregion: %v", err)
+	}
+	for y := 0; y < 8; y++ {
+		for x := 0; x < 8; x++ {
+			got := img.RGBAAt(x, y)
+			inside := x >= 2 && x < 5 && y >= 2 && y < 5
+			if inside {
+				if got.R != 255 || got.G < 126 || got.G > 130 || got.B < 62 || got.B > 66 || got.A != 255 {
+					t.Errorf("inside diffuse-lighting subregion (%d,%d) = %#v, want opaque #ff8040", x, y, got)
+				}
+			} else if got.A != 0 {
+				t.Errorf("outside diffuse-lighting subregion (%d,%d) = %#v, want transparent", x, y, got)
+			}
+		}
+	}
+}
+
+func TestSVGFilterSpecularLightingSubregionDoesNotClipNamedInput(t *testing.T) {
+	source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8">
+		<defs><filter id="f" filterUnits="userSpaceOnUse" primitiveUnits="userSpaceOnUse" x="0" y="0" width="8" height="8">
+			<feFlood flood-color="white" result="height"/>
+			<feSpecularLighting in="height" x="2" y="2" width="3" height="3" surfaceScale="1" specularConstant="1" specularExponent="1" lighting-color="white" result="light"><feDistantLight azimuth="0" elevation="90"/></feSpecularLighting>
+			<feMerge><feMergeNode in="height"/><feMergeNode in="light"/></feMerge>
+		</filter></defs><rect width="8" height="8" fill="black" filter="url(#f)"/>
+	</svg>`)
+	img, err := Render(source, Options{Width: 8, Height: 8})
+	if err != nil {
+		t.Fatalf("Render specular lighting with reused named input: %v", err)
+	}
+	for y := 0; y < 8; y++ {
+		for x := 0; x < 8; x++ {
+			if got := img.RGBAAt(x, y); got != (color.RGBA{R: 255, G: 255, B: 255, A: 255}) {
+				t.Errorf("merged pixel (%d,%d) = %#v, want opaque white; specular subregion must not clip named height input", x, y, got)
+			}
+		}
+	}
+}
+
+func TestSVGFilterSpecularLightingZeroAreaPrimitiveSubregionIsTransparent(t *testing.T) {
+	for _, tc := range []struct {
+		name, attrs string
+	}{
+		{name: "zero width", attrs: `x="2" y="2" width="0" height="4"`},
+		{name: "zero height", attrs: `x="2" y="2" width="4" height="0"`},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8">
+				<defs><filter id="f" filterUnits="userSpaceOnUse" primitiveUnits="userSpaceOnUse" x="0" y="0" width="8" height="8">
+					<feFlood flood-color="white" result="height"/>
+					<feSpecularLighting in="height" ` + tc.attrs + ` surfaceScale="1" specularConstant="1" specularExponent="1" lighting-color="white"><feDistantLight azimuth="0" elevation="90"/></feSpecularLighting>
+				</filter></defs><rect width="8" height="8" fill="black" filter="url(#f)"/>
+			</svg>`)
+			img, err := Render(source, Options{Width: 8, Height: 8})
+			if err != nil {
+				t.Fatalf("Render zero-area specular-lighting subregion: %v", err)
+			}
+			for y := 0; y < 8; y++ {
+				for x := 0; x < 8; x++ {
+					if got := img.RGBAAt(x, y); got != (color.RGBA{}) {
+						t.Errorf("pixel outside disabled %s primitive at (%d,%d) = %#v, want transparent", tc.name, x, y, got)
+					}
+				}
+			}
+		})
+	}
+}
+
+func TestSVGFilterSpecularLightingPrimitiveSubregionAcrossLightSources(t *testing.T) {
+	lights := []struct {
+		name, markup string
+	}{
+		{name: "distant", markup: `<feDistantLight azimuth="0" elevation="90"/>`},
+		{name: "point", markup: `<fePointLight x="4" y="4" z="12"/>`},
+		{name: "spot", markup: `<feSpotLight x="4" y="4" z="12" pointsAtX="4" pointsAtY="4" pointsAtZ="0" specularExponent="1"/>`},
+	}
+	for _, light := range lights {
+		t.Run(light.name, func(t *testing.T) {
+			source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="9" height="8">
+				<defs><filter id="f" filterUnits="userSpaceOnUse" primitiveUnits="userSpaceOnUse" x="0" y="0" width="9" height="8">
+					<feFlood flood-color="white" result="height"/>
+					<feSpecularLighting in="height" x="2.25" y="1.5" width="3.5" height="4.25" surfaceScale="1" specularConstant="1" specularExponent="1" lighting-color="white">` + light.markup + `</feSpecularLighting>
+				</filter></defs><rect width="9" height="8" fill="black" filter="url(#f)"/>
+			</svg>`)
+			img, err := Render(source, Options{Width: 9, Height: 8})
+			if err != nil {
+				t.Fatalf("Render specular lighting with %s light: %v", light.name, err)
+			}
+			// The primitive region [2.25,5.75) × [1.5,5.75) has a
+			// conservative raster footprint [2,6) × [1,6).
+			for y := 0; y < 8; y++ {
+				for x := 0; x < 9; x++ {
+					got := img.RGBAAt(x, y)
+					inside := x >= 2 && x < 6 && y >= 1 && y < 6
+					if inside {
+						if got.A == 0 || got.R == 0 && got.G == 0 && got.B == 0 {
+							t.Errorf("%s light inside primitive region at (%d,%d) = %#v, want visible specular output", light.name, x, y, got)
+						}
+					} else if got != (color.RGBA{}) {
+						t.Errorf("%s light outside primitive region at (%d,%d) = %#v, want transparent", light.name, x, y, got)
+					}
+				}
+			}
+		})
+	}
+}
+
+func TestSVGFilterSpecularLightingHonorsNamedInputAndPrimitiveSubregion(t *testing.T) {
+	source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8">
+		<defs><filter id="light" filterUnits="userSpaceOnUse" x="0" y="0" width="8" height="8" primitiveUnits="userSpaceOnUse">
+			<feFlood flood-color="white" result="height"/>
+			<feSpecularLighting in="height" x="2" y="2" width="3" height="3" surfaceScale="1" specularConstant="1" specularExponent="1" lighting-color="#ffffff">
+				<feDistantLight azimuth="0" elevation="90"/>
+			</feSpecularLighting>
+		</filter></defs>
+		<rect width="8" height="8" fill="black" filter="url(#light)"/>
+	</svg>`)
+	img, err := Render(source, Options{Width: 8, Height: 8})
+	if err != nil {
+		t.Fatalf("Render specular lighting with named input and subregion: %v", err)
+	}
+	for y := 0; y < 8; y++ {
+		for x := 0; x < 8; x++ {
+			got := img.RGBAAt(x, y)
+			inside := x >= 2 && x < 5 && y >= 2 && y < 5
+			if inside {
+				if got.R != 255 || got.G != 255 || got.B != 255 || got.A != 255 {
+					t.Errorf("inside specular-lighting subregion (%d,%d) = %#v, want opaque white", x, y, got)
+				}
+			} else if got.A != 0 {
+				t.Errorf("outside specular-lighting subregion (%d,%d) = %#v, want transparent", x, y, got)
+			}
+		}
+	}
+}
+
+
+func TestSVGFilterDiffuseLightingPreservesFractionalPrimitiveRegionBounds(t *testing.T) {
+	source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8">
+		<defs><filter id="light" filterUnits="userSpaceOnUse" x="0" y="0" width="8" height="8" primitiveUnits="userSpaceOnUse">
+			<feFlood flood-color="white" result="height"/>
+			<feDiffuseLighting in="height" x="2.25" y="1.5" width="3.5" height="4.25" surfaceScale="1" diffuseConstant="1" lighting-color="#ffffff">
+				<feDistantLight azimuth="0" elevation="90"/>
+			</feDiffuseLighting>
+		</filter></defs>
+		<rect width="8" height="8" fill="black" filter="url(#light)"/>
+	</svg>`)
+	img, err := Render(source, Options{Width: 8, Height: 8})
+	if err != nil {
+		t.Fatalf("Render diffuse lighting with fractional primitive region: %v", err)
+	}
+	// The transformed floating-point region [2.25,5.75) × [1.5,5.75)
+	// is conservatively raster-bounded with floor(min) and ceil(max).
+	for y := 0; y < 8; y++ {
+		for x := 0; x < 8; x++ {
+			got := img.RGBAAt(x, y)
+			inside := x >= 2 && x < 6 && y >= 1 && y < 6
+			if inside {
+				if got.R != 255 || got.G != 255 || got.B != 255 || got.A != 255 {
+					t.Errorf("inside fractional diffuse subregion (%d,%d) = %#v, want opaque white", x, y, got)
+				}
+			} else if got.A != 0 {
+				t.Errorf("outside fractional diffuse subregion (%d,%d) = %#v, want transparent", x, y, got)
+			}
+		}
+	}
+}
+
+func TestSVGFilterSpecularLightingPreservesFractionalPrimitiveRegionBounds(t *testing.T) {
+	source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8">
+		<defs><filter id="light" filterUnits="userSpaceOnUse" x="0" y="0" width="8" height="8" primitiveUnits="userSpaceOnUse">
+			<feFlood flood-color="white" result="height"/>
+			<feSpecularLighting in="height" x="2.25" y="1.5" width="3.5" height="4.25" surfaceScale="1" specularConstant="1" specularExponent="1" lighting-color="#ffffff">
+				<feDistantLight azimuth="0" elevation="90"/>
+			</feSpecularLighting>
+		</filter></defs>
+		<rect width="8" height="8" fill="black" filter="url(#light)"/>
+	</svg>`)
+	img, err := Render(source, Options{Width: 8, Height: 8})
+	if err != nil {
+		t.Fatalf("Render specular lighting with fractional primitive region: %v", err)
+	}
+	for y := 0; y < 8; y++ {
+		for x := 0; x < 8; x++ {
+			got := img.RGBAAt(x, y)
+			inside := x >= 2 && x < 6 && y >= 1 && y < 6
+			if inside {
+				if got.R != 255 || got.G != 255 || got.B != 255 || got.A != 255 {
+					t.Errorf("inside fractional specular subregion (%d,%d) = %#v, want opaque white", x, y, got)
+				}
+			} else if got.A != 0 {
+				t.Errorf("outside fractional specular subregion (%d,%d) = %#v, want transparent", x, y, got)
+			}
+		}
+	}
+}
+
+
+func TestSVGFilterLightingPrimitiveRegionObjectBoundingBoxAndPercentages(t *testing.T) {
+	tests := []struct {
+		name, primitiveUnits, x, y, width, height string
+		minX, minY, maxX, maxY int
+	}{
+		{
+			name: "objectBoundingBox fractions", primitiveUnits: "objectBoundingBox",
+			x: "0.25", y: "0.25", width: "0.5", height: "0.5",
+			minX: 2, minY: 2, maxX: 6, maxY: 6,
+		},
+		{
+			name: "objectBoundingBox percentages", primitiveUnits: "objectBoundingBox",
+			x: "25%", y: "25%", width: "50%", height: "50%",
+			minX: 2, minY: 2, maxX: 6, maxY: 6,
+		},
+		{
+			name: "userSpaceOnUse percentages", primitiveUnits: "userSpaceOnUse",
+			x: "25%", y: "12.5%", width: "50%", height: "62.5%",
+			minX: 2, minY: 1, maxX: 6, maxY: 6,
+		},
+	}
+
+	for _, primitiveTag := range []string{"feDiffuseLighting", "feSpecularLighting"} {
+		for _, tc := range tests {
+			t.Run(primitiveTag+"/"+tc.name, func(t *testing.T) {
+				lightingAttrs := `surfaceScale="1" lighting-color="#ffffff"`
+				if primitiveTag == "feDiffuseLighting" {
+					lightingAttrs += ` diffuseConstant="1"`
+				} else {
+					lightingAttrs += ` specularConstant="1" specularExponent="1"`
+				}
+				source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8">
+					<defs><filter id="light" filterUnits="userSpaceOnUse" x="0" y="0" width="8" height="8" primitiveUnits="` + tc.primitiveUnits + `">
+						<feFlood flood-color="white" result="height"/>
+						<PRIMITIVE in="height" x="` + tc.x + `" y="` + tc.y + `" width="` + tc.width + `" height="` + tc.height + `" ` + lightingAttrs + `>
+							<feDistantLight azimuth="0" elevation="90"/>
+						</PRIMITIVE>
+					</filter></defs>
+					<rect x="1" y="1" width="6" height="6" fill="black" filter="url(#light)"/>
+				</svg>`)
+				// Keep the fixture's primitive name explicit while sharing the
+				// expected region matrix between the two lighting implementations.
+				svg := strings.ReplaceAll(string(source), "PRIMITIVE", primitiveTag)
+				img, err := Render([]byte(svg), Options{Width: 8, Height: 8})
+				if err != nil {
+					t.Fatalf("Render %s with %s primitive region: %v", primitiveTag, tc.name, err)
+				}
+				for y := 0; y < 8; y++ {
+					for x := 0; x < 8; x++ {
+						got := img.RGBAAt(x, y)
+						inside := x >= tc.minX && x < tc.maxX && y >= tc.minY && y < tc.maxY
+						if inside {
+							if got.R != 255 || got.G != 255 || got.B != 255 || got.A != 255 {
+								t.Errorf("inside region (%d,%d) = %#v, want opaque white", x, y, got)
+							}
+						} else if got.A != 0 {
+							t.Errorf("outside region (%d,%d) = %#v, want transparent", x, y, got)
+						}
+					}
+				}
+			})
+		}
+	}
+}
+
+
+func TestSVGFilterLightingObjectBoundingBoxPrimitiveRegionUnderTargetTransforms(t *testing.T) {
+	transforms := []struct {
+		name, value string
+		minX, minY, maxX, maxY int
+	}{
+		{name: "translation", value: "translate(2 1)", minX: 6, minY: 5, maxX: 10, maxY: 9},
+		{name: "quarter-turn", value: "translate(16 0) rotate(90)", minX: 8, minY: 4, maxX: 12, maxY: 8},
+		{name: "non-uniform-scale", value: "scale(1.5 1.25)", minX: 6, minY: 5, maxX: 12, maxY: 10},
+		{name: "shear", value: "matrix(1 0.25 0.5 1 0 0)", minX: 6, minY: 5, maxX: 12, maxY: 10},
+		{name: "fractional-translation", value: "translate(0.5 0.25)", minX: 4, minY: 4, maxX: 9, maxY: 9},
+	}
+
+	for _, primitiveTag := range []string{"feDiffuseLighting", "feSpecularLighting"} {
+		for _, transform := range transforms {
+			t.Run(primitiveTag+"/"+transform.name, func(t *testing.T) {
+				lightingAttrs := `surfaceScale="1" lighting-color="#ffffff"`
+				if primitiveTag == "feDiffuseLighting" {
+					lightingAttrs += ` diffuseConstant="1"`
+				} else {
+					lightingAttrs += ` specularConstant="1" specularExponent="1"`
+				}
+				svg := `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16">
+					<defs><filter id="light" filterUnits="userSpaceOnUse" x="0" y="0" width="16" height="16" primitiveUnits="objectBoundingBox">
+						<feFlood flood-color="white" result="height"/>
+						<PRIMITIVE in="height" x="0.25" y="0.25" width="0.5" height="0.5" ` + lightingAttrs + `>
+							<feDistantLight azimuth="0" elevation="90"/>
+						</PRIMITIVE>
+					</filter></defs>
+					<rect x="2" y="2" width="8" height="8" transform="` + transform.value + `" fill="black" filter="url(#light)"/>
+				</svg>`
+				svg = strings.ReplaceAll(svg, "PRIMITIVE", primitiveTag)
+				img, err := Render([]byte(svg), Options{Width: 16, Height: 16})
+				if err != nil {
+					t.Fatalf("Render %s with %s target transform: %v", primitiveTag, transform.name, err)
+				}
+				for y := 0; y < 16; y++ {
+					for x := 0; x < 16; x++ {
+						got := img.RGBAAt(x, y)
+						inside := x >= transform.minX && x < transform.maxX && y >= transform.minY && y < transform.maxY
+						if inside {
+							if got.R != 255 || got.G != 255 || got.B != 255 || got.A != 255 {
+								t.Errorf("inside transformed region (%d,%d) = %#v, want opaque white", x, y, got)
+							}
+						} else if got.A != 0 {
+							t.Errorf("outside transformed region (%d,%d) = %#v, want transparent", x, y, got)
+						}
+					}
+				}
+			})
+		}
+	}
+}
+
+
+func TestSVGFilterLightingOmittedPrimitiveRegionInheritsNamedInputUnderTransform(t *testing.T) {
+	for _, primitiveTag := range []string{"feDiffuseLighting", "feSpecularLighting"} {
+		t.Run(primitiveTag, func(t *testing.T) {
+			lightingAttrs := `surfaceScale="1" lighting-color="#ffffff"`
+			if primitiveTag == "feDiffuseLighting" {
+				lightingAttrs += ` diffuseConstant="1"`
+			} else {
+				lightingAttrs += ` specularConstant="1" specularExponent="1"`
+			}
+			svg := `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16">
+				<defs><filter id="light" filterUnits="userSpaceOnUse" x="0" y="0" width="16" height="16" primitiveUnits="objectBoundingBox">
+					<feFlood flood-color="white" x="0.25" y="0.25" width="0.5" height="0.5" result="height"/>
+					<PRIMITIVE in="height" ` + lightingAttrs + `>
+						<feDistantLight azimuth="0" elevation="90"/>
+					</PRIMITIVE>
+				</filter></defs>
+				<rect x="2" y="2" width="8" height="8" transform="translate(2 1)" fill="black" filter="url(#light)"/>
+			</svg>`
+			svg = strings.ReplaceAll(svg, "PRIMITIVE", primitiveTag)
+			img, err := Render([]byte(svg), Options{Width: 16, Height: 16})
+			if err != nil {
+				t.Fatalf("Render %s with omitted region inheriting named input: %v", primitiveTag, err)
+			}
+			for y := 0; y < 16; y++ {
+				for x := 0; x < 16; x++ {
+					got := img.RGBAAt(x, y)
+					inside := x >= 6 && x < 10 && y >= 5 && y < 9
+					if inside {
+						if got.R != 255 || got.G != 255 || got.B != 255 || got.A != 255 {
+							t.Errorf("inside inherited named-input region (%d,%d) = %#v, want opaque white", x, y, got)
+						}
+					} else if got.A != 0 {
+						t.Errorf("outside inherited named-input region (%d,%d) = %#v, want transparent", x, y, got)
+					}
+				}
+			}
+		})
+	}
+}
+
+func TestSVGFilterLightingOmittedPrimitiveRegionInheritsCurrentInputUnderTransform(t *testing.T) {
+	for _, primitiveTag := range []string{"feDiffuseLighting", "feSpecularLighting"} {
+		t.Run(primitiveTag, func(t *testing.T) {
+			lightingAttrs := `surfaceScale="1" lighting-color="#ffffff"`
+			if primitiveTag == "feDiffuseLighting" {
+				lightingAttrs += ` diffuseConstant="1"`
+			} else {
+				lightingAttrs += ` specularConstant="1" specularExponent="1"`
+			}
+			svg := `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16">
+				<defs><filter id="light" filterUnits="userSpaceOnUse" x="0" y="0" width="16" height="16" primitiveUnits="objectBoundingBox">
+					<feFlood flood-color="white" x="0.25" y="0.25" width="0.5" height="0.5"/>
+					<PRIMITIVE ` + lightingAttrs + `>
+						<feDistantLight azimuth="0" elevation="90"/>
+					</PRIMITIVE>
+				</filter></defs>
+				<rect x="2" y="2" width="8" height="8" transform="translate(2 1)" fill="black" filter="url(#light)"/>
+			</svg>`
+			svg = strings.ReplaceAll(svg, "PRIMITIVE", primitiveTag)
+			img, err := Render([]byte(svg), Options{Width: 16, Height: 16})
+			if err != nil {
+				t.Fatalf("Render %s with omitted region inheriting current input: %v", primitiveTag, err)
+			}
+			for y := 0; y < 16; y++ {
+				for x := 0; x < 16; x++ {
+					got := img.RGBAAt(x, y)
+					inside := x >= 6 && x < 10 && y >= 5 && y < 9
+					if inside {
+						if got.R != 255 || got.G != 255 || got.B != 255 || got.A != 255 {
+							t.Errorf("inside inherited current-input region (%d,%d) = %#v, want opaque white", x, y, got)
+						}
+					} else if got.A != 0 {
+						t.Errorf("outside inherited current-input region (%d,%d) = %#v, want transparent", x, y, got)
+					}
+				}
+			}
+		})
+	}
+}
+
+
+func TestSVGFilterLightingPartiallyOmittedPrimitiveRegionInheritsInputBounds(t *testing.T) {
+	tests := []struct {
+		name string
+		attrs string
+		minX, minY, maxX, maxY int
+	}{
+		{name: "only x explicit", attrs: `x="0"`, minX: 4, minY: 5, maxX: 8, maxY: 9},
+		{name: "only y explicit", attrs: `y="0"`, minX: 6, minY: 3, maxX: 10, maxY: 7},
+		{name: "only width explicit", attrs: `width="0.25"`, minX: 6, minY: 5, maxX: 8, maxY: 9},
+		{name: "only height explicit", attrs: `height="0.25"`, minX: 6, minY: 5, maxX: 10, maxY: 7},
+		{name: "x and width explicit", attrs: `x="0" width="0.25"`, minX: 4, minY: 5, maxX: 6, maxY: 9},
+		{name: "y and height explicit", attrs: `y="0" height="0.25"`, minX: 6, minY: 3, maxX: 10, maxY: 5},
+	}
+	for _, primitiveTag := range []string{"feDiffuseLighting", "feSpecularLighting"} {
+		for _, tc := range tests {
+			t.Run(primitiveTag+"/"+tc.name, func(t *testing.T) {
+				lightingAttrs := `surfaceScale="1" lighting-color="#ffffff"`
+				if primitiveTag == "feDiffuseLighting" {
+					lightingAttrs += ` diffuseConstant="1"`
+				} else {
+					lightingAttrs += ` specularConstant="1" specularExponent="1"`
+				}
+				svg := `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16">
+					<defs><filter id="light" filterUnits="userSpaceOnUse" x="0" y="0" width="16" height="16" primitiveUnits="objectBoundingBox">
+						<feFlood flood-color="white" x="0.25" y="0.25" width="0.5" height="0.5" result="height"/>
+						<PRIMITIVE in="height" ` + tc.attrs + ` ` + lightingAttrs + `>
+							<feDistantLight azimuth="0" elevation="90"/>
+						</PRIMITIVE>
+					</filter></defs>
+					<rect x="2" y="2" width="8" height="8" transform="translate(2 1)" fill="black" filter="url(#light)"/>
+				</svg>`
+				svg = strings.ReplaceAll(svg, "PRIMITIVE", primitiveTag)
+				img, err := Render([]byte(svg), Options{Width: 16, Height: 16})
+				if err != nil {
+					t.Fatalf("Render %s with partially omitted region (%s): %v", primitiveTag, tc.name, err)
+				}
+				for y := 0; y < 16; y++ {
+					for x := 0; x < 16; x++ {
+						got := img.RGBAAt(x, y)
+						inside := x >= tc.minX && x < tc.maxX && y >= tc.minY && y < tc.maxY
+						if inside {
+							if got.R != 255 || got.G != 255 || got.B != 255 || got.A != 255 {
+								t.Errorf("inside partial inherited region (%d,%d) = %#v, want opaque white", x, y, got)
+							}
+						} else if got.A != 0 {
+							t.Errorf("outside partial inherited region (%d,%d) = %#v, want transparent", x, y, got)
+						}
+					}
+				}
+			})
+		}
+	}
+}
+
+// Source: filter_lighting_transparent_height_holes_clipped_region_render_test.go
+func TestSVGFilterLightingNamedTransparentHeightHolesAndClippedSubregion(t *testing.T) {
+	for _, primitiveTag := range []string{"feDiffuseLighting", "feSpecularLighting"} {
+		t.Run(primitiveTag, func(t *testing.T) {
+			lightingAttrs := `surfaceScale="5" lighting-color="#c08050"`
+			if primitiveTag == "feDiffuseLighting" {
+				lightingAttrs += ` diffuseConstant="1"`
+			} else {
+				lightingAttrs += ` specularConstant="1" specularExponent="6"`
+			}
+			svg := `<svg xmlns="http://www.w3.org/2000/svg" width="14" height="12">
+				<defs><filter id="cutout-light" filterUnits="userSpaceOnUse" x="0" y="0" width="14" height="12" primitiveUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+					<feTurbulence type="fractalNoise" baseFrequency="0.21 0.17" numOctaves="2" seed="11" result="noise"/>
+					<feComponentTransfer in="noise" result="height-cutout"><feFuncA type="discrete" tableValues="0 1"/></feComponentTransfer>
+					<PRIMITIVE in="height-cutout" x="-2.5" y="-1.5" width="10" height="9" ` + lightingAttrs + `>
+						<feDistantLight azimuth="25" elevation="60"/>
+					</PRIMITIVE>
+				</filter></defs>
+				<rect width="14" height="12" fill="black" filter="url(#cutout-light)"/>
+			</svg>`
+			svg = strings.ReplaceAll(svg, "PRIMITIVE", primitiveTag)
+			img, err := Render([]byte(svg), Options{Width: 14, Height: 12})
+			if err != nil {
+				t.Fatalf("Render %s with transparent named height holes and clipped subregion: %v", primitiveTag, err)
+			}
+
+			seen := make(map[[4]uint8]bool)
+			for y := 0; y < 12; y++ {
+				for x := 0; x < 14; x++ {
+					p := img.RGBAAt(x, y)
+					inside := x >= 0 && x < 8 && y >= 0 && y < 8
+					if !inside {
+						if p.A != 0 {
+							t.Errorf("outside clipped %s subregion (%d,%d) = %#v, want transparent", primitiveTag, x, y, p)
+						}
+						continue
+					}
+					if primitiveTag == "feDiffuseLighting" && p.A != 255 {
+						t.Errorf("diffuse output alpha at (%d,%d) = %d, want opaque 255", x, y, p.A)
+					}
+					if primitiveTag == "feSpecularLighting" && p.A != max(p.R, max(p.G, p.B)) {
+						t.Errorf("specular output alpha at (%d,%d) = %d, want max RGB %d", x, y, p.A, max(p.R, max(p.G, p.B)))
+					}
+					seen[[4]uint8{p.R, p.G, p.B, p.A}] = true
+				}
+			}
+			if len(seen) < 3 {
+				t.Fatalf("%s clipped output contains only %d distinct pixels; expected variation from the transparent alpha cutout", primitiveTag, len(seen))
+			}
+		})
+	}
+}
+
+// Source: filter_lighting_unresolved_input_fallback_render_test.go
+func TestSVGFilterLightingForwardAndMissingInputReferencesUseDefaultInput(t *testing.T) {
+	for _, primitiveTag := range []string{"feDiffuseLighting", "feSpecularLighting"} {
+		t.Run(primitiveTag, func(t *testing.T) {
+			lightingAttrs := `surfaceScale="1" lighting-color="white"`
+			if primitiveTag == "feDiffuseLighting" {
+				lightingAttrs += ` diffuseConstant="1"`
+			} else {
+				lightingAttrs += ` specularConstant="1" specularExponent="1"`
+			}
+			light := `<feDistantLight azimuth="0" elevation="90"/>`
+
+			render := func(filterBody string) []byte {
+				t.Helper()
+				svg := `<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8">
+					<defs><filter id="unresolved-input" color-interpolation-filters="linearRGB">` + filterBody + `</filter></defs>
+					<rect width="8" height="8" fill="white" filter="url(#unresolved-input)"/>
+				</svg>`
+				img, err := Render([]byte(svg), Options{Width: 8, Height: 8})
+				if err != nil {
+					t.Fatalf("Render filter body %q: %v", filterBody, err)
+				}
+				return append([]byte(nil), img.Pix...)
+			}
+
+			t.Run("forward reference falls back to first primitive default", func(t *testing.T) {
+				forward := `<PRIMITIVE in="defined-later" result="lit" ` + lightingAttrs + `>` + light + `</PRIMITIVE>
+					<feFlood flood-color="red" result="defined-later"/>
+					<feOffset in="lit" dx="0" dy="0"/>`
+				baseline := `<PRIMITIVE result="lit" ` + lightingAttrs + `>` + light + `</PRIMITIVE>
+					<feFlood flood-color="red"/>
+					<feOffset in="lit" dx="0" dy="0"/>`
+				forward = strings.ReplaceAll(forward, "PRIMITIVE", primitiveTag)
+				baseline = strings.ReplaceAll(baseline, "PRIMITIVE", primitiveTag)
+				if got, want := render(forward), render(baseline); !bytes.Equal(got, want) {
+					t.Fatal("forward reference did not behave like an omitted in attribute on the first primitive")
+				}
+			})
+
+			t.Run("missing reference falls back to previous primitive result", func(t *testing.T) {
+				missing := `<feFlood flood-color="white" flood-opacity="1" result="base"/>
+					<PRIMITIVE in="does-not-exist" ` + lightingAttrs + `>` + light + `</PRIMITIVE>`
+				baseline := `<feFlood flood-color="white" flood-opacity="1" result="base"/>
+					<PRIMITIVE ` + lightingAttrs + `>` + light + `</PRIMITIVE>`
+				missing = strings.ReplaceAll(missing, "PRIMITIVE", primitiveTag)
+				baseline = strings.ReplaceAll(baseline, "PRIMITIVE", primitiveTag)
+				if got, want := render(missing), render(baseline); !bytes.Equal(got, want) {
+					t.Fatal("missing named result did not behave like an omitted in attribute on a subsequent primitive")
+				}
+			})
+		})
+	}
+}
+
+// Consolidated from filter_linear_test.go
+// Source: filter_linear_rgb_chained_primitive_budget_test.go
+func TestSVGFilterLinearRGBChainedPrimitivesRollbackWhenSecondOutputAllocationFails(t *testing.T) {
+	filter := &svgNode{
+		name: "filter",
+		attrs: map[string]string{
+			"filterUnits": "userSpaceOnUse",
+			"x": "0", "y": "0", "width": "2", "height": "2",
+			"color-interpolation-filters": "linearRGB",
+		},
+		children: []*svgNode{
+			{name: "feColorMatrix", attrs: map[string]string{
+				"type": "saturate", "values": "0",
+			}},
+			{name: "feComponentTransfer"},
+		},
+	}
+	target := &svgNode{name: "rect", attrs: map[string]string{
+		"width": "2", "height": "2", "fill": "red",
+	}}
+	dst := image.NewRGBA(image.Rect(0, 0, 2, 2))
+	dst.SetRGBA(0, 0, color.RGBA{B: 79, A: 255})
+	before := append([]byte(nil), dst.Pix...)
+
+	// SourceGraphic and the first primitive's output remain live for the
+	// second primitive. Its converted input fits, but its output must fail.
+	baseline := int64(maxTemporarySurfacePixels) - 12
+	budget := &temporarySurfaceBudget{
+		usedPixels: baseline,
+		filterStack: make(map[string]bool),
+	}
+	ids := map[string]*svgNode{"linear-chain": filter}
+
+	err := applySVGFilter(dst, target, svgStyle{}, identity(), nil, nil,
+		ids, make(map[string]bool), make(map[string]bool), budget, "linear-chain")
+	if !errors.Is(err, ErrTemporaryPixelLimit) {
+		t.Fatalf("second linearRGB primitive output allocation error = %v, want ErrTemporaryPixelLimit", err)
+	}
+	if got := budget.usedPixels; got != baseline {
+		t.Fatalf("temporary pixels after chained primitive failure = %d, want baseline %d", got, baseline)
+	}
+	if len(budget.filterStack) != 0 {
+		t.Fatalf("filter recursion stack after chained primitive failure = %v, want empty", budget.filterStack)
+	}
+	if !bytes.Equal(dst.Pix, before) {
+		t.Fatal("destination changed after second chained primitive allocation failure")
+	}
+
+	// sRGB avoids both per-primitive conversion surfaces and must complete
+	// with the same remaining budget after the failed linearRGB execution.
+	filter.attrs["color-interpolation-filters"] = "sRGB"
+	if err := applySVGFilter(dst, target, svgStyle{}, identity(), nil, nil,
+		ids, make(map[string]bool), make(map[string]bool), budget, "linear-chain"); err != nil {
+		t.Fatalf("sRGB chained primitive retry = %v", err)
+	}
+	if got := budget.usedPixels; got != baseline {
+		t.Fatalf("temporary pixels after chained primitive retry = %d, want baseline %d", got, baseline)
+	}
+	if len(budget.filterStack) != 0 {
+		t.Fatalf("filter recursion stack after chained primitive retry = %v, want empty", budget.filterStack)
+	}
+	if got := dst.RGBAAt(0, 0); got.A == 0 {
+		t.Fatal("sRGB chained primitive retry produced a transparent output pixel")
+	}
+}
+
+// Source: filter_linear_rgb_color_matrix_chain_test.go
+func TestSVGFilterLinearRGBColorMatrixFeedsNamedComponentTransfer(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8">
+		<defs><filter id="f" color-interpolation-filters="linearRGB">
+			<feColorMatrix type="saturate" values="0" result="grayLinear"/>
+			<feComponentTransfer in="grayLinear">
+				<feFuncG type="linear" slope="0.5" intercept="0"/>
+			</feComponentTransfer>
+		</filter></defs>
+		<rect width="8" height="8" fill="red" filter="url(#f)"/>
+	</svg>`)
+	opts := DefaultOptions()
+	opts.Width, opts.Height = 8, 8
+	img, err := Render(src, opts)
+	if err != nil {
+		t.Fatalf("Render linearRGB color-matrix/component-transfer chain: %v", err)
+	}
+
+	got := img.RGBAAt(4, 4)
+	// Saturation zero maps linear-light red to its Rec.709 luminance
+	// (~0.2126) in all RGB channels. Halving only green in linear light
+	// then encoding to sRGB yields approximately (127, 91, 127).
+	if got.R < 121 || got.R > 133 || got.G < 85 || got.G > 98 || got.B < 121 || got.B > 133 || got.A < 240 {
+		t.Fatalf("linearRGB color-matrix chain pixel = %#v, want approximately (127,91,127,255)", got)
+	}
+}
+
+// Source: filter_linear_rgb_color_matrix_named_chain_test.go
+func TestSVGFilterLinearRGBColorMatrixNamedResultChainConvertsBetweenPrimitives(t *testing.T) {
+	render := func(interpolation string) [4]uint8 {
+		src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8">
+			<defs><filter id="f" color-interpolation-filters="` + interpolation + `">
+				<feColorMatrix type="matrix" values="
+					0.5 0 0 0 0
+					0 1 0 0 0
+					0 0 1 0 0
+					0 0 0 1 0" result="halfRed"/>
+				<feColorMatrix in="halfRed" type="matrix" values="
+					0.5 0 0 0 0
+					0 1 0 0 0
+					0 0 1 0 0
+					0 0 0 1 0"/>
+			</filter></defs>
+			<rect width="8" height="8" fill="#808080" filter="url(#f)"/>
+		</svg>`)
+		opts := DefaultOptions()
+		opts.Width, opts.Height = 8, 8
+		img, err := Render(src, opts)
+		if err != nil {
+			t.Fatalf("Render %s color-matrix chain: %v", interpolation, err)
+		}
+		got := img.RGBAAt(4, 4)
+		return [4]uint8{got.R, got.G, got.B, got.A}
+	}
+
+	linear := render("linearRGB")
+	srgb := render("sRGB")
+
+	// The two matrix primitives each halve red. In linearRGB, #80 decodes
+	// to about 0.216, so the final 0.054 encodes to about 65. In sRGB,
+	// the encoded channel is halved twice, producing about 32.
+	if linear[0] < 61 || linear[0] > 69 || linear[1] < 123 || linear[1] > 133 ||
+		linear[2] < 123 || linear[2] > 133 || linear[3] < 240 {
+		t.Fatalf("linearRGB named color-matrix chain = %v, want approximately [65 128 128 255]", linear)
+	}
+	if srgb[0] < 29 || srgb[0] > 35 || srgb[1] < 123 || srgb[1] > 133 ||
+		srgb[2] < 123 || srgb[2] > 133 || srgb[3] < 240 {
+		t.Fatalf("sRGB named color-matrix chain = %v, want approximately [32 128 128 255]", srgb)
+	}
+	if linear[0] <= srgb[0]+20 {
+		t.Fatalf("linearRGB chain should retain a brighter encoded red channel than sRGB: linearRGB=%v sRGB=%v", linear, srgb)
+	}
+}
+
+// Source: filter_linear_rgb_named_chain_test.go
+func TestSVGFilterLinearRGBNamedResultChainConvertsBetweenPrimitives(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8">
+		<defs><filter id="f" color-interpolation-filters="linearRGB">
+			<feComponentTransfer result="halfLinear">
+				<feFuncR type="linear" slope="0.5" intercept="0"/>
+			</feComponentTransfer>
+			<feComponentTransfer in="halfLinear">
+				<feFuncR type="gamma" amplitude="1" exponent="2" offset="0"/>
+			</feComponentTransfer>
+		</filter></defs>
+		<rect width="8" height="8" fill="#808080" filter="url(#f)"/>
+	</svg>`)
+	opts := DefaultOptions()
+	opts.Width, opts.Height = 8, 8
+	img, err := Render(src, opts)
+	if err != nil {
+		t.Fatalf("Render chained linearRGB component transfers: %v", err)
+	}
+
+	got := img.RGBAAt(4, 4)
+	// #808080 is decoded to linear light before the first primitive.
+	// Halving linear red and then squaring it produces ~0.0117 linear,
+	// which encodes to ~28 sRGB. Green and blue pass through unchanged.
+	if got.R < 24 || got.R > 32 || got.G < 123 || got.G > 133 || got.B < 123 || got.B > 133 || got.A < 240 {
+		t.Fatalf("chained linearRGB named-result pixel = %#v, want approximately (28,128,128,255)", got)
+	}
+}
+
+// Source: filter_linear_rgb_single_input_allocation_failure_test.go
+// linearRGBPeakPixels is the primitive's documented peak temporary surface
+// footprint for a 2x2 filter region: the SourceGraphic input, any linearRGB
+// input scratch, and the primitive output.
+func assertSVGFilterLinearRGBPrimitiveOutputAllocationRollback(t *testing.T, primitive *svgNode, filterID string, linearRGBPeakPixels int64) {
+	t.Helper()
+	// The sRGB path needs only the SourceGraphic input plus the output.
+	const sRGBPeakPixels = int64(8)
+	filter := &svgNode{
+		name: "filter",
+		attrs: map[string]string{
+			"filterUnits": "userSpaceOnUse",
+			"x": "0", "y": "0", "width": "2", "height": "2",
+			"color-interpolation-filters": "linearRGB",
+		},
+		children: []*svgNode{primitive},
+	}
+	target := &svgNode{name: "rect", attrs: map[string]string{
+		"width": "2", "height": "2", "fill": "red",
+	}}
+	newFixture := func(slack int64) (*image.RGBA, []byte, *temporarySurfaceBudget) {
+		dst := image.NewRGBA(image.Rect(0, 0, 2, 2))
+		dst.SetRGBA(0, 0, color.RGBA{B: 43, A: 255})
+		before := append([]byte(nil), dst.Pix...)
+		return dst, before, &temporarySurfaceBudget{
+			usedPixels:  int64(maxTemporarySurfacePixels) - slack,
+			filterStack: make(map[string]bool),
+		}
+	}
+
+	// One temporary pixel short of the linearRGB peak, the peak allocation
+	// must fail and every surface reserved along the way must be released.
+	dst, before, budget := newFixture(linearRGBPeakPixels - 1)
+	baseline := budget.usedPixels
+	ids := map[string]*svgNode{filterID: filter}
+	err := applySVGFilter(dst, target, svgStyle{}, identity(), nil, nil,
+		ids, make(map[string]bool), make(map[string]bool), budget, filterID)
+	if !errors.Is(err, ErrTemporaryPixelLimit) {
+		t.Fatalf("%s linearRGB output allocation error = %v, want ErrTemporaryPixelLimit", primitive.name, err)
+	}
+	if got := budget.usedPixels; got != baseline {
+		t.Fatalf("%s temporary pixels after output allocation failure = %d, want baseline %d", primitive.name, got, baseline)
+	}
+	if len(budget.filterStack) != 0 {
+		t.Fatalf("%s filter recursion stack after output allocation failure = %v, want empty", primitive.name, budget.filterStack)
+	}
+	if !bytes.Equal(dst.Pix, before) {
+		t.Fatalf("%s changed destination after output allocation failure", primitive.name)
+	}
+
+	filter.attrs["color-interpolation-filters"] = "sRGB"
+	sRGBDst, _, sRGBBudget := newFixture(sRGBPeakPixels)
+	sRGBBaseline := sRGBBudget.usedPixels
+	if err := applySVGFilter(sRGBDst, target, svgStyle{}, identity(), nil, nil,
+		ids, make(map[string]bool), make(map[string]bool), sRGBBudget, filterID); err != nil {
+		t.Fatalf("%s sRGB retry after output allocation failure = %v", primitive.name, err)
+	}
+	if got := sRGBBudget.usedPixels; got != sRGBBaseline {
+		t.Fatalf("%s temporary pixels after sRGB retry = %d, want baseline %d", primitive.name, got, sRGBBaseline)
+	}
+	if len(sRGBBudget.filterStack) != 0 {
+		t.Fatalf("%s filter recursion stack after sRGB retry = %v, want empty", primitive.name, sRGBBudget.filterStack)
+	}
+	if got := sRGBDst.RGBAAt(0, 0); got.A == 0 {
+		t.Fatalf("%s sRGB retry produced transparent output", primitive.name)
+	}
+
+	// With exactly its documented peak the linearRGB primitive must finish
+	// and return every temporary surface.
+	filter.attrs["color-interpolation-filters"] = "linearRGB"
+	linearDst, _, linearBudget := newFixture(linearRGBPeakPixels)
+	linearBaseline := linearBudget.usedPixels
+	if err := applySVGFilter(linearDst, target, svgStyle{}, identity(), nil, nil,
+		ids, make(map[string]bool), make(map[string]bool), linearBudget, filterID); err != nil {
+		t.Fatalf("%s linearRGB render at peak footprint %d = %v", primitive.name, linearRGBPeakPixels, err)
+	}
+	if got := linearBudget.usedPixels; got != linearBaseline {
+		t.Fatalf("%s temporary pixels after linearRGB render = %d, want baseline %d", primitive.name, got, linearBaseline)
+	}
+	if len(linearBudget.filterStack) != 0 {
+		t.Fatalf("%s filter recursion stack after linearRGB render = %v, want empty", primitive.name, linearBudget.filterStack)
+	}
+	if got := linearDst.RGBAAt(0, 0); got.A == 0 {
+		t.Fatalf("%s linearRGB render produced transparent output", primitive.name)
+	}
+}
+
+func TestSVGFilterColorMatrixReleasesLinearInputWhenOutputAllocationFails(t *testing.T) {
+	// feColorMatrix evaluates the linearRGB matrix in float64 in place, so no
+	// linearRGB input scratch surface is allocated.
+	assertSVGFilterLinearRGBPrimitiveOutputAllocationRollback(t,
+		&svgNode{name: "feColorMatrix", attrs: map[string]string{"type": "saturate", "values": "0.5"}},
+		"color-matrix-output", 8)
+}
+
+func TestSVGFilterComponentTransferReleasesLinearInputWhenOutputAllocationFails(t *testing.T) {
+	// feComponentTransfer evaluates the transfer functions in float64 in the
+	// selected interpolation space, so no linearRGB input scratch is allocated.
+	assertSVGFilterLinearRGBPrimitiveOutputAllocationRollback(t,
+		&svgNode{name: "feComponentTransfer"},
+		"component-transfer-output", 8)
+}
+
+func TestSVGFilterConvolveMatrixReleasesLinearInputWhenOutputAllocationFails(t *testing.T) {
+	// feConvolveMatrix converts its input to a linearRGB scratch surface
+	// before convolving, adding one 2x2 surface to the footprint.
+	assertSVGFilterLinearRGBPrimitiveOutputAllocationRollback(t,
+		&svgNode{name: "feConvolveMatrix", attrs: map[string]string{
+			"order": "3", "kernelMatrix": "0 0 0 0 1 0 0 0 0",
+		}},
+		"convolve-matrix-output", 12)
+}
+
+func TestSVGFilterOffsetReleasesLinearInputWhenOutputAllocationFails(t *testing.T) {
+	// Filter Effects 1 section 10 exempts feOffset from
+	// color-interpolation-filters, so it resamples its input directly and
+	// allocates no linearRGB scratch surface.
+	assertSVGFilterLinearRGBPrimitiveOutputAllocationRollback(t,
+		&svgNode{name: "feOffset", attrs: map[string]string{"dx": "0.5", "dy": "0"}},
+		"offset-output", 8)
+}
+
+// Source: filter_linear_rgb_single_input_scratch_budget_test.go
+func TestSVGFilterLinearRGBSingleInputScratchRollsBackOnOutputAllocationFailure(t *testing.T) {
+	tests := []struct {
+		name      string
+		primitive *svgNode
+	}{
+		{
+			name: "feColorMatrix",
+			primitive: &svgNode{name: "feColorMatrix", attrs: map[string]string{
+				"type": "saturate", "values": "0",
+			}},
+		},
+		{
+			name: "feComponentTransfer",
+			primitive: &svgNode{name: "feComponentTransfer"},
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			filter := &svgNode{
+				name: "filter",
+				attrs: map[string]string{
+					"filterUnits": "userSpaceOnUse",
+					"x": "0", "y": "0", "width": "2", "height": "2",
+					"color-interpolation-filters": "linearRGB",
+				},
+				children: []*svgNode{tt.primitive},
+			}
+			target := &svgNode{name: "rect", attrs: map[string]string{
+				"width": "2", "height": "2", "fill": "red",
+			}}
+			dst := image.NewRGBA(image.Rect(0, 0, 2, 2))
+			dst.SetRGBA(0, 0, color.RGBA{B: 73, A: 255})
+			before := append([]byte(nil), dst.Pix...)
+			// These primitives evaluate linearRGB in float64 in place, so the
+			// only temporary surfaces are SourceGraphic and the output. Leave
+			// room for SourceGraphic only; the output allocation must fail.
+			baseline := int64(maxTemporarySurfacePixels) - 4
+			budget := &temporarySurfaceBudget{
+				usedPixels:  baseline,
+				filterStack: make(map[string]bool),
+			}
+			ids := map[string]*svgNode{"single-input": filter}
+
+			err := applySVGFilter(dst, target, svgStyle{}, identity(), nil, nil,
+				ids, make(map[string]bool), make(map[string]bool), budget, "single-input")
+			if !errors.Is(err, ErrTemporaryPixelLimit) {
+				t.Fatalf("linearRGB primitive output allocation error = %v, want ErrTemporaryPixelLimit", err)
+			}
+			if got := budget.usedPixels; got != baseline {
+				t.Fatalf("temporary pixels after failed linearRGB primitive = %d, want baseline %d", got, baseline)
+			}
+			if len(budget.filterStack) != 0 {
+				t.Fatalf("filter recursion stack after failed primitive = %v, want empty", budget.filterStack)
+			}
+			if !bytes.Equal(dst.Pix, before) {
+				t.Fatal("destination changed after linearRGB primitive allocation failure")
+			}
+
+			filter.attrs["color-interpolation-filters"] = "sRGB"
+			// The sRGB retry needs SourceGraphic plus the output surface; use a
+			// budget that can hold both so the rollback above is what is tested.
+			retryBaseline := int64(maxTemporarySurfacePixels) - 8
+			retryBudget := &temporarySurfaceBudget{
+				usedPixels:  retryBaseline,
+				filterStack: make(map[string]bool),
+			}
+			if err := applySVGFilter(dst, target, svgStyle{}, identity(), nil, nil,
+				ids, make(map[string]bool), make(map[string]bool), retryBudget, "single-input"); err != nil {
+				t.Fatalf("sRGB retry after linearRGB scratch allocation failure = %v", err)
+			}
+			if got := retryBudget.usedPixels; got != retryBaseline {
+				t.Fatalf("temporary pixels after sRGB retry = %d, want baseline %d", got, retryBaseline)
+			}
+			if len(retryBudget.filterStack) != 0 {
+				t.Fatalf("filter recursion stack after retry = %v, want empty", retryBudget.filterStack)
+			}
+			if got := dst.RGBAAt(0, 0); got.A == 0 {
+				t.Fatal("sRGB retry produced a transparent output pixel")
+			}
+		})
+	}
+}
+
+// Consolidated from filter_mask_test.go
+// --- Consolidated from filter_mask_clip_color_interpolation_render_test.go ---
+func TestSVGFilterMaskClipCompositionPreservesPartialAlpha(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="24" height="12">
+		<defs>
+			<mask id="half" mask-type="alpha">
+				<rect width="1" height="1" fill="white" opacity=".5"/>
+			</mask>
+			<clipPath id="left">
+				<rect x="2" y="2" width="8" height="8"/>
+			</clipPath>
+			<filter id="paint" color-interpolation-filters="sRGB"
+				x="0" y="0" width="24" height="12" filterUnits="userSpaceOnUse">
+				<feFlood flood-color="#00ff00" flood-opacity=".5"/>
+			</filter>
+		</defs>
+		<rect x="2" y="2" width="8" height="8" fill="#ff0000"
+			filter="url(#paint)" mask="url(#half)" clip-path="url(#left)"/>
+	</svg>`)
+	opts := DefaultOptions()
+	opts.Width, opts.Height = 24, 12
+	img, err := Render(src, opts)
+	if err != nil {
+		t.Fatalf("Render(filter + mask + clip): %v", err)
+	}
+	inside := color.NRGBAModel.Convert(img.At(5, 5)).(color.NRGBA)
+	if inside.A < 62 || inside.A > 65 {
+		t.Fatalf("composed interior pixel = %#v, want approximately 25%% alpha after filter output and mask", inside)
+	}
+	for _, point := range [][2]int{{1, 5}, {11, 5}, {5, 1}, {5, 11}, {20, 5}} {
+		got := color.NRGBAModel.Convert(img.At(point[0], point[1])).(color.NRGBA)
+		if got.A != 0 {
+			t.Errorf("outside clip/target pixel %v = %#v, want transparent", point, got)
+		}
+	}
+}
+
+func TestSVGFilterColorInterpolationChangesBlurredEdgeButPreservesAlpha(t *testing.T) {
+	render := func(mode string) color.NRGBA {
+		src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="16" height="8">
+			<defs><filter id="f" x="0" y="0" width="16" height="8"
+				filterUnits="userSpaceOnUse" ` + mode + `>
+				<feGaussianBlur stdDeviation="1"/>
+			</filter></defs>
+			<g filter="url(#f)">
+				<rect width="16" height="8" fill="#000000"/>
+				<rect x="4" y="1" width="8" height="6" fill="#808080"/>
+			</g>
+		</svg>`)
+		opts := DefaultOptions()
+		opts.Width, opts.Height = 16, 8
+		img, err := Render(src, opts)
+		if err != nil {
+			t.Fatalf("Render(color-interpolation-filters=%q): %v", mode, err)
+		}
+		return color.NRGBAModel.Convert(img.At(4, 4)).(color.NRGBA)
+	}
+
+	linear := render("")
+	srgb := render(`color-interpolation-filters="sRGB"`)
+	if linear.A == 0 || srgb.A == 0 {
+		t.Fatalf("blurred edge should retain partial coverage: linearRGB=%#v sRGB=%#v", linear, srgb)
+	}
+	if linear.A != srgb.A {
+		t.Fatalf("color interpolation changed blur alpha: linearRGB=%#v sRGB=%#v", linear, srgb)
+	}
+	if linear.R <= srgb.R {
+		t.Fatalf("linearRGB blur edge should be brighter than sRGB: linearRGB=%#v sRGB=%#v", linear, srgb)
+	}
+}
+
+// --- Consolidated from filter_mask_clip_failure_preserves_destination_test.go ---
+func TestFilterMaskClipFailurePreservesExistingDestinationPixels(t *testing.T) {
+	bounds := image.Rect(0, 0, 3, 3)
+	dst := image.NewRGBA(bounds)
+	original := color.RGBA{R: 17, G: 83, B: 149, A: 211}
+	for y := bounds.Min.Y; y < bounds.Max.Y; y++ {
+		for x := bounds.Min.X; x < bounds.Max.X; x++ {
+			dst.SetRGBA(x, y, original)
+		}
+	}
+
+	filter := &svgNode{
+		name: "filter",
+		attrs: map[string]string{
+			"filterUnits": "userSpaceOnUse",
+			"x": "0", "y": "0", "width": "3", "height": "3",
+		},
+		children: []*svgNode{{name: "feUnsupported"}},
+	}
+	mask := &svgNode{
+		name: "mask",
+		attrs: map[string]string{
+			"mask-type": "alpha", "maskUnits": "userSpaceOnUse",
+			"x": "0", "y": "0", "width": "3", "height": "3",
+		},
+		children: []*svgNode{{
+			name: "rect",
+			attrs: map[string]string{"width": "3", "height": "3", "fill": "white"},
+		}},
+	}
+	clip := &svgNode{
+		name: "clipPath",
+		attrs: map[string]string{"clipPathUnits": "userSpaceOnUse"},
+		children: []*svgNode{{
+			name: "rect",
+			attrs: map[string]string{"width": "3", "height": "3"},
+		}},
+	}
+	target := &svgNode{
+		name: "rect",
+		attrs: map[string]string{
+			"width": "3", "height": "3", "fill": "red",
+			"filter": "url(#filter)", "mask": "url(#mask)",
+			"clip-path": "url(#clip)",
+		},
+	}
+	ids := map[string]*svgNode{"filter": filter, "mask": mask, "clip": clip}
+	base := svgStyle{
+		fill: color.Black, visibility: "visible", opacity: 1,
+		fillOpacity: 1, strokeOpacity: 1, strokeWidth: 1,
+		lineCap: "butt", lineJoin: "miter", miterLimit: 4,
+	}
+	budget := &temporarySurfaceBudget{
+		viewportWidth: 3, viewportHeight: 3,
+		filterStack: make(map[string]bool),
+		maskStack: make(map[string]bool),
+	}
+	err := renderNode(dst, target, base, identity(), nil, nil,
+		ids, make(map[string]bool), make(map[string]bool), budget)
+	if !errors.Is(err, ErrUnsupportedElement) {
+		t.Fatalf("renderNode() error = %v, want ErrUnsupportedElement", err)
+	}
+
+	for y := bounds.Min.Y; y < bounds.Max.Y; y++ {
+		for x := bounds.Min.X; x < bounds.Max.X; x++ {
+			if got := dst.RGBAAt(x, y); got != original {
+				t.Errorf("destination pixel (%d,%d) after failed Filter+Mask+ClipPath = %#v, want original %#v",
+					x, y, got, original)
+			}
+		}
+	}
+	if budget.usedPixels != 0 {
+		t.Fatalf("temporary pixel budget after failure = %d, want 0", budget.usedPixels)
+	}
+	if len(budget.filterStack) != 0 || len(budget.maskStack) != 0 {
+		t.Fatalf("reference stacks after failure: filter=%v mask=%v, want empty",
+			budget.filterStack, budget.maskStack)
+	}
+}
+
+// --- Consolidated from filter_mask_clip_failure_unwind_retry_test.go ---
+func TestFilterMaskClipFailureUnwindsAllScopesAndCanRetry(t *testing.T) {
+	bounds := image.Rect(0, 0, 4, 4)
+	rootBackground := &backgroundContext{
+		mode: enableBackgroundAccumulate,
+		value: enableBackground{mode: enableBackgroundAccumulate, regionValid: true},
+	}
+	filter := &svgNode{
+		name: "filter",
+		attrs: map[string]string{
+			"filterUnits": "userSpaceOnUse",
+			"x": "0", "y": "0", "width": "4", "height": "4",
+		},
+		children: []*svgNode{{name: "feUnsupported"}},
+	}
+	mask := &svgNode{
+		name: "mask",
+		attrs: map[string]string{
+			"mask-type": "alpha",
+			"maskUnits": "userSpaceOnUse",
+			"x": "0", "y": "0", "width": "4", "height": "4",
+		},
+		children: []*svgNode{{
+			name: "rect",
+			attrs: map[string]string{
+				"width": "4", "height": "4", "fill": "white",
+			},
+		}},
+	}
+	clip := &svgNode{
+		name: "clipPath",
+		attrs: map[string]string{"clipPathUnits": "userSpaceOnUse"},
+		children: []*svgNode{{
+			name: "rect",
+			attrs: map[string]string{"width": "4", "height": "4"},
+		}},
+	}
+	target := &svgNode{
+		name: "rect",
+		attrs: map[string]string{
+			"width": "4", "height": "4", "fill": "red",
+			"filter": "url(#filter)",
+			"mask": "url(#mask)",
+			"clip-path": "url(#clip)",
+		},
+	}
+	ids := map[string]*svgNode{
+		"filter": filter, "mask": mask, "clip": clip,
+	}
+	base := svgStyle{
+		fill: color.Black, visibility: "visible", opacity: 1,
+		fillOpacity: 1, strokeOpacity: 1, strokeWidth: 1,
+		lineCap: "butt", lineJoin: "miter", miterLimit: 4,
+	}
+	budget := &temporarySurfaceBudget{
+		background: rootBackground,
+		viewportWidth: 4,
+		viewportHeight: 4,
+		filterStack: make(map[string]bool),
+		maskStack: make(map[string]bool),
+	}
+	clipStack := make(map[string]bool)
+	dst := image.NewRGBA(bounds)
+
+	err := renderNode(dst, target, base, identity(), nil, nil,
+		ids, make(map[string]bool), clipStack, budget)
+	if !errors.Is(err, ErrUnsupportedElement) {
+		t.Fatalf("renderNode() error = %v, want ErrUnsupportedElement from nested Filter", err)
+	}
+	if budget.background != rootBackground {
+		t.Fatal("nested Filter failure changed the caller's Background context")
+	}
+	if budget.usedPixels != 0 {
+		t.Fatalf("temporary pixels after nested Filter failure = %d, want 0", budget.usedPixels)
+	}
+	if len(clipStack) != 0 {
+		t.Fatalf("ClipPath recursion state after failure = %v, want empty", clipStack)
+	}
+	if len(budget.maskStack) != 0 {
+		t.Fatalf("Mask recursion state after failure = %v, want empty", budget.maskStack)
+	}
+	if len(budget.filterStack) != 0 {
+		t.Fatalf("Filter recursion state after failure = %v, want empty", budget.filterStack)
+	}
+	if budget.activeReferenceScopes != 0 {
+		t.Fatalf("render-wide active reference scopes after nested Mask-to-Filter failure = %d, want 0", budget.activeReferenceScopes)
+	}
+
+	// Repair the failing primitive and retry with the same node, references,
+	// recursion maps, and budget. Stale state from any outer effect would make
+	// this render fail closed or retain temporary-surface reservations.
+	filter.children[0] = &svgNode{
+		name: "feFlood",
+		attrs: map[string]string{"flood-color": "lime"},
+	}
+	if err := renderNode(dst, target, base, identity(), nil, nil,
+		ids, make(map[string]bool), clipStack, budget); err != nil {
+		t.Fatalf("renderNode() retry after nested Filter failure = %v", err)
+	}
+	if budget.background != rootBackground {
+		t.Fatal("successful retry changed the caller's Background context")
+	}
+	if budget.usedPixels != 0 {
+		t.Fatalf("temporary pixels after successful retry = %d, want 0", budget.usedPixels)
+	}
+	if len(clipStack) != 0 || len(budget.maskStack) != 0 || len(budget.filterStack) != 0 {
+		t.Fatalf("recursion state after successful retry: clip=%v mask=%v filter=%v",
+			clipStack, budget.maskStack, budget.filterStack)
+	}
+	if budget.activeReferenceScopes != 0 {
+		t.Fatalf("render-wide active reference scopes after successful retry = %d, want 0", budget.activeReferenceScopes)
+	}
+	if got := dst.RGBAAt(1, 1); got.A == 0 {
+		t.Fatal("successful retry produced no visible filtered, masked, and clipped output")
+	}
+}
+
+// --- Consolidated from filter_mask_clip_order_test.go ---
+func TestFilterMaskAndClipPathComposeInOrder(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="16" height="10">
+		<defs>
+			<filter id="blur"><feGaussianBlur stdDeviation="1"/></filter>
+			<clipPath id="clip"><rect x="2" y="1" width="8" height="8"/></clipPath>
+			<mask id="mask" mask-type="alpha" maskUnits="userSpaceOnUse"
+				x="0" y="0" width="16" height="10">
+				<rect x="2" y="1" width="4" height="8" fill="white"/>
+			</mask>
+		</defs>
+		<rect x="2" y="2" width="10" height="6" fill="red"
+			filter="url(#blur)" clip-path="url(#clip)" mask="url(#mask)"/>
+	</svg>`)
+	opts := DefaultOptions()
+	opts.Width, opts.Height = 16, 10
+	img, err := Render(src, opts)
+	if err != nil {
+		t.Fatal(err)
+	}
+	visible := img.RGBAAt(3, 4)
+	outsideMask := img.RGBAAt(7, 4)
+	outsideClip := img.RGBAAt(11, 4)
+	if visible.R < 80 || visible.A < 80 {
+		t.Fatalf("filter output inside both mask and clip should remain visible: %#v", visible)
+	}
+	if outsideMask.A != 0 {
+		t.Fatalf("filter output outside mask should be transparent: %#v", outsideMask)
+	}
+	if outsideClip.A != 0 {
+		t.Fatalf("filter output outside clip should be transparent: %#v", outsideClip)
+	}
+}
+
+func TestFilteredObjectBoundingBoxClipUsesUnfilteredGeometry(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="24" height="12">
+		<defs>
+			<filter id="blur"><feGaussianBlur stdDeviation="1"/></filter>
+			<clipPath id="half" clipPathUnits="objectBoundingBox">
+				<rect width="0.5" height="1"/>
+			</clipPath>
+		</defs>
+		<rect x="4" y="2" width="12" height="8" fill="blue"
+			filter="url(#blur)" clip-path="url(#half)"/>
+	</svg>`)
+	opts := DefaultOptions()
+	opts.Width, opts.Height = 24, 12
+	img, err := Render(src, opts)
+	if err != nil {
+		t.Fatal(err)
+	}
+	inside := img.RGBAAt(6, 5)
+	outside := img.RGBAAt(11, 5)
+	if inside.B < 80 || inside.A < 80 {
+		t.Fatalf("first half of filtered object bbox should remain visible: %#v", inside)
+	}
+	if outside.A != 0 {
+		t.Fatalf("second half of object bbox must remain clipped after filtering: %#v", outside)
+	}
+}
+
+// --- Consolidated from filter_mask_composition_render_test.go ---
+func TestSVGFilterOutputIsConstrainedByTargetMask(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="10" height="6" viewBox="0 0 10 6">
+		<defs>
+			<filter id="f" x="0" y="0" width="1" height="1" filterUnits="objectBoundingBox">
+				<feFlood flood-color="red"/>
+			</filter>
+			<mask id="m" maskUnits="userSpaceOnUse" x="2" y="1" width="4" height="4" mask-type="luminance">
+				<rect x="2" y="1" width="2" height="4" fill="white"/>
+				<rect x="4" y="1" width="2" height="4" fill="black"/>
+			</mask>
+		</defs>
+		<rect x="2" y="1" width="4" height="4" fill="blue" mask="url(#m)" filter="url(#f)"/>
+	</svg>`)
+	opts := DefaultOptions()
+	opts.Width, opts.Height = 10, 6
+	img, err := Render(src, opts)
+	if err != nil {
+		t.Fatalf("Render() error = %v", err)
+	}
+	if got := img.RGBAAt(2, 2); got.R < 240 || got.A < 240 || got.B > 10 {
+		t.Fatalf("pixel in opaque mask half of Filter output = %#v, want opaque red", got)
+	}
+	for _, point := range []struct{x, y int}{
+		{4, 2}, // transparent half of the mask
+		{1, 2}, // outside target
+		{6, 2}, // beyond target and mask
+	} {
+		if got := img.RGBAAt(point.x, point.y); got.A != 0 {
+			t.Errorf("pixel outside opaque mask coverage at (%d,%d) = %#v, want transparent", point.x, point.y, got)
+		}
+	}
+}
+
+// Consolidated from filter_merge_test.go
+// Source: filter_merge_budget_test.go
+func TestSVGFilterReleasesMergeSurfaceWhenChildIsInvalid(t *testing.T) {
+	dst := image.NewRGBA(image.Rect(0, 0, 2, 2))
+	filter := &svgNode{
+		name: "filter",
+		attrs: map[string]string{"id": "f"},
+		children: []*svgNode{{
+			name: "feMerge",
+			children: []*svgNode{{name: "feMergeNode"}, {name: "feOffset"}},
+		}},
+	}
+	node := &svgNode{name: "rect", attrs: map[string]string{
+		"width": "2", "height": "2", "fill": "red",
+	}}
+	parent := svgStyle{
+		fill: color.Black, currentColor: color.Black, visibility: "visible",
+		strokeWidth: 1, opacity: 1, fillOpacity: 1, strokeOpacity: 1,
+		lineCap: "butt", lineJoin: "miter", miterLimit: 4,
+	}
+	budget := &temporarySurfaceBudget{}
+	err := applySVGFilter(dst, node, parent, identity(), nil, nil,
+		map[string]*svgNode{"f": filter}, make(map[string]bool),
+		make(map[string]bool), budget, "f")
+	if !errors.Is(err, ErrUnsupportedElement) {
+		t.Fatalf("filter error = %v, want ErrUnsupportedElement", err)
+	}
+	if budget.usedPixels != 0 {
+		t.Fatalf("temporary budget leaked %d pixels after invalid feMerge child", budget.usedPixels)
+	}
+}
+
+func TestSVGFilterReleasesMergeSurfaceWhenNodeLimitIsExceeded(t *testing.T) {
+	dst := image.NewRGBA(image.Rect(0, 0, 2, 2))
+	nodes := make([]*svgNode, 33)
+	for i := range nodes {
+		nodes[i] = &svgNode{name: "feMergeNode"}
+	}
+	filter := &svgNode{
+		name: "filter",
+		attrs: map[string]string{"id": "f"},
+		children: []*svgNode{{name: "feMerge", children: nodes}},
+	}
+	node := &svgNode{name: "rect", attrs: map[string]string{
+		"width": "2", "height": "2", "fill": "red",
+	}}
+	parent := svgStyle{
+		fill: color.Black, currentColor: color.Black, visibility: "visible",
+		strokeWidth: 1, opacity: 1, fillOpacity: 1, strokeOpacity: 1,
+		lineCap: "butt", lineJoin: "miter", miterLimit: 4,
+	}
+	budget := &temporarySurfaceBudget{}
+	err := applySVGFilter(dst, node, parent, identity(), nil, nil,
+		map[string]*svgNode{"f": filter}, make(map[string]bool),
+		make(map[string]bool), budget, "f")
+	if !errors.Is(err, ErrDocumentTooComplex) {
+		t.Fatalf("filter error = %v, want ErrDocumentTooComplex", err)
+	}
+	if budget.usedPixels != 0 {
+		t.Fatalf("temporary budget leaked %d pixels after merge node limit", budget.usedPixels)
+	}
+}
+
+func TestSVGFilterReleasesMergeSurfaceWhenInputCannotBeResolved(t *testing.T) {
+	dst := image.NewRGBA(image.Rect(0, 0, 2, 2))
+	filter := &svgNode{
+		name: "filter",
+		attrs: map[string]string{"id": "f"},
+		children: []*svgNode{{
+			name: "feMerge",
+			children: []*svgNode{{name: "feMergeNode", attrs: map[string]string{"in": "MissingResult"}}},
+		}},
+	}
+	node := &svgNode{name: "rect", attrs: map[string]string{
+		"width": "2", "height": "2", "fill": "red",
+	}}
+	parent := svgStyle{
+		fill: color.Black, currentColor: color.Black, visibility: "visible",
+		strokeWidth: 1, opacity: 1, fillOpacity: 1, strokeOpacity: 1,
+		lineCap: "butt", lineJoin: "miter", miterLimit: 4,
+	}
+	budget := &temporarySurfaceBudget{}
+	err := applySVGFilter(dst, node, parent, identity(), nil, nil,
+		map[string]*svgNode{"f": filter}, make(map[string]bool),
+		make(map[string]bool), budget, "f")
+	if err == nil {
+		t.Fatal("expected unresolved feMerge input error")
+	}
+	if budget.usedPixels != 0 {
+		t.Fatalf("temporary budget leaked %d pixels after unresolved merge input", budget.usedPixels)
+	}
+}
+
+func TestSVGFilterReleasesMergeSurfaceWhenThereAreNoNodes(t *testing.T) {
+	dst := image.NewRGBA(image.Rect(0, 0, 2, 2))
+	filter := &svgNode{
+		name: "filter",
+		attrs: map[string]string{"id": "f"},
+		children: []*svgNode{{name: "feMerge"}},
+	}
+	node := &svgNode{name: "rect", attrs: map[string]string{
+		"width": "2", "height": "2", "fill": "red",
+	}}
+	parent := svgStyle{
+		fill: color.Black, currentColor: color.Black, visibility: "visible",
+		strokeWidth: 1, opacity: 1, fillOpacity: 1, strokeOpacity: 1,
+		lineCap: "butt", lineJoin: "miter", miterLimit: 4,
+	}
+	budget := &temporarySurfaceBudget{}
+	err := applySVGFilter(dst, node, parent, identity(), nil, nil,
+		map[string]*svgNode{"f": filter}, make(map[string]bool),
+		make(map[string]bool), budget, "f")
+	if err == nil {
+		t.Fatal("expected empty feMerge error")
+	}
+	if budget.usedPixels != 0 {
+		t.Fatalf("temporary budget leaked %d pixels after empty feMerge", budget.usedPixels)
+	}
+}
+
+func TestSVGFilterReleasesEarlierSurfacesWhenLaterPrimitiveFails(t *testing.T) {
+	dst := image.NewRGBA(image.Rect(0, 0, 2, 2))
+	filter := &svgNode{
+		name: "filter",
+		attrs: map[string]string{"id": "f"},
+		children: []*svgNode{
+			{name: "feColorMatrix", attrs: map[string]string{
+				"in": "SourceAlpha", "type": "saturate", "values": "0", "result": "alpha",
+			}},
+			{name: "feUnsupportedPrimitive"},
+		},
+	}
+	node := &svgNode{name: "rect", attrs: map[string]string{
+		"width": "2", "height": "2", "fill": "red",
+	}}
+	parent := svgStyle{
+		fill: color.Black, currentColor: color.Black, visibility: "visible",
+		strokeWidth: 1, opacity: 1, fillOpacity: 1, strokeOpacity: 1,
+		lineCap: "butt", lineJoin: "miter", miterLimit: 4,
+	}
+	budget := &temporarySurfaceBudget{}
+	err := applySVGFilter(dst, node, parent, identity(), nil, nil,
+		map[string]*svgNode{"f": filter}, make(map[string]bool),
+		make(map[string]bool), budget, "f")
+	if !errors.Is(err, ErrUnsupportedElement) {
+		t.Fatalf("filter error = %v, want ErrUnsupportedElement", err)
+	}
+	if budget.usedPixels != 0 {
+		t.Fatalf("temporary budget leaked %d pixels after later primitive failed", budget.usedPixels)
+	}
+}
+
+// Source: filter_merge_color_interpolation_test.go
+func TestSVGFilterFeMergeDefaultsToLinearRGBAndHonorsSRGBOverride(t *testing.T) {
+	render := func(t *testing.T, filterAttrs string) [4]uint8 {
+		t.Helper()
+		svg := `<svg xmlns="http://www.w3.org/2000/svg" width="2" height="2">
+			<defs>
+				<filter id="merge-color-space" ` + filterAttrs + `>
+					<feFlood flood-color="red" flood-opacity="0.5" result="bottom"/>
+					<feFlood flood-color="blue" flood-opacity="0.5" result="top"/>
+					<feMerge>
+						<feMergeNode in="bottom"/>
+						<feMergeNode in="top"/>
+					</feMerge>
+				</filter>
+			</defs>
+			<rect width="2" height="2" fill="white" filter="url(#merge-color-space)"/>
+		</svg>`
+		dst := image.NewRGBA(image.Rect(0, 0, 2, 2))
+		if _, _, err := renderDocument(strings.NewReader(svg), dst); err != nil {
+			t.Fatalf("render feMerge with filter attributes %q: %v", filterAttrs, err)
+		}
+		got := dst.RGBAAt(0, 0)
+		return [4]uint8{got.R, got.G, got.B, got.A}
+	}
+
+	defaultOutput := render(t, "")
+	explicitLinear := render(t, `color-interpolation-filters="linearRGB"`)
+	explicitSRGB := render(t, `color-interpolation-filters="sRGB"`)
+	if defaultOutput != explicitLinear {
+		t.Fatalf("default feMerge output = %v, explicit linearRGB = %v; default must be linearRGB", defaultOutput, explicitLinear)
+	}
+	if defaultOutput == explicitSRGB {
+		t.Fatalf("default feMerge output unexpectedly matches sRGB: %v; fixture must distinguish interpolation spaces", defaultOutput)
+	}
+}
+
+func TestSVGFilterFeMergeValidatesColorInterpolationForEmptyRegion(t *testing.T) {
+	filter := &svgNode{
+		name: "filter",
+		attrs: map[string]string{
+			"filterUnits": "userSpaceOnUse",
+			"x": "0", "y": "0", "width": "0", "height": "0",
+		},
+		children: []*svgNode{{
+			name: "feMerge",
+			attrs: map[string]string{"color-interpolation-filters": "display-p3"},
+			children: []*svgNode{{name: "feMergeNode"}},
+		}},
+	}
+	target := &svgNode{name: "rect", attrs: map[string]string{"width": "2", "height": "2"}}
+	dst := image.NewRGBA(image.Rect(0, 0, 2, 2))
+	err := applySVGFilter(
+		dst, target, svgStyle{}, identity(), nil, nil,
+		map[string]*svgNode{"filter": filter},
+		make(map[string]bool), make(map[string]bool),
+		&temporarySurfaceBudget{}, "filter",
+	)
+	if err == nil {
+		t.Fatal("applySVGFilter() accepted invalid feMerge color interpolation in an empty region")
+	}
+}
+
+// Source: filter_merge_color_space_inputs_test.go
+func TestSVGFilterMergeConvertsEachInputInSelectedColorSpace(t *testing.T) {
+	render := func(colorSpace string) []byte {
+		t.Helper()
+		source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="4" height="3">
+			<defs><filter id="f" filterUnits="userSpaceOnUse" x="0" y="0" width="4" height="3"
+				color-interpolation-filters="` + colorSpace + `">
+				<feFlood flood-color="#ff0000" flood-opacity=".5"
+					x="0" y="0" width="4" height="3" result="red"/>
+				<feFlood flood-color="#0000ff" flood-opacity=".5"
+					x="0" y="0" width="4" height="3" result="blue"/>
+				<feMerge>
+					<feMergeNode in="red"/>
+					<feMergeNode in="blue"/>
+				</feMerge>
+			</filter></defs>
+			<rect x="0" y="0" width="4" height="3" fill="white" filter="url(#f)"/>
+		</svg>`)
+		img, err := Render(source, Options{Width: 4, Height: 3})
+		if err != nil {
+			t.Fatalf("Render(%s): %v", colorSpace, err)
+		}
+		return append([]byte(nil), img.Pix...)
+	}
+
+	sRGB := render("sRGB")
+	linearRGB := render("linearRGB")
+	if len(sRGB) != len(linearRGB) {
+		t.Fatalf("rendered buffers differ in length: sRGB=%d linearRGB=%d", len(sRGB), len(linearRGB))
+	}
+	different := false
+	for i := range sRGB {
+		if sRGB[i] != linearRGB[i] {
+			different = true
+			break
+		}
+	}
+	if !different {
+		t.Fatal("feMerge of overlapping translucent red and blue inputs should differ between sRGB and linearRGB")
+	}
+}
+
+// Source: filter_merge_empty_named_node_region_render_test.go
+func TestSVGFeMergeEmptyNamedNodeDoesNotWidenNonEmptyNodeRegion(t *testing.T) {
+	source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="4">
+		<defs><filter id="f" filterUnits="userSpaceOnUse" x="0" y="0" width="8" height="4"
+			primitiveUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+			<feFlood flood-color="lime" x="0" y="0" width="0" height="4" result="empty"/>
+			<feFlood flood-color="blue" x="5" y="0" width="3" height="4" result="right"/>
+			<feMerge>
+				<feMergeNode in="empty"/>
+				<feMergeNode in="right"/>
+			</feMerge>
+		</filter></defs>
+		<rect width="8" height="4" fill="red" filter="url(#f)"/>
+	</svg>`)
+	img, err := Render(source, Options{Width: 8, Height: 4})
+	if err != nil {
+		t.Fatalf("Render(): %v", err)
+	}
+	for y := 0; y < 4; y++ {
+		for x := 0; x < 8; x++ {
+			got := img.RGBAAt(x, y)
+			if x < 5 {
+				if got.A != 0 {
+					t.Fatalf("pixel (%d,%d) = %#v, want transparent outside the non-empty merge-node region", x, y, got)
+				}
+				continue
+			}
+			if got.B < 240 || got.A < 240 || got.R > 8 || got.G > 8 {
+				t.Fatalf("pixel (%d,%d) = %#v, want opaque blue from the non-empty merge node", x, y, got)
+			}
+		}
+	}
+}
+
+// Source: filter_merge_fractional_negative_subregion_render_test.go
+func TestSVGFeMergeFractionalNegativePrimitiveRegionIntersectsFilterClip(t *testing.T) {
+	source := `<svg xmlns="http://www.w3.org/2000/svg" width="8" height="7">
+		<defs>
+			<filter id="fractional-negative-merge" filterUnits="userSpaceOnUse"
+				x="0.5" y="0.5" width="3" height="3" primitiveUnits="userSpaceOnUse">
+				<feFlood flood-color="red" result="red-layer"/>
+				<feMerge x="-0.75" y="1.25" width="3.5" height="2.5">
+					<feMergeNode in="red-layer"/>
+				</feMerge>
+			</filter>
+		</defs>
+		<rect width="8" height="7" fill="black" filter="url(#fractional-negative-merge)"/>
+	</svg>`
+
+	dst := image.NewRGBA(image.Rect(0, 0, 8, 7))
+	_, _, err := renderDocument(strings.NewReader(source), dst)
+	if err != nil {
+		t.Fatalf("render feMerge with fractional negative primitive region: %v", err)
+	}
+
+	visible := false
+	for y := 0; y < 7; y++ {
+		for x := 0; x < 8; x++ {
+			got := dst.RGBAAt(x, y)
+			// Primitive [-0.75, 2.75)×[1.25, 3.75) intersects
+			// filter [0.5, 3.5)×[0.5, 3.5). Raster bounds are
+			// conservatively x=[0,3), y=[1,4).
+			inside := x >= 0 && x < 3 && y >= 1 && y < 4
+			if inside && got.A != 0 {
+				visible = true
+				if got.R < 240 || got.G > 15 || got.B > 15 {
+					t.Errorf("pixel inside clipped feMerge region at (%d,%d) = %#v, want red", x, y, got)
+				}
+			}
+			if !inside && got.A != 0 {
+				t.Errorf("pixel outside clipped feMerge region at (%d,%d) = %#v, want transparent", x, y, got)
+			}
+		}
+	}
+	if !visible {
+		t.Fatal("expected visible feMerge output within fractional primitive/filter intersection")
+	}
+}
+
+// Source: filter_merge_input_region_matrix_test.go
+func TestFilterMergeInputRegionUsesOnlyMergeNodes(t *testing.T) {
+	filterRegion := image.Rect(0, 0, 30, 24)
+	current := image.Rect(2, 3, 7, 9)
+	first := image.Rect(10, 4, 14, 8)
+	second := image.Rect(20, 13, 25, 18)
+	named := map[string]image.Rectangle{
+		"first": first,
+		"second": second,
+		"empty": {},
+	}
+	tests := []struct {
+		name string
+		children []*svgNode
+		want image.Rectangle
+	}{
+		{
+			name: "union named nodes",
+			children: []*svgNode{
+				{name: "feMergeNode", attrs: map[string]string{"in": "first"}},
+				{name: "title"},
+				{name: "feMergeNode", attrs: map[string]string{"in": "second"}},
+			},
+			want: first.Union(second),
+		},
+		{
+			name: "omitted node input defaults to current",
+			children: []*svgNode{
+				{name: "feMergeNode", attrs: map[string]string{"in": "first"}},
+				{name: "feMergeNode"},
+			},
+			want: first.Union(current),
+		},
+		{
+			name: "unresolved and forward node inputs default to current",
+			children: []*svgNode{
+				{name: "feMergeNode", attrs: map[string]string{"in": "not-yet-defined"}},
+				{name: "feMergeNode", attrs: map[string]string{"in": "defined-later"}},
+			},
+			want: current,
+		},
+		{
+			name: "defined empty node remains empty",
+			children: []*svgNode{
+				{name: "feMergeNode", attrs: map[string]string{"in": "empty"}},
+			},
+			want: image.Rectangle{},
+		},
+		{
+			name: "empty named node plus nonempty node unions only nonempty bounds",
+			children: []*svgNode{
+				{name: "feMergeNode", attrs: map[string]string{"in": "empty"}},
+				{name: "feMergeNode", attrs: map[string]string{"in": "second"}},
+			},
+			want: second,
+		},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			primitive := &svgNode{name: "feMerge", children: tc.children}
+			got := filterPrimitiveInputRegion(primitive, current, filterRegion, named)
+			if got != tc.want {
+				t.Fatalf("feMerge input region = %v, want %v", got, tc.want)
+			}
+		})
+	}
+}
+
+// Source: filter_merge_input_resolution_render_test.go
+func TestSVGFilterFeMergeUnresolvedAndForwardInputsFallBackToCurrent(t *testing.T) {
+	tests := []struct {
+		name string
+		filter string
+		want [3]uint8
+	}{
+		{
+			name: "unresolved first merge input falls back to source graphic",
+			filter: `<feMerge><feMergeNode in="not-produced"/></feMerge>`,
+			want: [3]uint8{255, 0, 0},
+		},
+		{
+			name: "forward reference falls back to previous primitive result",
+			filter: `<feFlood flood-color="lime"/><feMerge result="merge-result"><feMergeNode in="defined-later"/></feMerge><feFlood flood-color="blue" result="defined-later"/><feMerge><feMergeNode in="merge-result"/></feMerge>`,
+			want: [3]uint8{0, 255, 0},
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			source := `<svg xmlns="http://www.w3.org/2000/svg" width="3" height="3">
+				<defs><filter id="f" color-interpolation-filters="sRGB">` + tt.filter + `</filter></defs>
+				<rect width="3" height="3" fill="red" filter="url(#f)"/>
+			</svg>`
+			img, err := Render([]byte(source), Options{Width: 3, Height: 3})
+			if err != nil {
+				t.Fatalf("Render() error = %v", err)
+			}
+			got := img.RGBAAt(1, 1)
+			if got.R != tt.want[0] || got.G != tt.want[1] || got.B != tt.want[2] || got.A != 255 {
+				t.Fatalf("center pixel = %#v, want opaque RGB %v", got, tt.want)
+			}
+		})
+	}
+}
+
+func TestSVGFilterFeMergeUsesClosestPrecedingDuplicateResult(t *testing.T) {
+	source := `<svg xmlns="http://www.w3.org/2000/svg" width="3" height="3">
+		<defs><filter id="f" color-interpolation-filters="sRGB">
+			<feFlood flood-color="red" result="layer"/>
+			<feFlood flood-color="blue" result="layer"/>
+			<feMerge><feMergeNode in="layer"/></feMerge>
+		</filter></defs>
+		<rect width="3" height="3" fill="lime" filter="url(#f)"/>
+	</svg>`
+	img, err := Render([]byte(source), Options{Width: 3, Height: 3})
+	if err != nil {
+		t.Fatalf("Render() error = %v", err)
+	}
+	got := img.RGBAAt(1, 1)
+	if got.R != 0 || got.G != 0 || got.B != 255 || got.A != 255 {
+		t.Fatalf("center pixel = %#v, want opaque blue from closest preceding result", got)
+	}
+}
+
+// Source: filter_merge_linear_rgb_scratch_allocation_failure_test.go
+func TestSVGFilterMergeReleasesOutputWhenLinearInputScratchAllocationFails(t *testing.T) {
+	filter := &svgNode{
+		name: "filter",
+		attrs: map[string]string{
+			"filterUnits": "userSpaceOnUse",
+			"x": "0", "y": "0", "width": "2", "height": "2",
+			"color-interpolation-filters": "linearRGB",
+		},
+		children: []*svgNode{{
+			name: "feMerge",
+			children: []*svgNode{
+				{name: "feMergeNode", attrs: map[string]string{"in": "SourceGraphic"}},
+				{name: "feMergeNode", attrs: map[string]string{"in": "SourceGraphic"}},
+			},
+		}},
+	}
+	target := &svgNode{name: "rect", attrs: map[string]string{
+		"width": "2", "height": "2", "fill": "red",
+	}}
+	dst := image.NewRGBA(image.Rect(0, 0, 2, 2))
+	dst.SetRGBA(0, 0, color.RGBA{B: 53, A: 255})
+	before := append([]byte(nil), dst.Pix...)
+
+	// SourceGraphic and the feMerge output fit, but the single reusable
+	// linearRGB input-conversion scratch surface must fail to allocate.
+	baseline := int64(maxTemporarySurfacePixels) - 8
+	budget := &temporarySurfaceBudget{
+		usedPixels: baseline,
+		filterStack: make(map[string]bool),
+	}
+	ids := map[string]*svgNode{"merge-linear-scratch": filter}
+
+	err := applySVGFilter(dst, target, svgStyle{}, identity(), nil, nil,
+		ids, make(map[string]bool), make(map[string]bool), budget, "merge-linear-scratch")
+	if !errors.Is(err, ErrTemporaryPixelLimit) {
+		t.Fatalf("linearRGB feMerge scratch allocation error = %v, want ErrTemporaryPixelLimit", err)
+	}
+	if got := budget.usedPixels; got != baseline {
+		t.Fatalf("temporary pixels after failed feMerge scratch allocation = %d, want baseline %d", got, baseline)
+	}
+	if len(budget.filterStack) != 0 {
+		t.Fatalf("filter recursion stack after failed feMerge = %v, want empty", budget.filterStack)
+	}
+	if !bytes.Equal(dst.Pix, before) {
+		t.Fatal("destination changed after linearRGB feMerge scratch allocation failure")
+	}
+
+	// The same output allocation fits in sRGB because no conversion scratch
+	// is needed. This retry also proves the failed output reservation was
+	// released even though scratch allocation failed after output allocation.
+	filter.attrs["color-interpolation-filters"] = "sRGB"
+	if err := applySVGFilter(dst, target, svgStyle{}, identity(), nil, nil,
+		ids, make(map[string]bool), make(map[string]bool), budget, "merge-linear-scratch"); err != nil {
+		t.Fatalf("sRGB feMerge retry after scratch allocation failure = %v", err)
+	}
+	if got := budget.usedPixels; got != baseline {
+		t.Fatalf("temporary pixels after sRGB feMerge retry = %d, want baseline %d", got, baseline)
+	}
+	if len(budget.filterStack) != 0 {
+		t.Fatalf("filter recursion stack after feMerge retry = %v, want empty", budget.filterStack)
+	}
+	if got := dst.RGBAAt(0, 0); got.R < 240 || got.G > 15 || got.B > 15 || got.A < 240 {
+		t.Fatalf("sRGB feMerge retry output pixel = %#v, want opaque red", got)
+	}
+}
+
+// Source: filter_merge_linear_rgb_scratch_budget_test.go
+func TestSVGFilterMergeReleasesLinearRGBScratchWhenAllocationFails(t *testing.T) {
+	filter := &svgNode{
+		name: "filter",
+		attrs: map[string]string{
+			"filterUnits": "userSpaceOnUse",
+			"x": "0", "y": "0", "width": "2", "height": "2",
+			"color-interpolation-filters": "linearRGB",
+		},
+		children: []*svgNode{{
+			name: "feMerge",
+			children: []*svgNode{{name: "feMergeNode", attrs: map[string]string{"in": "SourceGraphic"}}},
+		}},
+	}
+	target := &svgNode{name: "rect", attrs: map[string]string{
+		"width": "2", "height": "2", "fill": "red",
+	}}
+	dst := image.NewRGBA(image.Rect(0, 0, 2, 2))
+	dst.SetRGBA(0, 0, color.RGBA{B: 91, A: 255})
+	before := append([]byte(nil), dst.Pix...)
+	baseline := int64(maxTemporarySurfacePixels) - 12
+	budget := &temporarySurfaceBudget{
+		usedPixels: baseline,
+		filterStack: make(map[string]bool),
+	}
+	ids := map[string]*svgNode{"merge-budget": filter}
+
+	err := applySVGFilter(dst, target, svgStyle{}, identity(), nil, nil,
+		ids, make(map[string]bool), make(map[string]bool), budget, "merge-budget")
+	if !errors.Is(err, ErrTemporaryPixelLimit) {
+		t.Fatalf("linearRGB feMerge scratch allocation error = %v, want ErrTemporaryPixelLimit", err)
+	}
+	if got := budget.usedPixels; got != baseline {
+		t.Fatalf("temporary pixels after failed linearRGB feMerge = %d, want baseline %d", got, baseline)
+	}
+	if len(budget.filterStack) != 0 {
+		t.Fatalf("filter recursion stack after failed feMerge = %v, want empty", budget.filterStack)
+	}
+	if !bytes.Equal(dst.Pix, before) {
+		t.Fatal("destination changed after linearRGB feMerge scratch allocation failure")
+	}
+
+	// sRGB reuses the same merge output without allocating a converted-input
+	// scratch surface, so it must fit the exact same remaining budget.
+	filter.attrs["color-interpolation-filters"] = "sRGB"
+	if err := applySVGFilter(dst, target, svgStyle{}, identity(), nil, nil,
+		ids, make(map[string]bool), make(map[string]bool), budget, "merge-budget"); err != nil {
+		t.Fatalf("sRGB feMerge retry after scratch allocation failure = %v", err)
+	}
+	if got := budget.usedPixels; got != baseline {
+		t.Fatalf("temporary pixels after sRGB feMerge retry = %d, want baseline %d", got, baseline)
+	}
+	if len(budget.filterStack) != 0 {
+		t.Fatalf("filter recursion stack after feMerge retry = %v, want empty", budget.filterStack)
+	}
+	if got := dst.RGBAAt(0, 0); got.A == 0 || got.R < 240 {
+		t.Fatalf("feMerge retry output pixel = %#v, want opaque red", got)
+	}
+}
+
+// Source: filter_merge_named_input_union_subregion_render_test.go
+// feMerge's default primitive subregion is the union of every feMergeNode
+// input, including independently named results with disjoint bounds.
+func TestSVGFilterMergeDefaultSubregionUnionsNamedInputs(t *testing.T) {
+	source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="9" height="3">
+		<defs>
+			<filter id="merge-two-input-union" filterUnits="userSpaceOnUse"
+				x="0" y="0" width="9" height="3" primitiveUnits="userSpaceOnUse"
+				color-interpolation-filters="sRGB">
+				<feFlood flood-color="red" x="1" y="1" width="2" height="1" result="left"/>
+				<feFlood flood-color="blue" x="6" y="1" width="2" height="1" result="right"/>
+				<feMerge>
+					<feMergeNode in="left"/>
+					<feMergeNode in="right"/>
+				</feMerge>
+			</filter>
+		</defs>
+		<rect width="9" height="3" fill="white" filter="url(#merge-two-input-union)"/>
+	</svg>`)
+	img, err := Render(source, Options{Width: 9, Height: 3})
+	if err != nil {
+		t.Fatalf("Render() error = %v", err)
+	}
+	for y := 0; y < 3; y++ {
+		for x := 0; x < 9; x++ {
+			got := img.RGBAAt(x, y)
+			switch {
+			case y == 1 && x >= 1 && x < 3:
+				if got.R < 240 || got.G > 8 || got.B > 8 || got.A < 240 {
+					t.Errorf("left merge pixel (%d,%d) = %#v, want opaque red", x, y, got)
+				}
+			case y == 1 && x >= 6 && x < 8:
+				if got.B < 240 || got.R > 8 || got.G > 8 || got.A < 240 {
+					t.Errorf("right merge pixel (%d,%d) = %#v, want opaque blue", x, y, got)
+				}
+			default:
+				if got.A != 0 {
+					t.Errorf("pixel outside merge input union (%d,%d) = %#v, want transparent", x, y, got)
+				}
+			}
+		}
+	}
+}
+
+// Source: filter_merge_omitted_node_current_subregion_render_test.go
+func TestFeMergeOmittedNodeInputUsesPreviousResultInsideSubregion(t *testing.T) {
+	source := `<svg xmlns="http://www.w3.org/2000/svg" width="6" height="4">
+		<g enable-background="new">
+			<rect width="6" height="4" fill="red" opacity="0.5"/>
+			<rect width="6" height="4" fill="white" filter="url(#merge-current)"/>
+		</g>
+		<defs>
+			<filter id="merge-current" filterUnits="userSpaceOnUse" x="0" y="0" width="6" height="4" primitiveUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+				<feFlood flood-color="blue" flood-opacity="0.5" result="blue-layer"/>
+				<feMerge x="2" y="1" width="2" height="2">
+					<feMergeNode/>
+					<feMergeNode in="BackgroundAlpha"/>
+				</feMerge>
+			</filter>
+		</defs>
+	</svg>`
+
+	img := image.NewRGBA(image.Rect(0, 0, 6, 4))
+	_, _, err := renderDocument(strings.NewReader(source), img)
+	if err != nil {
+		t.Fatalf("Render feMerge with omitted node input: %v", err)
+	}
+	for y := 0; y < 4; y++ {
+		for x := 0; x < 6; x++ {
+			got := img.RGBAAt(x, y)
+			inside := x >= 2 && x < 4 && y >= 1 && y < 3
+			if !inside {
+				if got.A < 126 || got.A > 130 || got.R <= got.G || got.R <= got.B {
+					t.Errorf("pixel outside feMerge subregion (%d,%d) = %#v, want unchanged half-alpha red backdrop", x, y, got)
+				}
+				continue
+			}
+			if got.A < 188 || got.A > 194 || got.B <= got.R || got.B <= got.G {
+				t.Errorf("feMerge pixel (%d,%d) = %#v, want previous blue result composited with BackgroundAlpha", x, y, got)
+			}
+		}
+	}
+}
+
+// Source: filter_merge_ordered_alpha_subregion_render_test.go
+func TestSVGFilterFeMergePreservesOrderedAlphaInsideExplicitSubregion(t *testing.T) {
+	source := `<svg xmlns="http://www.w3.org/2000/svg" width="6" height="4">
+		<defs>
+			<filter id="ordered-merge" filterUnits="userSpaceOnUse" x="0" y="0" width="6" height="4" primitiveUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+				<feFlood flood-color="red" flood-opacity="0.5" result="red-layer"/>
+				<feFlood flood-color="blue" flood-opacity="0.5" result="blue-layer"/>
+				<feFlood flood-color="lime" flood-opacity="0" result="transparent-layer"/>
+				<feMerge x="2" y="1" width="2" height="2">
+					<feMergeNode in="red-layer"/>
+					<feMergeNode in="blue-layer"/>
+					<feMergeNode in="transparent-layer"/>
+				</feMerge>
+			</filter>
+		</defs>
+		<rect width="6" height="4" fill="white" filter="url(#ordered-merge)"/>
+	</svg>`
+
+	img, err := Render([]byte(source), Options{Width: 6, Height: 4})
+	if err != nil {
+		t.Fatalf("Render ordered feMerge with explicit subregion: %v", err)
+	}
+	for y := 0; y < 4; y++ {
+		for x := 0; x < 6; x++ {
+			got := img.RGBAAt(x, y)
+			inside := x >= 2 && x < 4 && y >= 1 && y < 3
+			if !inside {
+				if got.A != 0 {
+					t.Errorf("pixel outside feMerge subregion (%d,%d) = %#v, want transparent", x, y, got)
+				}
+				continue
+			}
+			if got.R < 61 || got.R > 67 || got.G != 0 || got.B < 125 || got.B > 131 || got.A < 188 || got.A > 194 {
+				t.Errorf("ordered feMerge pixel (%d,%d) = %#v, want premultiplied RGBA near (64,0,128,191)", x, y, got)
+			}
+		}
+	}
+}
+
+// Source: filter_merge_repeated_input_render_test.go
+// feMerge composites merge nodes in document order. Referencing the same
+// partially transparent named result twice must composite it twice rather
+// than deduplicating inputs or treating the node list as a set.
+func TestSVGFilterFeMergeCompositesRepeatedInputTwice(t *testing.T) {
+	render := func(nodes string) [4]uint8 {
+		t.Helper()
+		source := `<svg xmlns="http://www.w3.org/2000/svg" width="3" height="3">
+			<defs><filter id="f" color-interpolation-filters="sRGB">
+				<feFlood flood-color="red" flood-opacity="0.5" result="half"/>
+				<feMerge>` + nodes + `</feMerge>
+			</filter></defs>
+			<rect width="3" height="3" fill="white" filter="url(#f)"/>
+		</svg>`
+		img, err := Render([]byte(source), Options{Width: 3, Height: 3})
+		if err != nil {
+			t.Fatalf("Render: %v", err)
+		}
+		got := img.RGBAAt(1, 1)
+		return [4]uint8{got.R, got.G, got.B, got.A}
+	}
+
+	once := render(`<feMergeNode in="half"/>`)
+	twice := render(`<feMergeNode in="half"/><feMergeNode in="half"/>`)
+	if once[3] < 126 || once[3] > 129 {
+		t.Fatalf("single input alpha = %d, want approximately 128", once[3])
+	}
+	if twice[3] < 190 || twice[3] > 193 {
+		t.Fatalf("repeated input alpha = %d, want approximately 192 after source-over twice", twice[3])
+	}
+	if twice[0] < 190 || twice[0] > 193 || twice[1] != 0 || twice[2] != 0 {
+		t.Fatalf("repeated input pixel = %v, want premultiplied opaque-red contribution near [192 0 0 192]", twice)
+	}
+	if twice[3] <= once[3] {
+		t.Fatalf("repeated input alpha %d did not exceed single input alpha %d", twice[3], once[3])
+	}
+}
+
+// Source: filter_merge_transparency_test.go
+func TestSVGFilterMergePreservesAlphaAcrossNamedTransparentLayers(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8">
+		<defs><filter id="f" color-interpolation-filters="sRGB">
+			<feFlood flood-color="red" flood-opacity="0.5" result="redLayer"/>
+			<feFlood flood-color="blue" flood-opacity="0.5" result="blueLayer"/>
+			<feFlood flood-color="lime" flood-opacity="0" result="transparentLayer"/>
+			<feMerge>
+				<feMergeNode in="redLayer"/>
+				<feMergeNode in="blueLayer"/>
+				<feMergeNode in="transparentLayer"/>
+			</feMerge>
+		</filter></defs>
+		<rect width="8" height="8" fill="white" filter="url(#f)"/>
+	</svg>`)
+	opts := DefaultOptions()
+	opts.Width, opts.Height = 8, 8
+	img, err := Render(src, opts)
+	if err != nil {
+		t.Fatalf("Render transparent named merge layers: %v", err)
+	}
+
+	got := img.RGBAAt(4, 4)
+	// feMerge composites each node over the preceding result. Half-alpha
+	// blue over half-alpha red yields premultiplied (64, 0, 128, 191).
+	// A fully transparent final node must leave those channels unchanged.
+	if got.R < 61 || got.R > 67 || got.G != 0 || got.B < 125 || got.B > 131 || got.A < 188 || got.A > 194 {
+		t.Fatalf("transparent named merge output = %#v, want premultiplied RGBA near (64,0,128,191)", got)
+	}
+}
+
+// --- Consolidated from filter_first_merge_implicit_source_background_subregion_render_test.go ---
+func TestFirstFeMergeImplicitSourceGraphicAndBackgroundImageRespectSubregion(t *testing.T) {
+	svg := `<svg xmlns="http://www.w3.org/2000/svg" width="6" height="4">
+		<g enable-background="new">
+			<rect width="6" height="4" fill="red" opacity="0.5"/>
+			<rect width="6" height="4" fill="blue" filter="url(#first-merge)"/>
+		</g>
+		<defs>
+			<filter id="first-merge" filterUnits="userSpaceOnUse" x="0" y="0" width="6" height="4">
+				<feMerge x="2" y="1" width="2" height="2">
+					<feMergeNode/>
+					<feMergeNode in="BackgroundImage"/>
+				</feMerge>
+			</filter>
+		</defs>
+	</svg>`
+
+	dst := image.NewRGBA(image.Rect(0, 0, 6, 4))
+	if _, _, err := renderDocument(strings.NewReader(svg), dst); err != nil {
+		t.Fatalf("render first-primitive feMerge fixture: %v", err)
+	}
+
+	for y := 0; y < 4; y++ {
+		for x := 0; x < 6; x++ {
+			got := dst.RGBAAt(x, y)
+			if x >= 2 && x < 4 && y >= 1 && y < 3 {
+				if got.B < 100 || got.R < 100 || got.G > 15 || got.A < 240 {
+					t.Errorf("first feMerge output at (%d,%d) = %#v, want opaque blend of SourceGraphic and BackgroundImage", x, y, got)
+				}
+				continue
+			}
+			// image.RGBA stores premultiplied channels: half-alpha red
+			// is (128, 0, 0, 128), not unassociated (255, 0, 0, 128).
+			if got.R < 127 || got.R > 129 || got.G != 0 || got.B != 0 || got.A < 127 || got.A > 129 {
+				t.Errorf("pixel outside first feMerge subregion (%d,%d) = %#v, want unchanged premultiplied half-alpha red backdrop", x, y, got)
+			}
+		}
+	}
+}
+
+// Consolidated background-input coverage for the same SVG filter primitive.
+// --- Consolidated from background_feMerge_background_inputs_order_test.go ---
+func TestFeMergePreservesBackgroundImageAndAlphaInputOrder(t *testing.T) {
+	render := func(t *testing.T, first, second string) color.RGBA {
+		t.Helper()
+		svg := `<svg xmlns="http://www.w3.org/2000/svg" width="2" height="2">
+			<defs>
+				<filter id="merge-backdrop">
+					<feMerge>
+						<feMergeNode in="` + first + `"/>
+						<feMergeNode in="` + second + `"/>
+					</feMerge>
+				</filter>
+			</defs>
+			<g enable-background="new">
+				<rect width="2" height="2" fill="red" opacity="0.5"/>
+				<rect width="2" height="2" fill="blue" filter="url(#merge-backdrop)"/>
+			</g>
+		</svg>`
+		dst := image.NewRGBA(image.Rect(0, 0, 2, 2))
+		if _, _, err := renderDocument(strings.NewReader(svg), dst); err != nil {
+			t.Fatalf("render feMerge inputs %s then %s: %v", first, second, err)
+		}
+		got := dst.RGBAAt(0, 0)
+		t.Logf("feMerge %s then %s => RGBA=%#v", first, second, got)
+		return got
+	}
+
+	// feMergeNode order is painter order: the second input is composited
+	// over the first. Both backdrop inputs have alpha 128; BackgroundImage is
+	// premultiplied half-alpha red and BackgroundAlpha is transparent black
+	// carrying the same alpha. The filter's initial color-interpolation-filters
+	// value is linearRGB. The final RGBAAt values are premultiplied sRGB pixels,
+	// including the original half-alpha red backdrop composited by the filter.
+	imageOverAlpha := render(t, "BackgroundAlpha", "BackgroundImage")
+	alphaOverImage := render(t, "BackgroundImage", "BackgroundAlpha")
+
+	assertPixelNear := func(label string, got, want color.RGBA) {
+		t.Helper()
+		const tolerance = 2
+		for _, values := range []struct{name string; got, want uint8}{
+			{name: "red", got: got.R, want: want.R},
+			{name: "green", got: got.G, want: want.G},
+			{name: "blue", got: got.B, want: want.B},
+			{name: "alpha", got: got.A, want: want.A},
+		} {
+			delta := int(values.got) - int(values.want)
+			if delta < -tolerance || delta > tolerance {
+				t.Fatalf("%s %s channel = %d, want %d ± %d (RGBA=%#v)", label, values.name, values.got, values.want, tolerance, got)
+			}
+		}
+	}
+	assertPixelNear("BackgroundImage over BackgroundAlpha", imageOverAlpha, color.RGBA{R: 191, A: 224})
+	assertPixelNear("BackgroundAlpha over BackgroundImage", alphaOverImage, color.RGBA{R: 148, A: 224})
+	if imageOverAlpha.R <= alphaOverImage.R+40 {
+		t.Fatalf("reversing BackgroundImage/BackgroundAlpha merge order did not preserve the expected painter-order difference: image-over-alpha=%#v alpha-over-image=%#v", imageOverAlpha, alphaOverImage)
+	}
+}
+
+// --- Consolidated from background_feMerge_default_source_input_test.go ---
+func TestFilterNeedsSourceGraphicForOmittedFirstFeMergeNode(t *testing.T) {
+	filter := &svgNode{name: "filter", children: []*svgNode{
+		{name: "feMerge", children: []*svgNode{
+			{name: "feMergeNode", attrs: map[string]string{"in": "BackgroundAlpha"}},
+			{name: "feMergeNode"},
+		}},
+	}}
+	if !filterNeedsSourceGraphic(filter) {
+		t.Fatal("filterNeedsSourceGraphic() = false, want true for omitted first-primitive feMergeNode input")
+	}
+}
+
+func TestFilterDoesNotNeedSourceGraphicForBackdropOnlyFirstFeMerge(t *testing.T) {
+	filter := &svgNode{name: "filter", children: []*svgNode{
+		{name: "feMerge", children: []*svgNode{
+			{name: "feMergeNode", attrs: map[string]string{"in": "BackgroundAlpha"}},
+			{name: "feMergeNode", attrs: map[string]string{"in": "BackgroundImage"}},
+		}},
+	}}
+	if filterNeedsSourceGraphic(filter) {
+		t.Fatal("filterNeedsSourceGraphic() = true, want false when first feMerge consumes only backdrop inputs")
+	}
+}
+
+func TestFeMergeOmittedFirstNodeUsesSourceGraphicAlongsideBackgroundAlpha(t *testing.T) {
+	svg := `<svg xmlns="http://www.w3.org/2000/svg" width="2" height="2">
+		<defs>
+			<filter id="merge-default-source">
+				<feMerge>
+					<feMergeNode in="BackgroundAlpha"/>
+					<feMergeNode/>
+				</feMerge>
+			</filter>
+		</defs>
+		<g enable-background="new">
+			<rect width="2" height="2" fill="red" opacity="0.5"/>
+			<rect width="2" height="2" fill="blue" filter="url(#merge-default-source)"/>
+		</g>
+	</svg>`
+	dst := image.NewRGBA(image.Rect(0, 0, 2, 2))
+	if _, _, err := renderDocument(strings.NewReader(svg), dst); err != nil {
+		t.Fatalf("render feMerge with omitted first-primitive input: %v", err)
+	}
+	if got, want := dst.RGBAAt(0, 0), (color.RGBA{B: 255, A: 255}); got != want {
+		t.Fatalf("merged pixel = %#v, want opaque blue SourceGraphic painted after BackgroundAlpha", got)
+	}
+}
+
+// --- Consolidated from background_feMerge_dual_background_then_default_input_test.go ---
+func TestFeMergeDualBackgroundReadsKeepDefaultNodeInputAsPreviousResult(t *testing.T) {
+	render := func(t *testing.T, explicitDefault bool) *image.RGBA {
+		t.Helper()
+		defaultInput := ""
+		if explicitDefault {
+			defaultInput = ` in="alpha-gated"`
+		}
+		svg := `<svg xmlns="http://www.w3.org/2000/svg" width="2" height="2">
+			<defs>
+				<filter id="merge-dual-background">
+					<feComposite in="SourceGraphic" in2="BackgroundAlpha"
+						operator="in" result="alpha-gated"/>
+					<feMerge>
+						<feMergeNode in="BackgroundImage"/>
+						<feMergeNode in="BackgroundAlpha"/>
+						<feMergeNode` + defaultInput + `/>
+					</feMerge>
+				</filter>
+			</defs>
+			<g enable-background="new">
+				<rect width="2" height="2" fill="red" opacity="0.5"/>
+				<rect width="2" height="2" fill="#2860d0"
+					filter="url(#merge-dual-background)"/>
+			</g>
+		</svg>`
+		dst := image.NewRGBA(image.Rect(0, 0, 2, 2))
+		if _, _, err := renderDocument(strings.NewReader(svg), dst); err != nil {
+			t.Fatalf("render feMerge with explicitDefault=%t: %v", explicitDefault, err)
+		}
+		return dst
+	}
+
+	implicit := render(t, false)
+	explicit := render(t, true)
+	if !bytes.Equal(implicit.Pix, explicit.Pix) {
+		t.Fatalf("omitted feMergeNode in did not reuse previous primitive result: implicit=%v explicit=%v",
+			implicit.Pix, explicit.Pix)
+	}
+}
+
+// --- Consolidated from background_feMerge_feComposite_feBlend_background_chain_test.go ---
+func TestDualBackgroundSnapshotAcrossFeMergeCompositeBlendChain(t *testing.T) {
+	render := func(t *testing.T, explicitBlendInput bool) *image.RGBA {
+		t.Helper()
+		blendInput := ""
+		if explicitBlendInput {
+			blendInput = ` in="composited-backdrop"`
+		}
+		svg := `<svg xmlns="http://www.w3.org/2000/svg" width="3" height="2">
+			<defs>
+				<filter id="dual-background-chain">
+					<feMerge result="merged-backdrop">
+						<feMergeNode in="BackgroundImage"/>
+						<feMergeNode in="BackgroundAlpha"/>
+					</feMerge>
+					<feComposite result="composited-backdrop"
+						in2="BackgroundAlpha" operator="in"/>
+					<feBlend` + blendInput + ` in2="BackgroundImage" mode="screen"/>
+				</filter>
+			</defs>
+			<g enable-background="new">
+				<rect width="3" height="2" fill="#d04020" opacity="0.5"/>
+				<rect width="3" height="2" fill="#2860d0"
+					filter="url(#dual-background-chain)"/>
+			</g>
+		</svg>`
+		dst := image.NewRGBA(image.Rect(0, 0, 3, 2))
+		if _, _, err := renderDocument(strings.NewReader(svg), dst); err != nil {
+			t.Fatalf("render dual-background feMerge/feComposite/feBlend chain (explicitBlendInput=%t): %v", explicitBlendInput, err)
+		}
+		return dst
+	}
+
+	implicit := render(t, false)
+	explicit := render(t, true)
+	if !bytes.Equal(implicit.Pix, explicit.Pix) {
+		t.Fatalf("default feBlend input diverged from previous feComposite result: implicit=%v explicit=%v",
+			implicit.Pix, explicit.Pix)
+	}
+	if implicit.RGBAAt(1, 0).A == 0 {
+		t.Fatal("three-primitive dual-background chain unexpectedly produced transparent output")
+	}
+}
+
+// --- Consolidated from background_feMerge_linear_rgb_mixed_background_lookup_reuse_test.go ---
+func TestFeMergeLinearRGBAlternatingBackgroundInputsReuseSnapshotsAndScratch(t *testing.T) {
+	bounds := image.Rect(0, 0, 2, 2)
+	backdrop := image.NewRGBA(bounds)
+	backdrop.SetRGBA(0, 0, color.RGBA{R: 160, G: 48, B: 24, A: 128})
+	backdropBefore := append([]byte(nil), backdrop.Pix...)
+	background := &backgroundContext{mode: enableBackgroundNew, available: true, surface: backdrop}
+	filter := &svgNode{
+		name: "filter",
+		attrs: map[string]string{
+			"filterUnits": "userSpaceOnUse", "x": "0", "y": "0", "width": "2", "height": "2",
+		},
+		children: []*svgNode{{
+			name: "feMerge",
+			attrs: map[string]string{"color-interpolation-filters": "linearRGB"},
+			children: []*svgNode{
+				{name: "feMergeNode", attrs: map[string]string{"in": "BackgroundImage"}},
+				{name: "feMergeNode", attrs: map[string]string{"in": "BackgroundAlpha"}},
+				{name: "feMergeNode", attrs: map[string]string{"in": "BackgroundImage"}},
+				{name: "feMergeNode", attrs: map[string]string{"in": "BackgroundAlpha"}},
+			},
+		}},
+	}
+	target := &svgNode{name: "rect", attrs: map[string]string{"width": "2", "height": "2", "fill": "white"}}
+	// Only the merge output, one lazily materialized BackgroundAlpha snapshot,
+	// and one reusable linearRGB conversion scratch surface are required.
+	// Repeated BackgroundAlpha nodes must share the snapshot; BackgroundImage
+	// nodes borrow the immutable backdrop and must not allocate copies.
+	baseline := int64(maxTemporarySurfacePixels) - 12
+	budget := &temporarySurfaceBudget{
+		background: background,
+		usedPixels: baseline,
+		filterStack: make(map[string]bool),
+	}
+	dst := image.NewRGBA(bounds)
+	if err := applySVGFilter(dst, target, svgStyle{}, identity(), nil, nil,
+		map[string]*svgNode{"f": filter}, make(map[string]bool),
+		make(map[string]bool), budget, "f"); err != nil {
+		t.Fatalf("linearRGB feMerge with alternating BackgroundImage/BackgroundAlpha inputs: %v", err)
+	}
+	if budget.usedPixels != baseline {
+		t.Fatalf("temporary pixels after mixed backdrop merge = %d, want baseline %d", budget.usedPixels, baseline)
+	}
+	if budget.background != background || !bytes.Equal(backdrop.Pix, backdropBefore) {
+		t.Fatal("mixed backdrop merge mutated or replaced caller backdrop state")
+	}
+	if len(budget.filterStack) != 0 {
+		t.Fatalf("filter recursion stack after mixed backdrop merge = %v, want empty", budget.filterStack)
+	}
+	if dst.RGBAAt(0, 0).A == 0 {
+		t.Fatal("mixed backdrop merge produced no output")
+	}
+}
+
+// --- Consolidated from background_feMerge_linear_rgb_named_result_backdrop_chain_test.go ---
+func TestFeMergeLinearRGBNamedAlphaResultAndBackdropInputsRemainReusable(t *testing.T) {
+	bounds := image.Rect(0, 0, 2, 2)
+	backdrop := image.NewRGBA(bounds)
+	backdrop.SetRGBA(0, 0, color.RGBA{R: 180, G: 72, B: 24, A: 128})
+	backdropBefore := append([]byte(nil), backdrop.Pix...)
+	background := &backgroundContext{mode: enableBackgroundNew, available: true, surface: backdrop}
+	filter := &svgNode{
+		name: "filter",
+		attrs: map[string]string{
+			"filterUnits": "userSpaceOnUse", "x": "0", "y": "0", "width": "2", "height": "2",
+		},
+		children: []*svgNode{
+			{name: "feComposite", attrs: map[string]string{
+				"in": "SourceGraphic", "in2": "BackgroundAlpha",
+				"operator": "in", "result": "alpha-derived",
+			}},
+			{name: "feMerge", attrs: map[string]string{
+				"color-interpolation-filters": "linearRGB",
+			}, children: []*svgNode{
+				{name: "feMergeNode", attrs: map[string]string{"in": "alpha-derived"}},
+				{name: "feMergeNode", attrs: map[string]string{"in": "BackgroundImage"}},
+				{name: "feMergeNode", attrs: map[string]string{"in": "alpha-derived"}},
+				{name: "feMergeNode", attrs: map[string]string{"in": "BackgroundAlpha"}},
+			}},
+		},
+	}
+	target := &svgNode{name: "rect", attrs: map[string]string{"width": "2", "height": "2", "fill": "blue"}}
+	// SourceGraphic, the named feComposite result, one lazy BackgroundAlpha
+	// snapshot, the feMerge output, and its reusable linearRGB conversion
+	// scratch are allocated alongside the two feComposite conversion inputs.
+	// The exact seven-surface budget prevents duplicate backdrop snapshots
+	// and per-node conversion scratch allocations.
+	baseline := int64(maxTemporarySurfacePixels) - 28
+	budget := &temporarySurfaceBudget{
+		background: background,
+		usedPixels: baseline,
+		filterStack: make(map[string]bool),
+	}
+	dst := image.NewRGBA(bounds)
+	if err := applySVGFilter(dst, target, svgStyle{}, identity(), nil, nil,
+		map[string]*svgNode{"f": filter}, make(map[string]bool),
+		make(map[string]bool), budget, "f"); err != nil {
+		t.Fatalf("linearRGB feMerge with named alpha result and backdrop inputs: %v", err)
+	}
+	if budget.usedPixels != baseline {
+		t.Fatalf("temporary pixels after named-result backdrop merge = %d, want baseline %d", budget.usedPixels, baseline)
+	}
+	if budget.background != background || !bytes.Equal(backdrop.Pix, backdropBefore) {
+		t.Fatal("named-result backdrop merge mutated or replaced caller background")
+	}
+	if len(budget.filterStack) != 0 {
+		t.Fatalf("filter recursion stack after named-result backdrop merge = %v, want empty", budget.filterStack)
+	}
+	if dst.RGBAAt(0, 0).A == 0 {
+		t.Fatal("named-result backdrop merge produced no output")
+	}
+}
+
+// --- Consolidated from background_feMerge_linear_rgb_node_limit_rollback_test.go ---
+func TestFeMergeLinearRGBNodeLimitReleasesScratchAndAllowsRetry(t *testing.T) {
+	bounds := image.Rect(0, 0, 2, 2)
+	dst := image.NewRGBA(bounds)
+	dst.SetRGBA(0, 0, color.RGBA{R: 7, G: 11, B: 13, A: 17})
+	before := append([]byte(nil), dst.Pix...)
+	nodes := make([]*svgNode, 33)
+	for i := range nodes {
+		nodes[i] = &svgNode{name: "feMergeNode"}
+	}
+	merge := &svgNode{
+		name: "feMerge",
+		attrs: map[string]string{"color-interpolation-filters": "linearRGB"},
+		children: nodes,
+	}
+	filter := &svgNode{name: "filter", attrs: map[string]string{"id": "f"}, children: []*svgNode{merge}}
+	target := &svgNode{name: "rect", attrs: map[string]string{"width": "2", "height": "2", "fill": "red"}}
+	budget := &temporarySurfaceBudget{filterStack: make(map[string]bool)}
+	ids := map[string]*svgNode{"f": filter}
+
+	err := applySVGFilter(dst, target, svgStyle{}, identity(), nil, nil,
+		ids, make(map[string]bool), make(map[string]bool), budget, "f")
+	if !errors.Is(err, ErrDocumentTooComplex) {
+		t.Fatalf("linearRGB feMerge with 33 nodes error = %v, want ErrDocumentTooComplex", err)
+	}
+	if budget.usedPixels != 0 {
+		t.Fatalf("temporary pixels after linearRGB node-limit failure = %d, want 0 (including conversion scratch)", budget.usedPixels)
+	}
+	if len(budget.filterStack) != 0 {
+		t.Fatalf("filter recursion stack after node-limit failure = %v, want empty", budget.filterStack)
+	}
+	if string(dst.Pix) != string(before) {
+		t.Fatal("linearRGB feMerge node-limit failure partially changed destination")
+	}
+
+	merge.children = merge.children[:32]
+	if err := applySVGFilter(dst, target, svgStyle{}, identity(), nil, nil,
+		ids, make(map[string]bool), make(map[string]bool), budget, "f"); err != nil {
+		t.Fatalf("linearRGB feMerge retry with supported node count: %v", err)
+	}
+	if budget.usedPixels != 0 {
+		t.Fatalf("temporary pixels after successful linearRGB retry = %d, want 0", budget.usedPixels)
+	}
+	if dst.RGBAAt(0, 0).A == 0 {
+		t.Fatal("successful linearRGB feMerge retry produced no output")
+	}
+}
+
+// --- Consolidated from background_feMerge_linear_rgb_scratch_allocation_rollback_test.go ---
+func TestFeMergeLinearRGBScratchAllocationFailureRollsBackInputsAndOutput(t *testing.T) {
+	bounds := image.Rect(0, 0, 2, 2)
+	backdrop := image.NewRGBA(bounds)
+	backdrop.SetRGBA(0, 0, color.RGBA{R: 90, G: 40, B: 20, A: 128})
+	backdropBefore := append([]byte(nil), backdrop.Pix...)
+	frame := &backgroundContext{mode: enableBackgroundNew, available: true, surface: backdrop}
+	filter := &svgNode{
+		name: "filter",
+		attrs: map[string]string{
+			"filterUnits": "userSpaceOnUse", "x": "0", "y": "0", "width": "2", "height": "2",
+		},
+		children: []*svgNode{{
+			name: "feMerge",
+			attrs: map[string]string{"color-interpolation-filters": "linearRGB"},
+			children: []*svgNode{
+				{name: "feMergeNode", attrs: map[string]string{"in": "BackgroundAlpha"}},
+				{name: "feMergeNode", attrs: map[string]string{"in": "SourceAlpha"}},
+			},
+		}},
+	}
+	target := &svgNode{name: "rect", attrs: map[string]string{"width": "2", "height": "2", "fill": "red"}}
+	// SourceGraphic, BackgroundAlpha, and the merge output each reserve four
+	// pixels. The linearRGB per-node conversion scratch surface is next and
+	// must fail at this limit, rolling back all three earlier allocations.
+	baseline := int64(maxTemporarySurfacePixels) - 12
+	budget := &temporarySurfaceBudget{background: frame, usedPixels: baseline, filterStack: make(map[string]bool)}
+	dst := image.NewRGBA(bounds)
+	dst.SetRGBA(0, 0, color.RGBA{R: 3, G: 5, B: 7, A: 11})
+	before := append([]byte(nil), dst.Pix...)
+	ids := map[string]*svgNode{"f": filter}
+
+	err := applySVGFilter(dst, target, svgStyle{}, identity(), nil, nil,
+		ids, make(map[string]bool), make(map[string]bool), budget, "f")
+	if !errors.Is(err, ErrTemporaryPixelLimit) {
+		t.Fatalf("linearRGB feMerge scratch allocation error = %v, want ErrTemporaryPixelLimit", err)
+	}
+	if !bytes.Equal(dst.Pix, before) {
+		t.Fatal("failed linearRGB feMerge partially changed destination")
+	}
+	if budget.usedPixels != baseline {
+		t.Fatalf("budget after linearRGB scratch allocation failure = %d, want baseline %d", budget.usedPixels, baseline)
+	}
+	if len(budget.filterStack) != 0 || budget.background != frame {
+		t.Fatalf("linearRGB feMerge failure leaked caller state: filter=%v background=%p", budget.filterStack, budget.background)
+	}
+	if !bytes.Equal(backdrop.Pix, backdropBefore) {
+		t.Fatal("failed linearRGB feMerge mutated caller backdrop")
+	}
+
+	budget.usedPixels = 0
+	if err := applySVGFilter(dst, target, svgStyle{}, identity(), nil, nil,
+		ids, make(map[string]bool), make(map[string]bool), budget, "f"); err != nil {
+		t.Fatalf("linearRGB feMerge retry after scratch allocation failure: %v", err)
+	}
+	if budget.usedPixels != 0 {
+		t.Fatalf("budget after successful linearRGB feMerge retry = %d, want 0", budget.usedPixels)
+	}
+	if budget.background != frame || !bytes.Equal(backdrop.Pix, backdropBefore) {
+		t.Fatal("successful linearRGB retry changed caller backdrop state or pixels")
+	}
+	if bytes.Equal(dst.Pix, before) {
+		t.Fatal("successful linearRGB feMerge retry did not publish output")
+	}
+}
+
+// --- Consolidated from background_feMerge_named_alpha_result_order_test.go ---
+func TestFeMergePreservesNamedBackgroundAlphaResultOrder(t *testing.T) {
+	render := func(t *testing.T, first, second string) color.RGBA {
+		t.Helper()
+		svg := `<svg xmlns="http://www.w3.org/2000/svg" width="2" height="2">
+			<defs>
+				<filter id="named-merge">
+					<feComposite in="SourceGraphic" in2="BackgroundAlpha" operator="in" result="alpha-derived"/>
+					<feMerge>
+						<feMergeNode in="` + first + `"/>
+						<feMergeNode in="` + second + `"/>
+					</feMerge>
+				</filter>
+			</defs>
+			<g enable-background="new">
+				<rect width="2" height="2" fill="red" opacity="0.5"/>
+				<rect width="2" height="2" fill="blue" filter="url(#named-merge)"/>
+			</g>
+		</svg>`
+		dst := image.NewRGBA(image.Rect(0, 0, 2, 2))
+		if _, _, err := renderDocument(strings.NewReader(svg), dst); err != nil {
+			t.Fatalf("render named BackgroundAlpha result merge %s then %s: %v", first, second, err)
+		}
+		got := dst.RGBAAt(0, 0)
+		return got
+	}
+
+	// The named result contains the BackgroundAlpha-masked blue source.
+	// Reversing its position relative to BackgroundImage must reverse which
+	// color dominates while retaining the same combined coverage.
+	namedOverImage := render(t, "BackgroundImage", "alpha-derived")
+	imageOverNamed := render(t, "alpha-derived", "BackgroundImage")
+
+	if namedOverImage.A < 185 || namedOverImage.A > 200 {
+		t.Fatalf("named result over BackgroundImage alpha = %d, want approximately 192", namedOverImage.A)
+	}
+	if imageOverNamed.A < 185 || imageOverNamed.A > 200 {
+		t.Fatalf("BackgroundImage over named result alpha = %d, want approximately 192", imageOverNamed.A)
+	}
+	if namedOverImage.B <= namedOverImage.R {
+		t.Fatalf("named result should dominate blue when painted last: RGBA=(%d,%d,%d,%d)", namedOverImage.R, namedOverImage.G, namedOverImage.B, namedOverImage.A)
+	}
+	if imageOverNamed.R <= imageOverNamed.B {
+		t.Fatalf("BackgroundImage should dominate red when painted last: RGBA=(%d,%d,%d,%d)", imageOverNamed.R, imageOverNamed.G, imageOverNamed.B, imageOverNamed.A)
+	}
+}
+
+// --- Consolidated from background_feMerge_named_alpha_subregion_test.go ---
+func TestFeMergeNamedBackgroundAlphaResultRespectsPrimitiveSubregion(t *testing.T) {
+	svg := `<svg xmlns="http://www.w3.org/2000/svg" width="4" height="4">
+		<defs>
+			<filter id="merge-subregion" filterUnits="userSpaceOnUse"
+				x="0" y="0" width="4" height="4" primitiveUnits="userSpaceOnUse">
+				<feComposite in="SourceGraphic" in2="BackgroundAlpha"
+					operator="in" result="alpha-derived"/>
+				<feMerge x="1" y="1" width="2" height="2">
+					<feMergeNode in="BackgroundImage"/>
+					<feMergeNode in="alpha-derived"/>
+				</feMerge>
+			</filter>
+		</defs>
+		<g enable-background="new">
+			<rect width="4" height="4" fill="red"/>
+			<rect width="4" height="4" fill="blue" filter="url(#merge-subregion)"/>
+		</g>
+	</svg>`
+
+	dst := image.NewRGBA(image.Rect(0, 0, 4, 4))
+	if _, _, err := renderDocument(strings.NewReader(svg), dst); err != nil {
+		t.Fatalf("render named BackgroundAlpha result in feMerge subregion: %v", err)
+	}
+
+	inside := dst.RGBAAt(1, 1)
+	if inside != (color.RGBA{B: 255, A: 255}) {
+		t.Fatalf("pixel inside feMerge subregion = %#v, want opaque blue named result over backdrop", inside)
+	}
+	for _, point := range [][2]int{{0, 0}, {3, 1}, {1, 3}, {3, 3}} {
+		got := dst.RGBAAt(point[0], point[1])
+		if got != (color.RGBA{R: 255, A: 255}) {
+			t.Errorf("pixel outside feMerge subregion (%d,%d) = %#v, want unchanged opaque red backdrop", point[0], point[1], got)
+		}
+	}
+}
+
+// --- Consolidated from background_feMerge_named_result_late_allocation_failure_retry_test.go ---
+func TestFeMergeNamedResultsAndBackdropSnapshotRollbackAfterLaterAllocationFailure(t *testing.T) {
+	bounds := image.Rect(0, 0, 2, 2)
+	backdrop := image.NewRGBA(bounds)
+	backdrop.SetRGBA(0, 0, color.RGBA{R: 180, G: 72, B: 24, A: 128})
+	backdrop.SetRGBA(1, 0, color.RGBA{R: 90, G: 120, B: 40, A: 192})
+	backdrop.SetRGBA(0, 1, color.RGBA{R: 30, G: 80, B: 160, A: 64})
+	backdrop.SetRGBA(1, 1, color.RGBA{R: 70, G: 60, B: 50, A: 255})
+	backdropBefore := append([]byte(nil), backdrop.Pix...)
+	background := &backgroundContext{mode: enableBackgroundNew, available: true, surface: backdrop}
+	filter := &svgNode{
+		name: "filter",
+		attrs: map[string]string{
+			"filterUnits": "userSpaceOnUse", "x": "0", "y": "0", "width": "2", "height": "2",
+			"color-interpolation-filters": "linearRGB",
+		},
+		children: []*svgNode{
+			{name: "feComposite", attrs: map[string]string{
+				"in": "SourceGraphic", "in2": "BackgroundAlpha", "operator": "in", "result": "alpha-derived",
+			}},
+			{name: "feMerge", attrs: map[string]string{"result": "merged-backdrop"}, children: []*svgNode{
+				{name: "feMergeNode", attrs: map[string]string{"in": "alpha-derived"}},
+				{name: "feMergeNode", attrs: map[string]string{"in": "BackgroundImage"}},
+				{name: "feMergeNode", attrs: map[string]string{"in": "BackgroundAlpha"}},
+			}},
+			{name: "feComposite", attrs: map[string]string{
+				"in": "alpha-derived", "in2": "merged-backdrop", "operator": "over",
+			}},
+		},
+	}
+	target := &svgNode{name: "rect", attrs: map[string]string{"width": "2", "height": "2", "fill": "#2860d0"}}
+	parent := svgStyle{
+		fill: color.Black, currentColor: color.Black, visibility: "visible",
+		opacity: 1, fillOpacity: 1, strokeOpacity: 1, strokeWidth: 1,
+		lineCap: "butt", lineJoin: "miter", miterLimit: 4,
+	}
+	// The linearRGB feComposite implementation converts each pixel directly
+	// without allocating conversion surfaces. The live allocations before the
+	// final composite output are BackgroundAlpha (4), the first named composite
+	// result (4), the merge output (4), and the merge's linearRGB scratch (4):
+	// 16 pixels total. SourceGraphic has already been released after its final
+	// consumer, and BackgroundImage aliases the caller-owned backdrop.
+	// Leave exactly that capacity so the final output allocation must fail.
+	baseline := int64(maxTemporarySurfacePixels) - 16
+	budget := &temporarySurfaceBudget{background: background, usedPixels: baseline, filterStack: make(map[string]bool)}
+	dst := image.NewRGBA(bounds)
+	dst.SetRGBA(0, 0, color.RGBA{R: 3, G: 5, B: 7, A: 11})
+	dstBefore := append([]byte(nil), dst.Pix...)
+	ids := map[string]*svgNode{"f": filter}
+	apply := func() error {
+		return applySVGFilter(dst, target, parent, identity(), nil, nil, ids,
+			make(map[string]bool), make(map[string]bool), budget, "f")
+	}
+
+	err := apply()
+	if !errors.Is(err, ErrTemporaryPixelLimit) {
+		t.Fatalf("later named-result composite allocation error = %v, want ErrTemporaryPixelLimit", err)
+	}
+	if !bytes.Equal(dst.Pix, dstBefore) {
+		t.Fatal("late allocation failure partially changed destination")
+	}
+	if budget.usedPixels != baseline {
+		t.Fatalf("temporary pixels after late allocation failure = %d, want baseline %d", budget.usedPixels, baseline)
+	}
+	if budget.background != background || len(budget.filterStack) != 0 {
+		t.Fatalf("late allocation failure leaked caller state: background=%p filter=%v", budget.background, budget.filterStack)
+	}
+	if !bytes.Equal(backdrop.Pix, backdropBefore) {
+		t.Fatal("late allocation failure mutated caller backdrop")
+	}
+
+	// Recover capacity without changing the filter graph; the same named
+	// results and backdrop snapshot must be recreated successfully.
+	budget.usedPixels = 0
+	if err := apply(); err != nil {
+		t.Fatalf("retry after late named-result allocation failure: %v", err)
+	}
+	if budget.usedPixels != 0 {
+		t.Fatalf("temporary pixels after successful retry = %d, want 0", budget.usedPixels)
+	}
+	if budget.background != background || len(budget.filterStack) != 0 || !bytes.Equal(backdrop.Pix, backdropBefore) {
+		t.Fatal("successful retry changed caller backdrop or leaked filter state")
+	}
+	if bytes.Equal(dst.Pix, dstBefore) {
+		t.Fatal("successful retry did not publish filter output")
+	}
+}
+
+// --- Consolidated from background_feMerge_named_results_survive_linear_rgb_followup_test.go ---
+func TestFeMergeLinearRGBPreservesEarlierAndMergeNamedResultsForLaterPrimitive(t *testing.T) {
+	render := func(t *testing.T, colorSpace string) [4]uint8 {
+		t.Helper()
+		svg := `<svg xmlns="http://www.w3.org/2000/svg" width="2" height="2">
+			<defs>
+				<filter id="merge-result-lifetime">
+					<feComposite in="SourceGraphic" in2="BackgroundAlpha" operator="in" result="alpha-derived"/>
+					<feMerge color-interpolation-filters="` + colorSpace + `" result="merged-backdrop">
+						<feMergeNode in="alpha-derived"/>
+						<feMergeNode in="BackgroundImage"/>
+						<feMergeNode in="BackgroundAlpha"/>
+					</feMerge>
+					<feComposite in="alpha-derived" in2="merged-backdrop" operator="over" color-interpolation-filters="` + colorSpace + `"/>
+				</filter>
+			</defs>
+			<g enable-background="new">
+				<rect width="2" height="2" fill="#e08030" opacity="0.6"/>
+				<rect width="2" height="2" fill="#2860d0" filter="url(#merge-result-lifetime)"/>
+			</g>
+		</svg>`
+		dst := image.NewRGBA(image.Rect(0, 0, 2, 2))
+		if _, _, err := renderDocument(strings.NewReader(svg), dst); err != nil {
+			t.Fatalf("render %s feMerge named-result follow-up: %v", colorSpace, err)
+		}
+		got := dst.RGBAAt(0, 0)
+		return [4]uint8{got.R, got.G, got.B, got.A}
+	}
+
+	srgb := render(t, "sRGB")
+	linear := render(t, "linearRGB")
+	for name, got := range map[string][4]uint8{"sRGB": srgb, "linearRGB": linear} {
+		if got[3] == 0 {
+			t.Fatalf("%s follow-up primitive could not read named results: output=%v", name, got)
+		}
+		if got[0] == 0 && got[1] == 0 && got[2] == 0 {
+			t.Fatalf("%s follow-up primitive produced black from named results: output=%v", name, got)
+		}
+	}
+	if srgb == linear {
+		t.Fatalf("linearRGB merge/follow-up did not affect named-result chain: both outputs=%v", srgb)
+	}
+}
+
+// --- Consolidated from background_feMerge_nested_feimage_failure_retry_test.go ---
+func TestNestedFeImageFeMergeFailureRestoresSurfacesAndStacksForRetry(t *testing.T) {
+	bounds := image.Rect(0, 0, 2, 2)
+	backdrop := image.NewRGBA(bounds)
+	backdrop.SetRGBA(0, 0, color.RGBA{R: 255, A: 128})
+	background := &backgroundContext{
+		mode:      enableBackgroundNew,
+		available: true,
+		surface:   backdrop,
+	}
+
+	innerFilter := &svgNode{
+		name: "filter",
+		attrs: map[string]string{
+			"filterUnits": "userSpaceOnUse",
+			"x": "0", "y": "0", "width": "2", "height": "2",
+		},
+		children: []*svgNode{
+			{name: "feComposite", attrs: map[string]string{
+				"in": "SourceGraphic", "in2": "BackgroundAlpha",
+				"operator": "in", "result": "alpha-masked",
+			}},
+		},
+	}
+	outerFilter := &svgNode{
+		name: "filter",
+		attrs: map[string]string{
+			"filterUnits": "userSpaceOnUse",
+			"x": "0", "y": "0", "width": "2", "height": "2",
+		},
+		children: []*svgNode{
+			{name: "feImage", attrs: map[string]string{
+				"href": "#nested-target", "x": "0", "y": "0",
+				"width": "2", "height": "2", "result": "nested-image",
+			}},
+			{name: "feMerge", attrs: map[string]string{"result": "merged"}, children: []*svgNode{
+				{name: "feMergeNode", attrs: map[string]string{"in": "nested-image"}},
+				{name: "feMergeNode", attrs: map[string]string{"in": "BackgroundImage"}},
+			}},
+			{name: "feUnsupported"},
+		},
+	}
+	nestedTarget := &svgNode{
+		name: "rect",
+		attrs: map[string]string{
+			"width": "2", "height": "2", "fill": "lime",
+			"filter": "url(#inner)",
+		},
+	}
+	target := &svgNode{name: "rect", attrs: map[string]string{"width": "2", "height": "2"}}
+	ids := map[string]*svgNode{
+		"outer": outerFilter, "inner": innerFilter, "nested-target": nestedTarget,
+	}
+	budget := &temporarySurfaceBudget{
+		background:  background,
+		filterStack: make(map[string]bool),
+	}
+	dst := image.NewRGBA(bounds)
+	feImageStack := make(map[string]bool)
+	clipStack := make(map[string]bool)
+
+	err := applySVGFilter(dst, target, svgStyle{}, identity(), nil, nil,
+		ids, feImageStack, clipStack, budget, "outer")
+	if !errors.Is(err, ErrUnsupportedElement) {
+		t.Fatalf("nested feImage/feMerge filter error = %v, want ErrUnsupportedElement", err)
+	}
+	for y := bounds.Min.Y; y < bounds.Max.Y; y++ {
+		for x := bounds.Min.X; x < bounds.Max.X; x++ {
+			if got := dst.RGBAAt(x, y); got != (color.RGBA{}) {
+				t.Fatalf("destination at (%d,%d) after nested feImage failure = %#v, want transparent", x, y, got)
+			}
+		}
+	}
+	if budget.usedPixels != 0 {
+		t.Fatalf("temporary pixels after nested feMerge failure = %d, want 0", budget.usedPixels)
+	}
+	if budget.background != background {
+		t.Fatal("nested feImage/feMerge failure changed the caller's Background context")
+	}
+	if len(budget.filterStack) != 0 || len(feImageStack) != 0 || len(clipStack) != 0 {
+		t.Fatalf("recursion state after failure: filter=%v feImage=%v clip=%v",
+			budget.filterStack, feImageStack, clipStack)
+	}
+
+	// Remove only the injected failure. Reuse the same graph, references,
+	// recursion maps, and budget to prove the failed evaluation left no stale state.
+	outerFilter.children = outerFilter.children[:2]
+	if err := applySVGFilter(dst, target, svgStyle{}, identity(), nil, nil,
+		ids, feImageStack, clipStack, budget, "outer"); err != nil {
+		t.Fatalf("nested feImage/feMerge retry = %v", err)
+	}
+	if budget.usedPixels != 0 {
+		t.Fatalf("temporary pixels after nested feMerge retry = %d, want 0", budget.usedPixels)
+	}
+	if budget.background != background {
+		t.Fatal("successful nested feImage/feMerge retry changed the caller's Background context")
+	}
+	if len(budget.filterStack) != 0 || len(feImageStack) != 0 || len(clipStack) != 0 {
+		t.Fatalf("recursion state after retry: filter=%v feImage=%v clip=%v",
+			budget.filterStack, feImageStack, clipStack)
+	}
+	if got := dst.RGBAAt(0, 0); got.A == 0 {
+		t.Fatal("successful nested feImage/feMerge retry produced no visible output")
+	}
+}
+
+// --- Consolidated from background_feMerge_nested_feimage_order_test.go ---
+func TestFeMergePreservesNestedFeImageAndBackgroundImageOrder(t *testing.T) {
+	render := func(t *testing.T, first, second string) color.RGBA {
+		t.Helper()
+		svg := `<svg xmlns="http://www.w3.org/2000/svg" width="2" height="2">
+			<defs>
+				<filter id="inner-alpha">
+					<feComposite in="SourceGraphic" in2="BackgroundAlpha" operator="in"/>
+				</filter>
+				<filter id="outer-merge">
+					<feImage href="#nested-target" x="0" y="0" width="2" height="2" result="nested-image"/>
+					<feMerge>
+						<feMergeNode in="` + first + `"/>
+						<feMergeNode in="` + second + `"/>
+					</feMerge>
+				</filter>
+				<rect id="nested-target" width="2" height="2" fill="lime" filter="url(#inner-alpha)"/>
+			</defs>
+			<g enable-background="new">
+				<rect width="2" height="2" fill="red" opacity="0.5"/>
+				<rect width="2" height="2" fill="blue" filter="url(#outer-merge)"/>
+			</g>
+		</svg>`
+		dst := image.NewRGBA(image.Rect(0, 0, 2, 2))
+		if _, _, err := renderDocument(strings.NewReader(svg), dst); err != nil {
+			t.Fatalf("render nested feImage feMerge inputs %s then %s: %v", first, second, err)
+		}
+		got := dst.RGBAAt(0, 0)
+		return got
+	}
+
+	// The referenced lime element is rendered in an isolated feImage surface.
+	// Its inner filter consumes the caller's BackgroundAlpha snapshot, but
+	// must not publish its intermediate surface into the caller's backdrop.
+	nestedOverBackdrop := render(t, "BackgroundImage", "nested-image")
+	backdropOverNested := render(t, "nested-image", "BackgroundImage")
+
+	if nestedOverBackdrop.A < 185 || nestedOverBackdrop.A > 200 {
+		t.Fatalf("nested feImage over BackgroundImage alpha = %d, want approximately 192", nestedOverBackdrop.A)
+	}
+	if backdropOverNested.A < 185 || backdropOverNested.A > 200 {
+		t.Fatalf("BackgroundImage over nested feImage alpha = %d, want approximately 192", backdropOverNested.A)
+	}
+	if nestedOverBackdrop.G <= nestedOverBackdrop.R {
+		t.Fatalf("nested lime feImage should dominate green when painted last: RGBA=(%d,%d,%d,%d)", nestedOverBackdrop.R, nestedOverBackdrop.G, nestedOverBackdrop.B, nestedOverBackdrop.A)
+	}
+	if backdropOverNested.R <= backdropOverNested.G {
+		t.Fatalf("red BackgroundImage should dominate red when painted last: RGBA=(%d,%d,%d,%d)", backdropOverNested.R, backdropOverNested.G, backdropOverNested.B, backdropOverNested.A)
+	}
+}
+
+// --- Consolidated from background_feMerge_nested_feimage_subregion_test.go ---
+func TestNestedFeImageFeMergeRespectsPrimitiveSubregion(t *testing.T) {
+	svg := `<svg xmlns="http://www.w3.org/2000/svg" width="4" height="4">
+		<defs>
+			<filter id="inner-alpha">
+				<feComposite in="SourceGraphic" in2="BackgroundAlpha" operator="in"/>
+			</filter>
+			<filter id="outer-merge" filterUnits="userSpaceOnUse"
+				x="0" y="0" width="4" height="4" primitiveUnits="userSpaceOnUse">
+				<feImage href="#nested-target" x="0" y="0" width="4" height="4"
+					result="nested-image"/>
+				<feMerge x="1" y="1" width="2" height="2">
+					<feMergeNode in="BackgroundImage"/>
+					<feMergeNode in="nested-image"/>
+				</feMerge>
+			</filter>
+			<rect id="nested-target" width="4" height="4" fill="lime"
+				filter="url(#inner-alpha)"/>
+		</defs>
+		<g enable-background="new">
+			<rect width="4" height="4" fill="red"/>
+			<rect width="4" height="4" fill="blue" filter="url(#outer-merge)"/>
+		</g>
+	</svg>`
+
+	dst := image.NewRGBA(image.Rect(0, 0, 4, 4))
+	if _, _, err := renderDocument(strings.NewReader(svg), dst); err != nil {
+		t.Fatalf("render nested feImage merge primitive subregion: %v", err)
+	}
+
+	inside := dst.RGBAAt(1, 1)
+	if inside != (color.RGBA{G: 255, A: 255}) {
+		t.Fatalf("pixel inside nested feImage feMerge subregion = %#v, want opaque lime", inside)
+	}
+	for _, point := range [][2]int{{0, 0}, {3, 1}, {1, 3}, {3, 3}} {
+		got := dst.RGBAAt(point[0], point[1])
+		if got != (color.RGBA{R: 255, A: 255}) {
+			t.Errorf("pixel outside nested feImage feMerge subregion (%d,%d) = %#v, want unchanged opaque red backdrop",
+				point[0], point[1], got)
+		}
+	}
+}
+
+// --- Consolidated from background_feMerge_partial_background_input_allocation_rollback_test.go ---
+func TestFeMergeSourceAlphaAllocationFailureReleasesEarlierBackgroundAlpha(t *testing.T) {
+	bounds := image.Rect(0, 0, 2, 2)
+	backdrop := image.NewRGBA(bounds)
+	backdrop.SetRGBA(0, 0, color.RGBA{R: 80, G: 30, B: 10, A: 128})
+	backdropBefore := append([]byte(nil), backdrop.Pix...)
+	frame := &backgroundContext{mode: enableBackgroundNew, available: true, surface: backdrop}
+	filter := &svgNode{
+		name: "filter",
+		attrs: map[string]string{"filterUnits": "userSpaceOnUse", "x": "0", "y": "0", "width": "2", "height": "2"},
+		children: []*svgNode{{name: "feMerge", children: []*svgNode{
+			{name: "feMergeNode", attrs: map[string]string{"in": "BackgroundAlpha"}},
+			{name: "feMergeNode", attrs: map[string]string{"in": "SourceAlpha"}},
+		}}},
+	}
+	target := &svgNode{name: "rect", attrs: map[string]string{"width": "2", "height": "2", "fill": "red"}}
+	// SourceGraphic, the feMerge output, and BackgroundAlpha fit. The
+	// subsequent SourceAlpha lookup inside the merge-node loop must fail.
+	baseline := int64(maxTemporarySurfacePixels) - 12
+	budget := &temporarySurfaceBudget{background: frame, usedPixels: baseline, filterStack: make(map[string]bool)}
+	dst := image.NewRGBA(bounds)
+	dst.SetRGBA(0, 0, color.RGBA{R: 3, G: 5, B: 7, A: 11})
+	before := append([]byte(nil), dst.Pix...)
+	ids := map[string]*svgNode{"f": filter}
+
+	err := applySVGFilter(dst, target, svgStyle{}, identity(), nil, nil,
+		ids, make(map[string]bool), make(map[string]bool), budget, "f")
+	if !errors.Is(err, ErrTemporaryPixelLimit) {
+		t.Fatalf("feMerge SourceAlpha allocation error = %v, want ErrTemporaryPixelLimit", err)
+	}
+	if !bytes.Equal(dst.Pix, before) {
+		t.Fatal("failed feMerge filter partially changed destination")
+	}
+	if budget.usedPixels != baseline {
+		t.Fatalf("budget after partial feMerge input failure = %d, want baseline %d", budget.usedPixels, baseline)
+	}
+	if len(budget.filterStack) != 0 || budget.background != frame {
+		t.Fatalf("feMerge failure leaked caller state: filter=%v background=%p", budget.filterStack, budget.background)
+	}
+	if !bytes.Equal(backdrop.Pix, backdropBefore) {
+		t.Fatal("failed feMerge filter mutated pinned backdrop")
+	}
+
+	budget.usedPixels = 0
+	if err := applySVGFilter(dst, target, svgStyle{}, identity(), nil, nil,
+		ids, make(map[string]bool), make(map[string]bool), budget, "f"); err != nil {
+		t.Fatalf("feMerge retry after partial input failure: %v", err)
+	}
+	if budget.usedPixels != 0 {
+		t.Fatalf("budget after successful feMerge retry = %d, want 0", budget.usedPixels)
+	}
+	if budget.background != frame || !bytes.Equal(backdrop.Pix, backdropBefore) {
+		t.Fatal("successful feMerge retry changed caller backdrop state or pixels")
+	}
+	if bytes.Equal(dst.Pix, before) {
+		t.Fatal("successful feMerge retry did not publish output")
+	}
+}
+
+// --- Consolidated from background_feMerge_repeated_dual_background_late_failure_retry_test.go ---
+func TestFeMergeRepeatedDualBackgroundSnapshotReleasedAfterLaterFailure(t *testing.T) {
+	bounds := image.Rect(0, 0, 2, 2)
+	backdrop := image.NewRGBA(bounds)
+	backdrop.SetRGBA(0, 0, color.RGBA{R: 180, G: 60, B: 30, A: 128})
+	beforeBackdrop := append([]byte(nil), backdrop.Pix...)
+	frame := &backgroundContext{mode: enableBackgroundNew, available: true, surface: backdrop}
+	filter := &svgNode{
+		name: "filter",
+		attrs: map[string]string{
+			"filterUnits": "userSpaceOnUse", "x": "0", "y": "0", "width": "2", "height": "2",
+		},
+		children: []*svgNode{
+			{name: "feMerge", attrs: map[string]string{"result": "merged-backdrop"}, children: []*svgNode{
+				{name: "feMergeNode", attrs: map[string]string{"in": "BackgroundImage"}},
+				{name: "feMergeNode", attrs: map[string]string{"in": "BackgroundAlpha"}},
+				{name: "feMergeNode", attrs: map[string]string{"in": "BackgroundImage"}},
+				{name: "feMergeNode", attrs: map[string]string{"in": "BackgroundAlpha"}},
+			}},
+			{name: "feBlend", attrs: map[string]string{
+				"in": "merged-backdrop", "in2": "SourceGraphic", "mode": "normal",
+			}},
+		},
+	}
+	target := &svgNode{name: "rect", attrs: map[string]string{
+		"width": "2", "height": "2", "fill": "blue",
+	}}
+	// SourceGraphic, the merge output, and one shared BackgroundAlpha snapshot
+	// consume twelve pixels. The following feBlend output must fail.
+	baseline := int64(maxTemporarySurfacePixels) - 12
+	budget := &temporarySurfaceBudget{
+		background: frame,
+		usedPixels: baseline,
+		filterStack: make(map[string]bool),
+	}
+	dst := image.NewRGBA(bounds)
+	dst.SetRGBA(0, 0, color.RGBA{R: 3, G: 5, B: 7, A: 11})
+	beforeDst := append([]byte(nil), dst.Pix...)
+	ids := map[string]*svgNode{"f": filter}
+	apply := func() error {
+		return applySVGFilter(dst, target, svgStyle{}, identity(), nil, nil,
+			ids, make(map[string]bool), make(map[string]bool), budget, "f")
+	}
+
+	err := apply()
+	if !errors.Is(err, ErrTemporaryPixelLimit) {
+		t.Fatalf("later primitive allocation error = %v, want ErrTemporaryPixelLimit", err)
+	}
+	if !bytes.Equal(dst.Pix, beforeDst) {
+		t.Fatal("later primitive failure partially changed destination")
+	}
+	if budget.usedPixels != baseline {
+		t.Fatalf("temporary pixels after later failure = %d, want baseline %d", budget.usedPixels, baseline)
+	}
+	if budget.background != frame || len(budget.filterStack) != 0 {
+		t.Fatalf("later failure leaked caller state: background=%p filter=%v", budget.background, budget.filterStack)
+	}
+	if !bytes.Equal(backdrop.Pix, beforeBackdrop) {
+		t.Fatal("later primitive failure mutated the pinned BackgroundImage")
+	}
+
+	// The failed invocation must release its cached alpha and merge output.
+	// A retry with the same graph and restored capacity must rematerialize the
+	// alpha from the still-current caller backdrop and publish the final result.
+	budget.usedPixels = 0
+	if err := apply(); err != nil {
+		t.Fatalf("retry after repeated dual-background feMerge failure: %v", err)
+	}
+	if budget.usedPixels != 0 {
+		t.Fatalf("temporary pixels after retry = %d, want 0", budget.usedPixels)
+	}
+	if budget.background != frame || len(budget.filterStack) != 0 {
+		t.Fatalf("successful retry leaked caller state: background=%p filter=%v", budget.background, budget.filterStack)
+	}
+	if !bytes.Equal(backdrop.Pix, beforeBackdrop) {
+		t.Fatal("successful retry mutated caller BackgroundImage")
+	}
+	if bytes.Equal(dst.Pix, beforeDst) {
+		t.Fatal("successful retry did not publish output")
+	}
+}
+
+// --- Consolidated from background_feMerge_repeated_dual_background_snapshot_budget_test.go ---
+func TestFeMergeRepeatedDualBackgroundInputsReuseSingleAlphaSnapshot(t *testing.T) {
+	bounds := image.Rect(0, 0, 2, 2)
+	backdrop := image.NewRGBA(bounds)
+	backdrop.SetRGBA(0, 0, color.RGBA{R: 180, G: 60, B: 30, A: 128})
+	before := append([]byte(nil), backdrop.Pix...)
+
+	filter := &svgNode{
+		name: "filter",
+		attrs: map[string]string{
+			"filterUnits": "userSpaceOnUse", "color-interpolation-filters": "sRGB", "x": "0", "y": "0", "width": "2", "height": "2",
+		},
+		children: []*svgNode{{
+			name: "feMerge",
+			children: []*svgNode{
+				{name: "feMergeNode", attrs: map[string]string{"in": "BackgroundImage"}},
+				{name: "feMergeNode", attrs: map[string]string{"in": "BackgroundAlpha"}},
+				{name: "feMergeNode", attrs: map[string]string{"in": "BackgroundImage"}},
+				{name: "feMergeNode", attrs: map[string]string{"in": "BackgroundAlpha"}},
+			},
+		}},
+	}
+	target := &svgNode{name: "rect", attrs: map[string]string{
+		"width": "2", "height": "2", "fill": "white",
+	}}
+
+	// sRGB feMerge needs only its output surface and one lazily materialized
+	// BackgroundAlpha snapshot. Repeated nodes must reuse that snapshot, while
+	// BackgroundImage nodes borrow the original immutable backdrop.
+	baseline := int64(maxTemporarySurfacePixels) - 8
+	budget := &temporarySurfaceBudget{
+		background: &backgroundContext{
+			mode: enableBackgroundNew, available: true, surface: backdrop,
+		},
+		usedPixels: baseline,
+		filterStack: make(map[string]bool),
+	}
+	dst := image.NewRGBA(bounds)
+	if err := applySVGFilter(dst, target, svgStyle{}, identity(), nil, nil,
+		map[string]*svgNode{"merge": filter}, make(map[string]bool),
+		make(map[string]bool), budget, "merge"); err != nil {
+		t.Fatalf("apply feMerge with repeated dual Background inputs: %v", err)
+	}
+
+	if budget.usedPixels != baseline {
+		t.Fatalf("temporary pixels after repeated dual-background feMerge = %d, want restored baseline %d",
+			budget.usedPixels, baseline)
+	}
+	if budget.background == nil || budget.background.surface != backdrop {
+		t.Fatal("feMerge replaced the caller's Background snapshot")
+	}
+	if !bytes.Equal(backdrop.Pix, before) {
+		t.Fatal("feMerge mutated the caller's BackgroundImage surface")
+	}
+	if len(budget.filterStack) != 0 {
+		t.Fatalf("filter recursion stack after feMerge = %v, want empty", budget.filterStack)
+	}
+	if got := dst.RGBAAt(0, 0).A; got == 0 {
+		t.Fatal("repeated dual-background feMerge produced transparent output")
+	}
+}
+
+// --- Consolidated from background_feMerge_then_feComposite_background_alpha_test.go ---
+func TestFeMergeDualBackgroundSnapshotIsSharedWithFollowingFeComposite(t *testing.T) {
+	render := func(t *testing.T, explicitPrimary bool) *image.RGBA {
+		t.Helper()
+		primary := ""
+		if explicitPrimary {
+			primary = ` in="merged-backdrop"`
+		}
+		svg := `<svg xmlns="http://www.w3.org/2000/svg" width="2" height="2">
+			<defs>
+				<filter id="merge-then-composite">
+					<feMerge result="merged-backdrop">
+						<feMergeNode in="BackgroundImage"/>
+						<feMergeNode in="BackgroundAlpha"/>
+					</feMerge>
+					<feComposite` + primary + ` in2="BackgroundAlpha"
+						operator="in"/>
+				</filter>
+			</defs>
+			<g enable-background="new">
+				<rect width="2" height="2" fill="#d04020" opacity="0.5"/>
+				<rect width="2" height="2" fill="#2860d0"
+					filter="url(#merge-then-composite)"/>
+			</g>
+		</svg>`
+		dst := image.NewRGBA(image.Rect(0, 0, 2, 2))
+		if _, _, err := renderDocument(strings.NewReader(svg), dst); err != nil {
+			t.Fatalf("render feMerge followed by feComposite (explicitPrimary=%t): %v", explicitPrimary, err)
+		}
+		return dst
+	}
+
+	implicit := render(t, false)
+	explicit := render(t, true)
+	if !bytes.Equal(implicit.Pix, explicit.Pix) {
+		t.Fatalf("default feComposite input diverged from named feMerge result: implicit=%v explicit=%v",
+			implicit.Pix, explicit.Pix)
+	}
+	if implicit.RGBAAt(0, 0).A == 0 {
+		t.Fatal("feMerge/feComposite pipeline unexpectedly produced a transparent result")
+	}
+}
+
+// --- Consolidated from background_feMerge_unavailable_fallback_late_failure_retry_test.go ---
+func TestUnavailableBackdropFeMergeFallbackReleasedAfterLateFailure(t *testing.T) {
+	bounds := image.Rect(0, 0, 2, 2)
+	filter := &svgNode{
+		name: "filter",
+		attrs: map[string]string{
+			"filterUnits": "userSpaceOnUse",
+			"color-interpolation-filters": "sRGB",
+			"x": "0", "y": "0", "width": "2", "height": "2",
+		},
+		children: []*svgNode{
+			{name: "feMerge", attrs: map[string]string{"result": "merged-fallback"}, children: []*svgNode{
+				{name: "feMergeNode", attrs: map[string]string{"in": "BackgroundImage"}},
+				{name: "feMergeNode", attrs: map[string]string{"in": "BackgroundAlpha"}},
+			}},
+			{name: "feBlend", attrs: map[string]string{
+				"in": "merged-fallback", "in2": "MissingMergeResult", "mode": "normal",
+			}},
+		},
+	}
+	target := &svgNode{name: "rect", attrs: map[string]string{
+		"x": "0", "y": "0", "width": "2", "height": "2",
+	}}
+	parent := svgStyle{
+		fill: color.RGBA{R: 220, G: 40, B: 10, A: 255},
+		currentColor: color.Black, visibility: "visible",
+		opacity: 1, fillOpacity: 1, strokeOpacity: 1, strokeWidth: 1,
+		lineCap: "butt", lineJoin: "miter", miterLimit: 4,
+	}
+	dst := image.NewRGBA(bounds)
+	dst.SetRGBA(0, 0, color.RGBA{R: 3, G: 5, B: 7, A: 11})
+	before := append([]byte(nil), dst.Pix...)
+	// The merge output, shared transparent fallback, and final blend output
+	// each need four pixels. Keep exactly that capacity for the retry.
+	baseline := int64(maxTemporarySurfacePixels) - 12
+	budget := &temporarySurfaceBudget{usedPixels: baseline}
+	ids := map[string]*svgNode{"f": filter}
+	apply := func() error {
+		return applySVGFilter(dst, target, parent, identity(), nil, nil,
+			ids, make(map[string]bool), make(map[string]bool), budget, "f")
+	}
+
+	err := apply()
+	if err == nil || errors.Is(err, ErrTemporaryPixelLimit) {
+		t.Fatalf("late unresolved merge result error = %v, want unresolved-input error", err)
+	}
+	if !bytes.Equal(dst.Pix, before) {
+		t.Fatal("late feMerge Filter failure partially changed destination")
+	}
+	if budget.usedPixels != baseline {
+		t.Fatalf("budget after late feMerge failure = %d, want %d", budget.usedPixels, baseline)
+	}
+	if len(budget.filterStack) != 0 {
+		t.Fatalf("Filter recursion stack leaked after feMerge failure: %v", budget.filterStack)
+	}
+
+	// Repair only the second primitive's input and retry with the same budget.
+	filter.children[1].attrs["in2"] = "BackgroundImage"
+	if err := apply(); err != nil {
+		t.Fatalf("retry after feMerge fallback cleanup: %v", err)
+	}
+	if budget.usedPixels != baseline {
+		t.Fatalf("budget after successful feMerge retry = %d, want %d", budget.usedPixels, baseline)
+	}
+	if len(budget.filterStack) != 0 {
+		t.Fatalf("Filter recursion stack leaked after feMerge retry: %v", budget.filterStack)
+	}
+	if bytes.Equal(dst.Pix, before) {
+		t.Fatal("successful feMerge retry did not publish Filter output")
+	}
+}
+
+// --- Consolidated from background_feMerge_unavailable_linear_rgb_fallback_budget_test.go ---
+func TestUnavailableBackdropFeMergeLinearRGBReusesOneFallbackAndScratch(t *testing.T) {
+	bounds := image.Rect(0, 0, 2, 2)
+	filter := &svgNode{
+		name: "filter",
+		attrs: map[string]string{
+			"filterUnits": "userSpaceOnUse",
+			"x": "0", "y": "0", "width": "2", "height": "2",
+		},
+		children: []*svgNode{{
+			name: "feMerge",
+			attrs: map[string]string{"color-interpolation-filters": "linearRGB"},
+			children: []*svgNode{
+				{name: "feMergeNode", attrs: map[string]string{"in": "BackgroundImage"}},
+				{name: "feMergeNode", attrs: map[string]string{"in": "BackgroundAlpha"}},
+				{name: "feMergeNode", attrs: map[string]string{"in": "BackgroundImage"}},
+				{name: "feMergeNode", attrs: map[string]string{"in": "BackgroundAlpha"}},
+			},
+		}},
+	}
+	target := &svgNode{name: "rect", attrs: map[string]string{
+		"width": "2", "height": "2", "fill": "white",
+	}}
+	dst := image.NewRGBA(bounds)
+	// The invocation needs exactly one merge output, one shared transparent
+	// fallback for both backdrop keywords, and one reusable linearRGB scratch
+	// surface. Repeated nodes must not allocate additional fallback copies.
+	baseline := int64(maxTemporarySurfacePixels) - 12
+	budget := &temporarySurfaceBudget{
+		usedPixels: baseline,
+		filterStack: make(map[string]bool),
+	}
+	if err := applySVGFilter(dst, target, svgStyle{}, identity(), nil, nil,
+		map[string]*svgNode{"f": filter}, make(map[string]bool),
+		make(map[string]bool), budget, "f"); err != nil {
+		t.Fatalf("linearRGB feMerge with unavailable backdrop inputs: %v", err)
+	}
+	if budget.usedPixels != baseline {
+		t.Fatalf("temporary pixels after unavailable linearRGB merge = %d, want baseline %d", budget.usedPixels, baseline)
+	}
+	if len(budget.filterStack) != 0 {
+		t.Fatalf("Filter recursion stack after merge = %v, want empty", budget.filterStack)
+	}
+	for y := bounds.Min.Y; y < bounds.Max.Y; y++ {
+		for x := bounds.Min.X; x < bounds.Max.X; x++ {
+			if got := dst.RGBAAt(x, y); got != (color.RGBA{}) {
+				t.Errorf("pixel (%d,%d) = %#v, want transparent black", x, y, got)
+			}
+		}
+	}
+}
+
+// Consolidated from filter_metadata_content_test.go
+func TestSVGFilterMetadataIsIgnoredAroundPrimitives(t *testing.T) {
+	base := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="4">
+		<defs><filter id="f">
+			<feOffset dx="2" dy="0"/>
+			<feColorMatrix type="saturate" values="0"/>
+		</filter></defs>
+		<rect x="1" y="1" width="2" height="2" fill="#ff0000" filter="url(#f)"/>
+	</svg>`)
+	withMetadata := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="4">
+		<defs><filter id="f">
+			<metadata>document provenance</metadata>
+			<feOffset dx="2" dy="0"/>
+			<metadata><record>additional descriptive data</record></metadata>
+			<feColorMatrix type="saturate" values="0"/>
+			<metadata>trailing descriptive data</metadata>
+		</filter></defs>
+		<rect x="1" y="1" width="2" height="2" fill="#ff0000" filter="url(#f)"/>
+	</svg>`)
+
+	opts := DefaultOptions()
+	opts.Width, opts.Height = 8, 4
+	want, err := Render(base, opts)
+	if err != nil {
+		t.Fatalf("Render baseline filter: %v", err)
+	}
+	got, err := Render(withMetadata, opts)
+	if err != nil {
+		t.Fatalf("Render filter containing metadata: %v", err)
+	}
+	if !bytes.Equal(got.Pix, want.Pix) {
+		t.Fatal("metadata changed SVG filter output")
+	}
+	pixel := got.RGBAAt(3, 2)
+	if pixel.A != 255 || pixel.R != pixel.G || pixel.G != pixel.B {
+		t.Fatalf("filter output at translated pixel = %#v, want opaque grayscale", pixel)
+	}
+	if got.RGBAAt(1, 2).A != 0 {
+		t.Fatal("feOffset unexpectedly retained the unshifted source pixel")
+	}
+}
+
+func TestSVGFilterMetadataBeforeFirstMergePreservesDefaultSourceGraphic(t *testing.T) {
+	base := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="4">
+		<defs><filter id="f"><feMerge><feMergeNode/></feMerge></filter></defs>
+		<rect x="1" y="1" width="3" height="2" fill="#804020" filter="url(#f)"/>
+	</svg>`)
+	withMetadata := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="4">
+		<defs><filter id="f">
+			<metadata><provenance>first child is descriptive only</provenance></metadata>
+			<feMerge><feMergeNode/></feMerge>
+		</filter></defs>
+		<rect x="1" y="1" width="3" height="2" fill="#804020" filter="url(#f)"/>
+	</svg>`)
+
+	opts := DefaultOptions()
+	opts.Width, opts.Height = 8, 4
+	want, err := Render(base, opts)
+	if err != nil {
+		t.Fatalf("Render baseline first-primitive feMerge: %v", err)
+	}
+	got, err := Render(withMetadata, opts)
+	if err != nil {
+		t.Fatalf("Render metadata-prefixed feMerge: %v", err)
+	}
+	if !bytes.Equal(got.Pix, want.Pix) {
+		t.Fatal("metadata before the first feMerge changed its default SourceGraphic input")
+	}
+	pixel := got.RGBAAt(2, 2)
+	if pixel.R < 125 || pixel.R > 131 || pixel.G < 62 || pixel.G > 66 || pixel.B < 30 || pixel.B > 34 || pixel.A != 255 {
+		t.Fatalf("first feMerge default input pixel = %#v, want opaque source color", pixel)
+	}
+}
+
+// Consolidated SVG filter child content-model coverage.
+func TestParseComponentTransferAllowsDescriptiveChildren(t *testing.T) {
+	primitive := &svgNode{name: "feComponentTransfer", children: []*svgNode{
+		{name: "title"},
+		{name: "feFuncR", attrs: map[string]string{"type": "linear", "slope": "0", "intercept": "0.75"}, children: []*svgNode{{name: "desc"}}},
+		{name: "metadata"},
+	}}
+	functions, err := parseComponentTransfer(primitive)
+	if err != nil {
+		t.Fatalf("parse descriptive component-transfer children: %v", err)
+	}
+	if got := functions[0].apply(0.2); got != 0.75 {
+		t.Fatalf("red transfer result = %v, want 0.75", got)
+	}
+}
+
+func TestParseComponentTransferStillRejectsUnsupportedDynamicChildren(t *testing.T) {
+	primitive := &svgNode{name: "feComponentTransfer", children: []*svgNode{
+		{name: "feFuncR", children: []*svgNode{{name: "animateMotion"}}},
+	}}
+	if _, err := parseComponentTransfer(primitive); err == nil {
+		t.Fatal("expected animation element outside the feFunc content model to be rejected by the static renderer")
+	}
+}
+
+func TestSVGFilterDescriptiveChildrenDoNotChangeComponentTransferPixels(t *testing.T) {
+	render := func(children string) []byte {
+		t.Helper()
+		svg := `<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8">
+			<defs><filter id="f"><feComponentTransfer>` + children + `</feComponentTransfer></filter></defs>
+			<rect width="8" height="8" fill="#804080" filter="url(#f)"/>
+		</svg>`
+		opts := DefaultOptions()
+		opts.Width, opts.Height = 8, 8
+		img, err := Render([]byte(svg), opts)
+		if err != nil {
+			t.Fatalf("Render(%s): %v", children, err)
+		}
+		return append([]byte(nil), img.Pix...)
+	}
+	plain := render(`<feFuncR type="linear" slope="0.5" intercept="0.1"/>`)
+	descriptive := render(`<title>Transfer title</title><desc>Transfer description</desc><metadata><meta>ignored metadata</meta></metadata><feFuncR type="linear" slope="0.5" intercept="0.1"><title>Function title</title><desc>Function description</desc></feFuncR>`)
+	if !bytes.Equal(plain, descriptive) {
+		t.Fatal("descriptive component-transfer children changed rendered pixels")
+	}
+}
+
+func TestSVGFilterDescriptiveChildrenDoNotChangeFeMergePixels(t *testing.T) {
+	render := func(children string) []byte {
+		t.Helper()
+		svg := `<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8">
+			<defs><filter id="f"><feFlood flood-color="#204060" result="paint"/><feMerge>` + children + `</feMerge></filter></defs>
+			<rect width="8" height="8" fill="#804080" filter="url(#f)"/>
+		</svg>`
+		opts := DefaultOptions()
+		opts.Width, opts.Height = 8, 8
+		img, err := Render([]byte(svg), opts)
+		if err != nil {
+			t.Fatalf("Render(%s): %v", children, err)
+		}
+		return append([]byte(nil), img.Pix...)
+	}
+	plain := render(`<feMergeNode in="SourceGraphic"/><feMergeNode in="paint"/>`)
+	descriptive := render(`<title>Merge title</title><feMergeNode in="SourceGraphic"><title>First input</title></feMergeNode><desc>Merge description</desc><metadata><meta>ignored</meta></metadata><feMergeNode in="paint"/>`)
+	if !bytes.Equal(plain, descriptive) {
+		t.Fatal("descriptive feMerge children changed rendered pixels")
+	}
+}
+
+func TestSVGFilterDescriptiveOnlyFeMergeStillRequiresMergeNode(t *testing.T) {
+	svg := `<svg xmlns="http://www.w3.org/2000/svg" width="4" height="4">
+		<defs><filter id="f"><feMerge><title>Empty merge</title><desc>No nodes</desc></feMerge></filter></defs>
+		<rect width="4" height="4" filter="url(#f)"/>
+	</svg>`
+	opts := DefaultOptions()
+	opts.Width, opts.Height = 4, 4
+	if _, err := Render([]byte(svg), opts); err == nil {
+		t.Fatal("expected feMerge without feMergeNode to remain invalid")
+	}
+}
+
+
+func TestSVGFilterPrimitiveDescriptiveChildrenDoNotChangePixels(t *testing.T) {
+	tests := []struct {
+		name, primitive, attributes string
+	}{
+		{name: "flood", primitive: "feFlood", attributes: `flood-color="#204060"`},
+		{name: "offset", primitive: "feOffset", attributes: `dx="1" dy="0"`},
+		{name: "blur", primitive: "feGaussianBlur", attributes: `stdDeviation="0"`},
+	}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			render := func(children string) []byte {
+				t.Helper()
+				svg := `<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8">
+					<defs><filter id="f"><` + test.primitive + " " + test.attributes + `>` + children + `</` + test.primitive + `></filter></defs>
+					<rect width="8" height="8" fill="#804080" filter="url(#f)"/>
+				</svg>`
+				opts := DefaultOptions()
+				opts.Width, opts.Height = 8, 8
+				img, err := Render([]byte(svg), opts)
+				if err != nil {
+					t.Fatalf("Render with descriptive children: %v", err)
+				}
+				return append([]byte(nil), img.Pix...)
+			}
+			plain := render("")
+			descriptive := render(`<title>Primitive title</title><desc>Primitive description</desc><metadata><rdf:RDF xmlns:rdf="urn:rdf"><rdf:Description><custom>opaque metadata</custom></rdf:Description></rdf:RDF></metadata>`)
+			if !bytes.Equal(plain, descriptive) {
+				t.Fatal("descriptive children changed filter primitive pixels")
+			}
+		})
+	}
+}
+
+func TestSVGFilterPrimitiveStillRejectsUnsupportedChildren(t *testing.T) {
+	svg := `<svg xmlns="http://www.w3.org/2000/svg" width="4" height="4">
+		<defs><filter id="f"><feFlood flood-color="red"><animate attributeName="flood-opacity" from="0" to="1"/></feFlood></filter></defs>
+		<rect width="4" height="4" filter="url(#f)"/>
+	</svg>`
+	opts := DefaultOptions()
+	opts.Width, opts.Height = 4, 4
+	if _, err := Render([]byte(svg), opts); err == nil {
+		t.Fatal("expected unsupported dynamic child to remain rejected")
+	}
+}
+
+func TestSVGFilterComponentTransferAcceptsInertScriptElements(t *testing.T) {
+	source := `<svg xmlns="http://www.w3.org/2000/svg" width="4" height="4">
+		<defs><filter id="f" color-interpolation-filters="sRGB">
+			<feComponentTransfer>
+				<script>throw new Error("must not execute")</script>
+				<feFuncR type="linear" slope="0" intercept="0.25">
+					<script>throw new Error("must not execute")</script>
+				</feFuncR>
+			</feComponentTransfer>
+		</filter></defs>
+		<rect width="4" height="4" fill="#804080" filter="url(#f)"/>
+	</svg>`
+	opts := DefaultOptions()
+	opts.Width, opts.Height = 4, 4
+	img, err := Render([]byte(source), opts)
+	if err != nil {
+		t.Fatalf("Render() with inert feComponentTransfer script children: %v", err)
+	}
+	got := color.RGBAModel.Convert(img.At(2, 2)).(color.RGBA)
+	if got.R < 62 || got.R > 66 || got.G < 62 || got.G > 66 || got.B < 126 || got.B > 130 || got.A < 250 {
+		t.Fatalf("component-transfer pixel = %#v, want approximately (64,64,128,255)", got)
+	}
+}
+
+func TestSVGFilterMergeAcceptsInertScriptElements(t *testing.T) {
+	source := `<svg xmlns="http://www.w3.org/2000/svg" width="4" height="4">
+		<defs><filter id="f">
+			<feFlood flood-color="#00ff00" result="green"/>
+			<feMerge>
+				<script>throw new Error("must not execute")</script>
+				<feMergeNode in="green"><script>throw new Error("must not execute")</script></feMergeNode>
+			</feMerge>
+		</filter></defs>
+		<rect width="4" height="4" fill="#804080" filter="url(#f)"/>
+	</svg>`
+	opts := DefaultOptions()
+	opts.Width, opts.Height = 4, 4
+	img, err := Render([]byte(source), opts)
+	if err != nil {
+		t.Fatalf("Render() with inert feMerge script children: %v", err)
+	}
+	got := color.RGBAModel.Convert(img.At(2, 2)).(color.RGBA)
+	if got.G < 250 || got.R > 5 || got.B > 5 || got.A < 250 {
+		t.Fatalf("feMerge pixel = %#v, want opaque green", got)
+	}
+}
+
+func TestParseComponentTransferRejectsNonContentModelChildAlongsideScript(t *testing.T) {
+	primitive := &svgNode{name: "feComponentTransfer", children: []*svgNode{
+		{name: "script"},
+		{name: "feFuncR", attrs: map[string]string{"type": "identity"}, children: []*svgNode{{name: "script"}}},
+		{name: "feFuncG"},
+	}}
+	if _, err := parseComponentTransfer(primitive); err != nil {
+		t.Fatalf("script children should be inert while valid transfer functions remain accepted: %v", err)
+	}
+	primitive.children = append(primitive.children, &svgNode{name: "feMergeNode"})
+	if _, err := parseComponentTransfer(primitive); err == nil {
+		t.Fatal("expected non-content-model feMergeNode child to be rejected")
+	}
+}
+
+func TestSVGFilterMergeNodeAcceptsInertAnimationContent(t *testing.T) {
+	source := `<svg xmlns="http://www.w3.org/2000/svg" width="3" height="3">
+		<defs><filter id="f" color-interpolation-filters="sRGB">
+			<feFlood flood-color="blue" result="blue"/>
+			<feMerge><feMergeNode in="blue">
+				<animate attributeName="in" values="blue;SourceGraphic" dur="1s"/>
+				<set attributeName="in" to="SourceGraphic"/>
+			</feMergeNode></feMerge>
+		</filter></defs>
+		<rect width="3" height="3" fill="red" filter="url(#f)"/>
+	</svg>`
+	img, err := Render([]byte(source), Options{Width: 3, Height: 3})
+	if err != nil {
+		t.Fatalf("Render() with inert feMergeNode animation children: %v", err)
+	}
+	got := color.RGBAModel.Convert(img.At(1, 1)).(color.RGBA)
+	if got.R != 0 || got.G != 0 || got.B != 255 || got.A != 255 {
+		t.Fatalf("pixel = %#v, want static blue input (animation must remain inert)", got)
+	}
+}
+
+func TestSVGFilterComponentTransferFunctionAcceptsInertAnimationContent(t *testing.T) {
+	source := `<svg xmlns="http://www.w3.org/2000/svg" width="3" height="3">
+		<defs><filter id="f">
+			<feComponentTransfer>
+				<feFuncR type="linear" slope="0" intercept="0">
+					<animate attributeName="slope" values="0;1" dur="1s"/>
+					<set attributeName="intercept" to="1"/>
+				</feFuncR>
+			</feComponentTransfer>
+		</filter></defs>
+		<rect width="3" height="3" fill="#804080" filter="url(#f)"/>
+	</svg>`
+	img, err := Render([]byte(source), Options{Width: 3, Height: 3})
+	if err != nil {
+		t.Fatalf("Render() with inert feFunc animation children: %v", err)
+	}
+	got := color.RGBAModel.Convert(img.At(1, 1)).(color.RGBA)
+	if got.R != 0 || got.G < 62 || got.G > 66 || got.B < 126 || got.B > 130 || got.A < 250 {
+		t.Fatalf("pixel = %#v, want approximately (0,64,128,255); animation must remain inert", got)
+	}
+}
+
+func TestSVGFilterMergeNodeRejectsUnsupportedChildElements(t *testing.T) {
+	source := `<svg xmlns="http://www.w3.org/2000/svg" width="3" height="3">
+		<defs><filter id="f"><feFlood flood-color="blue" result="blue"/>
+			<feMerge><feMergeNode in="blue"><feOffset dx="1"/></feMergeNode></feMerge>
+		</filter></defs>
+		<rect width="3" height="3" fill="red" filter="url(#f)"/>
+	</svg>`
+	if _, err := Render([]byte(source), Options{Width: 3, Height: 3}); err == nil {
+		t.Fatal("expected unsupported feMergeNode child to be rejected")
+	}
+}
+
+// Consolidated from filter_morphology_test.go
+// Source: filter_morphology_color_space_test.go
+func TestSVGFilterMorphologyUsesConfiguredColorInterpolation(t *testing.T) {
+	render := func(interpolation string) color.RGBA {
+		filterAttrs := ""
+		if interpolation != "" {
+			filterAttrs = ` color-interpolation-filters="` + interpolation + `"`
+		}
+		src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="3" height="3">
+			<defs><filter id="f"` + filterAttrs + `>
+				<feMorphology operator="erode" radius="1"/>
+			</filter></defs>
+			<g filter="url(#f)">
+				<rect width="1" height="3" fill="#333333"/>
+				<rect x="1" width="2" height="3" fill="#cccccc" fill-opacity="0.1"/>
+			</g>
+		</svg>`)
+		opts := DefaultOptions()
+		opts.Width, opts.Height = 3, 3
+		img, err := Render(src, opts)
+		if err != nil {
+			t.Fatalf("Render(%q): %v", interpolation, err)
+		}
+		return img.RGBAAt(1, 1)
+	}
+
+	linear := render("")
+	srgb := render("sRGB")
+	if linear.R+3 >= srgb.R {
+		t.Fatalf("default linearRGB morphology red = %d, sRGB = %d; expected distinct extrema after linear-light conversion", linear.R, srgb.R)
+	}
+	if linear.A == 0 || srgb.A == 0 {
+		t.Fatalf("morphology unexpectedly cleared alpha: linearRGB=%d sRGB=%d", linear.A, srgb.A)
+	}
+}
+
+// Source: filter_morphology_deque_test.go
+func TestMorphologyLineWithDequeMatchesReference(t *testing.T) {
+	for length := 0; length <= 64; length++ {
+		src := make([]uint8, length)
+		for i := range src {
+			// Include plateaus, alternating extrema, and non-monotonic runs.
+			src[i] = uint8((i*i*37 + i*61 + length*13) % 256)
+		}
+
+		for radius := 0; radius <= length+2; radius++ {
+			for _, dilate := range []bool{false, true} {
+				got := make([]uint8, length)
+				morphologyLine(got, src, radius, dilate)
+				want := morphologyLineReference(src, radius, dilate)
+				for i := range want {
+					if got[i] != want[i] {
+						t.Fatalf("dilate=%t length=%d radius=%d output[%d]=%d, want %d (src=%v)",
+							dilate, length, radius, i, got[i], want[i], src)
+					}
+				}
+			}
+		}
+	}
+}
+
+func morphologyLineReference(src []uint8, radius int, dilate bool) []uint8 {
+	dst := make([]uint8, len(src))
+	for i := range dst {
+		left, right := i-radius, i+radius
+		if left < 0 {
+			left = 0
+		}
+		if right >= len(src) {
+			right = len(src)-1
+		}
+		if !dilate && (i-radius < 0 || i+radius >= len(src)) {
+			dst[i] = 0
+			continue
+		}
+		if left > right {
+			continue
+		}
+		value := src[left]
+		for j := left+1; j <= right; j++ {
+			if (dilate && src[j] > value) || (!dilate && src[j] < value) {
+				value = src[j]
+			}
+		}
+		dst[i] = value
+	}
+	return dst
+}
+
+
+func TestMorphologyRGBAOneAxisMatchesTwoPassReference(t *testing.T) {
+	bounds := image.Rect(-3, 5, 6, 12)
+	src := image.NewRGBA(bounds)
+	for i := range src.Pix {
+		src.Pix[i] = uint8((i*47 + i/3*19 + 23) % 256)
+	}
+	for _, test := range []struct {
+		name                 string
+		radiusX, radiusY     int
+	}{
+		{name: "zero radii", radiusX: 0, radiusY: 0},
+		{name: "vertical only", radiusX: 0, radiusY: 2},
+		{name: "horizontal only", radiusX: 3, radiusY: 0},
+	} {
+		for _, dilate := range []bool{false, true} {
+			t.Run(test.name, func(t *testing.T) {
+				want, tmp := image.NewRGBA(bounds), image.NewRGBA(bounds)
+				morphologyRGBA(want, tmp, src, test.radiusX, test.radiusY, dilate)
+
+				got := image.NewRGBA(bounds)
+				switch {
+				case test.radiusX == 0 && test.radiusY == 0:
+					copyFilterSurface(got, src)
+				case test.radiusX == 0 || test.radiusY == 0:
+					morphologyRGBAOneAxis(got, src, max(test.radiusX, test.radiusY), test.radiusX != 0, dilate)
+				}
+				if !bytes.Equal(got.Pix, want.Pix) {
+					t.Fatalf("optimized morphology differs from two-pass reference (radii=%d,%d dilate=%v)", test.radiusX, test.radiusY, dilate)
+				}
+			})
+		}
+	}
+}
+
+// Source: filter_morphology_edge_behavior_test.go
+func TestMorphologyDilationAndErosionAtImageEdges(t *testing.T) {
+	for _, horizontal := range []bool{true, false} {
+		axis := "vertical"
+		if horizontal {
+			axis = "horizontal"
+		}
+		t.Run(axis, func(t *testing.T) {
+			src := image.NewRGBA(image.Rect(0, 0, 5, 5))
+			for y := 0; y < 5; y++ {
+				for x := 0; x < 5; x++ {
+					src.SetRGBA(x, y, color.RGBA{R: 255, G: 255, B: 255, A: 255})
+				}
+			}
+
+			dilated := image.NewRGBA(src.Bounds())
+			morphologyRGBAOneAxis(dilated, src, 1, horizontal, true)
+			eroded := image.NewRGBA(src.Bounds())
+			morphologyRGBAOneAxis(eroded, src, 1, horizontal, false)
+
+			for y := 0; y < 5; y++ {
+				for x := 0; x < 5; x++ {
+					edge := x == 0 || x == 4
+					if !horizontal {
+						edge = y == 0 || y == 4
+					}
+					if got := dilated.RGBAAt(x, y); got != (color.RGBA{R: 255, G: 255, B: 255, A: 255}) {
+						t.Fatalf("dilate pixel (%d,%d) = %#v, want opaque white", x, y, got)
+					}
+					wantEroded := color.RGBA{R: 255, G: 255, B: 255, A: 255}
+					if edge {
+						wantEroded = color.RGBA{}
+					}
+					if got := eroded.RGBAAt(x, y); got != wantEroded {
+						t.Fatalf("erode pixel (%d,%d) = %#v, want %#v", x, y, got, wantEroded)
+					}
+				}
+			}
+		})
+	}
+}
+
+// Source: filter_morphology_linear_rgb_scratch_allocation_failure_test.go
+func TestSVGFilterMorphologyReleasesLinearInputAndOutputWhenScratchAllocationFails(t *testing.T) {
+	filter := &svgNode{
+		name: "filter",
+		attrs: map[string]string{
+			"filterUnits": "userSpaceOnUse",
+			"x": "0", "y": "0", "width": "2", "height": "2",
+			"color-interpolation-filters": "linearRGB",
+		},
+		children: []*svgNode{{
+			name: "feMorphology",
+			attrs: map[string]string{"radius": "1 1", "operator": "dilate"},
+		}},
+	}
+	target := &svgNode{name: "rect", attrs: map[string]string{
+		"width": "2", "height": "2", "fill": "red",
+	}}
+	dst := image.NewRGBA(image.Rect(0, 0, 2, 2))
+	dst.SetRGBA(0, 0, color.RGBA{B: 41, A: 255})
+	before := append([]byte(nil), dst.Pix...)
+
+	// SourceGraphic, converted input, and primitive output fit; morphology's
+	// additional two-axis scratch surface must fail to allocate.
+	baseline := int64(maxTemporarySurfacePixels) - 12
+	budget := &temporarySurfaceBudget{
+		usedPixels: baseline,
+		filterStack: make(map[string]bool),
+	}
+	ids := map[string]*svgNode{"morphology-linear-scratch": filter}
+	err := applySVGFilter(dst, target, svgStyle{}, identity(), nil, nil,
+		ids, make(map[string]bool), make(map[string]bool), budget, "morphology-linear-scratch")
+	if !errors.Is(err, ErrTemporaryPixelLimit) {
+		t.Fatalf("linearRGB feMorphology scratch allocation error = %v, want ErrTemporaryPixelLimit", err)
+	}
+	if got := budget.usedPixels; got != baseline {
+		t.Fatalf("temporary pixels after morphology scratch failure = %d, want baseline %d", got, baseline)
+	}
+	if len(budget.filterStack) != 0 {
+		t.Fatalf("filter recursion stack after morphology scratch failure = %v, want empty", budget.filterStack)
+	}
+	if !bytes.Equal(dst.Pix, before) {
+		t.Fatal("destination changed after linearRGB morphology scratch allocation failure")
+	}
+
+	filter.attrs["color-interpolation-filters"] = "sRGB"
+	if err := applySVGFilter(dst, target, svgStyle{}, identity(), nil, nil,
+		ids, make(map[string]bool), make(map[string]bool), budget, "morphology-linear-scratch"); err != nil {
+		t.Fatalf("sRGB feMorphology retry after scratch allocation failure = %v", err)
+	}
+	if got := budget.usedPixels; got != baseline {
+		t.Fatalf("temporary pixels after sRGB morphology retry = %d, want baseline %d", got, baseline)
+	}
+	if len(budget.filterStack) != 0 {
+		t.Fatalf("filter recursion stack after morphology retry = %v, want empty", budget.filterStack)
+	}
+	if got := dst.RGBAAt(0, 0); got.A == 0 {
+		t.Fatal("sRGB morphology retry produced transparent output")
+	}
+}
+
+// Source: filter_morphology_rgba_test.go
+func TestMorphologyRGBAWithOffsetBoundsMatchesReference(t *testing.T) {
+	bounds := image.Rect(-3, 2, 5, 8)
+	for _, dilate := range []bool{false, true} {
+		for _, radii := range [][2]int{{0, 0}, {1, 0}, {0, 2}, {1, 2}, {4, 5}} {
+			src := morphologyTestSubImage(bounds, 3)
+			tmp := morphologyTestSubImage(bounds, 7)
+			dst := morphologyTestSubImage(bounds, 5)
+			for y := bounds.Min.Y; y < bounds.Max.Y; y++ {
+				for x := bounds.Min.X; x < bounds.Max.X; x++ {
+					i := src.PixOffset(x, y)
+					for ch := 0; ch < 4; ch++ {
+						src.Pix[i+ch] = uint8((x*37 + y*61 + ch*83 + 511) & 255)
+					}
+				}
+			}
+
+			morphologyRGBA(dst, tmp, src, radii[0], radii[1], dilate)
+			want := morphologyRGBAReference(src, radii[0], radii[1], dilate)
+			for y := bounds.Min.Y; y < bounds.Max.Y; y++ {
+				for x := bounds.Min.X; x < bounds.Max.X; x++ {
+					gotIndex, wantIndex := dst.PixOffset(x, y), want.PixOffset(x, y)
+					for ch := 0; ch < 4; ch++ {
+						if got, expected := dst.Pix[gotIndex+ch], want.Pix[wantIndex+ch]; got != expected {
+							t.Fatalf("dilate=%t radius=(%d,%d) pixel=(%d,%d) channel=%d: got %d, want %d",
+								dilate, radii[0], radii[1], x, y, ch, got, expected)
+						}
+					}
+				}
+			}
+		}
+	}
+}
+
+func morphologyTestSubImage(bounds image.Rectangle, padding int) *image.RGBA {
+	parentBounds := image.Rect(bounds.Min.X-padding, bounds.Min.Y-padding,
+		bounds.Max.X+padding, bounds.Max.Y+padding)
+	return image.NewRGBA(parentBounds).SubImage(bounds).(*image.RGBA)
+}
+
+func morphologyRGBAReference(src *image.RGBA, radiusX, radiusY int, dilate bool) *image.RGBA {
+	bounds := src.Bounds()
+	tmp, dst := image.NewRGBA(bounds), image.NewRGBA(bounds)
+	width, height := bounds.Dx(), bounds.Dy()
+	input := make([]uint8, max(width, height))
+
+	for y := bounds.Min.Y; y < bounds.Max.Y; y++ {
+		for ch := 0; ch < 4; ch++ {
+			for x := 0; x < width; x++ {
+				input[x] = src.Pix[src.PixOffset(bounds.Min.X+x, y)+ch]
+			}
+			line := morphologyLineReference(input[:width], radiusX, dilate)
+			for x := 0; x < width; x++ {
+				tmp.Pix[tmp.PixOffset(bounds.Min.X+x, y)+ch] = line[x]
+			}
+		}
+	}
+	for x := bounds.Min.X; x < bounds.Max.X; x++ {
+		for ch := 0; ch < 4; ch++ {
+			for y := 0; y < height; y++ {
+				input[y] = tmp.Pix[tmp.PixOffset(x, bounds.Min.Y+y)+ch]
+			}
+			line := morphologyLineReference(input[:height], radiusY, dilate)
+			for y := 0; y < height; y++ {
+				dst.Pix[dst.PixOffset(x, bounds.Min.Y+y)+ch] = line[y]
+			}
+		}
+	}
+	return dst
+}
+
+// Source: filter_morphology_transparent_gap_render_test.go
+func TestSVGFilterMorphologyErodeUsesTransparentAlphaInGap(t *testing.T) {
+	img := renderMorphologyTransparentGap(t, "erode")
+	for x := 0; x < 5; x++ {
+		if got := img.RGBAAt(x, 1); got.A != 0 {
+			t.Errorf("erode pixel at (%d,0) = %#v, want transparent because the 3-pixel neighborhood includes transparent input", x, got)
+		}
+	}
+}
+
+func TestSVGFilterMorphologyDilateFillsTransparentGap(t *testing.T) {
+	img := renderMorphologyTransparentGap(t, "dilate")
+	for x := 0; x < 5; x++ {
+		if got := img.RGBAAt(x, 0); got.A != 255 {
+			t.Errorf("dilate pixel at (%d,0) = %#v, want opaque after the one-pixel gap is filled", x, got)
+		}
+	}
+}
+
+func renderMorphologyTransparentGap(t *testing.T, operator string) *image.RGBA {
+	t.Helper()
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="5" height="3">
+		<defs>
+			<filter id="morph" x="0" y="0" width="5" height="3" filterUnits="userSpaceOnUse">
+				<feMorphology operator="` + operator + `" radius="1"/>
+			</filter>
+		</defs>
+		<g filter="url(#morph)">
+			<rect x="0" y="0" width="2" height="3" fill="red"/>
+			<rect x="3" y="0" width="2" height="3" fill="red"/>
+		</g>
+	</svg>`)
+	opts := DefaultOptions()
+	opts.Width, opts.Height = 5, 3
+	img, err := Render(src, opts)
+	if err != nil { t.Fatal(err) }
+	return img
+}
+
+// Consolidated from filter_multi_input_test.go
+// --- Consolidated from filter_multi_input_empty_peer_subregion_test.go ---
+func TestSVGFilterMultiInputRegionsPreserveNonEmptyPeers(t *testing.T) {
+	filterRegion := image.Rect(0, 0, 16, 8)
+	current := image.Rect(2, 2, 5, 5)
+	empty := image.Rectangle{}
+	peer := image.Rect(10, 3, 14, 6)
+
+	tests := []struct {
+		name      string
+		primitive *svgNode
+		named     map[string]image.Rectangle
+		want      image.Rectangle
+	}{
+		{
+			name: "feBlend",
+			primitive: &svgNode{name: "feBlend", attrs: map[string]string{
+				"in": "empty", "in2": "peer",
+			}},
+			named: map[string]image.Rectangle{"empty": empty, "peer": peer},
+			want:  peer,
+		},
+		{
+			name: "feComposite",
+			primitive: &svgNode{name: "feComposite", attrs: map[string]string{
+				"in": "empty", "in2": "peer",
+			}},
+			named: map[string]image.Rectangle{"empty": empty, "peer": peer},
+			want:  peer,
+		},
+		{
+			name: "feDisplacementMap",
+			primitive: &svgNode{name: "feDisplacementMap", attrs: map[string]string{
+				"in": "empty", "in2": "peer",
+			}},
+			named: map[string]image.Rectangle{"empty": empty, "peer": peer},
+			want:  peer,
+		},
+		{
+			name: "feMerge",
+			primitive: &svgNode{name: "feMerge", children: []*svgNode{
+				{name: "feMergeNode", attrs: map[string]string{"in": "empty"}},
+				{name: "feMergeNode", attrs: map[string]string{"in": "peer"}},
+			}},
+			named: map[string]image.Rectangle{"empty": empty, "peer": peer},
+			want:  peer,
+		},
+		{
+			name: "unresolved input falls back to current",
+			primitive: &svgNode{name: "feComposite", attrs: map[string]string{
+				"in": "not-defined", "in2": "peer",
+			}},
+			named: map[string]image.Rectangle{"peer": peer},
+			want:  current.Union(peer),
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got := filterPrimitiveInputRegion(tt.primitive, current, filterRegion, tt.named)
+			if got != tt.want {
+				t.Fatalf("filterPrimitiveInputRegion() = %v, want %v", got, tt.want)
+			}
+		})
+	}
+}
+
+// --- Consolidated from filter_multi_input_empty_second_render_test.go ---
+func TestSVGMultiInputPrimitiveEmptyNamedIn2KeepsCurrentPixels(t *testing.T) {
+	for _, primitive := range []struct {
+		name string
+		markup string
+	}{
+		{name: "feBlend", markup: `<feBlend in2="empty"/>`},
+		{name: "feComposite", markup: `<feComposite in2="empty" operator="over"/>`},
+		{name: "feDisplacementMap", markup: `<feDisplacementMap in2="empty" scale="0"/>`},
+	} {
+		t.Run(primitive.name, func(t *testing.T) {
+			source := `<svg xmlns="http://www.w3.org/2000/svg" width="9" height="4">
+				<defs>
+					<filter id="empty-second-input" filterUnits="userSpaceOnUse" x="0" y="0" width="9" height="4" primitiveUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+						<feFlood flood-color="red" flood-opacity="0" x="1" y="1" width="2" height="2" result="empty"/>
+						<feFlood flood-color="blue" x="6" y="1" width="2" height="2"/>
+						` + primitive.markup + `
+					</filter>
+				</defs>
+				<rect width="9" height="4" fill="white" filter="url(#empty-second-input)"/>
+			</svg>`
+			img, err := Render([]byte(source), Options{Width: 9, Height: 4})
+			if err != nil {
+				t.Fatalf("Render() error = %v", err)
+			}
+			for y := 0; y < 4; y++ {
+				for x := 0; x < 9; x++ {
+					got := img.RGBAAt(x, y)
+					if x >= 6 && x < 8 && y >= 1 && y < 3 {
+						if got.B < 240 || got.R > 15 || got.G > 15 || got.A < 240 {
+							t.Errorf("current input at (%d,%d) = %#v, want opaque blue", x, y, got)
+						}
+					} else if got.A != 0 {
+						t.Errorf("pixel outside current input region at (%d,%d) = %#v, want transparent", x, y, got)
+					}
+				}
+			}
+		})
+	}
+}
+
+func TestSVGMultiInputPrimitiveZeroWidthPartialRegionIsEmpty(t *testing.T) {
+	source := `<svg xmlns="http://www.w3.org/2000/svg" width="9" height="4">
+		<defs>
+			<filter id="zero-width-multi-input" filterUnits="userSpaceOnUse" x="0" y="0" width="9" height="4" primitiveUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+				<feFlood flood-color="red" x="1" y="1" width="2" height="2" result="left"/>
+				<feFlood flood-color="blue" x="6" y="1" width="2" height="2"/>
+				<feBlend in2="left" x="5" width="0"/>
+			</filter>
+		</defs>
+		<rect width="9" height="4" fill="white" filter="url(#zero-width-multi-input)"/>
+	</svg>`
+	img, err := Render([]byte(source), Options{Width: 9, Height: 4})
+	if err != nil {
+		t.Fatalf("Render() error = %v", err)
+	}
+	for y := 0; y < 4; y++ {
+		for x := 0; x < 9; x++ {
+			if got := img.RGBAAt(x, y); got.A != 0 {
+				t.Errorf("pixel at (%d,%d) = %#v, want transparent for zero-width primitive region", x, y, got)
+			}
+		}
+	}
+}
+
+// --- Consolidated from filter_multi_input_partial_region_render_test.go ---
+func TestSVGMultiInputPrimitiveExplicitXClipsInputRegionUnion(t *testing.T) {
+	for _, primitive := range []struct {
+		name string
+		markup string
+	}{
+		{
+			name: "feBlend",
+			markup: `<feBlend in2="left" x="5"/>`,
+		},
+		{
+			name: "feComposite",
+			markup: `<feComposite in2="left" operator="arithmetic" k2="1" k3="1" x="5"/>`,
+		},
+	} {
+		t.Run(primitive.name, func(t *testing.T) {
+			source := `<svg xmlns="http://www.w3.org/2000/svg" width="9" height="4">
+				<defs>
+					<filter id="partial-input-union" filterUnits="userSpaceOnUse" x="0" y="0" width="9" height="4" primitiveUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+						<feFlood flood-color="red" x="1" y="1" width="2" height="2" result="left"/>
+						<feFlood flood-color="blue" x="6" y="1" width="2" height="2"/>
+						` + primitive.markup + `
+					</filter>
+				</defs>
+				<rect width="9" height="4" fill="white" filter="url(#partial-input-union)"/>
+			</svg>`
+			img, err := Render([]byte(source), Options{Width: 9, Height: 4})
+			if err != nil {
+				t.Fatalf("Render() error = %v", err)
+			}
+			for y := 0; y < 4; y++ {
+				for x := 0; x < 9; x++ {
+					got := img.RGBAAt(x, y)
+					if x >= 6 && x < 8 && y >= 1 && y < 3 {
+						if got.B < 240 || got.R > 15 || got.G > 15 || got.A < 240 {
+							t.Errorf("retained current input at (%d,%d) = %#v, want opaque blue", x, y, got)
+						}
+					} else if got.A != 0 {
+						t.Errorf("pixel outside explicit primitive region at (%d,%d) = %#v, want transparent", x, y, got)
+					}
+				}
+			}
+		})
+	}
+}
+
+// --- Consolidated from filter_multi_input_subregion_union_render_test.go ---
+// TestSVGFilterMergeUnionsNonEmptyInputSubregions exercises the multi-input
+// subregion rule through the public Render API. The two inputs occupy disjoint
+// regions. Both inputs are named results (not standard inputs), so the default
+// output subregion is their tight union.
+func TestSVGFilterMergeUnionsNonEmptyInputSubregions(t *testing.T) {
+	source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="13" height="9">
+		<defs><filter id="f" filterUnits="userSpaceOnUse" x="0" y="0" width="13" height="9" primitiveUnits="userSpaceOnUse">
+			<feFlood x="1" y="1" width="2" height="2" flood-color="red" result="first"/>
+			<feFlood x="7" y="5" width="2" height="2" flood-color="blue" result="second"/>
+			<feMerge>
+				<feMergeNode in="first"/>
+				<feMergeNode in="second"/>
+			</feMerge>
+		</filter></defs>
+		<rect x="1" y="1" width="2" height="2" fill="white" filter="url(#f)"/>
+	</svg>`)
+	img, err := Render(source, Options{Width: 13, Height: 9})
+	if err != nil {
+		t.Fatalf("Render: %v", err)
+	}
+	for y := 0; y < 9; y++ {
+		for x := 0; x < 13; x++ {
+			r, g, b, a := img.At(x, y).RGBA()
+			switch {
+			case x >= 1 && x < 3 && y >= 1 && y < 3:
+				if r != 0xffff || g != 0 || b != 0 || a != 0xffff {
+					t.Fatalf("first flood island at (%d,%d) = %#04x %#04x %#04x %#04x, want opaque red", x, y, r, g, b, a)
+				}
+			case x >= 7 && x < 9 && y >= 5 && y < 7:
+				if r != 0 || g != 0 || b != 0xffff || a != 0xffff {
+					t.Fatalf("second flood island at (%d,%d) = %#04x %#04x %#04x %#04x, want opaque blue", x, y, r, g, b, a)
+				}
+			default:
+				if r != 0 || g != 0 || b != 0 || a != 0 {
+					t.Fatalf("unexpected pixel outside input-subregion union at (%d,%d): %#04x %#04x %#04x %#04x", x, y, r, g, b, a)
+				}
+			}
+		}
+	}
+}
+
+// TestSVGFilterMergeMixedEmptyAndNonEmptyInputSubregions ensures an explicitly
+// empty named input does not erase or widen a non-empty named input's subregion.
+func TestSVGFilterMergeMixedEmptyAndNonEmptyInputSubregions(t *testing.T) {
+	source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="13" height="9">
+		<defs><filter id="f" filterUnits="userSpaceOnUse" x="0" y="0" width="13" height="9" primitiveUnits="userSpaceOnUse">
+			<feFlood x="7" y="5" width="0" height="2" flood-color="red" result="empty"/>
+			<feFlood x="1" y="1" width="2" height="2" flood-color="green" result="visible"/>
+			<feMerge>
+				<feMergeNode in="empty"/>
+				<feMergeNode in="visible"/>
+			</feMerge>
+		</filter></defs>
+		<rect x="1" y="1" width="2" height="2" fill="white" filter="url(#f)"/>
+	</svg>`)
+	img, err := Render(source, Options{Width: 13, Height: 9})
+	if err != nil {
+		t.Fatalf("Render: %v", err)
+	}
+	for y := 0; y < 9; y++ {
+		for x := 0; x < 13; x++ {
+			r, g, b, a := img.At(x, y).RGBA()
+			if x >= 1 && x < 3 && y >= 1 && y < 3 {
+				if r != 0 || g != 0xffff || b != 0 || a != 0xffff {
+					t.Fatalf("non-empty input lost at (%d,%d): %#04x %#04x %#04x %#04x", x, y, r, g, b, a)
+				}
+			} else if r != 0 || g != 0 || b != 0 || a != 0 {
+				t.Fatalf("empty input widened merged subregion at (%d,%d): %#04x %#04x %#04x %#04x", x, y, r, g, b, a)
+			}
+		}
+	}
+}
+
+// Consolidated from filter_named_result_test.go
+// --- Consolidated from filter_named_result_chain_test.go ---
+func TestSVGFilterColorMatrixCanReadEarlierNamedComponentTransferResult(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8">
+		<defs><filter id="f" color-interpolation-filters="sRGB">
+			<feComponentTransfer result="adjusted">
+				<feFuncR type="gamma" exponent="2"/>
+			</feComponentTransfer>
+			<feFlood flood-color="white" result="intermediate"/>
+			<feColorMatrix in="adjusted" type="saturate" values="0"/>
+		</filter></defs>
+		<rect width="8" height="8" fill="#804020" filter="url(#f)"/>
+	</svg>`)
+	opts := DefaultOptions()
+	opts.Width, opts.Height = 8, 8
+	img, err := Render(src, opts)
+	if err != nil {
+		t.Fatalf("Render named-result filter chain: %v", err)
+	}
+
+	got := img.RGBAAt(4, 4)
+	// Gamma transforms only red: (128,64,32) -> approximately (64,64,32).
+	// The subsequent zero-saturation matrix reads that named result, not the
+	// intervening white flood, and produces an opaque gray near 62.
+	if got.R < 59 || got.R > 65 || got.G != got.R || got.B != got.R || got.A != 255 {
+		t.Fatalf("named-result color-matrix output = %#v, want opaque neutral gray near 62", got)
+	}
+}
+
+// --- Consolidated from filter_named_result_default_primitive_region_render_test.go ---
+func TestSVGFilterNamedResultPropagatesDefaultPrimitiveSubregion(t *testing.T) {
+	source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="5" height="2">
+		<defs>
+			<filter id="f" filterUnits="userSpaceOnUse" x="0" y="0" width="5" height="2" primitiveUnits="userSpaceOnUse">
+				<feFlood flood-color="red" x="2" y="0" width="1" height="2" result="narrow"/>
+				<feColorMatrix in="narrow" type="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 1 0"/>
+			</filter>
+		</defs>
+		<rect width="5" height="2" fill="white" filter="url(#f)"/>
+	</svg>`)
+	img, err := Render(source, Options{Width: 5, Height: 2})
+	if err != nil {
+		t.Fatalf("Render() error = %v", err)
+	}
+
+	for y := 0; y < 2; y++ {
+		for x := 0; x < 5; x++ {
+			got := img.RGBAAt(x, y)
+			if x == 2 {
+				if got.R < 240 || got.G > 8 || got.B > 8 || got.A < 240 {
+					t.Errorf("named-result pixel (%d,%d) = %#v, want opaque red", x, y, got)
+				}
+			} else if got.A != 0 {
+				t.Errorf("pixel outside inherited primitive subregion (%d,%d) = %#v, want transparent", x, y, got)
+			}
+		}
+	}
+}
+
+// --- Consolidated from filter_named_result_distinct_subregions_render_test.go ---
+func TestSVGFilterNamedResultsPreserveDistinctPrimitiveSubregions(t *testing.T) {
+	source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="9" height="5">
+		<defs><filter id="f" filterUnits="userSpaceOnUse" x="0" y="0" width="9" height="5"
+			primitiveUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+			<feFlood flood-color="red" x="1" y="1" width="2" height="3" result="left"/>
+			<feFlood flood-color="blue" x="6" y="1" width="2" height="3" result="right"/>
+			<feMerge>
+				<feMergeNode in="left"/>
+				<feMergeNode in="right"/>
+			</feMerge>
+		</filter></defs>
+		<rect width="9" height="5" fill="white" filter="url(#f)"/>
+	</svg>`)
+	img, err := Render(source, Options{Width: 9, Height: 5})
+	if err != nil {
+		t.Fatalf("Render(): %v", err)
+	}
+	for y := 0; y < 5; y++ {
+		for x := 0; x < 9; x++ {
+			got := img.RGBAAt(x, y)
+			if y >= 1 && y < 4 && x >= 1 && x < 3 {
+				if got.R < 240 || got.G > 8 || got.B > 8 || got.A < 240 {
+					t.Fatalf("left result pixel (%d,%d) = %#v, want opaque red", x, y, got)
+				}
+			} else if y >= 1 && y < 4 && x >= 6 && x < 8 {
+				if got.B < 240 || got.R > 8 || got.G > 8 || got.A < 240 {
+					t.Fatalf("right result pixel (%d,%d) = %#v, want opaque blue", x, y, got)
+				}
+			} else if got.A != 0 {
+				t.Fatalf("pixel (%d,%d) = %#v, want transparent outside merged named subregions", x, y, got)
+			}
+		}
+	}
+}
+
+// --- Consolidated from filter_named_result_redefinition_subregion_render_test.go ---
+// Reusing a result name replaces both its pixels and its primitive subregion.
+// A later consumer of that name must see the most recently defined result.
+func TestSVGFilterNamedResultRedefinitionReplacesSubregion(t *testing.T) {
+	source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="3">
+		<defs>
+			<filter id="result-redefinition" filterUnits="userSpaceOnUse"
+				x="0" y="0" width="8" height="3" primitiveUnits="userSpaceOnUse"
+				color-interpolation-filters="sRGB">
+				<feFlood flood-color="red" x="1" y="1" width="2" height="1" result="reused"/>
+				<feFlood flood-color="blue" x="5" y="1" width="2" height="1" result="reused"/>
+				<feColorMatrix in="reused" type="saturate" values="0"/>
+			</filter>
+		</defs>
+		<rect width="8" height="3" fill="white" filter="url(#result-redefinition)"/>
+	</svg>`)
+	img, err := Render(source, Options{Width: 8, Height: 3})
+	if err != nil {
+		t.Fatalf("Render() error = %v", err)
+	}
+	for y := 0; y < 3; y++ {
+		for x := 0; x < 8; x++ {
+			got := img.RGBAAt(x, y)
+			insideLatest := x >= 5 && x < 7 && y == 1
+			if insideLatest {
+				// Saturation zero converts the latest blue result to opaque gray.
+				if got.R < 15 || got.R > 25 || got.G < 15 || got.G > 25 ||
+					got.B < 15 || got.B > 25 || got.A < 240 {
+					t.Errorf("latest named-result pixel (%d,%d) = %#v, want opaque dark gray", x, y, got)
+				}
+			} else if got.A != 0 {
+				t.Errorf("pixel outside latest named-result subregion (%d,%d) = %#v, want transparent", x, y, got)
+			}
+		}
+	}
+}
+
+// --- Consolidated from filter_named_subregion_primitive_chain_render_test.go ---
+// A named result must carry its inherited subregion through a chain of
+// single-input primitives before a later two-input primitive unions it.
+func TestSVGFilterNamedSubregionPropagatesThroughPrimitiveChain(t *testing.T) {
+	source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="9" height="3">
+		<defs>
+			<filter id="named-region-chain" filterUnits="userSpaceOnUse"
+				x="0" y="0" width="9" height="3" primitiveUnits="userSpaceOnUse"
+				color-interpolation-filters="sRGB">
+				<feFlood flood-color="red" x="1" y="1" width="2" height="1" result="seed"/>
+				<feColorMatrix in="seed" type="saturate" values="1" result="stage-one"/>
+				<feColorMatrix in="stage-one" type="saturate" values="1" result="stage-two"/>
+				<feFlood flood-color="blue" x="6" y="1" width="2" height="1" result="other"/>
+				<feComposite in="stage-two" in2="other" operator="over"/>
+			</filter>
+		</defs>
+		<rect width="9" height="3" fill="white" filter="url(#named-region-chain)"/>
+	</svg>`)
+	img, err := Render(source, Options{Width: 9, Height: 3})
+	if err != nil {
+		t.Fatalf("Render() error = %v", err)
+	}
+	for y := 0; y < 3; y++ {
+		for x := 0; x < 9; x++ {
+			got := img.RGBAAt(x, y)
+			switch {
+			case y == 1 && x >= 1 && x < 3:
+				if got.R < 240 || got.G > 8 || got.B > 8 || got.A < 240 {
+					t.Errorf("chained named result pixel (%d,%d) = %#v, want opaque red", x, y, got)
+				}
+			case y == 1 && x >= 6 && x < 8:
+				if got.B < 240 || got.R > 8 || got.G > 8 || got.A < 240 {
+					t.Errorf("second input pixel (%d,%d) = %#v, want opaque blue", x, y, got)
+				}
+			default:
+				if got.A != 0 {
+					t.Errorf("pixel outside propagated input union (%d,%d) = %#v, want transparent", x, y, got)
+				}
+			}
+		}
+	}
+}
+
+// Consolidated from filter_nested_svg_viewport_render_test.go
+func TestSVGFilterOutputRespectsNestedViewportOverflow(t *testing.T) {
+	render := func(overflow, transform string) *image.RGBA {
+		t.Helper()
+		overflowAttr := ""
+		if overflow != "" {
+			overflowAttr = ` overflow="` + overflow + `"`
+		}
+		transformAttr := ""
+		if transform != "" {
+			transformAttr = ` transform="` + transform + `"`
+		}
+		src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="16" height="12" viewBox="0 0 16 12">
+			<defs>
+				<filter id="f" filterUnits="userSpaceOnUse" x="-2" y="-2" width="14" height="14">
+					<feFlood flood-color="red"/>
+				</filter>
+			</defs>
+			<svg x="4" y="2" width="6" height="6" viewBox="0 0 6 6"` + overflowAttr + transformAttr + `>
+				<rect x="-2" y="-2" width="10" height="10" filter="url(#f)"/>
+			</svg>
+		</svg>`)
+		opts := DefaultOptions()
+		opts.Width, opts.Height = 16, 12
+		img, err := Render(src, opts)
+		if err != nil {
+			t.Fatalf("Render(overflow=%q, transform=%q) error = %v", overflow, transform, err)
+		}
+		return img
+	}
+
+	hidden := render("", "")
+	for _, point := range [][2]int{{4, 2}, {7, 5}, {9, 7}} {
+		got := hidden.RGBAAt(point[0], point[1])
+		if got.R < 240 || got.A < 240 || got.G > 10 || got.B > 10 {
+			t.Errorf("default-overflow nested viewport interior at %v = %#v, want opaque red", point, got)
+		}
+	}
+	for _, point := range [][2]int{{3, 5}, {10, 5}, {7, 8}} {
+		if got := hidden.RGBAAt(point[0], point[1]); got.A != 0 {
+			t.Errorf("default-overflow nested viewport exterior at %v = %#v, want transparent", point, got)
+		}
+	}
+
+	translatedHidden := render("", "translate(2 1)")
+	if got := translatedHidden.RGBAAt(7, 5); got.R < 240 || got.A < 240 || got.G > 10 || got.B > 10 {
+		t.Errorf("translated default-overflow viewport interior = %#v, want opaque red", got)
+	}
+	if got := translatedHidden.RGBAAt(5, 5); got.A != 0 {
+		t.Errorf("translated default-overflow exterior = %#v, want transparent", got)
+	}
+
+	visible := render("visible", "")
+	if got := visible.RGBAAt(3, 5); got.R < 240 || got.A < 240 || got.G > 10 || got.B > 10 {
+		t.Errorf("overflow=visible exterior pixel = %#v, want opaque red", got)
+	}
+	translatedVisible := render("visible", "translate(2 1)")
+	if got := translatedVisible.RGBAAt(5, 5); got.R < 240 || got.A < 240 || got.G > 10 || got.B > 10 {
+		t.Errorf("translated overflow=visible exterior = %#v, want opaque red", got)
+	}
+}
+
+
+func TestSVGFilterOutputRespectsRotatedNestedViewportOverflow(t *testing.T) {
+	render := func(overflow string) *image.RGBA {
+		t.Helper()
+		overflowAttr := ""
+		if overflow != "" {
+			overflowAttr = ` overflow="` + overflow + `"`
+		}
+		src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="16" height="12" viewBox="0 0 16 12">
+			<defs>
+				<filter id="f" filterUnits="userSpaceOnUse" x="-2" y="-2" width="14" height="14">
+					<feFlood flood-color="red"/>
+				</filter>
+			</defs>
+			<svg x="4" y="2" width="6" height="4" viewBox="0 0 6 4"
+				transform="rotate(90 7 4)"` + overflowAttr + `>
+				<rect x="-2" y="-2" width="10" height="10" filter="url(#f)"/>
+			</svg>
+		</svg>`)
+		opts := DefaultOptions()
+		opts.Width, opts.Height = 16, 12
+		img, err := Render(src, opts)
+		if err != nil {
+			t.Fatalf("Render(rotated nested viewport, overflow=%q): %v", overflow, err)
+		}
+		return img
+	}
+
+	hidden := render("")
+	if got := hidden.RGBAAt(7, 3); got.R < 240 || got.A < 240 || got.G > 10 || got.B > 10 {
+		t.Errorf("rotated viewport interior = %#v, want opaque red", got)
+	}
+	if got := hidden.RGBAAt(4, 4); got.A != 0 {
+		t.Errorf("outside rotated viewport = %#v, want transparent", got)
+	}
+
+	visible := render("visible")
+	if got := visible.RGBAAt(4, 4); got.R < 240 || got.A < 240 || got.G > 10 || got.B > 10 {
+		t.Errorf("overflow=visible outside rotated viewport = %#v, want opaque red", got)
+	}
+}
+
+
+func TestSVGFilterOutputRespectsRotatedNestedViewportUnderTranslatedParent(t *testing.T) {
+	render := func(overflow string) *image.RGBA {
+		t.Helper()
+		overflowAttr := ""
+		if overflow != "" {
+			overflowAttr = ` overflow="` + overflow + `"`
+		}
+		src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="18" height="14" viewBox="0 0 18 14">
+			<defs>
+				<filter id="f" filterUnits="userSpaceOnUse" x="-2" y="-2" width="14" height="14">
+					<feFlood flood-color="red"/>
+				</filter>
+			</defs>
+			<g transform="translate(2 1)">
+				<svg x="4" y="2" width="6" height="4" viewBox="0 0 6 4"
+					transform="rotate(90 7 4)"` + overflowAttr + `>
+					<rect x="-2" y="-2" width="10" height="10" filter="url(#f)"/>
+				</svg>
+			</g>
+		</svg>`)
+		opts := DefaultOptions()
+		opts.Width, opts.Height = 18, 14
+		img, err := Render(src, opts)
+		if err != nil {
+			t.Fatalf("Render(transformed parent, overflow=%q): %v", overflow, err)
+		}
+		return img
+	}
+
+	hidden := render("")
+	if got := hidden.RGBAAt(9, 4); got.R < 240 || got.A < 240 || got.G > 10 || got.B > 10 {
+		t.Errorf("pixel inside parent-transformed rotated viewport = %#v, want opaque red", got)
+	}
+	if got := hidden.RGBAAt(6, 4); got.A != 0 {
+		t.Errorf("pixel outside parent-transformed rotated viewport = %#v, want transparent", got)
+	}
+
+	visible := render("visible")
+	if got := visible.RGBAAt(6, 4); got.R < 240 || got.A < 240 || got.G > 10 || got.B > 10 {
+		t.Errorf("overflow=visible outside parent-transformed rotated viewport = %#v, want opaque red", got)
+	}
+}
+
+
+func TestSVGFilterOutputRespectsNonCommutingNestedViewportTransforms(t *testing.T) {
+	render := func(overflow string) *image.RGBA {
+		t.Helper()
+		overflowAttr := ""
+		if overflow != "" {
+			overflowAttr = ` overflow="` + overflow + `"`
+		}
+		src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="18" height="16" viewBox="0 0 18 16">
+			<defs>
+				<filter id="f" filterUnits="userSpaceOnUse" x="-2" y="-2" width="14" height="14">
+					<feFlood flood-color="red"/>
+				</filter>
+			</defs>
+			<g transform="rotate(90 12 0)">
+				<svg x="4" y="2" width="6" height="4" viewBox="0 0 6 4"
+					transform="translate(2 1)"` + overflowAttr + `>
+					<rect x="-2" y="-2" width="10" height="10" filter="url(#f)"/>
+				</svg>
+			</g>
+		</svg>`)
+		opts := DefaultOptions()
+		opts.Width, opts.Height = 18, 16
+		img, err := Render(src, opts)
+		if err != nil {
+			t.Fatalf("Render(non-commuting nested viewport transforms, overflow=%q): %v", overflow, err)
+		}
+		return img
+	}
+
+	hidden := render("")
+	if got := hidden.RGBAAt(7, 8); got.R < 240 || got.A < 240 || got.G > 10 || got.B > 10 {
+		t.Errorf("interior pixel after parent rotation and child translation = %#v, want opaque red", got)
+	}
+	if got := hidden.RGBAAt(4, 8); got.A != 0 {
+		t.Errorf("pixel outside composed viewport = %#v, want transparent", got)
+	}
+
+	visible := render("visible")
+	if got := visible.RGBAAt(4, 8); got.R < 240 || got.A < 240 || got.G > 10 || got.B > 10 {
+		t.Errorf("overflow=visible outside composed viewport = %#v, want opaque red", got)
+	}
+}
+
+
+func TestSVGFilterMaskAndClipComposeAtNestedViewportBoundary(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="16" height="12">
+		<defs>
+			<filter id="f" filterUnits="userSpaceOnUse" x="-2" y="-2" width="14" height="10">
+				<feFlood flood-color="red"/>
+			</filter>
+			<mask id="m" maskUnits="userSpaceOnUse" maskContentUnits="userSpaceOnUse"
+				x="0" y="0" width="6" height="4">
+				<rect x="0" y="0" width="6" height="4" fill="white"/>
+			</mask>
+			<clipPath id="c" clipPathUnits="userSpaceOnUse">
+				<rect x="1" y="0" width="4" height="4"/>
+			</clipPath>
+		</defs>
+		<svg x="4" y="2" width="6" height="4" viewBox="0 0 6 4">
+			<rect x="-2" y="-2" width="10" height="10"
+				filter="url(#f)" mask="url(#m)" clip-path="url(#c)"/>
+		</svg>
+	</svg>`)
+	opts := DefaultOptions()
+	opts.Width, opts.Height = 16, 12
+	img, err := Render(src, opts)
+	if err != nil {
+		t.Fatalf("Render(filter + mask + clip at nested viewport): %v", err)
+	}
+
+	inside := img.RGBAAt(5, 3)
+	if inside.R < 240 || inside.A < 240 || inside.G > 10 || inside.B > 10 {
+		t.Errorf("intersection of Filter output, Mask, and clipPath = %#v, want opaque red", inside)
+	}
+	if got := img.RGBAAt(4, 3); got.A != 0 {
+		t.Errorf("pixel excluded by clipPath = %#v, want transparent", got)
+	}
+	if got := img.RGBAAt(9, 3); got.A != 0 {
+		t.Errorf("pixel outside mask/clip intersection = %#v, want transparent", got)
+	}
+	if got := img.RGBAAt(10, 3); got.A != 0 {
+		t.Errorf("pixel outside nested SVG viewport = %#v, want transparent", got)
+	}
+}
+
+
+func TestSVGFilterMaskAndClipComposeAtTranslatedNestedViewportBoundary(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="18" height="14">
+		<defs>
+			<filter id="f" filterUnits="userSpaceOnUse" x="-2" y="-2" width="14" height="10"><feFlood flood-color="red"/></filter>
+			<mask id="m" maskUnits="userSpaceOnUse" maskContentUnits="userSpaceOnUse" x="0" y="0" width="6" height="4"><rect x="0" y="0" width="6" height="4" fill="white"/></mask>
+			<clipPath id="c" clipPathUnits="userSpaceOnUse"><rect x="1" y="0" width="4" height="4"/></clipPath>
+		</defs>
+		<g transform="translate(2 1)">
+			<svg x="4" y="2" width="6" height="4" viewBox="0 0 6 4">
+				<rect x="-2" y="-2" width="10" height="10" filter="url(#f)" mask="url(#m)" clip-path="url(#c)"/>
+			</svg>
+		</g>
+	</svg>`)
+	opts := DefaultOptions()
+	opts.Width, opts.Height = 18, 14
+	img, err := Render(src, opts)
+	if err != nil { t.Fatalf("Render(translated Filter + Mask + clip at nested viewport): %v", err) }
+	inside := img.RGBAAt(7, 4)
+	if inside.R < 240 || inside.A < 240 || inside.G > 10 || inside.B > 10 { t.Errorf("translated effect intersection = %#v, want opaque red", inside) }
+	if got := img.RGBAAt(6, 4); got.A != 0 { t.Errorf("translated pixel excluded by clipPath = %#v, want transparent", got) }
+	if got := img.RGBAAt(11, 4); got.A != 0 { t.Errorf("translated pixel outside mask/clip intersection = %#v, want transparent", got) }
+	if got := img.RGBAAt(12, 4); got.A != 0 { t.Errorf("translated pixel outside nested SVG viewport = %#v, want transparent", got) }
+}
+
+
+func TestSVGFilterMaskAndClipComposeAtRotatedNestedViewportBoundary(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="18" height="16">
+		<defs>
+			<filter id="f" filterUnits="userSpaceOnUse" x="-2" y="-2" width="14" height="10"><feFlood flood-color="red"/></filter>
+			<mask id="m" maskUnits="userSpaceOnUse" maskContentUnits="userSpaceOnUse" x="0" y="0" width="6" height="4"><rect x="0" y="0" width="6" height="4" fill="white"/></mask>
+			<clipPath id="c" clipPathUnits="userSpaceOnUse"><rect x="1" y="0" width="4" height="4"/></clipPath>
+		</defs>
+		<g transform="rotate(90 12 0)">
+			<svg x="4" y="2" width="6" height="4" viewBox="0 0 6 4">
+				<rect x="-2" y="-2" width="10" height="10" filter="url(#f)" mask="url(#m)" clip-path="url(#c)"/>
+			</svg>
+		</g>
+	</svg>`)
+	opts := DefaultOptions()
+	opts.Width, opts.Height = 18, 16
+	img, err := Render(src, opts)
+	if err != nil { t.Fatalf("Render(rotated Filter + Mask + clip at nested viewport): %v", err) }
+	inside := img.RGBAAt(8, 6)
+	if inside.R < 240 || inside.A < 240 || inside.G > 10 || inside.B > 10 { t.Errorf("rotated effect intersection = %#v, want opaque red", inside) }
+	if got := img.RGBAAt(9, 4); got.A != 0 { t.Errorf("rotated pixel excluded by clipPath = %#v, want transparent", got) }
+	if got := img.RGBAAt(8, 11); got.A != 0 { t.Errorf("rotated pixel outside nested viewport = %#v, want transparent", got) }
+}
+
+// Consolidated from filter_numeric_safety_test.go
+func TestSVGFilterRegionRejectsTransformCompositionOverflow(t *testing.T) {
+	target := &svgNode{
+		name: "rect",
+		attrs: map[string]string{
+			"x": "0", "y": "0", "width": "10", "height": "10",
+			"transform": "scale(2)",
+		},
+	}
+	filter := &svgNode{name: "filter", attrs: map[string]string{"filterUnits": "userSpaceOnUse"}}
+	_, err := svgFilterRegion(image.Rect(0, 0, 100, 100), target, filter,
+		matrix{a: math.MaxFloat64, d: 1}, nil, 100, 100)
+	if err == nil {
+		t.Fatal("svgFilterRegion accepted an overflowing transform composition")
+	}
+}
+
+func TestSVGFilterPrimitiveRegionRejectsTransformCompositionOverflow(t *testing.T) {
+	target := &svgNode{
+		name: "rect",
+		attrs: map[string]string{
+			"x": "0", "y": "0", "width": "10", "height": "10",
+			"transform": "scale(2)",
+		},
+	}
+	filter := &svgNode{name: "filter", attrs: map[string]string{"primitiveUnits": "userSpaceOnUse"}}
+	primitive := &svgNode{name: "feOffset", attrs: map[string]string{"x": "0", "y": "0", "width": "10", "height": "10"}}
+	_, err := svgFilterPrimitiveRegion(image.Rect(0, 0, 100, 100), image.Rect(0, 0, 100, 100), image.Rect(0, 0, 100, 100),
+		target, filter, primitive, matrix{a: math.MaxFloat64, d: 1}, nil, 100, 100)
+	if err == nil {
+		t.Fatal("svgFilterPrimitiveRegion accepted an overflowing transform composition")
+	}
+}
+
+func TestSVGFilterRegionRejectsOverflowedCornerCoordinates(t *testing.T) {
+	target := &svgNode{name: "rect", attrs: map[string]string{"x": "0", "y": "0", "width": "10", "height": "10"}}
+	filter := &svgNode{name: "filter", attrs: map[string]string{
+		"filterUnits": "userSpaceOnUse", "x": "1e308", "y": "0", "width": "1e308", "height": "1",
+	}}
+	if _, err := svgFilterRegion(image.Rect(0, 0, 100, 100), target, filter, identity(), nil, 100, 100); err == nil {
+		t.Fatal("svgFilterRegion accepted overflowing x + width")
+	}
+}
+
+func TestSVGFilterPrimitiveRegionRejectsOverflowedCornerCoordinates(t *testing.T) {
+	target := &svgNode{name: "rect", attrs: map[string]string{"x": "0", "y": "0", "width": "10", "height": "10"}}
+	filter := &svgNode{name: "filter", attrs: map[string]string{"primitiveUnits": "userSpaceOnUse"}}
+	primitive := &svgNode{name: "feOffset", attrs: map[string]string{
+		"x": "1e308", "y": "0", "width": "1e308", "height": "1",
+	}}
+	if _, err := svgFilterPrimitiveRegion(image.Rect(0, 0, 100, 100), image.Rect(0, 0, 100, 100), image.Rect(0, 0, 100, 100),
+		target, filter, primitive, identity(), nil, 100, 100); err == nil {
+		t.Fatal("svgFilterPrimitiveRegion accepted overflowing x + width")
+	}
+}
+
+
+func TestSVGFilterPrimitiveRegionTreatsWhitespaceAttributesAsUnspecified(t *testing.T) {
+	target := &svgNode{name: "rect", attrs: map[string]string{
+		"x": "0", "y": "0", "width": "10", "height": "10",
+	}}
+	filter := &svgNode{name: "filter", attrs: map[string]string{"primitiveUnits": "userSpaceOnUse"}}
+	primitive := &svgNode{name: "feOffset", attrs: map[string]string{
+		"x": " ", "y": "\t", "width": "\n", "height": " ",
+	}}
+	filterRegion := image.Rect(20, 30, 40, 50)
+	got, err := svgFilterPrimitiveRegion(image.Rect(0, 0, 100, 100), filterRegion, filterRegion,
+		target, filter, primitive, identity(), nil, 100, 100)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got != filterRegion {
+		t.Fatalf("whitespace-only primitive region = %v, want unchanged filter region %v", got, filterRegion)
+	}
+}
+
+
+func TestSVGFilterPrimitiveRegionClipsDefaultRegionToViewport(t *testing.T) {
+	viewport := image.Rect(0, 0, 100, 80)
+	filterRegion := image.Rect(-1<<30, -1<<30, 1<<30, 1<<30)
+	target := &svgNode{name: "rect", attrs: map[string]string{
+		"x": "0", "y": "0", "width": "10", "height": "10",
+	}}
+	filter := &svgNode{name: "filter", attrs: map[string]string{"primitiveUnits": "userSpaceOnUse"}}
+	primitive := &svgNode{name: "feOffset", attrs: map[string]string{
+		"x": " ", "y": "\t", "width": "\n", "height": " ",
+	}}
+	got, err := svgFilterPrimitiveRegion(viewport, filterRegion, viewport, target, filter, primitive, identity(), nil, float64(viewport.Dx()), float64(viewport.Dy()))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got != viewport {
+		t.Fatalf("default primitive region = %v, want viewport-clipped region %v", got, viewport)
+	}
+}
+
+func TestSVGFilterPrimitiveRegionReturnsEmptyForDisjointFilterRegion(t *testing.T) {
+	viewport := image.Rect(0, 0, 100, 80)
+	filterRegion := image.Rect(200, 200, 300, 300)
+	primitive := &svgNode{name: "feOffset", attrs: map[string]string{}}
+	got, err := svgFilterPrimitiveRegion(viewport, filterRegion, viewport, nil, nil, primitive, identity(), nil, float64(viewport.Dx()), float64(viewport.Dy()))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !got.Empty() {
+		t.Fatalf("disjoint filter region = %v, want empty", got)
+	}
+}
+
+
+func TestSVGFilterPrimitiveRegionRejectsNilNodes(t *testing.T) {
+	viewport := image.Rect(0, 0, 100, 80)
+	target := &svgNode{name: "rect", attrs: map[string]string{
+		"x": "0", "y": "0", "width": "10", "height": "10",
+	}}
+	filter := &svgNode{name: "filter", attrs: map[string]string{}}
+	primitive := &svgNode{name: "feOffset", attrs: map[string]string{}}
+	tests := []struct {
+		name string
+		target, filter, primitive *svgNode
+	}{
+		{name: "target", target: nil, filter: filter, primitive: primitive},
+		{name: "filter", target: target, filter: nil, primitive: primitive},
+		{name: "primitive", target: target, filter: filter, primitive: nil},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if _, err := svgFilterPrimitiveRegion(viewport, viewport, viewport, tt.target, tt.filter, tt.primitive, identity(), nil, float64(viewport.Dx()), float64(viewport.Dy())); err == nil {
+				t.Fatalf("nil %s node was accepted", tt.name)
+			}
+		})
+	}
+}
+
+// Numeric parsing and conversion boundary coverage.
+func TestFilterByteHandlesNonFiniteAndOutOfRangeValues(t *testing.T) {
+	tests := []struct {
+		name string
+		value float64
+		want uint8
+	}{
+		{name: "nan", value: math.NaN(), want: 0},
+		{name: "positive infinity", value: math.Inf(1), want: 255},
+		{name: "negative infinity", value: math.Inf(-1), want: 0},
+		{name: "negative", value: -12, want: 0},
+		{name: "zero", value: 0, want: 0},
+		{name: "round down", value: 12.49, want: 12},
+		{name: "round up", value: 12.5, want: 13},
+		{name: "upper endpoint", value: 255, want: 255},
+		{name: "above endpoint", value: 300, want: 255},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if got := filterByte(tt.value); got != tt.want {
+				t.Fatalf("filterByte(%v) = %d, want %d", tt.value, got, tt.want)
+			}
+		})
+	}
+}
+
+
+func TestSVGFilterRasterSpaceMapsNonSquareUserBounds(t *testing.T) {
+	user := image.Rect(-10, 20, 90, 70)
+	space, err := newSVGFilterRasterSpace(user, 200, 75)
+	if err != nil { t.Fatal(err) }
+	if got, want := space.rasterBounds, image.Rect(0, 0, 200, 75); got != want {
+		t.Fatalf("raster bounds = %v, want %v", got, want)
+	}
+	for _, point := range [][2]float64{{-10, 20}, {90, 70}, {15.5, 33.25}, {0, 0}} {
+		rx, ry := space.userToRaster.point(point[0], point[1])
+		ux, uy := space.rasterToUser.point(rx, ry)
+		if math.Abs(ux-point[0]) > 1e-9 || math.Abs(uy-point[1]) > 1e-9 {
+			t.Fatalf("round trip (%v,%v) -> (%v,%v) -> (%v,%v)", point[0], point[1], rx, ry, ux, uy)
+		}
+	}
+	rx, ry := space.userToRaster.point(-10, 20)
+	if rx != 0 || ry != 0 { t.Fatalf("user origin maps to (%v,%v), want (0,0)", rx, ry) }
+}
+
+
+func TestSVGFilterRasterSpaceMapsAndClipsUserSubregions(t *testing.T) {
+	space, err := newSVGFilterRasterSpace(image.Rect(-10, 20, 90, 70), 200, 75)
+	if err != nil { t.Fatal(err) }
+	cases := []struct{name string; input,want image.Rectangle}{
+		{name:"full region", input:image.Rect(-10,20,90,70), want:image.Rect(0,0,200,75)},
+		{name:"interior fractional scale", input:image.Rect(0,30,10,40), want:image.Rect(20,15,40,30)},
+		{name:"partially outside", input:image.Rect(-20,10,0,30), want:image.Rect(0,0,20,15)},
+		{name:"disjoint", input:image.Rect(100,80,110,90), want:image.Rectangle{}},
+		{name:"empty", input:image.Rectangle{}, want:image.Rectangle{}},
+	}
+	for _,tt:=range cases {
+		t.Run(tt.name,func(t *testing.T){
+			if got:=space.userRectToRaster(tt.input); got!=tt.want {
+				t.Fatalf("userRectToRaster(%v) = %v, want %v",tt.input,got,tt.want)
+			}
+		})
+	}
+}
+
+func TestSVGFilterRasterSpaceRejectsInvalidOrOverBudgetDimensions(t *testing.T) {
+	for _, tt := range []struct{name string; bounds image.Rectangle; width,height int; wantErr error}{
+		{name:"empty user region", bounds:image.Rectangle{}, width:1,height:1, wantErr:ErrTemporaryPixelLimit},
+		{name:"zero width", bounds:image.Rect(0,0,10,10), width:0,height:10, wantErr:ErrTemporaryPixelLimit},
+		{name:"negative height", bounds:image.Rect(0,0,10,10), width:10,height:-1, wantErr:ErrTemporaryPixelLimit},
+		{name:"over budget", bounds:image.Rect(0,0,10,10), width:int(maxTemporarySurfacePixels),height:2, wantErr:ErrTemporaryPixelLimit},
+	} {
+		t.Run(tt.name,func(t *testing.T){
+			_,err:=newSVGFilterRasterSpace(tt.bounds,tt.width,tt.height)
+			if err==nil { t.Fatal("expected an error") }
+			if tt.wantErr!=nil && !errors.Is(err,tt.wantErr) { t.Fatalf("error = %v, want %v",err,tt.wantErr) }
+		})
+	}
+}
+
+func TestParseSVGFilterRes(t *testing.T) {
+	tests := []struct {
+		name string
+		input string
+		wantX, wantY int
+		wantPresent bool
+		wantErr bool
+	}{
+		{name: "absent", wantPresent: false},
+		{name: "one value expands to both axes", input: "12", wantX: 12, wantY: 12, wantPresent: true},
+		{name: "two values", input: "12 7", wantX: 12, wantY: 7, wantPresent: true},
+		{name: "comma separated", input: "12, 7", wantX: 12, wantY: 7, wantPresent: true},
+		{name: "SVG whitespace around values", input: "\t12\r\n7 ", wantX: 12, wantY: 7, wantPresent: true},
+		{name: "comma without following whitespace", input: "12,7", wantX: 12, wantY: 7, wantPresent: true},
+		{name: "whitespace on both sides of comma", input: "12 \t,\r\n 7", wantX: 12, wantY: 7, wantPresent: true},
+		{name: "truncate toward zero", input: "12.9 7.8", wantX: 12, wantY: 7, wantPresent: true},
+		{name: "positive signed and exponent", input: "+1.9e1, 2.9", wantX: 19, wantY: 2, wantPresent: true},
+		{name: "zero x", input: "0 8", wantX: 0, wantY: 8, wantPresent: true},
+		{name: "zero y", input: "8 0", wantX: 8, wantY: 0, wantPresent: true},
+		{name: "negative first", input: "-1 2", wantErr: true},
+		{name: "negative second", input: "1 -2", wantErr: true},
+		{name: "malformed separator", input: "1,,2", wantErr: true},
+		{name: "vertical tab is not SVG whitespace", input: "1\v2", wantErr: true},
+		{name: "form feed is not SVG whitespace", input: "1\f2", wantErr: true},
+		{name: "non-breaking space is not SVG whitespace", input: "1\u00a02", wantErr: true},
+		{name: "missing second", input: "1,", wantErr: true},
+		{name: "trailing token", input: "1 2px", wantErr: true},
+		{name: "non finite", input: "1e9999", wantErr: true},
+		{name: "integer overflow", input: "1e100", wantErr: true},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			x, y, present, err := parseSVGFilterRes(tt.input)
+			if (err != nil) != tt.wantErr {
+				t.Fatalf("parseSVGFilterRes(%q) error = %v, wantErr %v", tt.input, err, tt.wantErr)
+			}
+			if err != nil { return }
+			if x != tt.wantX || y != tt.wantY || present != tt.wantPresent {
+				t.Fatalf("parseSVGFilterRes(%q) = (%d, %d, %v), want (%d, %d, %v)", tt.input, x, y, present, tt.wantX, tt.wantY, tt.wantPresent)
+			}
+		})
+	}
+}
+
+func TestParseFilterNumberRejectsNonFiniteNumbers(t *testing.T) {
+	for _, raw := range []string{"NaN", "+Inf", "-Inf", "Infinity", "-Infinity", "1e9999", "-1e9999", "0x1p2", "0x1.8p+1"} {
+		t.Run(raw, func(t *testing.T) {
+			if value, err := parseFilterNumber(raw, 7); err == nil {
+				t.Fatalf("parseFilterNumber(%q) = %v, want an error", raw, value)
+			}
+		})
+	}
+}
+
+func TestParseFilterAlphaValueUsesSVGDecimalGrammar(t *testing.T) {
+	for _, raw := range []string{"0x1p2", "0x1.8p+1", "0x1p2%", "25 %", "1.5e1 %", "NaN", "Inf", "1e9999"} {
+		t.Run(raw, func(t *testing.T) {
+			if value, err := parseFilterAlphaValue(raw, 1); err == nil {
+				t.Fatalf("parseFilterAlphaValue(%q) = %v, want error", raw, value)
+			}
+		})
+	}
+	for _, tc := range []struct{ raw string; want float64 }{
+		{raw: "0.25", want: 0.25},
+		{raw: "25%", want: 0.25},
+		{raw: "1.5e1%", want: 0.15},
+		{raw: " 25% ", want: 0.25},
+	} {
+		got, err := parseFilterAlphaValue(tc.raw, 1)
+		if err != nil || math.Abs(got-tc.want) > 1e-12 {
+			t.Fatalf("parseFilterAlphaValue(%q) = %v, %v; want %v", tc.raw, got, err, tc.want)
+		}
+	}
+}
+
+func TestParseFilterNumberUsesFallbackOnlyForEmptyInput(t *testing.T) {
+	if got, err := parseFilterNumber("  ", 3.5); err != nil || got != 3.5 {
+		t.Fatalf("empty input = %v, %v; want 3.5, nil", got, err)
+	}
+	if _, err := parseFilterNumber("not-a-number", 3.5); err == nil {
+		t.Fatal("malformed input unexpectedly used fallback")
+	}
+}
+
+func TestParseFilterDeviationUsesSVGNumberAndWhitespaceGrammar(t *testing.T) {
+	valid := []struct {
+		input string
+		x, y  float64
+	}{
+		{"", 0, 0},
+		{" \t\r\n", 0, 0},
+		{"1", 1, 1},
+		{"+1.25", 1.25, 1.25},
+		{".5 2.", .5, 2},
+		{"1e-2, +3E+1", .01, 30},
+		{"1 , 2", 1, 2},
+		{"1\t2", 1, 2},
+	}
+	for _, tc := range valid {
+		t.Run(tc.input, func(t *testing.T) {
+			x, y, err := parseFilterDeviation(tc.input)
+			if err != nil {
+				t.Fatalf("parseFilterDeviation(%q): %v", tc.input, err)
+			}
+			if x != tc.x || y != tc.y {
+				t.Fatalf("parseFilterDeviation(%q) = (%v, %v), want (%v, %v)", tc.input, x, y, tc.x, tc.y)
+			}
+		})
+	}
+
+	invalid := []string{
+		"1\v2", "1\f2", "1\u00a02", "\u00a01",
+		"0x1p2", "NaN", "+Inf", "1e", ".", "1,,2",
+		"1, ,2", "1,", ",1", "1 2 3", "1-2",
+		"-1", "1 -2", "1e999",
+	}
+	for _, input := range invalid {
+		t.Run("reject_"+input, func(t *testing.T) {
+			if x, y, err := parseFilterDeviation(input); err == nil {
+				t.Fatalf("parseFilterDeviation(%q) = (%v, %v), want an error", input, x, y)
+			}
+		})
+	}
+}
+
+func FuzzParseFilterDeviation(f *testing.F) {
+	for _, seed := range []string{
+		"", "0", "1 2", "1,2", "1 , 2", "1e-3 4E+2",
+		"1,,2", "1\v2", "0x1p2", "NaN", "-1",
+	} {
+		f.Add(seed)
+	}
+	f.Fuzz(func(t *testing.T, input string) {
+		x, y, err := parseFilterDeviation(input)
+		if err != nil {
+			return
+		}
+		if math.IsNaN(x) || math.IsInf(x, 0) || math.IsNaN(y) || math.IsInf(y, 0) {
+			t.Fatalf("successful parse returned non-finite values: (%v, %v)", x, y)
+		}
+		if x < 0 || y < 0 {
+			t.Fatalf("successful parse returned negative values: (%v, %v)", x, y)
+		}
+	})
+}
+
+// Consolidated from filter_opacity_test.go
+func TestFilterAppliesElementOpacityAfterPrimitives(t *testing.T) {
+	for _, opacity := range []string{`opacity="0.5"`, `style="opacity:0.5"`} {
+		t.Run(opacity, func(t *testing.T) {
+			src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8">
+				<defs><filter id="f"><feFlood flood-color="red"/></filter></defs>
+				<rect width="8" height="8" fill="blue" filter="url(#f)" ` + opacity + `/>
+			</svg>`)
+			opts := DefaultOptions()
+			opts.Width, opts.Height = 8, 8
+			img, err := Render(src, opts)
+			if err != nil {
+				t.Fatal(err)
+			}
+			// NRGBAAt exposes straight (unassociated) color channels. RGBAAt would
+			// correctly report premultiplied red=128 for this half-alpha pixel.
+			got := color.NRGBAModel.Convert(img.At(4, 4)).(color.NRGBA)
+			if got.R < 240 || got.B > 10 || got.A < 126 || got.A > 129 {
+				t.Fatalf("filtered element opacity pixel = %#v, want half-alpha red", got)
+			}
+		})
+	}
+}
+
+func TestFilteredGroupOpacityIsAppliedAfterFilter(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8">
+		<defs><filter id="f"><feFlood flood-color="lime"/></filter></defs>
+		<g filter="url(#f)" opacity="0.5">
+			<rect width="8" height="8" fill="blue"/>
+		</g>
+	</svg>`)
+	opts := DefaultOptions()
+	opts.Width, opts.Height = 8, 8
+	img, err := Render(src, opts)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := img.RGBAAt(4, 4)
+	// image.RGBA stores premultiplied channels, so half-alpha lime is
+	// (0, 128, 0, 128) in RGBA storage and (0, 255, 0, 128) when unassociated.
+	unassociated := color.NRGBAModel.Convert(img.At(4, 4)).(color.NRGBA)
+	if got.R > 2 || got.G < 126 || got.G > 130 || got.B > 2 ||
+		unassociated.G < 250 || unassociated.A < 126 || unassociated.A > 129 {
+		t.Fatalf("filtered group opacity pixel = premultiplied %#v, unassociated %#v; want half-alpha lime",
+			got, unassociated)
+	}
+}
+
+// Consolidated from filter_paint_current_color_fallback_render_test.go
+func renderPaintCurrentColorFallbackInput(t *testing.T, paintInput, paintValue string) []byte {
+	t.Helper()
+	var target string
+	switch paintInput {
+	case "FillPaint":
+		target = `<rect x="1" y="3" width="4" height="4" fill="` + paintValue + `" stroke="none" filter="url(#paint)"/>`
+	case "StrokePaint":
+		target = `<path d="M2 5H8" fill="none" stroke="` + paintValue + `" stroke-width="3" filter="url(#paint)"/>`
+	default:
+		t.Fatalf("unsupported paint input %q", paintInput)
+	}
+	source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="12" height="10">
+		<defs><filter id="paint"><feOffset in="` + paintInput + `" dx="2"/></filter></defs>
+		<g color="#8040c0">` + target + `</g>
+	</svg>`)
+	img, err := Render(source, Options{Width: 12, Height: 10})
+	if err != nil {
+		t.Fatalf("Render(%s fallback %q): %v", paintInput, paintValue, err)
+	}
+	return append([]byte(nil), img.Pix...)
+}
+
+func TestSVGFilterFillPaintCurrentColorFallbackMatchesLiteralColor(t *testing.T) {
+	got := renderPaintCurrentColorFallbackInput(t, "FillPaint", "url(#missing) currentColor")
+	want := renderPaintCurrentColorFallbackInput(t, "FillPaint", "#8040c0")
+	if !bytes.Equal(got, want) {
+		t.Fatal("FillPaint currentColor fallback differs from the same explicit inherited color")
+	}
+}
+
+func TestSVGFilterStrokePaintCurrentColorFallbackMatchesLiteralColor(t *testing.T) {
+	got := renderPaintCurrentColorFallbackInput(t, "StrokePaint", "url(#missing) currentColor")
+	want := renderPaintCurrentColorFallbackInput(t, "StrokePaint", "#8040c0")
+	if !bytes.Equal(got, want) {
+		t.Fatal("StrokePaint currentColor fallback differs from the same explicit inherited color")
+	}
+}
+
+// Consolidated from filter_primitive_test.go
+// Source: filter_primitive_test.go
+// Source: filter_primitive_animation_content_model_test.go
+func TestSVGFilterPrimitiveAcceptsInertAnimationChildren(t *testing.T) {
+	source := `<svg xmlns="http://www.w3.org/2000/svg" width="3" height="3">
+		<defs><filter id="f">
+			<feFlood flood-color="#204080">
+				<animate attributeName="flood-color" values="red;green" dur="1s"/>
+				<set attributeName="flood-opacity" to="0"/>
+			</feFlood>
+		</filter></defs>
+		<rect width="3" height="3" fill="white" filter="url(#f)"/>
+	</svg>`
+	img, err := Render([]byte(source), Options{Width: 3, Height: 3})
+	if err != nil {
+		t.Fatalf("Render() with inert feFlood animation children: %v", err)
+	}
+	got := color.RGBAModel.Convert(img.At(1, 1)).(color.RGBA)
+	if got.R != 32 || got.G != 64 || got.B != 128 || got.A != 255 {
+		t.Fatalf("pixel = %#v, want static flood color (32,64,128,255); animation must remain inert", got)
+	}
+}
+
+func TestSVGFilterMergeRejectsDirectAnimationChildren(t *testing.T) {
+	source := `<svg xmlns="http://www.w3.org/2000/svg" width="3" height="3">
+		<defs><filter id="f">
+			<feFlood flood-color="blue" result="blue"/>
+			<feMerge>
+				<animate attributeName="result" values="a;b" dur="1s"/>
+				<feMergeNode in="blue"/>
+			</feMerge>
+		</filter></defs>
+		<rect width="3" height="3" fill="red" filter="url(#f)"/>
+	</svg>`
+	if _, err := Render([]byte(source), Options{Width: 3, Height: 3}); err == nil {
+		t.Fatal("expected animate directly inside feMerge to be rejected by its narrower content model")
+	}
+}
+
+func TestSVGFilterComponentTransferRejectsDirectAnimationChildren(t *testing.T) {
+	source := `<svg xmlns="http://www.w3.org/2000/svg" width="3" height="3">
+		<defs><filter id="f">
+			<feComponentTransfer>
+				<animate attributeName="type" values="identity;linear" dur="1s"/>
+				<feFuncR type="identity"/>
+			</feComponentTransfer>
+		</filter></defs>
+		<rect width="3" height="3" fill="white" filter="url(#f)"/>
+	</svg>`
+	if _, err := Render([]byte(source), Options{Width: 3, Height: 3}); err == nil {
+		t.Fatal("expected animate directly inside feComponentTransfer to be rejected")
+	}
+}
+
+// Source: filter_primitive_auxiliary_cleanup_test.go
+func TestReleaseFilterPrimitiveAuxiliarySurfacesOnError(t *testing.T) {
+	budget := &temporarySurfaceBudget{}
+	var releases []func()
+	wantErr := errors.New("injected Filter primitive error")
+	gotErr := func() error {
+		defer func() { releaseFilterPrimitiveAuxiliarySurfaces(releases) }()
+		for _, bounds := range []image.Rectangle{image.Rect(0, 0, 3, 2), image.Rect(0, 0, 2, 2)} {
+			_, _, err := allocateFilterPrimitiveAuxiliarySurface(budget, bounds, &releases)
+			if err != nil {
+				return err
+			}
+		}
+		return wantErr
+	}()
+	if !errors.Is(gotErr, wantErr) {
+		t.Fatalf("error = %v, want injected Filter primitive error", gotErr)
+	}
+	if budget.usedPixels != 0 {
+		t.Fatalf("temporary pixels after failed primitive = %d, want 0", budget.usedPixels)
+	}
+}
+
+func TestReleaseFilterPrimitiveAuxiliarySurfacesOnPanic(t *testing.T) {
+	budget := &temporarySurfaceBudget{}
+	var releases []func()
+	func() {
+		defer func() {
+			releaseFilterPrimitiveAuxiliarySurfaces(releases)
+			if got := recover(); got != "injected Filter primitive panic" {
+				t.Fatalf("panic = %v, want injected Filter primitive panic", got)
+			}
+		}()
+		for _, bounds := range []image.Rectangle{image.Rect(0, 0, 3, 2), image.Rect(0, 0, 2, 2)} {
+			_, _, err := allocateFilterPrimitiveAuxiliarySurface(budget, bounds, &releases)
+			if err != nil {
+				t.Fatalf("allocate auxiliary surface: %v", err)
+			}
+		}
+		panic("injected Filter primitive panic")
+	}()
+	if budget.usedPixels != 0 {
+		t.Fatalf("temporary pixels after panicking primitive = %d, want 0", budget.usedPixels)
+	}
+}
+
+func TestReleaseFilterPrimitiveAuxiliarySurfacesAllowsEarlyRelease(t *testing.T) {
+	budget := &temporarySurfaceBudget{}
+	_, release, err := budget.allocate(image.Rect(0, 0, 3, 2))
+	if err != nil {
+		t.Fatalf("allocate auxiliary surface: %v", err)
+	}
+	releases := []func(){release}
+	release()
+	releaseFilterPrimitiveAuxiliarySurfaces(releases)
+	if budget.usedPixels != 0 {
+		t.Fatalf("temporary pixels after repeated release = %d, want 0", budget.usedPixels)
+	}
+}
+
+func TestReleaseFilterPrimitiveAuxiliarySurfacesOnAllocationFailure(t *testing.T) {
+	budget := &temporarySurfaceBudget{usedPixels: maxTemporarySurfacePixels - 6}
+	var releases []func()
+
+	_, _, firstErr := allocateFilterPrimitiveAuxiliarySurface(budget, image.Rect(0, 0, 3, 2), &releases)
+	if firstErr != nil {
+		t.Fatalf("first auxiliary allocation: %v", firstErr)
+	}
+	if len(releases) != 1 {
+		t.Fatalf("registered releases after first allocation = %d, want 1", len(releases))
+	}
+
+	_, release, secondErr := allocateFilterPrimitiveAuxiliarySurface(budget, image.Rect(0, 0, 2, 2), &releases)
+	if !errors.Is(secondErr, ErrTemporaryPixelLimit) {
+		t.Fatalf("second auxiliary allocation error = %v, want ErrTemporaryPixelLimit", secondErr)
+	}
+	if release != nil {
+		t.Fatal("failed auxiliary allocation returned a release callback")
+	}
+	if len(releases) != 1 {
+		t.Fatalf("registered releases after failed allocation = %d, want 1", len(releases))
+	}
+
+	releaseFilterPrimitiveAuxiliarySurfaces(releases)
+	if got, want := budget.usedPixels, int64(maxTemporarySurfacePixels-6); got != want {
+		t.Fatalf("temporary pixels after scope cleanup = %d, want %d", got, want)
+	}
+}
+
+// Source: filter_primitive_background_input_region_test.go
+func TestFilterPrimitiveInputRegionBackdropInputsCoverFilterRegion(t *testing.T) {
+	current := image.Rect(2, 2, 3, 3)
+	filterRegion := image.Rect(0, 0, 12, 8)
+	named := map[string]image.Rectangle{
+		"small": image.Rect(5, 3, 7, 5),
+		"empty": image.Rectangle{},
+	}
+
+	tests := []struct {
+		name      string
+		primitive *svgNode
+	}{
+		{
+			name: "feBlend BackgroundAlpha plus named result",
+			primitive: &svgNode{name: "feBlend", attrs: map[string]string{
+				"in": "BackgroundAlpha", "in2": "small",
+			}},
+		},
+		{
+			name: "feComposite BackgroundImage plus empty named result",
+			primitive: &svgNode{name: "feComposite", attrs: map[string]string{
+				"in": "BackgroundImage", "in2": "empty",
+			}},
+			},
+		{
+			name: "feDisplacementMap BackgroundAlpha plus named result",
+			primitive: &svgNode{name: "feDisplacementMap", attrs: map[string]string{
+				"in": "small", "in2": "BackgroundAlpha",
+			}},
+		},
+		{
+			name: "feMerge BackgroundImage plus named result",
+			primitive: &svgNode{name: "feMerge", children: []*svgNode{
+				{name: "feMergeNode", attrs: map[string]string{"in": "small"}},
+				{name: "feMergeNode", attrs: map[string]string{"in": "BackgroundImage"}},
+			}},
+		},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			got := filterPrimitiveInputRegion(tc.primitive, current, filterRegion, named)
+			if got != filterRegion {
+				t.Fatalf("filterPrimitiveInputRegion() = %v, want full filter region %v", got, filterRegion)
+			}
+		})
+	}
+}
+
+func TestFilterPrimitiveInputRegionBackdropOnlyRemainsFullWhenNamedInputIsEmpty(t *testing.T) {
+	filterRegion := image.Rect(1, 2, 9, 7)
+	for _, input := range []string{"BackgroundImage", "BackgroundAlpha"} {
+		t.Run(input, func(t *testing.T) {
+			primitive := &svgNode{name: "feComposite", attrs: map[string]string{
+				"in": input, "in2": "empty",
+			}}
+			got := filterPrimitiveInputRegion(primitive, image.Rect(3, 3, 4, 4), filterRegion,
+				map[string]image.Rectangle{"empty": {}})
+			if got != filterRegion {
+				t.Fatalf("backdrop plus empty named input region = %v, want %v", got, filterRegion)
+			}
+		})
+	}
+}
+
+// Source: filter_primitive_empty_input_subregion_test.go
+func TestFilterPrimitiveInputRegionPreservesEmptyNamedResult(t *testing.T) {
+	current := image.Rect(1, 1, 5, 5)
+	filterRegion := image.Rect(0, 0, 8, 8)
+	got := filterPrimitiveInputRegion(&svgNode{name: "feOffset", attrs: map[string]string{"in": "empty"}}, current, filterRegion, map[string]image.Rectangle{"empty": {}})
+	if !got.Empty() { t.Fatalf("empty named input region = %v, want empty", got) }
+}
+
+func TestFilterPrimitiveInputRegionUnionsEmptyAndNonEmptyNamedResults(t *testing.T) {
+	current := image.Rect(1, 1, 5, 5)
+	filterRegion := image.Rect(0, 0, 8, 8)
+	named := map[string]image.Rectangle{"empty": {}, "visible": image.Rect(6, 2, 8, 4)}
+	primitive := &svgNode{name: "feBlend", attrs: map[string]string{"in": "empty", "in2": "visible"}}
+	got := filterPrimitiveInputRegion(primitive, current, filterRegion, named)
+	want := image.Rect(6, 2, 8, 4)
+	if got != want { t.Fatalf("union with empty named input = %v, want %v", got, want) }
+}
+
+// L2173: multi-input primitives must distinguish defined-empty operands
+// from missing operands, and union only the regions of their actual inputs.
+func TestFilterPrimitiveInputRegionAllEmptyAndMixedNamedOperands(t *testing.T) {
+	filterRegion := image.Rect(0, 0, 20, 16)
+	current := image.Rect(2, 3, 8, 9)
+	named := map[string]image.Rectangle{
+		"emptyA": {},
+		"emptyB": {},
+		"visible": image.Rect(11, 4, 15, 10),
+	}
+	cases := []struct {
+		name string
+		primitive *svgNode
+		want image.Rectangle
+	}{
+		{name: "blend both named operands empty", primitive: &svgNode{name: "feBlend", attrs: map[string]string{"in": "emptyA", "in2": "emptyB"}}, want: image.Rectangle{}},
+		{name: "composite both named operands empty", primitive: &svgNode{name: "feComposite", attrs: map[string]string{"in": "emptyA", "in2": "emptyB"}}, want: image.Rectangle{}},
+		{name: "displacement map both named operands empty", primitive: &svgNode{name: "feDisplacementMap", attrs: map[string]string{"in": "emptyA", "in2": "emptyB"}}, want: image.Rectangle{}},
+		{name: "blend empty primary and visible secondary", primitive: &svgNode{name: "feBlend", attrs: map[string]string{"in": "emptyA", "in2": "visible"}}, want: image.Rect(11, 4, 15, 10)},
+		{name: "composite visible primary and empty secondary", primitive: &svgNode{name: "feComposite", attrs: map[string]string{"in": "visible", "in2": "emptyB"}}, want: image.Rect(11, 4, 15, 10)},
+		{name: "displacement map empty primary and visible secondary", primitive: &svgNode{name: "feDisplacementMap", attrs: map[string]string{"in": "emptyA", "in2": "visible"}}, want: image.Rect(11, 4, 15, 10)},
+		{name: "omitted secondary defaults to source graphic", primitive: &svgNode{name: "feBlend", attrs: map[string]string{"in": "emptyA"}}, want: filterRegion},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			got := filterPrimitiveInputRegion(tc.primitive, current, filterRegion, named)
+			if got != tc.want {
+				t.Fatalf("filterPrimitiveInputRegion() = %v, want %v", got, tc.want)
+			}
+		})
+	}
+}
+
+func TestFilterPrimitiveInputRegionRetainsTransparentResultSubregion(t *testing.T) {
+	filterRegion := image.Rect(0, 0, 10, 8)
+	transparentButBounded := image.Rect(2, 3, 5, 6)
+	got := filterPrimitiveInputRegion(&svgNode{name: "feOffset", attrs: map[string]string{"in": "transparent"}}, image.Rect(7, 1, 9, 3), filterRegion, map[string]image.Rectangle{"transparent": transparentButBounded})
+	if got != transparentButBounded { t.Fatalf("transparent named result region = %v, want declared subregion %v", got, transparentButBounded) }
+}
+
+func TestFilterPrimitiveInputRegionUsesCurrentOnlyWhenNoInputResolves(t *testing.T) {
+	current := image.Rect(1, 2, 4, 6)
+	got := filterPrimitiveInputRegion(&svgNode{name: "feOffset"}, current, image.Rect(0, 0, 8, 8), nil)
+	if got != current { t.Fatalf("implicit current region = %v, want %v", got, current) }
+}
+
+// Source: filter_primitive_empty_result_partial_render_test.go
+func TestSVGFilterEmptyNamedResultPartialRegionDoesNotExpandToCurrent(t *testing.T) {
+	source := `<svg xmlns="http://www.w3.org/2000/svg" width="8" height="5">
+		<defs>
+			<filter id="empty-partial-result" filterUnits="userSpaceOnUse" x="0" y="0" width="8" height="5" primitiveUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+				<feFlood flood-color="blue" x="0" y="0" width="0" height="5" result="empty"/>
+				<feFlood flood-color="red" x="1" y="1" width="6" height="3" result="visible"/>
+				<feComposite in="empty" in2="empty" operator="arithmetic" k4="1" x="2"/>
+			</filter>
+		</defs>
+		<rect width="8" height="5" fill="white" filter="url(#empty-partial-result)"/>
+	</svg>`
+
+	img, err := Render([]byte(source), Options{Width: 8, Height: 5})
+	if err != nil {
+		t.Fatalf("Render() error = %v", err)
+	}
+	for y := 0; y < 5; y++ {
+		for x := 0; x < 8; x++ {
+			if got := img.RGBAAt(x, y); got.A != 0 {
+				t.Errorf("pixel after partial primitive referencing empty named result at (%d,%d) = %#v, want transparent", x, y, got)
+			}
+		}
+	}
+}
+
+// Source: filter_primitive_input_slot_dispatch_test.go
+func TestFilterPrimitiveInputSlotDispatchMatrix(t *testing.T) {
+	tests := []struct {
+		name       string
+		primary    bool
+		inputCount int
+	}{
+		{name: "feBlend", primary: true, inputCount: 2},
+		{name: "feColorMatrix", primary: true, inputCount: 1},
+		{name: "feComponentTransfer", primary: true, inputCount: 1},
+		{name: "feComposite", primary: true, inputCount: 2},
+		{name: "feConvolveMatrix", primary: true, inputCount: 1},
+		{name: "feDiffuseLighting", primary: true, inputCount: 1},
+		{name: "feDisplacementMap", primary: true, inputCount: 2},
+		{name: "feDropShadow", primary: true, inputCount: 1},
+		{name: "feFlood", primary: false, inputCount: 0},
+		{name: "feGaussianBlur", primary: true, inputCount: 1},
+		{name: "feImage", primary: false, inputCount: 0},
+		{name: "feMerge", primary: false, inputCount: 0},
+		{name: "feMorphology", primary: true, inputCount: 1},
+		{name: "feOffset", primary: true, inputCount: 1},
+		{name: "feSpecularLighting", primary: true, inputCount: 1},
+		{name: "feTile", primary: true, inputCount: 1},
+		{name: "feTurbulence", primary: false, inputCount: 0},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			primitive := &svgNode{name: tc.name, attrs: map[string]string{
+				"in": "primary-input", "in2": "secondary-input",
+			}}
+			if got := filterPrimitiveUsesPrimaryInput(primitive); got != tc.primary {
+				t.Fatalf("filterPrimitiveUsesPrimaryInput() = %v, want %v", got, tc.primary)
+			}
+			got := filterPrimitiveInputValues(primitive)
+			if len(got) != tc.inputCount {
+				t.Fatalf("filterPrimitiveInputValues() = %#v (len %d), want %d slots", got, len(got), tc.inputCount)
+			}
+			switch tc.inputCount {
+			case 0:
+				if len(got) != 0 {
+					t.Fatalf("input-independent primitive returned inputs %#v", got)
+				}
+			case 1:
+				if !reflect.DeepEqual(got, []string{"primary-input"}) {
+					t.Fatalf("single-input slots = %#v, want primary only", got)
+				}
+			case 2:
+				if !reflect.DeepEqual(got, []string{"primary-input", "secondary-input"}) {
+					t.Fatalf("dual-input slots = %#v, want primary and secondary", got)
+				}
+			}
+		})
+	}
+}
+
+func TestFilterPrimitiveInputSlotDispatchNilAndMergeChildren(t *testing.T) {
+	if filterPrimitiveInputValues(nil) != nil {
+		t.Fatal("nil primitive must not expose input slots")
+	}
+	if filterPrimitiveUsesPrimaryInput(nil) {
+		t.Fatal("nil primitive must not consume a primary input")
+	}
+	merge := &svgNode{name: "feMerge", children: []*svgNode{
+		{name: "title"},
+		{name: "feMergeNode", attrs: map[string]string{"in": "first"}},
+		{name: "feMergeNode", attrs: map[string]string{"in": "second"}},
+	}}
+	if got, want := filterPrimitiveInputValues(merge), []string{"first", "second"}; !reflect.DeepEqual(got, want) {
+		t.Fatalf("feMerge input slots = %#v, want %#v", got, want)
+	}
+}
+
+// Source: filter_primitive_merge_empty_input_render_test.go
+func TestSVGFilterMergeWithEmptyNamedInputKeepsNonEmptyInputRegion(t *testing.T) {
+	source := `<svg xmlns="http://www.w3.org/2000/svg" width="10" height="6">
+		<defs>
+			<filter id="merge-empty-and-visible" filterUnits="userSpaceOnUse" x="0" y="0" width="10" height="6" primitiveUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+				<feFlood flood-color="red" x="1" y="1" width="0" height="2" result="empty"/>
+				<feFlood flood-color="blue" x="7" y="2" width="2" height="2" result="visible"/>
+				<feMerge><feMergeNode in="empty"/><feMergeNode in="visible"/></feMerge>
+			</filter>
+		</defs>
+		<rect width="10" height="6" fill="white" filter="url(#merge-empty-and-visible)"/>
+	</svg>`
+
+	img, err := Render([]byte(source), Options{Width: 10, Height: 6})
+	if err != nil {
+		t.Fatalf("Render() error = %v", err)
+	}
+	for y := 0; y < 6; y++ {
+		for x := 0; x < 10; x++ {
+			got := img.RGBAAt(x, y)
+			inside := x >= 7 && x < 9 && y >= 2 && y < 4
+			if inside {
+				if got.B < 240 || got.R > 15 || got.G > 15 || got.A < 240 {
+					t.Errorf("visible merge input at (%d,%d) = %#v, want opaque blue", x, y, got)
+				}
+			} else if got.A != 0 {
+				t.Errorf("pixel outside non-empty merge input region at (%d,%d) = %#v, want transparent", x, y, got)
+			}
+		}
+	}
+}
+
+// Source: filter_primitive_merge_input_subregion_test.go
+func TestFilterPrimitiveInputRegionUnionsFeMergeNodeSubregions(t *testing.T) {
+	filterRegion := image.Rect(0, 0, 12, 8)
+	current := image.Rect(1, 1, 3, 3)
+	named := map[string]image.Rectangle{"left": image.Rect(2, 2, 4, 4), "right": image.Rect(8, 2, 10, 4)}
+	primitive := &svgNode{name: "feMerge", children: []*svgNode{
+		{name: "feMergeNode", attrs: map[string]string{"in": "left"}},
+		{name: "feMergeNode", attrs: map[string]string{"in": "right"}},
+	}}
+	got := filterPrimitiveInputRegion(primitive, current, filterRegion, named)
+	want := image.Rect(2, 2, 10, 4)
+	if got != want { t.Fatalf("feMerge input region = %v, want %v", got, want) }
+}
+
+func TestFilterPrimitiveInputRegionFeMergeKeepsEmptyNamedNode(t *testing.T) {
+	filterRegion := image.Rect(0, 0, 12, 8)
+	current := image.Rect(1, 1, 3, 3)
+	named := map[string]image.Rectangle{"empty": {}, "right": image.Rect(8, 2, 10, 4)}
+	primitive := &svgNode{name: "feMerge", children: []*svgNode{
+		{name: "feMergeNode", attrs: map[string]string{"in": "empty"}},
+		{name: "feMergeNode", attrs: map[string]string{"in": "right"}},
+	}}
+	got := filterPrimitiveInputRegion(primitive, current, filterRegion, named)
+	want := image.Rect(8, 2, 10, 4)
+	if got != want { t.Fatalf("feMerge with empty input region = %v, want %v", got, want) }
+}
+
+func TestFilterPrimitiveInputRegionFeMergeDefaultsOmittedNodeInputToCurrent(t *testing.T) {
+	filterRegion := image.Rect(0, 0, 12, 8)
+	current := image.Rect(1, 1, 3, 3)
+	named := map[string]image.Rectangle{"right": image.Rect(8, 2, 10, 4)}
+	primitive := &svgNode{name: "feMerge", children: []*svgNode{
+		{name: "feMergeNode", attrs: map[string]string{"in": "right"}},
+		{name: "feMergeNode"},
+	}}
+	got := filterPrimitiveInputRegion(primitive, current, filterRegion, named)
+	want := current.Union(named["right"])
+	if got != want { t.Fatalf("feMerge implicit current input region = %v, want %v", got, want) }
+}
+
+func TestFilterPrimitiveInputRegionFeMergeWithoutReferencedNodesUsesFilterRegion(t *testing.T) {
+	filterRegion := image.Rect(0, 0, 12, 8)
+	current := image.Rect(1, 1, 3, 3)
+	cases := []struct {
+		name string
+		children []*svgNode
+	}{
+		{name: "no children"},
+		{name: "descriptive children only", children: []*svgNode{
+			{name: "title"}, {name: "desc"}, {name: "metadata"},
+		}},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			primitive := &svgNode{name: "feMerge", children: tc.children}
+			got := filterPrimitiveInputRegion(primitive, current, filterRegion, nil)
+			if got != filterRegion {
+				t.Fatalf("feMerge without referenced inputs region = %v, want full filter region %v", got, filterRegion)
+			}
+		})
+	}
+}
+
+// Source: filter_primitive_merge_subregion_render_test.go
+func TestSVGFilterMergeOutputPreservesUnionOfNamedInputSubregions(t *testing.T) {
+	source := `<svg xmlns="http://www.w3.org/2000/svg" width="10" height="6">
+		<defs>
+			<filter id="merge-union" filterUnits="userSpaceOnUse" x="0" y="0" width="10" height="6" primitiveUnits="userSpaceOnUse">
+				<feFlood flood-color="red" x="1" y="1" width="2" height="2" result="left"/>
+				<feFlood flood-color="blue" x="7" y="1" width="2" height="2" result="right"/>
+				<feMerge><feMergeNode in="left"/><feMergeNode in="right"/></feMerge>
+			</filter>
+		</defs>
+		<rect width="10" height="6" fill="white" filter="url(#merge-union)"/>
+	</svg>`
+
+	img, err := Render([]byte(source), Options{Width: 10, Height: 6})
+	if err != nil { t.Fatalf("Render() error = %v", err) }
+	for y := 0; y < 6; y++ {
+		for x := 0; x < 10; x++ {
+			got := img.RGBAAt(x, y)
+			switch {
+			case y >= 1 && y < 3 && x >= 1 && x < 3:
+				if got.R < 240 || got.G > 15 || got.B > 15 || got.A < 240 { t.Errorf("left merge input at (%d,%d) = %#v, want opaque red", x, y, got) }
+			case y >= 1 && y < 3 && x >= 7 && x < 9:
+				if got.B < 240 || got.R > 15 || got.G > 15 || got.A < 240 { t.Errorf("right merge input at (%d,%d) = %#v, want opaque blue", x, y, got) }
+			default:
+				if got.A != 0 { t.Errorf("pixel outside merge input union at (%d,%d) = %#v, want transparent", x, y, got) }
+			}
+		}
+	}
+}
+
+// Source: filter_primitive_multi_input_region_test.go
+func TestFilterPrimitiveInputRegionMultiInputUnion(t *testing.T) {
+	current := image.Rect(1, 2, 4, 5)
+	first := image.Rect(6, 1, 8, 3)
+	second := image.Rect(2, 7, 5, 9)
+	filterRegion := image.Rect(0, 0, 10, 10)
+	named := map[string]image.Rectangle{"first": first, "second": second}
+
+	tests := []struct {
+		name string
+		primitive *svgNode
+		want image.Rectangle
+	}{
+		{
+			name: "blend omitted in includes current and in2",
+			primitive: &svgNode{name: "feBlend", attrs: map[string]string{"in2": "first"}},
+			want: current.Union(first),
+		},
+		{
+			name: "composite explicit inputs union",
+			primitive: &svgNode{name: "feComposite", attrs: map[string]string{"in": "first", "in2": "second"}},
+			want: first.Union(second),
+		},
+		{
+			name: "displacement omitted in includes current and map",
+			primitive: &svgNode{name: "feDisplacementMap", attrs: map[string]string{"in2": "second"}},
+			want: current.Union(second),
+		},
+		{
+			name: "single input ignores irrelevant in2",
+			primitive: &svgNode{name: "feGaussianBlur", attrs: map[string]string{"in2": "first"}},
+			want: current,
+		},
+		{
+			name: "empty named input does not widen union",
+			primitive: &svgNode{name: "feBlend", attrs: map[string]string{"in": "empty", "in2": "first"}},
+			want: first,
+		},
+		{
+			name: "union is clipped to filter region",
+			primitive: &svgNode{name: "feComposite", attrs: map[string]string{"in": "first", "in2": "second"}},
+			want: first.Union(second).Intersect(filterRegion),
+		},
+	}
+	named["empty"] = image.Rectangle{}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got := filterPrimitiveInputRegion(tt.primitive, current, filterRegion, named)
+			if got != tt.want {
+				t.Fatalf("filterPrimitiveInputRegion() = %v, want %v", got, tt.want)
+			}
+		})
+	}
+}
+
+func TestFilterPrimitiveInputRegionMultiInputUnknownNamedInput(t *testing.T) {
+	current := image.Rect(1, 1, 3, 3)
+	filterRegion := image.Rect(0, 0, 8, 8)
+	primitive := &svgNode{name: "feBlend", attrs: map[string]string{"in2": "missing"}}
+	if got, want := filterPrimitiveInputRegion(primitive, current, filterRegion, nil), current; got != want {
+		t.Fatalf("unknown in2 fallback region = %v, want current input region %v", got, want)
+	}
+}
+
+// Source: filter_primitive_object_bbox_out_of_range_transform_test.go
+// Out-of-range objectBoundingBox primitive coordinates must be transformed
+// together with the target element. The matrix cases use exact quarter-turn
+// and skew coefficients so the expected outward-rounded bounds are stable.
+func TestSVGFilterPrimitiveObjectBoundingBoxOutOfRangeUnderTargetTransforms(t *testing.T) {
+	tests := []struct {
+		name      string
+		transform string
+		want      image.Rectangle
+	}{
+		{
+			name:      "quarter turn",
+			transform: "matrix(0 1 -1 0 100 0)",
+			want:      image.Rect(50, 0, 90, 60),
+		},
+		{
+			name:      "skew",
+			transform: "matrix(1 0 0.5 1 0 0)",
+			want:      image.Rect(5, 10, 85, 50),
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			target := &svgNode{
+				name: "rect",
+				attrs: map[string]string{
+					"x": "10", "y": "20", "width": "40", "height": "20",
+					"transform": tt.transform,
+				},
+			}
+			filter := &svgNode{
+				name:  "filter",
+				attrs: map[string]string{"primitiveUnits": "objectBoundingBox"},
+			}
+			primitive := &svgNode{
+				name: "feImage",
+				attrs: map[string]string{
+					"x": "-25%", "y": "-50%", "width": "150%", "height": "200%",
+				},
+			}
+			viewport := image.Rect(0, 0, 120, 100)
+			got, err := svgFilterPrimitiveRegion(
+				viewport, viewport, viewport,
+				target, filter, primitive, identity(), nil, 120, 100,
+			)
+			if err != nil {
+				t.Fatalf("svgFilterPrimitiveRegion() error = %v", err)
+			}
+			if got != tt.want {
+				t.Fatalf("primitive region = %v, want %v", got, tt.want)
+			}
+		})
+	}
+}
+
+
+// When only x is explicit, y/width/height inherit the input subregion after
+// mapping its device-space corners back through the target and object-box
+// transforms. The inherited rectangle may extend beyond the target box.
+func TestSVGFilterPrimitiveObjectBoundingBoxPartialDefaultsUnderRotation(t *testing.T) {
+	target := &svgNode{
+		name: "rect",
+		attrs: map[string]string{
+			"x": "10", "y": "20", "width": "40", "height": "20",
+			"transform": "matrix(0 1 -1 0 100 0)",
+		},
+	}
+	filter := &svgNode{
+		name:  "filter",
+		attrs: map[string]string{"primitiveUnits": "objectBoundingBox"},
+	}
+	primitive := &svgNode{
+		name:  "feOffset",
+		attrs: map[string]string{"x": "25%"},
+	}
+	viewport := image.Rect(0, 0, 120, 100)
+	// This device-space input region inverse-maps to normalized object-box
+	// bounds [0,0.5] x [0.5,2.5], extending beyond the target's bottom edge.
+	inputRegion := image.Rect(30, 10, 70, 30)
+	got, err := svgFilterPrimitiveRegion(
+		viewport, viewport, inputRegion,
+		target, filter, primitive, identity(), nil, 120, 100,
+	)
+	if err != nil {
+		t.Fatalf("svgFilterPrimitiveRegion() error = %v", err)
+	}
+	want := image.Rect(30, 20, 70, 40)
+	if got != want {
+		t.Fatalf("partial primitive region = %v, want %v", got, want)
+	}
+}
+
+// Source: filter_primitive_object_bbox_partial_render_test.go
+func TestSVGFilterObjectBoundingBoxPartialDefaultsRenderWithTargetTransform(t *testing.T) {
+	source := `<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12">
+		<defs>
+			<filter id="object-box-partial-region" filterUnits="userSpaceOnUse" x="-10" y="-10" width="30" height="30" primitiveUnits="objectBoundingBox" color-interpolation-filters="sRGB">
+				<feFlood flood-color="red" x="0" y="0" width="1" height="1" result="small"/>
+				<feOffset in="small" dx="0" dy="0" x="50%"/>
+			</filter>
+		</defs>
+		<rect x="1" y="1" width="4" height="2" transform="scale(2 3)" fill="white" filter="url(#object-box-partial-region)"/>
+	</svg>`
+	img, err := Render([]byte(source), Options{Width: 12, Height: 12})
+	if err != nil {
+		t.Fatalf("Render() error = %v", err)
+	}
+	for y := 0; y < 12; y++ {
+		for x := 0; x < 12; x++ {
+			got := img.RGBAAt(x, y)
+			if x >= 6 && x < 10 && y >= 3 && y < 9 {
+				if got.R < 240 || got.G > 15 || got.B > 15 || got.A < 240 {
+					t.Errorf("pixel at (%d,%d) = %#v, want opaque red", x, y, got)
+				}
+			} else if got.A != 0 {
+				t.Errorf("pixel outside objectBoundingBox partial region at (%d,%d) = %#v, want transparent", x, y, got)
+			}
+		}
+	}
+}
+
+// Source: filter_primitive_partial_region_safety_test.go
+func TestSVGFilterPartialPrimitiveRejectsNonInvertibleExtremeTransform(t *testing.T) {
+	target := &svgNode{name: "rect", attrs: map[string]string{"x": "0", "y": "0", "width": "10", "height": "10"}}
+	filter := &svgNode{name: "filter", attrs: map[string]string{"primitiveUnits": "userSpaceOnUse"}}
+	primitive := &svgNode{name: "feOffset", attrs: map[string]string{"x": "1"}}
+	extreme := matrix{a: 1e308, d: 1e308}
+	_, err := svgFilterPrimitiveRegion(
+		image.Rect(0, 0, 100, 100),
+		image.Rect(0, 0, 100, 100),
+		image.Rect(1, 1, 3, 3),
+		target, filter, primitive, extreme, nil, 100, 100,
+	)
+	if err == nil {
+		t.Fatal("expected extreme transform with omitted primitive dimensions to be rejected")
+	}
+	if !errors.Is(err, ErrUnsupportedTransform) && err.Error() != "cannot map filter input subregion through a non-invertible primitive transform" {
+		t.Fatalf("unexpected error for extreme transform: %v", err)
+	}
+}
+
+func TestSVGFilterPartialPrimitiveRejectsOverflowingTransformComposition(t *testing.T) {
+	target := &svgNode{name: "rect", attrs: map[string]string{
+		"x": "0", "y": "0", "width": "10", "height": "10", "transform": "scale(2)",
+	}}
+	filter := &svgNode{name: "filter", attrs: map[string]string{"primitiveUnits": "userSpaceOnUse"}}
+	primitive := &svgNode{name: "feOffset", attrs: map[string]string{"x": "1"}}
+	extreme := matrix{a: 1e308, d: 1}
+	_, err := svgFilterPrimitiveRegion(
+		image.Rect(0, 0, 100, 100),
+		image.Rect(0, 0, 100, 100),
+		image.Rect(1, 1, 3, 3),
+		target, filter, primitive, extreme, nil, 100, 100,
+	)
+	if err == nil {
+		t.Fatal("expected overflowing target/viewport transform composition to be rejected")
+	}
+	if !errors.Is(err, ErrUnsupportedTransform) {
+		t.Fatalf("composition error = %v, want ErrUnsupportedTransform", err)
+	}
+}
+
+func TestSVGFilterPartialPrimitiveValidRenderAfterInvalidTransform(t *testing.T) {
+	invalid := `<svg xmlns="http://www.w3.org/2000/svg" width="4" height="4">
+		<defs>
+			<filter id="invalid-partial-transform" filterUnits="userSpaceOnUse" x="0" y="0" width="4" height="4" primitiveUnits="userSpaceOnUse">
+				<feFlood flood-color="red" result="input"/>
+				<feOffset in="input" x="1"/>
+			</filter>
+		</defs>
+		<rect width="4" height="4" transform="matrix(1e308 0 0 1e308 0 0)" filter="url(#invalid-partial-transform)"/>
+	</svg>`
+	if _, err := Render([]byte(invalid), Options{Width: 4, Height: 4}); err == nil {
+		t.Fatal("expected invalid extreme transform render to fail")
+	}
+
+	valid := `<svg xmlns="http://www.w3.org/2000/svg" width="2" height="2">
+		<rect width="2" height="2" fill="red"/>
+	</svg>`
+	img, err := Render([]byte(valid), Options{Width: 2, Height: 2})
+	if err != nil {
+		t.Fatalf("valid Render() after invalid transform = %v", err)
+	}
+	if got := img.RGBAAt(0, 0); got.R < 240 || got.G > 15 || got.B > 15 || got.A < 240 {
+		t.Fatalf("valid render pixel = %#v, want opaque red", got)
+	}
+}
+
+
+func TestSVGFilterPartialPrimitiveRejectsOverflowingInverseMappedCorner(t *testing.T) {
+	target := &svgNode{name: "rect", attrs: map[string]string{"width": "10", "height": "10"}}
+	filter := &svgNode{name: "filter", attrs: map[string]string{"primitiveUnits": "userSpaceOnUse"}}
+	primitive := &svgNode{name: "feOffset", attrs: map[string]string{"x": "0"}}
+
+	// The affine inverse is finite, but mapping the right-hand input-region
+	// corners overflows. Reject before deriving omitted y/width/height.
+	extreme := matrix{a: 1e-308, d: 1}
+	_, err := svgFilterPrimitiveRegion(
+		image.Rect(0, 0, 100, 100),
+		image.Rect(0, 0, 100, 100),
+		image.Rect(2, 1, 3, 2),
+		target, filter, primitive, extreme, nil, 100, 100,
+	)
+	if err == nil {
+		t.Fatal("expected overflowing inverse-mapped input corner to be rejected")
+	}
+	if err.Error() != "non-finite filter input subregion inverse transform" {
+		t.Fatalf("inverse-mapped corner error = %v, want non-finite inverse-transform error", err)
+	}
+}
+
+func TestSVGFilterPartialPrimitiveRejectsOverflowingTransformedBounds(t *testing.T) {
+	target := &svgNode{name: "rect", attrs: map[string]string{"width": "10", "height": "10"}}
+	filter := &svgNode{name: "filter", attrs: map[string]string{"primitiveUnits": "userSpaceOnUse"}}
+	primitive := &svgNode{name: "feOffset", attrs: map[string]string{
+		"x": "1e308", "width": "1e308",
+	}}
+
+	// Both explicit values are finite, but x+width overflows. y/height remain
+	// omitted so the partial-default path is exercised as well.
+	_, err := svgFilterPrimitiveRegion(
+		image.Rect(0, 0, 100, 100),
+		image.Rect(0, 0, 100, 100),
+		image.Rect(1, 1, 3, 3),
+		target, filter, primitive, identity(), nil, 100, 100,
+	)
+	if err == nil {
+		t.Fatal("expected overflowing transformed primitive bounds to be rejected")
+	}
+	if err.Error() != "non-finite SVG filter primitive region" {
+		t.Fatalf("transformed primitive bounds error = %v, want non-finite region error", err)
+	}
+}
+
+
+func TestSVGFilterPrimitiveRegionRoundsFractionalDeviceBoundsOutward(t *testing.T) {
+	target := &svgNode{name: "rect", attrs: map[string]string{
+		"x": "0", "y": "0", "width": "8", "height": "8",
+	}}
+	filter := &svgNode{name: "filter", attrs: map[string]string{
+		"primitiveUnits": "userSpaceOnUse",
+	}}
+	tests := []struct {
+		name string
+		attrs map[string]string
+		want image.Rectangle
+	}{
+		{
+			name: "fractional interior edges",
+			attrs: map[string]string{"x": "1.25", "y": "2.5", "width": "2.5", "height": "1.25"},
+			want: image.Rect(1, 2, 4, 4),
+		},
+		{
+			name: "negative left edge clipped to filter region",
+			attrs: map[string]string{"x": "-1.25", "y": "1.2", "width": "3", "height": "2"},
+			want: image.Rect(0, 1, 2, 4),
+		},
+		{
+			name: "right edge clipped to filter region",
+			attrs: map[string]string{"x": "6.5", "y": "1", "width": "3", "height": "2"},
+			want: image.Rect(6, 1, 8, 3),
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			primitive := &svgNode{name: "feFlood", attrs: tt.attrs}
+			got, err := svgFilterPrimitiveRegion(
+				image.Rect(0, 0, 8, 8),
+				image.Rect(0, 0, 8, 8),
+				image.Rect(0, 0, 8, 8),
+				target, filter, primitive, identity(), nil, 8, 8,
+			)
+			if err != nil {
+				t.Fatalf("svgFilterPrimitiveRegion() error = %v", err)
+			}
+			if got != tt.want {
+				t.Fatalf("primitive region = %v, want %v", got, tt.want)
+			}
+		})
+	}
+}
+
+// Source: filter_primitive_partial_subregion_render_test.go
+func TestSVGFilterPartialPrimitiveRegionInheritsNamedInputSubregion(t *testing.T) {
+	source := `<svg xmlns="http://www.w3.org/2000/svg" width="8" height="6">
+		<defs>
+			<filter id="chain" filterUnits="userSpaceOnUse" x="0" y="0" width="8" height="6" primitiveUnits="userSpaceOnUse">
+				<feFlood flood-color="red" x="1" y="1" width="2" height="2" result="small"/>
+				<feOffset in="small" dx="2" x="3"/>
+			</filter>
+		</defs>
+		<rect width="8" height="6" fill="blue" filter="url(#chain)"/>
+	</svg>`
+
+	img, err := Render([]byte(source), Options{Width: 8, Height: 6})
+	if err != nil {
+		t.Fatalf("Render() error = %v", err)
+	}
+	for y := 0; y < 6; y++ {
+		for x := 0; x < 8; x++ {
+			got := img.RGBAAt(x, y)
+			inside := x >= 3 && x < 5 && y >= 1 && y < 3
+			if inside {
+				if got.R < 240 || got.G > 15 || got.B > 15 || got.A < 240 {
+					t.Errorf("pixel inside inherited primitive region at (%d,%d) = %#v, want opaque red", x, y, got)
+				}
+			} else if got.A != 0 {
+				t.Errorf("pixel outside inherited primitive region at (%d,%d) = %#v, want transparent", x, y, got)
+			}
+		}
+	}
+}
+
+// Source: filter_primitive_partial_subregion_test.go
+func TestFilterPrimitiveDefaultBoundsFromFloatPreservesFractionalCorners(t *testing.T) {
+	region := floatBounds{minX: 20.25, minY: 30.5, maxX: 60.75, maxY: 70.25, valid: true}
+	got, err := filterPrimitiveDefaultBoundsFromFloat(region, matrix{a: 2, d: 4, e: 10, f: 10})
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := floatBounds{minX: 5.125, minY: 5.125, maxX: 25.375, maxY: 15.0625, valid: true}
+	if got != want {
+		t.Fatalf("fractional default bounds = %#v, want %#v", got, want)
+	}
+}
+
+func TestFilterPrimitiveDefaultBoundsFromFloatRejectsInvalidBounds(t *testing.T) {
+	for _, region := range []floatBounds{
+		{minX: 1, minY: 2, maxX: 3, maxY: 4},
+		{minX: 1, minY: 2, maxX: math.Inf(1), maxY: 4, valid: true},
+		{minX: 3, minY: 2, maxX: 1, maxY: 4, valid: true},
+	} {
+		if _, err := filterPrimitiveDefaultBoundsFromFloat(region, matrix{a: 1, d: 1}); err == nil {
+			t.Errorf("expected invalid bounds error for %#v", region)
+		}
+	}
+}
+
+
+func TestFilterPrimitiveInputFloatRegionPreservesFractionalInputs(t *testing.T) {
+	filter := floatBounds{minX: 0.25, minY: 0.5, maxX: 100.75, maxY: 80.5, valid: true}
+	current := floatBounds{minX: 10.25, minY: 11.5, maxX: 30.75, maxY: 31.5, valid: true}
+	named := map[string]floatBounds{
+		"prior": {minX: 40.125, minY: 5.25, maxX: 60.875, maxY: 25.75, valid: true},
+	}
+	got := filterPrimitiveInputFloatRegion(&svgNode{name: "feOffset", attrs: map[string]string{"in": "prior"}}, current, filter, named)
+	if got != named["prior"] {
+		t.Fatalf("named float input region = %#v, want %#v", got, named["prior"])
+	}
+}
+
+func TestFilterPrimitiveInputFloatRegionMergesAndClipsInputs(t *testing.T) {
+	filter := floatBounds{minX: 0.5, minY: 0.25, maxX: 50.5, maxY: 40.75, valid: true}
+	current := floatBounds{minX: 2.25, minY: 3.5, maxX: 20.75, maxY: 25.5, valid: true}
+	named := map[string]floatBounds{
+		"right": {minX: 35.25, minY: 10.125, maxX: 60.75, maxY: 30.5, valid: true},
+	}
+	primitive := &svgNode{name: "feBlend", attrs: map[string]string{"in": "CURRENT", "in2": "right"}}
+	got := filterPrimitiveInputFloatRegion(primitive, current, filter, named)
+	want := floatBounds{minX: 2.25, minY: 3.5, maxX: 50.5, maxY: 30.5, valid: true}
+	if got != want {
+		t.Fatalf("merged float input region = %#v, want %#v", got, want)
+	}
+}
+
+func TestFilterPrimitiveInputFloatRegionPreservesEmptyNamedResult(t *testing.T) {
+	filter := floatBounds{minX: 0, minY: 0, maxX: 100, maxY: 100, valid: true}
+	current := floatBounds{minX: 10, minY: 10, maxX: 30, maxY: 30, valid: true}
+	primitive := &svgNode{name: "feOffset", attrs: map[string]string{"in": "empty"}}
+	got := filterPrimitiveInputFloatRegion(primitive, current, filter, map[string]floatBounds{"empty": {}})
+	if got.valid {
+		t.Fatalf("empty named result widened to %#v", got)
+	}
+}
+
+func TestFilterPrimitiveInputFloatRegionDefaultsAndBuiltins(t *testing.T) {
+	filter := floatBounds{minX: 0.25, minY: 0.5, maxX: 100.75, maxY: 80.5, valid: true}
+	current := floatBounds{minX: 10.25, minY: 11.5, maxX: 30.75, maxY: 31.5, valid: true}
+	for _, primitive := range []*svgNode{
+		{name: "feOffset", attrs: map[string]string{}},
+		{name: "feOffset", attrs: map[string]string{"in": "forward"}},
+		{name: "feOffset", attrs: map[string]string{"in": "SourceAlpha"}},
+		{name: "feFlood", attrs: map[string]string{"in": "CURRENT"}},
+	} {
+		got := filterPrimitiveInputFloatRegion(primitive, current, filter, nil)
+		want := current
+		if primitive.name == "feFlood" || primitive.attrs["in"] == "SourceAlpha" {
+			want = filter
+		}
+		if got != want {
+			t.Errorf("%s input region = %#v, want %#v", primitive.name, got, want)
+		}
+	}
+}
+
+func TestFilterPrimitiveDefaultBoundsMapsAxisAlignedInput(t *testing.T) {
+	got, err := filterPrimitiveDefaultBounds(image.Rect(20, 30, 60, 70), matrix{a: 2, d: 4, e: 10, f: 10})
+	if err != nil { t.Fatal(err) }
+	want := floatBounds{minX: 5, minY: 5, maxX: 25, maxY: 15, valid: true}
+	if got != want { t.Fatalf("default bounds = %#v, want %#v", got, want) }
+}
+
+func TestFilterPrimitiveDefaultBoundsMapsRotatedInputCorners(t *testing.T) {
+	transform := matrix{a: 0, b: 1, c: -1, d: 0, e: 100, f: 0}
+	got, err := filterPrimitiveDefaultBounds(image.Rect(70, 10, 90, 30), transform)
+	if err != nil { t.Fatal(err) }
+	want := floatBounds{minX: 10, minY: 10, maxX: 30, maxY: 30, valid: true}
+	if got != want { t.Fatalf("rotated default bounds = %#v, want %#v", got, want) }
+}
+
+func TestFilterPrimitiveDefaultBoundsMapsSkewedInputCorners(t *testing.T) {
+	transform := matrix{a: 1, b: 0, c: 1, d: 1}
+	got, err := filterPrimitiveDefaultBounds(image.Rect(10, 10, 30, 30), transform)
+	if err != nil { t.Fatal(err) }
+	want := floatBounds{minX: -20, minY: 10, maxX: 20, maxY: 30, valid: true}
+	if got != want { t.Fatalf("skewed default bounds = %#v, want %#v", got, want) }
+}
+
+func TestFilterPrimitiveDefaultBoundsRejectsNonInvertibleTransform(t *testing.T) {
+	_, err := filterPrimitiveDefaultBounds(image.Rect(1, 2, 3, 4), matrix{a: 1, d: 0})
+	if err == nil { t.Fatal("expected non-invertible transform error") }
+}
+
+func TestSVGFilterPrimitivePartialAttributesDefaultFromInputSubregion(t *testing.T) {
+	target := &svgNode{name: "rect", attrs: map[string]string{"x":"0", "y":"0", "width":"100", "height":"100"}}
+	filter := &svgNode{name: "filter", attrs: map[string]string{"primitiveUnits":"userSpaceOnUse"}}
+	primitive := &svgNode{name: "feOffset", attrs: map[string]string{"x":"50"}}
+	got, err := svgFilterPrimitiveRegion(
+		image.Rect(0,0,120,120), image.Rect(0,0,120,120), image.Rect(20,30,60,70),
+		target, filter, primitive, identity(), nil, 120, 120,
+	)
+	if err != nil { t.Fatal(err) }
+	// Explicit x replaces only x. y/width/height are inherited from the
+	// input region (30, 40, 40), then clipped by the filter region.
+	want := image.Rect(50,30,90,70)
+	if got != want { t.Fatalf("partial primitive region = %v, want %v", got, want) }
+}
+
+func TestSVGFilterPrimitiveObjectBoundingBoxPartialDefaultsComposeRotatedNonUniformTransform(t *testing.T) {
+	target := &svgNode{name: "rect", attrs: map[string]string{
+		"x": "10", "y": "20", "width": "40", "height": "20",
+	}}
+	filter := &svgNode{name: "filter", attrs: map[string]string{
+		"primitiveUnits": "objectBoundingBox",
+	}}
+	primitive := &svgNode{name: "feOffset", attrs: map[string]string{
+		"x": "25%",
+	}}
+	// The transform maps normalized bbox (u,v) to device coordinates
+	// (20-60v, 25+80u): a quarter-turn with non-uniform scaling.
+	transform := matrix{a: 0, b: 2, c: -3, d: 0, e: 80, f: 5}
+	viewport := image.Rect(-100, -100, 200, 200)
+	got, err := svgFilterPrimitiveRegion(
+		viewport, viewport, image.Rect(-40, 25, 20, 105),
+		target, filter, primitive, transform, nil, 300, 300,
+	)
+	if err != nil {
+		t.Fatalf("svgFilterPrimitiveRegion() failed: %v", err)
+	}
+	// Explicit x replaces only x; the remaining dimensions inherit the
+	// inverse-mapped input bounds before the bbox and outer transforms.
+	want := image.Rect(-40, 45, 20, 105)
+	if got != want {
+		t.Fatalf("rotated non-uniform objectBoundingBox region = %v, want %v", got, want)
+	}
+}
+
+func TestSVGFilterPrimitiveObjectBoundingBoxPartialDefaultsUseNormalizedInputBounds(t *testing.T) {
+	target := &svgNode{name:"rect", attrs:map[string]string{"x":"10","y":"20","width":"40","height":"20"}}
+	filter := &svgNode{name:"filter", attrs:map[string]string{"primitiveUnits":"objectBoundingBox"}}
+	primitive := &svgNode{name:"feOffset", attrs:map[string]string{"x":"25%"}}
+	// The object-box transform maps normalized coordinates into this target.
+	got, err := svgFilterPrimitiveRegion(
+		image.Rect(0,0,100,100), image.Rect(0,0,100,100), image.Rect(20,25,40,35),
+		target, filter, primitive, identity(), nil, 100, 100,
+	)
+	if err != nil { t.Fatal(err) }
+	want := image.Rect(20,25,40,35)
+	if got != want { t.Fatalf("objectBoundingBox partial region = %v, want %v", got, want) }
+}
+
+// Source: filter_primitive_partial_transform_render_test.go
+func TestSVGFilterPartialPrimitiveDefaultsRenderThroughTransforms(t *testing.T) {
+	tests := []struct {
+		name string
+		transform string
+		want map[[2]int]bool
+	}{
+		{
+			name: "rotation",
+			transform: "translate(6 0) rotate(90)",
+			want: map[[2]int]bool{{3, 2}: true, {4, 2}: true},
+		},
+		{
+			name: "skew",
+			transform: "skewX(45)",
+			want: map[[2]int]bool{{3, 1}: true, {4, 1}: true, {5, 1}: true, {3, 2}: true, {4, 2}: true, {5, 2}: true},
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			source := `<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12">
+				<defs>
+					<filter id="transformed-partial-region" filterUnits="userSpaceOnUse" x="-10" y="-10" width="30" height="30" primitiveUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+						<feFlood flood-color="red" x="1" y="1" width="2" height="2" result="small"/>
+						<feOffset in="small" dx="0" dy="0" x="2"/>
+					</filter>
+				</defs>
+				<rect x="0" y="0" width="10" height="10" transform="` + tt.transform + `" fill="white" filter="url(#transformed-partial-region)"/>
+			</svg>`
+			img, err := Render([]byte(source), Options{Width: 12, Height: 12})
+			if err != nil {
+				t.Fatalf("Render() error = %v", err)
+			}
+			for y := 0; y < 12; y++ {
+				for x := 0; x < 12; x++ {
+					got := img.RGBAAt(x, y)
+					if tt.want[[2]int{x, y}] {
+						if got.R < 240 || got.G > 15 || got.B > 15 || got.A < 240 {
+							t.Errorf("pixel at (%d,%d) = %#v, want opaque red", x, y, got)
+						}
+					} else if got.A != 0 {
+						t.Errorf("pixel outside transformed partial primitive region at (%d,%d) = %#v, want transparent", x, y, got)
+					}
+				}
+			}
+		})
+	}
+}
+
+// Source: filter_primitive_partial_transform_test.go
+func TestSVGFilterPartialPrimitiveDefaultsMapThroughRotation(t *testing.T) {
+	target := &svgNode{name: "rect", attrs: map[string]string{"x": "0", "y": "0", "width": "10", "height": "10"}}
+	filter := &svgNode{name: "filter", attrs: map[string]string{"primitiveUnits": "userSpaceOnUse"}}
+	primitive := &svgNode{name: "feOffset", attrs: map[string]string{"x": "0"}}
+	rotation := matrix{a: 0, b: 1, c: -1, d: 0}
+	got, err := svgFilterPrimitiveRegion(image.Rect(-100, -100, 100, 100), image.Rect(-100, -100, 100, 100), image.Rect(-30, 10, -10, 30), target, filter, primitive, rotation, nil, 100, 100)
+	if err != nil { t.Fatal(err) }
+	want := image.Rect(-30, 0, -10, 20)
+	if got != want { t.Fatalf("rotated partial primitive region = %v, want %v", got, want) }
+}
+
+func TestSVGFilterPartialPrimitiveDefaultsMapThroughSkew(t *testing.T) {
+	target := &svgNode{name: "rect", attrs: map[string]string{"x": "0", "y": "0", "width": "10", "height": "10"}}
+	filter := &svgNode{name: "filter", attrs: map[string]string{"primitiveUnits": "userSpaceOnUse"}}
+	primitive := &svgNode{name: "feOffset", attrs: map[string]string{"x": "0"}}
+	skew := matrix{a: 1, b: 0, c: 1, d: 1}
+	got, err := svgFilterPrimitiveRegion(image.Rect(-100, -100, 100, 100), image.Rect(-100, -100, 100, 100), image.Rect(20, 10, 60, 30), target, filter, primitive, skew, nil, 100, 100)
+	if err != nil { t.Fatal(err) }
+	want := image.Rect(10, 10, 90, 30)
+	if got != want { t.Fatalf("skewed partial primitive region = %v, want %v", got, want) }
+}
+
+func TestSVGFilterObjectBoundingBoxPartialDefaultsMapThroughNonUniformTargetTransform(t *testing.T) {
+	target := &svgNode{name: "rect", attrs: map[string]string{"x": "10", "y": "20", "width": "40", "height": "20"}}
+	filter := &svgNode{name: "filter", attrs: map[string]string{"primitiveUnits": "objectBoundingBox"}}
+	primitive := &svgNode{name: "feOffset", attrs: map[string]string{"x": "50%"}}
+	nonUniformScale := matrix{a: 2, d: 3}
+	got, err := svgFilterPrimitiveRegion(image.Rect(0, 0, 120, 140), image.Rect(0, 0, 120, 140), image.Rect(40, 75, 80, 105), target, filter, primitive, nonUniformScale, nil, 120, 140)
+	if err != nil { t.Fatal(err) }
+	want := image.Rect(60, 75, 100, 105)
+	if got != want { t.Fatalf("objectBoundingBox partial primitive region = %v, want %v", got, want) }
+}
+
+// Source: filter_primitive_partial_union_render_test.go
+func TestSVGFilterPartialBlendRegionInheritsUnionOfNamedInputs(t *testing.T) {
+	source := `<svg xmlns="http://www.w3.org/2000/svg" width="8" height="6">
+		<defs>
+			<filter id="partial-blend" filterUnits="userSpaceOnUse" x="0" y="0" width="8" height="6" primitiveUnits="userSpaceOnUse">
+				<feFlood flood-color="red" x="1" y="1" width="2" height="2" result="left"/>
+				<feFlood flood-color="blue" x="6" y="1" width="2" height="2" result="right"/>
+				<feBlend in="left" in2="right" x="0"/>
+			</filter>
+		</defs>
+		<rect width="8" height="6" fill="white" filter="url(#partial-blend)"/>
+	</svg>`
+
+	img, err := Render([]byte(source), Options{Width: 8, Height: 6})
+	if err != nil { t.Fatalf("Render() error = %v", err) }
+	for y := 0; y < 6; y++ {
+		for x := 0; x < 8; x++ {
+			got := img.RGBAAt(x, y)
+			switch {
+			case y >= 1 && y < 3 && x >= 1 && x < 3:
+				if got.R < 240 || got.G > 15 || got.B > 15 || got.A < 240 { t.Errorf("left named input at (%d,%d) = %#v, want opaque red", x, y, got) }
+			case y >= 1 && y < 3 && x == 6:
+				if got.B < 240 || got.R > 15 || got.G > 15 || got.A < 240 { t.Errorf("right named input at (%d,%d) = %#v, want opaque blue", x, y, got) }
+			default:
+				if got.A != 0 { t.Errorf("pixel outside partial blend region at (%d,%d) = %#v, want transparent", x, y, got) }
+			}
+		}
+	}
+}
+
+func TestSVGFilterPartialTileRegionUsesFilterRegionDefaults(t *testing.T) {
+	source := `<svg xmlns="http://www.w3.org/2000/svg" width="8" height="6">
+		<defs>
+			<filter id="partial-tile" filterUnits="userSpaceOnUse" x="0" y="0" width="8" height="6" primitiveUnits="userSpaceOnUse">
+				<feFlood flood-color="red" x="1" y="1" width="2" height="2" result="tile"/>
+				<feTile in="tile" x="2"/>
+			</filter>
+		</defs>
+		<rect width="8" height="6" fill="white" filter="url(#partial-tile)"/>
+	</svg>`
+
+	img, err := Render([]byte(source), Options{Width: 8, Height: 6})
+	if err != nil { t.Fatalf("Render() error = %v", err) }
+	for y := 0; y < 6; y++ {
+		for x := 0; x < 8; x++ {
+			got := img.RGBAAt(x, y)
+			if x >= 2 {
+				if got.R < 240 || got.G > 15 || got.B > 15 || got.A < 240 { t.Errorf("tiled pixel at (%d,%d) = %#v, want opaque red", x, y, got) }
+			} else if got.A != 0 {
+				t.Errorf("pixel before partial tile region at (%d,%d) = %#v, want transparent", x, y, got)
+			}
+		}
+	}
+}
+
+func TestSVGFilterPartialMergeRegionInheritsNamedInputUnion(t *testing.T) {
+	source := `<svg xmlns="http://www.w3.org/2000/svg" width="8" height="6">
+		<defs>
+			<filter id="partial-merge" filterUnits="userSpaceOnUse" x="0" y="0" width="8" height="6" primitiveUnits="userSpaceOnUse">
+				<feFlood flood-color="red" x="1" y="1" width="2" height="2" result="top"/>
+				<feFlood flood-color="blue" x="5" y="3" width="2" height="2" result="bottom"/>
+				<feMerge x="0">
+					<feMergeNode in="top"/>
+					<feMergeNode in="bottom"/>
+				</feMerge>
+			</filter>
+		</defs>
+		<rect width="8" height="6" fill="white" filter="url(#partial-merge)"/>
+	</svg>`
+
+	img, err := Render([]byte(source), Options{Width: 8, Height: 6})
+	if err != nil {
+		t.Fatalf("Render() error = %v", err)
+	}
+	for y := 0; y < 6; y++ {
+		for x := 0; x < 8; x++ {
+			got := img.RGBAAt(x, y)
+			switch {
+			case x >= 1 && x < 3 && y >= 1 && y < 3:
+				if got.R < 240 || got.G > 15 || got.B > 15 || got.A < 240 {
+					t.Errorf("top merge input at (%d,%d) = %#v, want opaque red", x, y, got)
+				}
+			case x >= 5 && x < 7 && y >= 3 && y < 5:
+				if got.B < 240 || got.R > 15 || got.G > 15 || got.A < 240 {
+					t.Errorf("bottom merge input at (%d,%d) = %#v, want opaque blue", x, y, got)
+				}
+			default:
+				if got.A != 0 {
+					t.Errorf("pixel outside partial merge region at (%d,%d) = %#v, want transparent", x, y, got)
+				}
+			}
+		}
+	}
+}
+
+func TestSVGFilterPartialCompositeRegionInheritsNamedInputUnion(t *testing.T) {
+	source := `<svg xmlns="http://www.w3.org/2000/svg" width="8" height="6">
+		<defs>
+			<filter id="partial-composite" filterUnits="userSpaceOnUse" x="0" y="0" width="8" height="6" primitiveUnits="userSpaceOnUse">
+				<feFlood flood-color="red" x="1" y="1" width="2" height="2" result="top"/>
+				<feFlood flood-color="blue" x="5" y="3" width="2" height="2" result="bottom"/>
+				<feComposite in="top" in2="bottom" operator="over" width="6"/>
+			</filter>
+		</defs>
+		<rect width="8" height="6" fill="white" filter="url(#partial-composite)"/>
+	</svg>`
+
+	img, err := Render([]byte(source), Options{Width: 8, Height: 6})
+	if err != nil {
+		t.Fatalf("Render() error = %v", err)
+	}
+	for y := 0; y < 6; y++ {
+		for x := 0; x < 8; x++ {
+			got := img.RGBAAt(x, y)
+			switch {
+			case x >= 1 && x < 3 && y >= 1 && y < 3:
+				if got.R < 240 || got.G > 15 || got.B > 15 || got.A < 240 {
+					t.Errorf("top composite input at (%d,%d) = %#v, want opaque red", x, y, got)
+				}
+			case x >= 5 && x < 7 && y >= 3 && y < 5:
+				if got.B < 240 || got.R > 15 || got.G > 15 || got.A < 240 {
+					t.Errorf("bottom composite input at (%d,%d) = %#v, want opaque blue", x, y, got)
+				}
+			default:
+				if got.A != 0 {
+					t.Errorf("pixel outside partial composite region at (%d,%d) = %#v, want transparent", x, y, got)
+				}
+			}
+		}
+	}
+}
+
+// Source: filter_primitive_region_union_override_empty_render_test.go
+func TestSVGFilterTwoNamedInputsUseUnionAsDefaultPrimitiveSubregion(t *testing.T) {
+	source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="5" height="1">
+		<defs><filter id="f" filterUnits="userSpaceOnUse" x="0" y="0" width="5" height="1" primitiveUnits="userSpaceOnUse">
+			<feFlood flood-color="red" x="0" y="0" width="1" height="1" result="left"/>
+			<feFlood flood-color="blue" x="4" y="0" width="1" height="1" result="right"/>
+			<feComposite in="left" in2="right" operator="arithmetic" k2="1" k3="1"/>
+		</filter></defs>
+		<rect width="5" height="1" fill="white" filter="url(#f)"/>
+	</svg>`)
+	img, err := Render(source, Options{Width: 5, Height: 1})
+	if err != nil { t.Fatalf("Render() error = %v", err) }
+	left, middle, right := img.RGBAAt(0, 0), img.RGBAAt(2, 0), img.RGBAAt(4, 0)
+	if left.R < 240 || left.B > 8 || left.A < 240 { t.Errorf("left input pixel = %#v, want opaque red", left) }
+	if middle.A != 0 { t.Errorf("outside union pixel = %#v, want transparent", middle) }
+	if right.B < 240 || right.R > 8 || right.A < 240 { t.Errorf("right input pixel = %#v, want opaque blue", right) }
+}
+
+func TestSVGFilterExplicitPrimitiveSubregionOverridesInputUnion(t *testing.T) {
+	source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="5" height="1">
+		<defs><filter id="f" filterUnits="userSpaceOnUse" x="0" y="0" width="5" height="1" primitiveUnits="userSpaceOnUse">
+			<feFlood flood-color="red" x="0" y="0" width="1" height="1" result="left"/>
+			<feFlood flood-color="blue" x="4" y="0" width="1" height="1" result="right"/>
+			<feComposite in="left" in2="right" operator="arithmetic" k4="0.25" x="0" y="0" width="5" height="1"/>
+		</filter></defs>
+		<rect width="5" height="1" fill="white" filter="url(#f)"/>
+	</svg>`)
+	img, err := Render(source, Options{Width: 5, Height: 1})
+	if err != nil { t.Fatalf("Render() error = %v", err) }
+	for x := 0; x < 5; x++ {
+		got := img.RGBAAt(x, 0)
+		if got.R < 62 || got.R > 66 || got.G < 62 || got.G > 66 || got.B < 62 || got.B > 66 || got.A < 62 || got.A > 66 {
+			t.Errorf("explicit-region pixel x=%d = %#v, want approximately rgba(64,64,64,64)", x, got)
+		}
+	}
+}
+
+func TestSVGFilterEmptyNamedResultKeepsEmptyDefaultPrimitiveSubregion(t *testing.T) {
+	source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="3" height="1">
+		<defs><filter id="f" filterUnits="userSpaceOnUse" x="0" y="0" width="3" height="1" primitiveUnits="userSpaceOnUse">
+			<feFlood flood-color="red" x="1" y="0" width="0" height="1" result="empty"/>
+			<feColorMatrix in="empty" type="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 1 0"/>
+		</filter></defs>
+		<rect width="3" height="1" fill="white" filter="url(#f)"/>
+	</svg>`)
+	img, err := Render(source, Options{Width: 3, Height: 1})
+	if err != nil { t.Fatalf("Render() error = %v", err) }
+	for x := 0; x < 3; x++ {
+		if got := img.RGBAAt(x, 0); got.A != 0 { t.Errorf("empty-result consumer pixel x=%d = %#v, want transparent", x, got) }
+	}
+}
+
+// L2172: an empty feMerge with a zero-width explicit subregion must stay
+// transparent when later primitives consume its named result.
+func TestSVGFilterEmptyMergeExplicitEmptyResultStaysTransparentDownstream(t *testing.T) {
+	consumers := []struct {
+		name string
+		markup string
+	}{
+		{name: "offset", markup: `<feOffset in="empty" dx="1" dy="0"/>`},
+		{name: "composite", markup: `<feComposite in="empty" in2="empty" operator="over"/>`},
+		{name: "blend", markup: `<feBlend in="empty" in2="empty" mode="normal"/>`},
+	}
+	for _, tc := range consumers {
+		t.Run(tc.name, func(t *testing.T) {
+			source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="6">
+				<defs><filter id="f" filterUnits="userSpaceOnUse" x="0" y="0" width="8" height="6"
+					primitiveUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+					<feMerge x="3" y="1" width="0" height="4" result="empty"/>
+					` + tc.markup + `
+				</filter></defs>
+				<rect width="8" height="6" fill="red" filter="url(#f)"/>
+			</svg>`)
+			img, err := Render(source, Options{Width: 8, Height: 6})
+			if err != nil {
+				t.Fatalf("Render(empty feMerge then %s): %v", tc.name, err)
+			}
+			for y := 0; y < 6; y++ {
+				for x := 0; x < 8; x++ {
+					if got := img.RGBAAt(x, y); got.A != 0 {
+						t.Fatalf("pixel after empty named-result %s at (%d,%d) = %#v, want transparent", tc.name, x, y, got)
+					}
+				}
+			}
+		})
+	}
+}
+
+// Source: filter_primitive_reused_result_cross_type_render_test.go
+func TestSVGFilterRepeatedResultNameAcrossPrimitiveTypesReplacesSurfaceAndRegion(t *testing.T) {
+	source := `<svg xmlns="http://www.w3.org/2000/svg" width="8" height="4">
+		<defs>
+			<filter id="replace-named-result" filterUnits="userSpaceOnUse" x="0" y="0" width="8" height="4" primitiveUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+				<feFlood flood-color="red" x="1" y="1" width="2" height="2" result="reused"/>
+				<feComposite in="SourceGraphic" in2="SourceGraphic" operator="arithmetic" k4="1" x="5" y="1" width="2" height="2" result="reused"/>
+				<feTile in="reused"/>
+			</filter>
+		</defs>
+		<rect width="8" height="4" fill="white" filter="url(#replace-named-result)"/>
+	</svg>`
+
+	img, err := Render([]byte(source), Options{Width: 8, Height: 4})
+	if err != nil {
+		t.Fatalf("Render() error = %v", err)
+	}
+	for y := 0; y < 4; y++ {
+		for x := 0; x < 8; x++ {
+			got := img.RGBAAt(x, y)
+			if got.R < 240 || got.G < 240 || got.B < 240 || got.A < 240 {
+				t.Errorf("pixel from latest reused result at (%d,%d) = %#v, want opaque white from the replacement surface", x, y, got)
+			}
+		}
+	}
+}
+
+// Source: filter_primitive_subregion_override_render_test.go
+func TestSVGFilterPrimitiveExplicitSubregionClipsFloodOutput(t *testing.T) {
+	source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10">
+		<defs><filter id="f" filterUnits="userSpaceOnUse" x="0" y="0" width="10" height="10"
+			primitiveUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+			<feFlood flood-color="lime" x="4" width="2"/>
+		</filter></defs>
+		<rect width="10" height="10" fill="red" filter="url(#f)"/>
+	</svg>`)
+	img, err := Render(source, Options{Width: 10, Height: 10})
+	if err != nil {
+		t.Fatalf("Render(): %v", err)
+	}
+	for y := 0; y < 10; y++ {
+		for x := 0; x < 10; x++ {
+			got := img.RGBAAt(x, y)
+			if x >= 4 && x < 6 {
+				if got.G < 240 || got.A < 240 || got.R > 8 || got.B > 8 {
+					t.Fatalf("pixel (%d,%d) = %#v, want opaque lime inside explicit primitive subregion", x, y, got)
+				}
+			} else if got.A != 0 {
+				t.Fatalf("pixel (%d,%d) = %#v, want transparent outside explicit primitive subregion", x, y, got)
+			}
+		}
+	}
+}
+
+func TestSVGFilterPrimitiveZeroWidthSubregionDisablesOutput(t *testing.T) {
+	source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="6" height="6">
+		<defs><filter id="f" filterUnits="userSpaceOnUse" x="0" y="0" width="6" height="6"
+			primitiveUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+			<feFlood flood-color="lime" x="2" y="1" width="0" height="4"/>
+		</filter></defs>
+		<rect width="6" height="6" fill="red" filter="url(#f)"/>
+	</svg>`)
+	img, err := Render(source, Options{Width: 6, Height: 6})
+	if err != nil {
+		t.Fatalf("Render(): %v", err)
+	}
+	for y := 0; y < 6; y++ {
+		for x := 0; x < 6; x++ {
+			if got := img.RGBAAt(x, y); got.A != 0 {
+				t.Fatalf("pixel (%d,%d) = %#v, want transparent output from disabled zero-width primitive", x, y, got)
+			}
+		}
+	}
+}
+
+// Source: filter_primitive_transparent_result_subregion_render_test.go
+func TestSVGFilterTransparentNamedResultRetainsDeclaredSubregion(t *testing.T) {
+	source := `<svg xmlns="http://www.w3.org/2000/svg" width="8" height="5">
+		<defs>
+			<filter id="transparent-result" filterUnits="userSpaceOnUse" x="0" y="0" width="8" height="5" primitiveUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+				<feFlood flood-color="red" flood-opacity="0" x="2" y="1" width="3" height="2" result="transparent"/>
+				<feComposite in="transparent" in2="transparent" operator="arithmetic" k4="1"/>
+			</filter>
+		</defs>
+		<rect width="8" height="5" fill="white" filter="url(#transparent-result)"/>
+	</svg>`
+
+	img, err := Render([]byte(source), Options{Width: 8, Height: 5})
+	if err != nil {
+		t.Fatalf("Render() error = %v", err)
+	}
+	for y := 0; y < 5; y++ {
+		for x := 0; x < 8; x++ {
+			got := img.RGBAAt(x, y)
+			inside := x >= 2 && x < 5 && y >= 1 && y < 3
+			if inside {
+				if got.R < 240 || got.G < 240 || got.B < 240 || got.A < 240 {
+					t.Errorf("pixel inside transparent named result's declared region at (%d,%d) = %#v, want opaque white", x, y, got)
+				}
+			} else if got.A != 0 {
+				t.Errorf("pixel outside transparent named result's declared region at (%d,%d) = %#v, want transparent", x, y, got)
+			}
+		}
+	}
+}
+
+// Source: filter_primitive_user_space_percentage_test.go
+func TestSVGFilterPrimitiveUserSpacePercentagesUseViewportExtentsWithoutTargetOrigin(t *testing.T) {
+	target := &svgNode{
+		name: "rect",
+		attrs: map[string]string{"x": "1", "y": "1", "width": "10", "height": "10"},
+	}
+	filter := &svgNode{
+		name: "filter",
+		attrs: map[string]string{"primitiveUnits": "userSpaceOnUse"},
+	}
+	primitive := &svgNode{
+		name: "feOffset",
+		attrs: map[string]string{
+			"x": "50%", "y": "25%", "width": "20%", "height": "25%",
+		},
+	}
+
+	// A non-zero viewBox minimum is represented by the current transform.
+	// Percentage-derived coordinates must not add the target's (1,1) bounds.
+	viewBoxTransform := matrix{a: 1, d: 1, e: -10, f: -20}
+	got, err := svgFilterPrimitiveRegion(
+		image.Rect(0, 0, 100, 80), image.Rect(0, 0, 100, 80),
+		image.Rect(0, 0, 100, 80), target, filter, primitive, viewBoxTransform, nil, 100, 80,
+	)
+	if err != nil {
+		t.Fatalf("svgFilterPrimitiveRegion() failed: %v", err)
+	}
+	want := image.Rect(40, 0, 60, 20)
+	if got != want {
+		t.Fatalf("primitive region = %v, want %v", got, want)
+	}
+}
+
+func TestSVGFilterPrimitiveObjectBoundingBoxPercentagesRemainTargetRelative(t *testing.T) {
+	target := &svgNode{
+		name: "rect",
+		attrs: map[string]string{"x": "10", "y": "20", "width": "20", "height": "10"},
+	}
+	filter := &svgNode{
+		name: "filter",
+		attrs: map[string]string{"primitiveUnits": "objectBoundingBox"},
+	}
+	primitive := &svgNode{
+		name: "feOffset",
+		attrs: map[string]string{
+			"x": "10%", "y": "20%", "width": "80%", "height": "60%",
+		},
+	}
+
+	got, err := svgFilterPrimitiveRegion(
+		image.Rect(0, 0, 100, 80), image.Rect(0, 0, 100, 80),
+		image.Rect(0, 0, 100, 80), target, filter, primitive, identity(), nil, 100, 80,
+	)
+	if err != nil {
+		t.Fatalf("svgFilterPrimitiveRegion() failed: %v", err)
+	}
+	want := image.Rect(12, 22, 28, 28)
+	if got != want {
+		t.Fatalf("objectBoundingBox primitive region = %v, want %v", got, want)
+	}
+}
+
+func TestSVGFilterPrimitiveUserSpaceNegativeFractionalSubregionClipsToFilterRegion(t *testing.T) {
+	target := &svgNode{
+		name: "rect",
+		attrs: map[string]string{"x": "10", "y": "20", "width": "30", "height": "15"},
+	}
+	filter := &svgNode{
+		name: "filter",
+		attrs: map[string]string{"primitiveUnits": "userSpaceOnUse"},
+	}
+	primitive := &svgNode{
+		name: "feImage",
+		attrs: map[string]string{
+			"x": "-1.25", "y": "2.5", "width": "4.5", "height": "3.25",
+		},
+	}
+
+	got, err := svgFilterPrimitiveRegion(
+		image.Rect(-20, -20, 100, 80),
+		image.Rect(0, 0, 50, 50),
+		image.Rect(0, 0, 100, 80),
+		target, filter, primitive, identity(), nil, 100, 80,
+	)
+	if err != nil {
+		t.Fatalf("svgFilterPrimitiveRegion() failed: %v", err)
+	}
+	// The fractional bounds are rounded outward, then clipped to the
+	// filter region. The negative fractional x edge therefore clips to 0.
+	want := image.Rect(0, 2, 4, 6)
+	if got != want {
+		t.Fatalf("negative fractional primitive region = %v, want %v", got, want)
+	}
+}
+
+func TestSVGFilterPrimitiveUserSpaceNegativeOffsetPreservesNegativeViewportCoordinates(t *testing.T) {
+	target := &svgNode{
+		name: "rect",
+		attrs: map[string]string{"x": "0", "y": "0", "width": "10", "height": "10"},
+	}
+	filter := &svgNode{
+		name: "filter",
+		attrs: map[string]string{"primitiveUnits": "userSpaceOnUse"},
+	}
+	primitive := &svgNode{
+		name: "feImage",
+		attrs: map[string]string{"x": "-8", "y": "-6", "width": "12", "height": "10"},
+	}
+	viewport := image.Rect(-20, -20, 20, 20)
+	got, err := svgFilterPrimitiveRegion(
+		viewport, viewport, image.Rect(-10, -10, 10, 10),
+		target, filter, primitive, identity(), nil, 40, 40,
+	)
+	if err != nil {
+		t.Fatalf("svgFilterPrimitiveRegion() failed: %v", err)
+	}
+	want := image.Rect(-8, -6, 4, 4)
+	if got != want {
+		t.Fatalf("negative-coordinate primitive region = %v, want %v", got, want)
+	}
+}
+
+func TestSVGFilterPrimitiveUserSpaceFractionalPercentagesRoundOutward(t *testing.T) {
+	target := &svgNode{
+		name: "rect",
+		attrs: map[string]string{"x": "3", "y": "4", "width": "12", "height": "9"},
+	}
+	filter := &svgNode{
+		name: "filter",
+		attrs: map[string]string{"primitiveUnits": "userSpaceOnUse"},
+	}
+	primitive := &svgNode{
+		name: "feImage",
+		attrs: map[string]string{
+			"x": "12.5%", "y": "7.5%", "width": "33.3%", "height": "25.5%",
+		},
+	}
+	viewport := image.Rect(0, 0, 101, 83)
+	got, err := svgFilterPrimitiveRegion(
+		viewport, viewport, viewport,
+		target, filter, primitive, identity(), nil, 101, 83,
+	)
+	if err != nil {
+		t.Fatalf("svgFilterPrimitiveRegion() failed: %v", err)
+	}
+	// 12.5%*101=12.625, 7.5%*83=6.225,
+	// 33.3%*101=33.633, and 25.5%*83=21.165.
+	// The floating rectangle is rounded outward to integer pixel bounds.
+	want := image.Rect(12, 6, 47, 28)
+	if got != want {
+		t.Fatalf("fractional percentage primitive region = %v, want %v", got, want)
+	}
+}
+
+func TestSVGFilterPrimitiveObjectBoundingBoxUsesNonUniformScaleAndSkew(t *testing.T) {
+	target := &svgNode{
+		name: "rect",
+		attrs: map[string]string{"x": "10", "y": "20", "width": "30", "height": "15"},
+	}
+	filter := &svgNode{
+		name: "filter",
+		attrs: map[string]string{"primitiveUnits": "objectBoundingBox"},
+	}
+	primitive := &svgNode{
+		name: "feImage",
+		attrs: map[string]string{
+			"x": "25%", "y": "20%", "width": "50%", "height": "40%",
+		},
+	}
+	// Apply a non-uniform scale combined with x/y skew and translation.
+	// The objectBoundingBox mapping is composed before this device transform.
+	transform := matrix{a: 2, b: 0.5, c: 0.75, d: 3, e: 4, f: -2}
+	viewport := image.Rect(0, 0, 200, 200)
+	got, err := svgFilterPrimitiveRegion(
+		viewport, viewport, viewport,
+		target, filter, primitive, transform, nil, 200, 200,
+	)
+	if err != nil {
+		t.Fatalf("svgFilterPrimitiveRegion() failed: %v", err)
+	}
+	// Object-relative region: (17.5,23) through (32.5,29).
+	// Transforming all four corners yields device bounds [56.25,90.75] x
+	// [75.75,101.25], which must be rounded outward.
+	want := image.Rect(56, 75, 91, 102)
+	if got != want {
+		t.Fatalf("transformed objectBoundingBox primitive region = %v, want %v", got, want)
+	}
+}
+
+func TestSVGFilterPrimitiveObjectBoundingBoxUsesRotation(t *testing.T) {
+	target := &svgNode{
+		name: "rect",
+		attrs: map[string]string{"x": "10", "y": "20", "width": "30", "height": "15"},
+	}
+	filter := &svgNode{
+		name: "filter",
+		attrs: map[string]string{"primitiveUnits": "objectBoundingBox"},
+	}
+	primitive := &svgNode{
+		name: "feImage",
+		attrs: map[string]string{
+			"x": "25%", "y": "20%", "width": "50%", "height": "40%",
+		},
+	}
+	// A quarter-turn rotation around the device origin, followed by x translation.
+	transform := matrix{a: 0, b: 1, c: -1, d: 0, e: 100, f: 0}
+	viewport := image.Rect(0, 0, 200, 200)
+	got, err := svgFilterPrimitiveRegion(
+		viewport, viewport, viewport,
+		target, filter, primitive, transform, nil, 200, 200,
+	)
+	if err != nil {
+		t.Fatalf("svgFilterPrimitiveRegion() failed: %v", err)
+	}
+	// The object-relative rectangle is (17.5,23)-(32.5,29).
+	// After rotation, its bounds are x=[71,77], y=[17.5,32.5].
+	want := image.Rect(71, 17, 77, 33)
+	if got != want {
+		t.Fatalf("rotated objectBoundingBox primitive region = %v, want %v", got, want)
+	}
+}
+
+// Source: filter_primitive_visibility_does_not_suppress_rendering_test.go
+// SVG 2 Rendering Model §3.2.3 limits visibility's direct effect to graphics
+// elements, text content elements, and the relevant text-child links. Filter
+// primitive elements are not graphics elements: visibility:hidden/collapse
+// must not remove a primitive from the filter primitive list.
+func TestSVGFilterPrimitiveVisibilityHiddenDoesNotSuppressPrimitive(t *testing.T) {
+	source := `<svg xmlns="http://www.w3.org/2000/svg" width="3" height="3">
+		<defs><filter id="f" color-interpolation-filters="sRGB">
+			<feFlood flood-color="red" visibility="hidden"/>
+		</filter></defs>
+		<rect width="3" height="3" fill="lime" filter="url(#f)"/>
+	</svg>`
+	img, err := Render([]byte(source), Options{Width: 3, Height: 3})
+	if err != nil {
+		t.Fatalf("Render: %v", err)
+	}
+	got := img.RGBAAt(1, 1)
+	if got.R < 250 || got.G > 5 || got.B > 5 || got.A < 250 {
+		t.Fatalf("center pixel = %#v, want opaque red; visibility on a filter primitive does not suppress its filter operation", got)
+	}
+}
+
+func TestSVGFilterPrimitiveInlineVisibilityCollapseDoesNotSuppressPrimitive(t *testing.T) {
+	source := `<svg xmlns="http://www.w3.org/2000/svg" width="3" height="3">
+		<defs><filter id="f" color-interpolation-filters="sRGB">
+			<feFlood flood-color="blue" style="visibility: collapse"/>
+		</filter></defs>
+		<rect width="3" height="3" fill="lime" filter="url(#f)"/>
+	</svg>`
+	img, err := Render([]byte(source), Options{Width: 3, Height: 3})
+	if err != nil {
+		t.Fatalf("Render: %v", err)
+	}
+	got := img.RGBAAt(1, 1)
+	if got.R < 5 || got.G > 5 || got.B < 250 || got.A < 250 {
+		t.Fatalf("center pixel = %#v, want opaque blue; inline visibility on a filter primitive does not suppress its filter operation", got)
+	}
+}
+
+// Consolidated from filter_region_budget_test.go
+func TestSVGFilterEmptyRegionDoesNotAllocateSourceGraphic(t *testing.T) {
+	filter := &svgNode{
+		name: "filter",
+		attrs: map[string]string{
+			"filterUnits": "userSpaceOnUse",
+			"width":       "0",
+			"height":      "0",
+		},
+	}
+	target := &svgNode{
+		name:  "rect",
+		attrs: map[string]string{"width": "2", "height": "2"},
+	}
+	budget := &temporarySurfaceBudget{usedPixels: maxTemporarySurfacePixels}
+	dst := image.NewRGBA(image.Rect(0, 0, 2, 2))
+
+	err := applySVGFilter(
+		dst, target, svgStyle{}, identity(), nil, nil,
+		map[string]*svgNode{"filter": filter},
+		make(map[string]bool), make(map[string]bool), budget, "filter",
+	)
+	if err != nil {
+		t.Fatalf("applySVGFilter() with an empty region failed: %v", err)
+	}
+	if budget.usedPixels != maxTemporarySurfacePixels {
+		t.Fatalf("temporary pixel budget = %d, want unchanged %d", budget.usedPixels, maxTemporarySurfacePixels)
+	}
+}
+
+
+func TestSVGFilterFloodDoesNotAllocateUnusedSourceGraphic(t *testing.T) {
+	filter := &svgNode{
+		name: "filter",
+		attrs: map[string]string{
+			"filterUnits": "userSpaceOnUse",
+			"x": "0", "y": "0", "width": "2", "height": "2",
+		},
+		children: []*svgNode{{
+			name: "feFlood",
+			attrs: map[string]string{"flood-color": "red"},
+		}},
+	}
+	target := &svgNode{name: "rect", attrs: map[string]string{"width": "2", "height": "2"}}
+	budget := &temporarySurfaceBudget{usedPixels: maxTemporarySurfacePixels - 4}
+	dst := image.NewRGBA(image.Rect(0, 0, 2, 2))
+
+	err := applySVGFilter(
+		dst, target, svgStyle{}, identity(), nil, nil,
+		map[string]*svgNode{"filter": filter},
+		make(map[string]bool), make(map[string]bool), budget, "filter",
+	)
+	if err != nil {
+		t.Fatalf("applySVGFilter() with an independent feFlood failed: %v", err)
+	}
+	if budget.usedPixels != maxTemporarySurfacePixels-4 {
+		t.Fatalf("temporary pixel budget = %d, want restored baseline %d", budget.usedPixels, maxTemporarySurfacePixels-4)
+	}
+	if got := dst.RGBAAt(0, 0); got.R == 0 || got.A == 0 {
+		t.Fatalf("feFlood output = %#v, want visible red", got)
+	}
+}
+
+
+
+func TestSVGFilterIndependentPrimitiveChainAvoidsSourceGraphic(t *testing.T) {
+	filter := &svgNode{
+		name: "filter",
+		attrs: map[string]string{
+			"filterUnits": "userSpaceOnUse",
+			"x": "0", "y": "0", "width": "2", "height": "2",
+		},
+		children: []*svgNode{
+			{
+				name: "feFlood",
+				attrs: map[string]string{"flood-color": "red"},
+			},
+			{
+				name: "feOffset",
+				attrs: map[string]string{"dx": "0", "dy": "0"},
+			},
+		},
+	}
+	target := &svgNode{name: "rect", attrs: map[string]string{"width": "2", "height": "2"}}
+	budget := &temporarySurfaceBudget{usedPixels: maxTemporarySurfacePixels - 8}
+	dst := image.NewRGBA(image.Rect(0, 0, 2, 2))
+
+	err := applySVGFilter(
+		dst, target, svgStyle{}, identity(), nil, nil,
+		map[string]*svgNode{"filter": filter},
+		make(map[string]bool), make(map[string]bool), budget, "filter",
+	)
+	if err != nil {
+		t.Fatalf("applySVGFilter() with an independent primitive chain failed: %v", err)
+	}
+	if budget.usedPixels != maxTemporarySurfacePixels-8 {
+		t.Fatalf("temporary pixel budget = %d, want restored baseline %d", budget.usedPixels, maxTemporarySurfacePixels-8)
+	}
+	if got := dst.RGBAAt(0, 0); got.R == 0 || got.A == 0 {
+		t.Fatalf("filter chain output = %#v, want visible red", got)
+	}
+}
+
+func TestSVGFilterBlendSecondarySourceGraphicAllocatesSource(t *testing.T) {
+	filter := &svgNode{
+		name: "filter",
+		attrs: map[string]string{
+			"filterUnits": "userSpaceOnUse",
+			"x": "0", "y": "0", "width": "2", "height": "2",
+		},
+		children: []*svgNode{
+			{name: "feFlood", attrs: map[string]string{"flood-color": "red", "result": "result"}},
+			{name: "feBlend", attrs: map[string]string{"in": "result", "in2": "SourceGraphic"}},
+		},
+	}
+	target := &svgNode{
+		name: "rect",
+		attrs: map[string]string{"width": "2", "height": "2", "fill": "blue"},
+	}
+	baseline := int64(maxTemporarySurfacePixels) - 12
+	budget := &temporarySurfaceBudget{usedPixels: baseline}
+	dst := image.NewRGBA(image.Rect(0, 0, 2, 2))
+
+	err := applySVGFilter(
+		dst, target, svgStyle{}, identity(), nil, nil,
+		map[string]*svgNode{"filter": filter},
+		make(map[string]bool), make(map[string]bool), budget, "filter",
+	)
+	if err != nil {
+		t.Fatalf("applySVGFilter() with SourceGraphic as feBlend in2 failed: %v", err)
+	}
+	if budget.usedPixels != baseline {
+		t.Fatalf("temporary pixel budget = %d, want restored baseline %d", budget.usedPixels, baseline)
+	}
+	if got := dst.RGBAAt(0, 0); got.A == 0 {
+		t.Fatalf("feBlend output = %#v, want visible output", got)
+	}
+}
+
+func TestSVGFilterBlendSecondarySourceAlphaAllocatesSource(t *testing.T) {
+	filter := &svgNode{
+		name: "filter",
+		attrs: map[string]string{
+			"filterUnits": "userSpaceOnUse",
+			"x": "0", "y": "0", "width": "2", "height": "2",
+		},
+		children: []*svgNode{
+			{name: "feFlood", attrs: map[string]string{"flood-color": "red", "result": "result"}},
+			{name: "feBlend", attrs: map[string]string{"in": "result", "in2": "SourceAlpha"}},
+		},
+	}
+	target := &svgNode{
+		name: "rect",
+		attrs: map[string]string{"width": "2", "height": "2", "fill": "blue"},
+	}
+	baseline := int64(maxTemporarySurfacePixels) - 16
+	budget := &temporarySurfaceBudget{usedPixels: baseline}
+	dst := image.NewRGBA(image.Rect(0, 0, 2, 2))
+
+	err := applySVGFilter(
+		dst, target, svgStyle{}, identity(), nil, nil,
+		map[string]*svgNode{"filter": filter},
+		make(map[string]bool), make(map[string]bool), budget, "filter",
+	)
+	if err != nil {
+		t.Fatalf("applySVGFilter() with SourceAlpha as feBlend in2 failed: %v", err)
+	}
+	if budget.usedPixels != baseline {
+		t.Fatalf("temporary pixel budget = %d, want restored baseline %d", budget.usedPixels, baseline)
+	}
+	if got := dst.RGBAAt(0, 0); got.A == 0 {
+		t.Fatalf("feBlend output = %#v, want visible output", got)
+	}
+}
+
+func TestSVGFilterMergeNodeSourceAlphaAllocatesSource(t *testing.T) {
+	filter := &svgNode{
+		name: "filter",
+		attrs: map[string]string{
+			"filterUnits": "userSpaceOnUse",
+			"x": "0", "y": "0", "width": "2", "height": "2",
+		},
+		children: []*svgNode{
+			{name: "feFlood", attrs: map[string]string{"flood-color": "red"}},
+			{name: "feMerge", children: []*svgNode{
+				{name: "feMergeNode", attrs: map[string]string{"in": "SourceAlpha"}},
+			}},
+		},
+	}
+	target := &svgNode{
+		name: "rect",
+		attrs: map[string]string{"width": "2", "height": "2", "fill": "blue"},
+	}
+	baseline := int64(maxTemporarySurfacePixels) - 16
+	budget := &temporarySurfaceBudget{usedPixels: baseline}
+	dst := image.NewRGBA(image.Rect(0, 0, 2, 2))
+
+	err := applySVGFilter(
+		dst, target, svgStyle{}, identity(), nil, nil,
+		map[string]*svgNode{"filter": filter},
+		make(map[string]bool), make(map[string]bool), budget, "filter",
+	)
+	if err != nil {
+		t.Fatalf("applySVGFilter() with SourceAlpha in feMergeNode failed: %v", err)
+	}
+	if budget.usedPixels != baseline {
+		t.Fatalf("temporary pixel budget = %d, want restored baseline %d", budget.usedPixels, baseline)
+	}
+	if got := dst.RGBAAt(0, 0); got.A == 0 {
+		t.Fatalf("feMerge output = %#v, want visible output", got)
+	}
+}
+
+func TestSVGFilterCompositeSecondarySourceAlphaAllocatesSource(t *testing.T) {
+	filter := &svgNode{
+		name: "filter",
+		attrs: map[string]string{
+			"filterUnits": "userSpaceOnUse",
+			"x": "0", "y": "0", "width": "2", "height": "2",
+		},
+		children: []*svgNode{
+			{name: "feFlood", attrs: map[string]string{"flood-color": "red", "result": "result"}},
+			{name: "feComposite", attrs: map[string]string{"in": "result", "in2": "SourceAlpha", "operator": "in"}},
+		},
+	}
+	target := &svgNode{
+		name: "rect",
+		attrs: map[string]string{"width": "2", "height": "2", "fill": "blue"},
+	}
+	baseline := int64(maxTemporarySurfacePixels) - 16
+	budget := &temporarySurfaceBudget{usedPixels: baseline}
+	dst := image.NewRGBA(image.Rect(0, 0, 2, 2))
+
+	err := applySVGFilter(
+		dst, target, svgStyle{}, identity(), nil, nil,
+		map[string]*svgNode{"filter": filter},
+		make(map[string]bool), make(map[string]bool), budget, "filter",
+	)
+	if err != nil {
+		t.Fatalf("applySVGFilter() with SourceAlpha as feComposite in2 failed: %v", err)
+	}
+	if budget.usedPixels != baseline {
+		t.Fatalf("temporary pixel budget = %d, want restored baseline %d", budget.usedPixels, baseline)
+	}
+	if got := dst.RGBAAt(0, 0); got.A == 0 {
+		t.Fatalf("feComposite output = %#v, want visible output", got)
+	}
+}
+
+func TestSVGFilterDisplacementMapSecondarySourceAlphaAllocatesSource(t *testing.T) {
+	filter := &svgNode{
+		name: "filter",
+		attrs: map[string]string{
+			"filterUnits": "userSpaceOnUse",
+			"x": "0", "y": "0", "width": "2", "height": "2",
+		},
+		children: []*svgNode{
+			{name: "feFlood", attrs: map[string]string{"flood-color": "red", "result": "result"}},
+			{name: "feDisplacementMap", attrs: map[string]string{
+				"in": "result", "in2": "SourceAlpha", "scale": "0",
+			}},
+		},
+	}
+	target := &svgNode{
+		name: "rect",
+		attrs: map[string]string{"width": "2", "height": "2", "fill": "blue"},
+	}
+	baseline := int64(maxTemporarySurfacePixels) - 12
+	budget := &temporarySurfaceBudget{usedPixels: baseline}
+	dst := image.NewRGBA(image.Rect(0, 0, 2, 2))
+
+	err := applySVGFilter(
+		dst, target, svgStyle{}, identity(), nil, nil,
+		map[string]*svgNode{"filter": filter},
+		make(map[string]bool), make(map[string]bool), budget, "filter",
+	)
+	if err != nil {
+		t.Fatalf("applySVGFilter() with SourceAlpha as displacement-map in2 failed: %v", err)
+	}
+	if budget.usedPixels != baseline {
+		t.Fatalf("temporary pixel budget = %d, want restored baseline %d", budget.usedPixels, baseline)
+	}
+	if got := dst.RGBAAt(0, 0); got.A == 0 {
+		t.Fatalf("feDisplacementMap output = %#v, want visible output", got)
+	}
+}
+
+func TestSVGFilterBlendLinearRGBReleasesTemporarySurfaces(t *testing.T) {
+	filter := &svgNode{
+		name: "filter",
+		attrs: map[string]string{
+			"filterUnits": "userSpaceOnUse",
+			"x": "0", "y": "0", "width": "2", "height": "2",
+			"color-interpolation-filters": "linearRGB",
+		},
+		children: []*svgNode{
+			{name: "feFlood", attrs: map[string]string{"flood-color": "red", "result": "result"}},
+			{name: "feBlend", attrs: map[string]string{"in": "result", "in2": "SourceAlpha"}},
+		},
+	}
+	target := &svgNode{
+		name: "rect",
+		attrs: map[string]string{"width": "2", "height": "2", "fill": "blue"},
+	}
+	// SourceGraphic, feFlood output, two linearRGB inputs, and blend output
+	// coexist at the peak: five 2x2 temporary surfaces.
+	baseline := int64(maxTemporarySurfacePixels) - 20
+	budget := &temporarySurfaceBudget{usedPixels: baseline}
+	dst := image.NewRGBA(image.Rect(0, 0, 2, 2))
+
+	err := applySVGFilter(
+		dst, target, svgStyle{}, identity(), nil, nil,
+		map[string]*svgNode{"filter": filter},
+		make(map[string]bool), make(map[string]bool), budget, "filter",
+	)
+	if err != nil {
+		t.Fatalf("applySVGFilter() in linearRGB mode failed: %v", err)
+	}
+	if budget.usedPixels != baseline {
+		t.Fatalf("temporary pixel budget = %d, want restored baseline %d", budget.usedPixels, baseline)
+	}
+	if got := dst.RGBAAt(0, 0); got.A == 0 {
+		t.Fatalf("linearRGB feBlend output = %#v, want visible output", got)
+	}
+}
+
+func TestSVGFilterCompositeLinearRGBReleasesTemporarySurfaces(t *testing.T) {
+	filter := &svgNode{
+		name: "filter",
+		attrs: map[string]string{
+			"filterUnits": "userSpaceOnUse",
+			"x": "0", "y": "0", "width": "2", "height": "2",
+			"color-interpolation-filters": "linearRGB",
+		},
+		children: []*svgNode{
+			{name: "feFlood", attrs: map[string]string{"flood-color": "red", "result": "result"}},
+			{name: "feComposite", attrs: map[string]string{
+				"in": "result", "in2": "SourceAlpha", "operator": "in",
+			}},
+		},
+	}
+	target := &svgNode{
+		name: "rect",
+		attrs: map[string]string{"width": "2", "height": "2", "fill": "blue"},
+	}
+	// SourceGraphic, SourceAlpha, feFlood output, two linearRGB inputs,
+	// and composite output coexist at the peak: six 2x2 surfaces.
+	baseline := int64(maxTemporarySurfacePixels) - 24
+	budget := &temporarySurfaceBudget{usedPixels: baseline}
+	dst := image.NewRGBA(image.Rect(0, 0, 2, 2))
+
+	err := applySVGFilter(
+		dst, target, svgStyle{}, identity(), nil, nil,
+		map[string]*svgNode{"filter": filter},
+		make(map[string]bool), make(map[string]bool), budget, "filter",
+	)
+	if err != nil {
+		t.Fatalf("applySVGFilter() in linearRGB mode failed: %v", err)
+	}
+	if budget.usedPixels != baseline {
+		t.Fatalf("temporary pixel budget = %d, want restored baseline %d", budget.usedPixels, baseline)
+	}
+	if got := dst.RGBAAt(0, 0); got.A == 0 {
+		t.Fatalf("linearRGB feComposite output = %#v, want visible output", got)
+	}
+}
+
+func TestFilterNeedsSourceGraphic(t *testing.T) {
+	tests := []struct {
+		name   string
+		filter *svgNode
+		want   bool
+	}{
+		{
+			name: "flood only",
+			filter: &svgNode{name: "filter", children: []*svgNode{{name: "feFlood"}}},
+			want: false,
+		},
+		{
+			name: "image followed by source graphic",
+			filter: &svgNode{name: "filter", children: []*svgNode{
+				{name: "feImage"},
+				{name: "feOffset", attrs: map[string]string{"in": "SourceGraphic"}},
+			}},
+			want: true,
+		},
+		{
+			name: "secondary input references source graphic",
+			filter: &svgNode{name: "filter", children: []*svgNode{
+				{name: "feFlood"},
+				{name: "feBlend", attrs: map[string]string{"in": "result", "in2": "SourceGraphic"}},
+			}},
+			want: true,
+		},
+		{
+			name: "merge node references source alpha",
+			filter: &svgNode{name: "filter", children: []*svgNode{
+				{name: "feFlood"},
+				{name: "feMerge", children: []*svgNode{
+					{name: "feMergeNode", attrs: map[string]string{"in": "SourceAlpha"}},
+				}},
+			}},
+			want: true,
+		},
+		{
+			name: "first primitive consumes current input",
+			filter: &svgNode{name: "filter", children: []*svgNode{{name: "feGaussianBlur"}}},
+			want: true,
+		},
+		{
+			name: "descriptive children only",
+			filter: &svgNode{name: "filter", children: []*svgNode{{name: "title"}, {name: "desc"}}},
+			want: true,
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if got := filterNeedsSourceGraphic(tt.filter); got != tt.want {
+				t.Fatalf("filterNeedsSourceGraphic() = %t, want %t", got, tt.want)
+			}
+		})
+	}
+}
+
+// Consolidated related SVG filter tests.
+func TestSVGFiltersWithDistinctReferencesCanReuseBudget(t *testing.T) {
+	makeFilter := func(color string) *svgNode {
+		return &svgNode{
+			name: "filter",
+			attrs: map[string]string{
+				"filterUnits": "userSpaceOnUse",
+				"x": "0", "y": "0", "width": "2", "height": "2",
+			},
+			children: []*svgNode{
+				{name: "feFlood", attrs: map[string]string{"flood-color": color}},
+			},
+		}
+	}
+	ids := map[string]*svgNode{
+		"first":  makeFilter("red"),
+		"second": makeFilter("blue"),
+	}
+	target := &svgNode{name: "rect", attrs: map[string]string{"width": "2", "height": "2"}}
+	budget := &temporarySurfaceBudget{filterStack: make(map[string]bool)}
+	useStack := make(map[string]bool)
+	clipStack := make(map[string]bool)
+
+	for _, tc := range []struct {
+		ref string
+		want color.RGBA
+	}{
+		{ref: "first", want: color.RGBA{R: 255, A: 255}},
+		{ref: "second", want: color.RGBA{B: 255, A: 255}},
+	} {
+		dst := image.NewRGBA(image.Rect(0, 0, 2, 2))
+		if err := applySVGFilter(dst, target, svgStyle{}, identity(), nil, nil,
+			ids, useStack, clipStack, budget, tc.ref); err != nil {
+			t.Fatalf("applySVGFilter(%q) = %v", tc.ref, err)
+		}
+		if got := dst.RGBAAt(0, 0); got != tc.want {
+			t.Fatalf("applySVGFilter(%q) pixel = %#v, want %#v", tc.ref, got, tc.want)
+		}
+		if budget.usedPixels != 0 {
+			t.Fatalf("temporary pixel budget after %q = %d, want 0", tc.ref, budget.usedPixels)
+		}
+		if len(budget.filterStack) != 0 {
+			t.Fatalf("filter recursion stack after %q = %v, want empty", tc.ref, budget.filterStack)
+		}
+	}
+	if len(useStack) != 0 {
+		t.Fatalf("feImage reference stack after distinct filters = %v, want empty", useStack)
+	}
+	if len(clipStack) != 0 {
+		t.Fatalf("clip reference stack after distinct filters = %v, want empty", clipStack)
+	}
+}
+
+func TestFilterNeedsSourceGraphicForBuiltinInputKeywordMatrix(t *testing.T) {
+	builtins := []string{
+		"SourceGraphic",
+		"SourceAlpha",
+		"BackgroundImage",
+		"BackgroundAlpha",
+		"FillPaint",
+		"StrokePaint",
+	}
+	for _, input := range builtins {
+		t.Run("first single input "+input, func(t *testing.T) {
+			filter := &svgNode{name: "filter", children: []*svgNode{
+				{name: "feOffset", attrs: map[string]string{"in": input}},
+			}}
+			want := input == "SourceGraphic" || input == "SourceAlpha"
+			if got := filterNeedsSourceGraphic(filter); got != want {
+				t.Fatalf("filterNeedsSourceGraphic(%q) = %v, want %v", input, got, want)
+			}
+		})
+		t.Run("first dual primary "+input, func(t *testing.T) {
+			filter := &svgNode{name: "filter", children: []*svgNode{
+				{name: "feBlend", attrs: map[string]string{"in": input, "in2": "BackgroundAlpha"}},
+			}}
+			want := input == "SourceGraphic" || input == "SourceAlpha"
+			if got := filterNeedsSourceGraphic(filter); got != want {
+				t.Fatalf("filterNeedsSourceGraphic(primary %q) = %v, want %v", input, got, want)
+			}
+		})
+		t.Run("first dual secondary "+input, func(t *testing.T) {
+			filter := &svgNode{name: "filter", children: []*svgNode{
+				{name: "feComposite", attrs: map[string]string{"in": "BackgroundImage", "in2": input}},
+			}}
+			want := input == "SourceGraphic" || input == "SourceAlpha"
+			if got := filterNeedsSourceGraphic(filter); got != want {
+				t.Fatalf("filterNeedsSourceGraphic(secondary %q) = %v, want %v", input, got, want)
+			}
+		})
+		t.Run("first merge node "+input, func(t *testing.T) {
+			filter := &svgNode{name: "filter", children: []*svgNode{
+				{name: "feMerge", children: []*svgNode{
+					{name: "feMergeNode", attrs: map[string]string{"in": input}},
+				}},
+			}}
+			want := input == "SourceGraphic" || input == "SourceAlpha"
+			if got := filterNeedsSourceGraphic(filter); got != want {
+				t.Fatalf("filterNeedsSourceGraphic(merge %q) = %v, want %v", input, got, want)
+			}
+		})
+	}
+}
+
+func TestFilterNeedsSourceGraphicBuiltinInputsDoNotHideLaterSourceInputs(t *testing.T) {
+	for _, input := range []string{"SourceGraphic", "SourceAlpha"} {
+		t.Run(input, func(t *testing.T) {
+			filter := &svgNode{children: []*svgNode{
+				{name: "feOffset", attrs: map[string]string{"in": "FillPaint"}},
+				{name: "feOffset", attrs: map[string]string{"in": input}},
+			}}
+			if !filterNeedsSourceGraphic(filter) {
+				t.Fatalf("filterNeedsSourceGraphic() = false, want true for later %s input", input)
+			}
+		})
+	}
+}
+
+func TestFilterNeedsSourceGraphicTracksActualBuiltInInputs(t *testing.T) {
+	tests := []struct {
+		name   string
+		filter *svgNode
+		want   bool
+	}{
+		{
+			name: "flood followed by implicit current input",
+			filter: &svgNode{name: "filter", children: []*svgNode{
+				{name: "feFlood"},
+				{name: "feGaussianBlur"},
+			}},
+			want: false,
+		},
+		{
+			name: "image followed by implicit current input",
+			filter: &svgNode{name: "filter", children: []*svgNode{
+				{name: "feImage", attrs: map[string]string{"href": "data:image/png;base64,"}},
+				{name: "feColorMatrix"},
+			}},
+			want: false,
+		},
+		{
+			name: "first tile defaults to source graphic",
+			filter: &svgNode{name: "filter", children: []*svgNode{
+				{name: "feTile"},
+			}},
+			want: true,
+		},
+		{
+			name: "explicit source graphic on later primitive",
+			filter: &svgNode{name: "filter", children: []*svgNode{
+				{name: "feFlood"},
+				{name: "feComposite", attrs: map[string]string{"in": "SourceGraphic", "in2": "previous"}},
+			}},
+			want: true,
+		},
+		{
+			name: "explicit source alpha on later primitive",
+			filter: &svgNode{name: "filter", children: []*svgNode{
+				{name: "feFlood"},
+				{name: "feTile", attrs: map[string]string{"in": "SourceAlpha"}},
+			}},
+			want: true,
+		},
+		{
+			name: "merge node source alpha",
+			filter: &svgNode{name: "filter", children: []*svgNode{
+				{name: "feFlood"},
+				{name: "feMerge", children: []*svgNode{
+					{name: "feMergeNode", attrs: map[string]string{"in": "SourceAlpha"}},
+				}},
+			}},
+			want: true,
+		},
+		{
+			name: "first merge node explicitly reads source graphic",
+			filter: &svgNode{name: "filter", children: []*svgNode{
+				{name: "feMerge", children: []*svgNode{
+					{name: "feMergeNode", attrs: map[string]string{"in": "SourceGraphic"}},
+				}},
+			}},
+			want: true,
+		},
+		{
+			name: "later merge node omitted input reads current result",
+			filter: &svgNode{name: "filter", children: []*svgNode{
+				{name: "feFlood"},
+				{name: "feMerge", children: []*svgNode{
+					{name: "feMergeNode"},
+				}},
+			}},
+			want: false,
+		},
+		{
+			name: "empty filter preserves source graphic",
+			filter: &svgNode{name: "filter", children: []*svgNode{
+				{name: "title"},
+				{name: "desc"},
+			}},
+			want: true,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if got := filterNeedsSourceGraphic(tt.filter); got != tt.want {
+				t.Fatalf("filterNeedsSourceGraphic() = %v, want %v", got, tt.want)
+			}
+		})
+	}
+}
+
+// Consolidated from filter_single_input_missing_forward_reference_render_test.go
+func TestSVGSingleInputMissingAndForwardReferencesMatchOmittedInput(t *testing.T) {
+	inputs := []struct {
+		name string
+		in   string
+	}{
+		{name: "omitted", in: ""},
+		{name: "unresolved", in: `in="not-defined"`},
+		{name: "forward reference", in: `in="defined-later"`},
+	}
+	var baseline []byte
+	for _, tc := range inputs {
+		t.Run(tc.name, func(t *testing.T) {
+			primitive := "<feOffset " + tc.in + ` dx="0" dy="0" result="snapshot"/>`
+			source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="4" height="4">
+				<defs><filter id="f" color-interpolation-filters="sRGB">
+					<feFlood flood-color="blue" result="base"/>` + primitive + `
+					<feFlood flood-color="red" result="defined-later"/>
+					<feOffset in="snapshot" dx="0" dy="0"/>
+				</filter></defs>
+				<rect width="4" height="4" fill="white" filter="url(#f)"/>
+			</svg>`)
+			img, err := Render(source, Options{Width: 4, Height: 4})
+			if err != nil {
+				t.Fatalf("Render(): %v", err)
+			}
+			got := img.Pix
+			if baseline == nil {
+				baseline = append([]byte(nil), got...)
+				return
+			}
+			if !bytes.Equal(got, baseline) {
+				t.Fatalf("rendered pixels differ from omitted-input baseline")
+			}
+		})
+	}
+}
+
+// Consolidated from filter_single_input_primitive_default_inputs_render_test.go
+func TestSVGSingleInputFilterPrimitivesOmittedInUseSVGDefault(t *testing.T) {
+ cases := []struct{name, primitive, firstExplicit, laterExplicit string}{
+  {"color-matrix", `<feColorMatrix type="saturate" values="0.5"/>`, `<feColorMatrix in="SourceGraphic" type="saturate" values="0.5"/>`, `<feColorMatrix in="prior" type="saturate" values="0.5"/>`},
+  {"component-transfer", `<feComponentTransfer><feFuncR type="linear" slope="0.5"/></feComponentTransfer>`, `<feComponentTransfer in="SourceGraphic"><feFuncR type="linear" slope="0.5"/></feComponentTransfer>`, `<feComponentTransfer in="prior"><feFuncR type="linear" slope="0.5"/></feComponentTransfer>`},
+  {"gaussian-blur", `<feGaussianBlur stdDeviation="0"/>`, `<feGaussianBlur in="SourceGraphic" stdDeviation="0"/>`, `<feGaussianBlur in="prior" stdDeviation="0"/>`},
+  {"morphology", `<feMorphology operator="dilate" radius="0"/>`, `<feMorphology in="SourceGraphic" operator="dilate" radius="0"/>`, `<feMorphology in="prior" operator="dilate" radius="0"/>`},
+  {"offset", `<feOffset dx="0" dy="0"/>`, `<feOffset in="SourceGraphic" dx="0" dy="0"/>`, `<feOffset in="prior" dx="0" dy="0"/>`},
+  {"convolve-matrix", `<feConvolveMatrix order="1" kernelMatrix="1"/>`, `<feConvolveMatrix in="SourceGraphic" order="1" kernelMatrix="1"/>`, `<feConvolveMatrix in="prior" order="1" kernelMatrix="1"/>`},
+ }
+ for _, tc := range cases {
+  for _, first := range []bool{true,false} {
+   label := "after-previous"
+   explicit := tc.laterExplicit
+   prefix := `<feFlood flood-color="#80c040" result="prior"/>`
+   if first { label="first"; explicit=tc.firstExplicit; prefix="" }
+   t.Run(tc.name+"/"+label,func(t *testing.T){
+    render := func(primitive string) []byte {
+     source := `<svg xmlns="http://www.w3.org/2000/svg" width="5" height="4">
+      <defs><filter id="single-default" filterUnits="userSpaceOnUse" x="0" y="0" width="5" height="4" color-interpolation-filters="sRGB">`+prefix+primitive+`</filter></defs>
+      <rect width="5" height="4" fill="#d04020" filter="url(#single-default)"/>
+     </svg>`
+     img,err:=Render([]byte(source),Options{Width:5,Height:4})
+     if err!=nil {t.Fatalf("Render() error = %v",err)}
+     return append([]byte(nil),img.Pix...)
+    }
+    implicit, explicitPixels := render(tc.primitive),render(explicit)
+    if !bytes.Equal(implicit,explicitPixels) {t.Fatal("omitted in must match the first SourceGraphic or preceding-result default")}
+   })
+  }
+ }
+}
+
+func TestSVGFeMergeNodeOmittedInUsesSVGDefault(t *testing.T) {
+ cases:=[]struct{name,prefix,implicit,explicit string}{
+  {"first","",`<feMerge><feMergeNode/></feMerge>`,`<feMerge><feMergeNode in="SourceGraphic"/></feMerge>`},
+  {"after-previous",`<feFlood flood-color="#80c040" result="prior"/>`,`<feMerge><feMergeNode/></feMerge>`,`<feMerge><feMergeNode in="prior"/></feMerge>`},
+ }
+ for _,tc:=range cases {t.Run(tc.name,func(t *testing.T){
+  render:=func(merge string)[]byte{
+   source:=`<svg xmlns="http://www.w3.org/2000/svg" width="5" height="4"><defs><filter id="merge-default" filterUnits="userSpaceOnUse" x="0" y="0" width="5" height="4" color-interpolation-filters="sRGB">`+tc.prefix+merge+`</filter></defs><rect width="5" height="4" fill="#d04020" filter="url(#merge-default)"/></svg>`
+   img,err:=Render([]byte(source),Options{Width:5,Height:4});if err!=nil{t.Fatalf("Render() error = %v",err)}
+   return append([]byte(nil),img.Pix...)
+  }
+  if !bytes.Equal(render(tc.implicit),render(tc.explicit)){t.Fatal("omitted feMergeNode in must match its first/current default")}
+ })}
+}
+
+// Consolidated related SVG filter tests.
+func TestSVGSpecialFilterPrimitivesOmittedInUseSVGDefault(t *testing.T) {
+	cases := []struct {
+		name, implicit, firstExplicit, laterExplicit string
+	}{
+		{"tile", `<feTile/>`, `<feTile in="SourceGraphic"/>`, `<feTile in="prior"/>`},
+		{"diffuse-lighting", `<feDiffuseLighting><feDistantLight azimuth="0" elevation="90"/></feDiffuseLighting>`, `<feDiffuseLighting in="SourceGraphic"><feDistantLight azimuth="0" elevation="90"/></feDiffuseLighting>`, `<feDiffuseLighting in="prior"><feDistantLight azimuth="0" elevation="90"/></feDiffuseLighting>`},
+		{"specular-lighting", `<feSpecularLighting><feDistantLight azimuth="0" elevation="90"/></feSpecularLighting>`, `<feSpecularLighting in="SourceGraphic"><feDistantLight azimuth="0" elevation="90"/></feSpecularLighting>`, `<feSpecularLighting in="prior"><feDistantLight azimuth="0" elevation="90"/></feSpecularLighting>`},
+		{"drop-shadow", `<feDropShadow dx="0" dy="0" stdDeviation="0" flood-color="#204080"/>`, `<feDropShadow in="SourceGraphic" dx="0" dy="0" stdDeviation="0" flood-color="#204080"/>`, `<feDropShadow in="prior" dx="0" dy="0" stdDeviation="0" flood-color="#204080"/>`},
+	}
+
+	for _, tc := range cases {
+		for _, first := range []bool{true, false} {
+			label, explicit, prefix := "after-previous", tc.laterExplicit, `<feFlood flood-color="#80c040" result="prior"/>`
+			if first {
+				label, explicit, prefix = "first", tc.firstExplicit, ""
+			}
+			t.Run(tc.name+"/"+label, func(t *testing.T) {
+				render := func(primitive string) []byte {
+					source := `<svg xmlns="http://www.w3.org/2000/svg" width="5" height="4">
+						<defs><filter id="special-default" filterUnits="userSpaceOnUse" x="0" y="0" width="5" height="4" color-interpolation-filters="sRGB">` + prefix + primitive + `</filter></defs>
+						<rect width="5" height="4" fill="#d04020" filter="url(#special-default)"/>
+					</svg>`
+					img, err := Render([]byte(source), Options{Width: 5, Height: 4})
+					if err != nil {
+						t.Fatalf("Render() error = %v", err)
+					}
+					return append([]byte(nil), img.Pix...)
+				}
+				if implicit, explicitPixels := render(tc.implicit), render(explicit); !bytes.Equal(implicit, explicitPixels) {
+					t.Fatal("omitted in must match SourceGraphic on the first primitive or the preceding result thereafter")
+				}
+			})
+		}
+	}
+}
+
+func TestSVGFeImageResourceIsIndependentOfStrayInAttribute(t *testing.T) {
+	render := func(input string) []byte {
+		source := `<svg xmlns="http://www.w3.org/2000/svg" width="4" height="3">
+			<defs>
+				<filter id="image-input" filterUnits="userSpaceOnUse" x="0" y="0" width="4" height="3" color-interpolation-filters="sRGB">
+					<feImage href="#image-source" ` + input + `/>
+				</filter>
+			</defs>
+			<rect id="image-source" width="2" height="2" fill="#e04020"/>
+			<rect x="2" width="2" height="3" fill="#204080" filter="url(#image-input)"/>
+		</svg>`
+		img, err := Render([]byte(source), Options{Width: 4, Height: 3})
+		if err != nil {
+			t.Fatalf("Render() error = %v", err)
+		}
+		return append([]byte(nil), img.Pix...)
+	}
+	if implicit, stray := render(""), render(`in="BackgroundImage"`); !bytes.Equal(implicit, stray) {
+		t.Fatal("feImage content must be selected by href, independently of an in attribute")
+	}
+}
+
+func TestSVGTileOmittedInputUsesNamedResultRegionInsteadOfFilterRegion(t *testing.T) {
+	render := func(input string) []byte {
+		inputAttr := ""
+		if input != "" {
+			inputAttr = ` in="` + input + `"`
+		}
+		source := `<svg xmlns="http://www.w3.org/2000/svg" width="10" height="6">
+			<defs><filter id="tile-regions" filterUnits="userSpaceOnUse" x="0" y="0" width="10" height="6" primitiveUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+				<feFlood flood-color="#e02020" x="1" y="1" width="2" height="2" result="small"/>
+				<feTile` + inputAttr + ` x="5" y="1" width="4" height="3"/>
+			</filter></defs>
+			<rect width="10" height="6" fill="#2040e0" filter="url(#tile-regions)"/>
+		</svg>`
+		img, err := Render([]byte(source), Options{Width: 10, Height: 6})
+		if err != nil {
+			t.Fatalf("Render() error = %v", err)
+		}
+		return append([]byte(nil), img.Pix...)
+	}
+	if implicit, explicit := render(""), render("small"); !bytes.Equal(implicit, explicit) {
+		t.Fatal("feTile omitted in after feFlood must tile the named result's 2x2 subregion, not the full filter region")
+	}
+}
+
+func TestSVGLightingOmittedInputPreservesNamedResultSubregion(t *testing.T) {
+	for _, primitive := range []string{"feDiffuseLighting", "feSpecularLighting"} {
+		t.Run(primitive, func(t *testing.T) {
+			render := func(input string) []byte {
+				inputAttr := ""
+				if input != "" {
+					inputAttr = ` in="` + input + `"`
+				}
+				lightingAttrs := `surfaceScale="1" lighting-color="#ff8040"`
+				if primitive == "feDiffuseLighting" {
+					lightingAttrs += ` diffuseConstant="1"`
+				} else {
+					lightingAttrs += ` specularConstant="1" specularExponent="1"`
+				}
+				source := `<svg xmlns="http://www.w3.org/2000/svg" width="10" height="6">
+					<defs><filter id="lighting-regions" filterUnits="userSpaceOnUse" x="0" y="0" width="10" height="6" primitiveUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+						<feFlood flood-color="white" x="1" y="1" width="2" height="2" result="height-map"/>
+						<PRIMITIVE` + inputAttr + ` x="5" y="1" width="4" height="3" ` + lightingAttrs + `>
+							<feDistantLight azimuth="0" elevation="90"/>
+						</PRIMITIVE>
+					</filter></defs>
+					<rect width="10" height="6" fill="#2040e0" filter="url(#lighting-regions)"/>
+				</svg>`
+				source = strings.ReplaceAll(source, "PRIMITIVE", primitive)
+				img, err := Render([]byte(source), Options{Width: 10, Height: 6})
+				if err != nil {
+					t.Fatalf("Render() error = %v", err)
+				}
+				return append([]byte(nil), img.Pix...)
+			}
+			if implicit, explicit := render(""), render("height-map"); !bytes.Equal(implicit, explicit) {
+				t.Fatal("omitted lighting input after feFlood must preserve the named input's subregion")
+			}
+		})
+	}
+}
+
+func TestSVGFilterReusesSourceAlphaAndExplicitSourceGraphicAfterInterveningPrimitives(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8">
+		<defs><filter id="f">
+			<feOffset in="SourceAlpha" dx="0" result="alphaSnapshot"/>
+			<feFlood flood-color="blue" result="intervening"/>
+			<feComposite in="SourceGraphic" in2="alphaSnapshot" operator="in" result="firstComposite"/>
+			<feComposite in="SourceGraphic" in2="alphaSnapshot" operator="in"/>
+		</filter></defs>
+		<rect width="8" height="8" fill="red" opacity="0.5" filter="url(#f)"/>
+	</svg>`)
+	opts := DefaultOptions()
+	opts.Width, opts.Height = 8, 8
+	img, err := Render(src, opts)
+	if err != nil {
+		t.Fatalf("Render repeated source-input references: %v", err)
+	}
+
+	got := img.RGBAAt(4, 4)
+	// SourceAlpha is about 0.5. Compositing the original 0.5-alpha red
+	// SourceGraphic "in" that alpha-only snapshot produces about 0.25 alpha.
+	// Repeating the operation must not accidentally consume the prior blue
+	// flood or first composite as the implicit/current source.
+	if got.R < 55 || got.R > 75 || got.G != 0 || got.B != 0 || got.A < 55 || got.A > 75 {
+		t.Fatalf("reused SourceAlpha/SourceGraphic output = %#v, want quarter-alpha red", got)
+	}
+}
+
+// Consolidated from filter_tile_test.go
+// Source: filter_tile_2d_phase_test.go
+func TestTileFilterSurfaceRepeatsTwoDimensionalPatternAcrossNegativeOrigin(t *testing.T) {
+	src := image.NewRGBA(image.Rect(-3, 5, 2, 8))
+	src.SetRGBA(-2, 5, color.RGBA{R: 40, A: 255})
+	src.SetRGBA(0, 5, color.RGBA{B: 60, A: 255})
+	src.SetRGBA(-1, 6, color.RGBA{G: 80, A: 255})
+
+	dst := image.NewRGBA(image.Rect(-1, 4, 5, 8))
+	tileFilterSurface(dst, src, src.Bounds())
+
+	// The non-transparent source extent is 3x2, including its transparent
+	// holes. The destination starts one pixel before the tile's Y origin.
+	want := [][]color.RGBA{
+		{
+			{G: 80, A: 255}, {}, {},
+			{G: 80, A: 255}, {}, {},
+		},
+		{
+			{}, {B: 60, A: 255}, {R: 40, A: 255},
+			{}, {B: 60, A: 255}, {R: 40, A: 255},
+		},
+		{
+			{G: 80, A: 255}, {}, {G: 80, A: 255},
+			{G: 80, A: 255}, {}, {G: 80, A: 255},
+		},
+		{
+			{}, {B: 60, A: 255}, {R: 40, A: 255},
+			{}, {B: 60, A: 255}, {R: 40, A: 255},
+		},
+	}
+
+	for row, y := range want {
+		for column, expected := range y {
+			x := dst.Bounds().Min.X + column
+			py := dst.Bounds().Min.Y + row
+			if got := dst.RGBAAt(x, py); got != expected {
+				t.Errorf("tiled pixel at (%d,%d) = %#v, want %#v", x, py, got, expected)
+			}
+		}
+	}
+}
+
+// Source: filter_tile_builtin_and_unknown_input_render_test.go
+func TestSVGTileBuiltInSourceGraphicInput(t *testing.T) {
+	source := `<svg xmlns="http://www.w3.org/2000/svg" width="8" height="4">
+		<defs>
+			<filter id="tile-source-graphic" filterUnits="userSpaceOnUse" x="0" y="0" width="8" height="4">
+				<feTile in="SourceGraphic"/>
+			</filter>
+		</defs>
+		<rect x="1" y="1" width="3" height="2" fill="red" filter="url(#tile-source-graphic)"/>
+	</svg>`
+	img, err := Render([]byte(source), Options{Width: 8, Height: 4})
+	if err != nil {
+		t.Fatalf("Render() error = %v", err)
+	}
+	for y := 0; y < 4; y++ {
+		for x := 0; x < 8; x++ {
+			got := img.RGBAAt(x, y)
+			inside := x >= 1 && x < 4 && y >= 1 && y < 3
+			if inside {
+				if got.R < 240 || got.G > 15 || got.B > 15 || got.A < 240 {
+					t.Errorf("SourceGraphic tile pixel (%d,%d) = %#v, want opaque red", x, y, got)
+				}
+			} else if got.A != 0 {
+				t.Errorf("SourceGraphic tile pixel outside source at (%d,%d) = %#v, want transparent", x, y, got)
+			}
+		}
+	}
+}
+
+func TestSVGTileBuiltInSourceAlphaInput(t *testing.T) {
+	source := `<svg xmlns="http://www.w3.org/2000/svg" width="8" height="4">
+		<defs>
+			<filter id="tile-source-alpha" filterUnits="userSpaceOnUse" x="0" y="0" width="8" height="4">
+				<feTile in="SourceAlpha"/>
+			</filter>
+		</defs>
+		<rect x="1" y="1" width="3" height="2" fill="red" filter="url(#tile-source-alpha)"/>
+	</svg>`
+	img, err := Render([]byte(source), Options{Width: 8, Height: 4})
+	if err != nil {
+		t.Fatalf("Render() error = %v", err)
+	}
+	for y := 0; y < 4; y++ {
+		for x := 0; x < 8; x++ {
+			got := img.RGBAAt(x, y)
+			inside := x >= 1 && x < 4 && y >= 1 && y < 3
+			if inside {
+				if got.R > 15 || got.G > 15 || got.B > 15 || got.A < 240 {
+					t.Errorf("SourceAlpha tile pixel (%d,%d) = %#v, want opaque black", x, y, got)
+				}
+			} else if got.A != 0 {
+				t.Errorf("SourceAlpha tile pixel outside source at (%d,%d) = %#v, want transparent", x, y, got)
+			}
+		}
+	}
+}
+
+
+func TestSVGTileBuiltInSourceAlphaPreservesPartialOpacity(t *testing.T) {
+	source := `<svg xmlns="http://www.w3.org/2000/svg" width="8" height="4">
+		<defs>
+			<filter id="tile-source-alpha-partial" filterUnits="userSpaceOnUse"
+				x="0" y="0" width="8" height="4">
+				<feTile in="SourceAlpha"/>
+			</filter>
+		</defs>
+		<rect x="2" y="1" width="3" height="2" fill="red" opacity="0.5"
+			filter="url(#tile-source-alpha-partial)"/>
+	</svg>`
+	img, err := Render([]byte(source), Options{Width: 8, Height: 4})
+	if err != nil {
+		t.Fatalf("Render() error = %v", err)
+	}
+	for y := 0; y < 4; y++ {
+		for x := 0; x < 8; x++ {
+			got := img.RGBAAt(x, y)
+			inside := x >= 2 && x < 5 && y >= 1 && y < 3
+			if inside {
+				if got.R > 15 || got.G > 15 || got.B > 15 || got.A < 120 || got.A > 136 {
+					t.Errorf("partial SourceAlpha tile pixel (%d,%d) = %#v, want near-black with alpha 128", x, y, got)
+				}
+			} else if got.A != 0 {
+				t.Errorf("partial SourceAlpha tile pixel outside source at (%d,%d) = %#v, want transparent", x, y, got)
+			}
+		}
+	}
+}
+
+func TestSVGTileUnknownNamedInputUsesDefaultInput(t *testing.T) {
+	render := func(input string) []byte {
+		t.Helper()
+		inputAttr := ""
+		if input != "" {
+			inputAttr = ` in="` + input + `"`
+		}
+		source := `<svg xmlns="http://www.w3.org/2000/svg" width="8" height="4">
+			<defs><filter id="tile-unknown-input" filterUnits="userSpaceOnUse" x="0" y="0" width="8" height="4">
+				<feFlood flood-color="red" result="known"/>
+				<feTile` + inputAttr + `/>
+			</filter></defs>
+			<rect width="8" height="4" fill="white" filter="url(#tile-unknown-input)"/>
+		</svg>`
+		img, err := Render([]byte(source), Options{Width: 8, Height: 4})
+		if err != nil {
+			t.Fatalf("Render() error = %v", err)
+		}
+		return append([]byte(nil), img.Pix...)
+	}
+	if got, want := render("missing"), render(""); !bytes.Equal(got, want) {
+		t.Fatal("unresolved named input must behave like omitted in and use the previous primitive result")
+	}
+}
+
+// Source: filter_tile_clipped_source_region_test.go
+func TestTileFilterSurfaceClipsPartiallyOutOfBoundsSourceRegion(t *testing.T) {
+	src := image.NewRGBA(image.Rect(2, 3, 5, 5))
+	for y := src.Bounds().Min.Y; y < src.Bounds().Max.Y; y++ {
+		for x := src.Bounds().Min.X; x < src.Bounds().Max.X; x++ {
+			src.SetRGBA(x, y, color.RGBA{R: uint8(x * 10), G: uint8(y * 10), A: 255})
+		}
+	}
+
+	// The requested source region extends beyond the image on every side.
+	// Only its intersection with src.Bounds() is available to feTile.
+	sourceRegion := image.Rect(1, 2, 6, 6)
+	dst := image.NewRGBA(image.Rect(0, 0, 7, 4))
+	tileFilterSurface(dst, src, sourceRegion)
+
+	clipped := sourceRegion.Intersect(src.Bounds())
+	for y := dst.Bounds().Min.Y; y < dst.Bounds().Max.Y; y++ {
+		for x := dst.Bounds().Min.X; x < dst.Bounds().Max.X; x++ {
+			sx := clipped.Min.X + ((x-clipped.Min.X)%clipped.Dx()+clipped.Dx())%clipped.Dx()
+			sy := clipped.Min.Y + ((y-clipped.Min.Y)%clipped.Dy()+clipped.Dy())%clipped.Dy()
+			want := src.RGBAAt(sx, sy)
+			if got := dst.RGBAAt(x, y); got != want {
+				t.Errorf("clipped tile pixel (%d,%d) = %#v, want source (%d,%d) %#v", x, y, got, sx, sy, want)
+			}
+		}
+	}
+}
+
+func TestTileFilterSurfaceDoesNotReadOutsideClippedSourceBounds(t *testing.T) {
+	src := image.NewRGBA(image.Rect(4, -2, 6, 0))
+	src.SetRGBA(4, -2, color.RGBA{R: 255, A: 255})
+	src.SetRGBA(5, -2, color.RGBA{G: 255, A: 255})
+	src.SetRGBA(4, -1, color.RGBA{B: 255, A: 255})
+	src.SetRGBA(5, -1, color.RGBA{R: 255, G: 255, A: 255})
+
+	dst := image.NewRGBA(image.Rect(-3, -3, 3, 2))
+	tileFilterSurface(dst, src, image.Rect(3, -3, 7, 1))
+
+	clipped := image.Rect(4, -2, 6, 0)
+	for y := dst.Bounds().Min.Y; y < dst.Bounds().Max.Y; y++ {
+		for x := dst.Bounds().Min.X; x < dst.Bounds().Max.X; x++ {
+			sx := clipped.Min.X + ((x-clipped.Min.X)%clipped.Dx()+clipped.Dx())%clipped.Dx()
+			sy := clipped.Min.Y + ((y-clipped.Min.Y)%clipped.Dy()+clipped.Dy())%clipped.Dy()
+			if got, want := dst.RGBAAt(x, y), src.RGBAAt(sx, sy); got != want {
+				t.Errorf("negative-origin clipped tile pixel (%d,%d) = %#v, want %#v", x, y, got, want)
+			}
+		}
+	}
+}
+
+// Source: filter_tile_disjoint_partial_named_input_render_test.go
+func TestSVGFilterTileNamedInputWhollyOutsideFilterRegionIsTransparent(t *testing.T) {
+	source := `<svg xmlns="http://www.w3.org/2000/svg" width="8" height="5">
+		<defs>
+			<filter id="tile-disjoint-input" filterUnits="userSpaceOnUse" x="0" y="0" width="8" height="5" primitiveUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+				<feFlood flood-color="red" x="20" y="1" width="2" height="2" result="offscreen"/>
+				<feTile in="offscreen"/>
+			</filter>
+		</defs>
+		<rect width="8" height="5" fill="white" filter="url(#tile-disjoint-input)"/>
+	</svg>`
+
+	img, err := Render([]byte(source), Options{Width: 8, Height: 5})
+	if err != nil {
+		t.Fatalf("Render() error = %v", err)
+	}
+	for y := 0; y < 5; y++ {
+		for x := 0; x < 8; x++ {
+			if got := img.RGBAAt(x, y); got.A != 0 {
+				t.Errorf("pixel tiled from disjoint named input at (%d,%d) = %#v, want transparent", x, y, got)
+			}
+		}
+	}
+}
+
+func TestSVGFilterTileNamedInputPartiallyOutsideFilterRegionUsesClippedSubregion(t *testing.T) {
+	source := `<svg xmlns="http://www.w3.org/2000/svg" width="8" height="4">
+		<defs>
+			<filter id="tile-partial-input" filterUnits="userSpaceOnUse" x="0" y="0" width="8" height="4" primitiveUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+				<feFlood flood-color="#e02010" x="-2" y="1" width="4" height="2" result="partial"/>
+				<feTile in="partial"/>
+			</filter>
+		</defs>
+		<rect width="8" height="4" fill="white" filter="url(#tile-partial-input)"/>
+	</svg>`
+
+	img, err := Render([]byte(source), Options{Width: 8, Height: 4})
+	if err != nil {
+		t.Fatalf("Render() error = %v", err)
+	}
+	for y := 0; y < 4; y++ {
+		for x := 0; x < 8; x++ {
+			got := img.RGBAAt(x, y)
+			// The declared tile is [-2,2) wide even though the Filter Region
+			// exposes only [0,2). Its four-pixel phase must not collapse to
+			// the two-pixel clipped intersection.
+			visibleTilePixel := y >= 1 && y < 3 && x%4 < 2
+			if visibleTilePixel {
+				if got.R < 220 || got.G > 40 || got.B > 30 || got.A < 240 {
+					t.Errorf("pixel in visible part of declared tile at (%d,%d) = %#v, want opaque flood color", x, y, got)
+				}
+			} else if got.A != 0 {
+				t.Errorf("pixel outside visible part of declared tile at (%d,%d) = %#v, want transparent", x, y, got)
+			}
+		}
+	}
+}
+
+// Source: filter_tile_forward_reference_test.go
+func TestFilterTileInputRegionUnresolvedNamedInputFallsBackToCurrent(t *testing.T) {
+	filterRegion := image.Rect(0, 0, 20, 20)
+	current := image.Rect(2, 3, 6, 8)
+	got := filterTileInputRegion("future", current, filterRegion, map[string]image.Rectangle{})
+	if got != current {
+		t.Fatalf("unresolved feTile input region = %v, want CURRENT region %v", got, current)
+	}
+}
+
+func TestFilterTileInputRegionDefinedEmptyNamedResultRemainsEmpty(t *testing.T) {
+	current := image.Rect(2, 3, 6, 8)
+	got := filterTileInputRegion("empty", current, image.Rect(0, 0, 20, 20), map[string]image.Rectangle{"empty": {}})
+	if !got.Empty() {
+		t.Fatalf("defined empty feTile input region = %v, want empty (no CURRENT fallback)", got)
+	}
+}
+
+func TestSVGFilterTileForwardReferenceMatchesOmittedCurrentInput(t *testing.T) {
+	render := func(input string) []byte {
+		t.Helper()
+		inAttr := ""
+		if input != "" {
+			inAttr = ` in="` + input + `"`
+		}
+		svg := `<svg xmlns="http://www.w3.org/2000/svg" width="12" height="6">
+			<defs><filter id="tile-forward" filterUnits="userSpaceOnUse" x="0" y="0" width="12" height="6" primitiveUnits="userSpaceOnUse">
+				<feFlood flood-color="blue" x="2" y="1" width="3" height="2"/>
+				<feTile` + inAttr + ` result="tiled"/>
+				<feOffset in="tiled" dx="0" dy="0" result="preserved"/>
+				<feFlood flood-color="green" result="defined-later"/>
+				<feOffset in="preserved" dx="0" dy="0"/>
+			</filter></defs>
+			<rect width="12" height="6" fill="white" filter="url(#tile-forward)"/>
+		</svg>`
+		img, err := Render([]byte(svg), Options{Width: 12, Height: 6})
+		if err != nil {
+			t.Fatalf("Render(feTile input %q): %v", input, err)
+		}
+		return append([]byte(nil), img.Pix...)
+	}
+
+	forward := render("defined-later")
+	omitted := render("")
+	if !bytes.Equal(forward, omitted) {
+		t.Fatal("forward feTile input did not match omitted input: expected CURRENT fallback for pixels and tile source region")
+	}
+}
+
+// Source: filter_tile_fractional_named_input_render_test.go
+func TestSVGFilterTileUsesRasterizedFractionalNamedInputBounds(t *testing.T) {
+	source := `<svg xmlns="http://www.w3.org/2000/svg" width="9" height="4">
+		<defs>
+			<filter id="tile-fractional-input" filterUnits="userSpaceOnUse" x="0" y="0" width="9" height="4" primitiveUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+				<feFlood flood-color="red" x="1.25" y="1.25" width="0.5" height="1.5" result="left"/>
+				<feFlood flood-color="blue" x="3.25" y="1.25" width="0.5" height="1.5" result="right"/>
+				<feMerge result="fractional-pattern"><feMergeNode in="left"/><feMergeNode in="right"/></feMerge>
+				<feTile in="fractional-pattern"/>
+			</filter>
+		</defs>
+		<rect width="9" height="4" fill="white" filter="url(#tile-fractional-input)"/>
+	</svg>`
+
+	img, err := Render([]byte(source), Options{Width: 9, Height: 4})
+	if err != nil {
+		t.Fatalf("Render() error = %v", err)
+	}
+	for y := 0; y < 4; y++ {
+		for x := 0; x < 9; x++ {
+			got := img.RGBAAt(x, y)
+			phase := ((x-1)%3 + 3) % 3
+			switch phase {
+			case 0:
+				if got.R < 240 || got.G > 15 || got.B > 15 || got.A < 240 {
+					t.Errorf("fractional tile red cell at (%d,%d) = %#v, want opaque red", x, y, got)
+				}
+			case 2:
+				if got.B < 240 || got.R > 15 || got.G > 15 || got.A < 240 {
+					t.Errorf("fractional tile blue cell at (%d,%d) = %#v, want opaque blue", x, y, got)
+				}
+			default:
+				if got.A != 0 {
+					t.Errorf("fractional tile transparent gap at (%d,%d) = %#v, want transparent", x, y, got)
+				}
+			}
+		}
+	}
+}
+
+// Source: filter_tile_input_region_test.go
+func TestFilterTileInputRegionSelection(t *testing.T) {
+	current := image.Rect(2, 2, 4, 4)
+	filter := image.Rect(0, 0, 12, 10)
+	named := image.Rect(3, 1, 7, 5)
+	results := map[string]image.Rectangle{"named": named}
+
+	tests := []struct {
+		name string
+		input string
+		want image.Rectangle
+	}{
+		{name: "omitted input uses current result", input: "", want: current},
+		{name: "whitespace input uses current result", input: "  ", want: current},
+		{name: "SourceGraphic uses filter region", input: "SourceGraphic", want: filter},
+		{name: "SourceAlpha uses filter region", input: "SourceAlpha", want: filter},
+		{name: "BackgroundImage uses filter region", input: "BackgroundImage", want: filter},
+		{name: "BackgroundAlpha uses filter region", input: "BackgroundAlpha", want: filter},
+		{name: "FillPaint uses filter region", input: "FillPaint", want: filter},
+		{name: "StrokePaint uses filter region", input: "StrokePaint", want: filter},
+		{name: "named result preserves primitive subregion", input: "named", want: named},
+		{name: "named result trims input name", input: " named ", want: named},
+		{name: "unresolved name falls back to current region", input: "missing", want: current},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if got := filterTileInputRegion(tt.input, current, filter, results); got != tt.want {
+				t.Fatalf("filterTileInputRegion(%q) = %v, want %v", tt.input, got, tt.want)
+			}
+		})
+	}
+}
+
+
+func TestFilterTileRepeatsOnlyItsResolvedInputRegion(t *testing.T) {
+	src := image.NewRGBA(image.Rect(0, 0, 5, 2))
+	src.SetRGBA(1, 0, color.RGBA{R: 255, A: 255})
+	src.SetRGBA(2, 0, color.RGBA{G: 255, A: 255})
+	src.SetRGBA(1, 1, color.RGBA{B: 255, A: 255})
+	src.SetRGBA(2, 1, color.RGBA{R: 255, G: 255, A: 255})
+	src.SetRGBA(0, 0, color.RGBA{A: 255})
+	src.SetRGBA(4, 1, color.RGBA{A: 255})
+
+	dst := image.NewRGBA(image.Rect(0, 0, 7, 4))
+	tileFilterSurface(dst, src, image.Rect(1, 0, 3, 2))
+	for y := 0; y < 4; y++ {
+		for x := 0; x < 7; x++ {
+			want := src.RGBAAt(1+x%2, y%2)
+			if got := dst.RGBAAt(x, y); got != want {
+				t.Fatalf("tile pixel (%d,%d) = %#v, want %#v", x, y, got, want)
+			}
+		}
+	}
+}
+
+func TestFilterTileEmptyInputRegionClearsDestination(t *testing.T) {
+	src := image.NewRGBA(image.Rect(0, 0, 3, 2))
+	dst := image.NewRGBA(image.Rect(0, 0, 4, 3))
+	for y := 0; y < 3; y++ {
+		for x := 0; x < 4; x++ {
+			dst.SetRGBA(x, y, color.RGBA{R: 255, A: 255})
+		}
+	}
+	tileFilterSurface(dst, src, image.Rectangle{})
+	for y := 0; y < 3; y++ {
+		for x := 0; x < 4; x++ {
+			if got := dst.RGBAAt(x, y); got.A != 0 {
+				t.Fatalf("empty tile pixel (%d,%d) = %#v, want transparent", x, y, got)
+			}
+		}
+	}
+}
+
+// Source: filter_tile_named_result_subregion_render_test.go
+// feTile repeats the exact subregion belonging to its named input result,
+// rather than using the full filter region or the latest unrelated result.
+func TestSVGFilterTileUsesNamedResultSubregion(t *testing.T) {
+	source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="3">
+		<defs>
+			<filter id="tile-named-region" filterUnits="userSpaceOnUse"
+				x="0" y="0" width="8" height="3" primitiveUnits="userSpaceOnUse"
+				color-interpolation-filters="sRGB">
+				<feFlood flood-color="red" x="1" y="1" width="1" height="1" result="tile-source"/>
+				<feFlood flood-color="green" x="2" y="1" width="1" height="1" result="other"/>
+				<feTile in="tile-source"/>
+			</filter>
+		</defs>
+		<rect width="8" height="3" fill="white" filter="url(#tile-named-region)"/>
+	</svg>`)
+	img, err := Render(source, Options{Width: 8, Height: 3})
+	if err != nil {
+		t.Fatalf("Render() error = %v", err)
+	}
+	for y := 0; y < 3; y++ {
+		for x := 0; x < 8; x++ {
+			got := img.RGBAAt(x, y)
+			if got.R < 240 || got.G > 8 || got.B > 8 || got.A < 240 {
+				t.Errorf("tiled pixel (%d,%d) = %#v, want repeated opaque red", x, y, got)
+			}
+		}
+	}
+}
+
+// Source: filter_tile_output_region_render_test.go
+func TestSVGTileExplicitEmptyOutputRegionStaysTransparent(t *testing.T) {
+	source := `<svg xmlns="http://www.w3.org/2000/svg" width="8" height="5">
+		<defs>
+			<filter id="tile-empty-output" filterUnits="userSpaceOnUse" x="0" y="0" width="8" height="5" primitiveUnits="userSpaceOnUse">
+				<feFlood flood-color="red" x="1" y="1" width="2" height="2" result="tile-source"/>
+				<feTile in="tile-source" x="3" y="1" width="0" height="2"/>
+			</filter>
+		</defs>
+		<rect width="8" height="5" fill="white" filter="url(#tile-empty-output)"/>
+	</svg>`
+
+	img, err := Render([]byte(source), Options{Width: 8, Height: 5})
+	if err != nil {
+		t.Fatalf("Render() error = %v", err)
+	}
+	for y := 0; y < 5; y++ {
+		for x := 0; x < 8; x++ {
+			if got := img.RGBAAt(x, y); got.A != 0 {
+				t.Errorf("pixel from empty feTile output region at (%d,%d) = %#v, want transparent", x, y, got)
+			}
+		}
+	}
+}
+
+func TestSVGTilePartialOutputRegionKeepsInputTilePhase(t *testing.T) {
+	source := `<svg xmlns="http://www.w3.org/2000/svg" width="10" height="4">
+		<defs>
+			<filter id="tile-partial-output" filterUnits="userSpaceOnUse" x="0" y="0" width="10" height="4" primitiveUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+				<feFlood flood-color="red" x="1" y="1" width="1" height="2" result="left"/>
+				<feFlood flood-color="blue" x="3" y="1" width="1" height="2" result="right"/>
+				<feMerge result="pattern"><feMergeNode in="left"/><feMergeNode in="right"/></feMerge>
+				<feTile in="pattern" x="5"/>
+			</filter>
+		</defs>
+		<rect width="10" height="4" fill="white" filter="url(#tile-partial-output)"/>
+	</svg>`
+
+	img, err := Render([]byte(source), Options{Width: 10, Height: 4})
+	if err != nil {
+		t.Fatalf("Render() error = %v", err)
+	}
+	for y := 0; y < 4; y++ {
+		for x := 0; x < 10; x++ {
+			got := img.RGBAAt(x, y)
+			if x < 5 {
+				if got.A != 0 {
+					t.Errorf("pixel outside partial feTile output region at (%d,%d) = %#v, want transparent", x, y, got)
+				}
+				continue
+			}
+			phase := ((x-1)%3 + 3) % 3
+			switch phase {
+			case 0:
+				if got.R < 240 || got.G > 15 || got.B > 15 || got.A < 240 {
+					t.Errorf("partial tile red cell at (%d,%d) = %#v, want opaque red", x, y, got)
+				}
+			case 2:
+				if got.B < 240 || got.R > 15 || got.G > 15 || got.A < 240 {
+					t.Errorf("partial tile blue cell at (%d,%d) = %#v, want opaque blue", x, y, got)
+				}
+			default:
+				if got.A != 0 {
+					t.Errorf("partial tile transparent gap at (%d,%d) = %#v, want transparent", x, y, got)
+				}
+			}
+		}
+	}
+}
+
+// Source: filter_tile_phase_test.go
+func TestTileFilterSurfacePreservesTransparentGapsAndPhase(t *testing.T) {
+	sourceBounds := image.Rect(-2, 3, 4, 5)
+	src := image.NewRGBA(sourceBounds)
+	src.SetRGBA(-1, 3, color.RGBA{R: 10, A: 255})
+	src.SetRGBA(1, 3, color.RGBA{B: 30, A: 255})
+
+	dst := image.NewRGBA(image.Rect(0, 0, 7, 2))
+	tileFilterSurface(dst, src, image.Rect(-1, 3, 2, 4))
+
+	want := []color.RGBA{
+		{},                         // x=0 maps to the transparent middle cell
+		{B: 30, A: 255},            // x=1 maps to source x=1
+		{R: 10, A: 255},            // x=2 wraps to source x=-1
+		{},                         // the transparent gap repeats
+		{B: 30, A: 255},
+		{R: 10, A: 255},
+		{},
+	}
+	for y := dst.Bounds().Min.Y; y < dst.Bounds().Max.Y; y++ {
+		for x, expected := range want {
+			if got := dst.RGBAAt(x, y); got != expected {
+				t.Errorf("tiled pixel at (%d,%d) = %#v, want %#v", x, y, got, expected)
+			}
+		}
+	}
+}
+
+func TestTileFilterSurfaceClearsDestinationForTransparentInput(t *testing.T) {
+	src := image.NewRGBA(image.Rect(-1, 2, 2, 4))
+	dst := image.NewRGBA(image.Rect(3, -2, 6, 0))
+	for i := range dst.Pix {
+		dst.Pix[i] = 0xff
+	}
+
+	tileFilterSurface(dst, src, src.Bounds())
+
+	for y := dst.Bounds().Min.Y; y < dst.Bounds().Max.Y; y++ {
+		for x := dst.Bounds().Min.X; x < dst.Bounds().Max.X; x++ {
+			if got := dst.RGBAAt(x, y); got != (color.RGBA{}) {
+				t.Errorf("transparent tile output at (%d,%d) = %#v, want transparent", x, y, got)
+			}
+		}
+	}
+}
+
+// Source: filter_tile_surface_bounds_test.go
+func TestTileFilterSurfaceUsesSourceRegionOriginForNegativeDestinationCoordinates(t *testing.T) {
+	src := image.NewRGBA(image.Rect(10, 20, 13, 22))
+	for y := src.Bounds().Min.Y; y < src.Bounds().Max.Y; y++ {
+		for x := src.Bounds().Min.X; x < src.Bounds().Max.X; x++ {
+			src.SetRGBA(x, y, color.RGBA{R: uint8(x), G: uint8(y), A: 255})
+		}
+	}
+
+	dst := image.NewRGBA(image.Rect(-1, 19, 5, 23))
+	tileFilterSurface(dst, src, src.Bounds())
+
+	for y := dst.Bounds().Min.Y; y < dst.Bounds().Max.Y; y++ {
+		for x := dst.Bounds().Min.X; x < dst.Bounds().Max.X; x++ {
+			sourceX := 10 + ((x-10)%3+3)%3
+			sourceY := 20 + ((y-20)%2+2)%2
+			want := color.RGBA{R: uint8(sourceX), G: uint8(sourceY), A: 255}
+			if got := dst.RGBAAt(x, y); got != want {
+				t.Errorf("tiled pixel (%d,%d) = %#v, want source (%d,%d) value %#v", x, y, got, sourceX, sourceY, want)
+			}
+		}
+	}
+}
+
+func TestTileFilterSurfaceClearsDestinationWhenSourceRegionIsEmpty(t *testing.T) {
+	src := image.NewRGBA(image.Rect(0, 0, 2, 2))
+	dst := image.NewRGBA(image.Rect(-2, 3, 2, 5))
+	for y := dst.Bounds().Min.Y; y < dst.Bounds().Max.Y; y++ {
+		for x := dst.Bounds().Min.X; x < dst.Bounds().Max.X; x++ {
+			dst.SetRGBA(x, y, color.RGBA{R: 255, G: 10, A: 255})
+		}
+	}
+
+	tileFilterSurface(dst, src, image.Rect(4, 4, 6, 6))
+	for y := dst.Bounds().Min.Y; y < dst.Bounds().Max.Y; y++ {
+		for x := dst.Bounds().Min.X; x < dst.Bounds().Max.X; x++ {
+			if got := dst.RGBAAt(x, y); got != (color.RGBA{}) {
+				t.Errorf("destination pixel (%d,%d) after empty tile = %#v, want transparent", x, y, got)
+			}
+		}
+	}
+}
+
+// Source: filter_tile_transparent_named_result_render_test.go
+func TestSVGFilterTileUsesTransparentNamedResultDeclaredSubregion(t *testing.T) {
+	source := `<svg xmlns="http://www.w3.org/2000/svg" width="10" height="4">
+		<defs>
+			<filter id="tile-transparent-gaps" filterUnits="userSpaceOnUse" x="0" y="0" width="10" height="4" primitiveUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+				<feFlood flood-color="red" x="1" y="1" width="1" height="2" result="left"/>
+				<feFlood flood-color="blue" x="4" y="1" width="1" height="2" result="right"/>
+				<feMerge result="pattern"><feMergeNode in="left"/><feMergeNode in="right"/></feMerge>
+				<feTile in="pattern"/>
+			</filter>
+		</defs>
+		<rect width="10" height="4" fill="white" filter="url(#tile-transparent-gaps)"/>
+	</svg>`
+
+	img, err := Render([]byte(source), Options{Width: 10, Height: 4})
+	if err != nil {
+		t.Fatalf("Render() error = %v", err)
+	}
+	for y := 0; y < 4; y++ {
+		for x := 0; x < 10; x++ {
+			got := img.RGBAAt(x, y)
+			phase := ((x-1)%4 + 4) % 4
+			switch phase {
+			case 0:
+				if got.R < 240 || got.G > 15 || got.B > 15 || got.A < 240 {
+					t.Errorf("tile red cell at (%d,%d) = %#v, want opaque red", x, y, got)
+				}
+			case 3:
+				if got.B < 240 || got.R > 15 || got.G > 15 || got.A < 240 {
+					t.Errorf("tile blue cell at (%d,%d) = %#v, want opaque blue", x, y, got)
+				}
+			default:
+				if got.A != 0 {
+					t.Errorf("transparent tile gap at (%d,%d) = %#v, want transparent", x, y, got)
+				}
+			}
+		}
+	}
+}
+
+// --- Consolidated from background_alpha_tile_input_region_test.go ---
+func TestBackgroundAlphaFeTileUsesFullFilterRegionAfterNarrowIntermediate(t *testing.T) {
+	svg := `<svg xmlns="http://www.w3.org/2000/svg" width="8" height="4">
+		<defs>
+			<filter id="tile-background-alpha" filterUnits="userSpaceOnUse"
+				x="0" y="0" width="8" height="4">
+				<feFlood flood-color="lime" x="0" y="0" width="2" height="2"
+					result="narrow-intermediate"/>
+				<feTile in="BackgroundAlpha" x="0" y="0" width="8" height="4"/>
+			</filter>
+		</defs>
+		<g enable-background="new">
+			<rect x="1" y="1" width="1" height="1" fill="lime"/>
+			<rect x="0" y="0" width="8" height="4" fill="blue"
+				filter="url(#tile-background-alpha)"/>
+		</g>
+	</svg>`
+
+	dst := image.NewRGBA(image.Rect(0, 0, 8, 4))
+	if _, _, err := renderDocument(strings.NewReader(svg), dst); err != nil {
+		t.Fatalf("render BackgroundAlpha feTile fixture: %v", err)
+	}
+
+	// BackgroundAlpha is also a built-in filter input. Its tile source must
+	// retain the complete filter region, not the preceding 2x2 CURRENT result.
+	if got, want := dst.RGBAAt(1, 1), (color.RGBA{A: 255}); got != want {
+		t.Fatalf("original backdrop alpha mark = %#v, want %#v", got, want)
+	}
+	for _, point := range [][2]int{{3, 1}, {5, 1}, {1, 3}} {
+		if got := dst.RGBAAt(point[0], point[1]); got != (color.RGBA{}) {
+			t.Errorf("BackgroundAlpha feTile pixel (%d,%d) = %#v, want transparent; source region must not inherit the narrow prior primitive", point[0], point[1], got)
+		}
+	}
+}
+
+// --- Consolidated from background_image_tile_input_region_test.go ---
+func TestBackgroundImageFeTileUsesFullFilterRegionAfterNarrowIntermediate(t *testing.T) {
+	svg := `<svg xmlns="http://www.w3.org/2000/svg" width="8" height="4">
+		<defs>
+			<filter id="tile-background" filterUnits="userSpaceOnUse"
+				x="0" y="0" width="8" height="4">
+				<feFlood flood-color="lime" x="0" y="0" width="2" height="2"
+					result="narrow-intermediate"/>
+				<feTile in="BackgroundImage" x="0" y="0" width="8" height="4"/>
+			</filter>
+		</defs>
+		<g enable-background="new">
+			<rect x="1" y="1" width="1" height="1" fill="lime"/>
+			<rect x="0" y="0" width="8" height="4" fill="blue"
+				filter="url(#tile-background)"/>
+		</g>
+	</svg>`
+
+	dst := image.NewRGBA(image.Rect(0, 0, 8, 4))
+	if _, _, err := renderDocument(strings.NewReader(svg), dst); err != nil {
+		t.Fatalf("render BackgroundImage feTile fixture: %v", err)
+	}
+
+	// The preceding feFlood narrows CURRENT to 2x2. BackgroundImage is a
+	// built-in filter input, however, so feTile must use the complete 8x4
+	// filter region as its source tile rather than repeating that intermediate.
+	if got, want := dst.RGBAAt(1, 1), (color.RGBA{G: 255, A: 255}); got != want {
+		t.Fatalf("original backdrop mark = %#v, want %#v", got, want)
+	}
+	for _, point := range [][2]int{{3, 1}, {5, 1}, {1, 3}} {
+		if got := dst.RGBAAt(point[0], point[1]); got != (color.RGBA{}) {
+			t.Errorf("BackgroundImage feTile pixel (%d,%d) = %#v, want transparent; source region must not inherit the narrow prior primitive", point[0], point[1], got)
+		}
+	}
+}
+
+// --- Consolidated from background_feimage_contextual_pattern_fetile_dual_inputs_test.go ---
+func TestFeImageNestedPatternFeTileReadsBothBackgroundInputsInPrivateScope(t *testing.T) {
+	render := func(t *testing.T, readBackground bool) *image.RGBA {
+		t.Helper()
+		nestedFilter, nestedFilterRef := "", ""
+		if readBackground {
+			nestedFilter = `<filter id="nested-pattern-tiled-background">
+				<feTile in="BackgroundImage" result="tiled-backdrop"/>
+				<feBlend in="SourceGraphic" in2="tiled-backdrop" mode="multiply"
+					result="image-combined"/>
+				<feComposite in="image-combined" in2="BackgroundAlpha" operator="in"/>
+			</filter>`
+			nestedFilterRef = `filter="url(#nested-pattern-tiled-background)"`
+		}
+		svg := `<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8">
+			<defs>
+				<pattern id="feimage-tiled-context-pattern" patternUnits="userSpaceOnUse"
+					patternContentUnits="objectBoundingBox" x="0" y="0" width="2" height="2">
+					<rect x="0" y="0" width="0.25" height="1" fill="red" opacity="0.5"/>
+				</pattern>
+				` + nestedFilter + `
+				<svg id="feimage-tiled-context-target" x="0" y="0" width="4" height="4"
+					viewBox="0 0 4 4" overflow="hidden" enable-background="new">
+					<rect x="0" y="0" width="4" height="4"
+						fill="url(#feimage-tiled-context-pattern)"/>
+					<rect x="0" y="0" width="4" height="4" fill="blue" ` + nestedFilterRef + `/>
+				</svg>
+				<filter id="nested-tiled-context-image" filterUnits="userSpaceOnUse"
+					x="0" y="0" width="8" height="8">
+					<feImage href="#feimage-tiled-context-target" x="0" y="0" width="8" height="8"/>
+				</filter>
+			</defs>
+			<rect x="0" y="0" width="8" height="8" fill="blue"
+				filter="url(#nested-tiled-context-image)"/>
+		</svg>`
+
+		dst := image.NewRGBA(image.Rect(0, 0, 8, 8))
+		if _, _, err := renderDocument(strings.NewReader(svg), dst); err != nil {
+			t.Fatalf("render feImage nested Pattern feTile/background fixture (readBackground=%t): %v", readBackground, err)
+		}
+		return dst
+	}
+
+	withBackgroundReads := render(t, true)
+	withoutBackgroundReads := render(t, false)
+	changedMarks, unchangedGaps := 0, 0
+	for y := 0; y < 8; y++ {
+		for x := 0; x < 8; x++ {
+			got, plain := withBackgroundReads.RGBAAt(x, y), withoutBackgroundReads.RGBAAt(x, y)
+			if x%4 < 2 {
+				if got == plain {
+					t.Errorf("nested feImage Pattern mark at (%d,%d) did not reflect tiled dual-background Filter: %#v", x, y, got)
+				} else {
+					changedMarks++
+				}
+			} else if got != plain {
+				t.Errorf("nested feImage Pattern gap at (%d,%d) changed under tiled dual-background Filter: %#v -> %#v", x, y, plain, got)
+			} else {
+				unchangedGaps++
+			}
+		}
+	}
+	if changedMarks == 0 {
+		t.Fatal("nested feImage Pattern Filter using feTile and both background inputs changed no Pattern marks")
+	}
+	if unchangedGaps == 0 {
+		t.Fatal("fixture did not exercise transparent nested Pattern gaps")
+	}
+}
+
+// --- Consolidated from background_pattern_fetile_dual_input_generation_refresh_test.go ---
+func TestPatternContentFeTileRefreshesBothBackgroundInputsAfterBackdropChanges(t *testing.T) {
+	render := func(t *testing.T, mutateBackdrop bool) *image.RGBA {
+		t.Helper()
+		mutation := ""
+		if mutateBackdrop {
+			mutation = `<rect width="2" height="2" fill="white"/>`
+		}
+		svg := `<svg xmlns="http://www.w3.org/2000/svg" width="2" height="2">
+			<defs>
+				<filter id="pattern-background-tile">
+					<feTile in="BackgroundImage" result="tiled-image"/>
+					<feComposite in="SourceGraphic" in2="tiled-image" operator="in"
+						result="image-gated"/>
+					<feComposite in="image-gated" in2="BackgroundAlpha" operator="in"/>
+				</filter>
+				<pattern id="tile-filtered-pattern" patternUnits="userSpaceOnUse"
+					x="0" y="0" width="2" height="2">
+					<rect width="2" height="2" fill="blue"
+						filter="url(#pattern-background-tile)"/>
+				</pattern>
+			</defs>
+			<g enable-background="new">
+				<rect width="2" height="2" fill="red" opacity="0.5"/>
+				<rect width="2" height="2" fill="url(#tile-filtered-pattern)"/>
+				` + mutation + `
+				<rect width="2" height="2" fill="url(#tile-filtered-pattern)"/>
+			</g>
+		</svg>`
+		dst := image.NewRGBA(image.Rect(0, 0, 2, 2))
+		if _, _, err := renderDocument(strings.NewReader(svg), dst); err != nil {
+			t.Fatalf("render Pattern feTile BackgroundImage/BackgroundAlpha refresh fixture (mutation=%t): %v", mutateBackdrop, err)
+		}
+		return dst
+	}
+
+	withoutMutation := render(t, false)
+	withMutation := render(t, true)
+	before, after := withoutMutation.RGBAAt(0, 0), withMutation.RGBAAt(0, 0)
+	if before == after {
+		t.Fatalf("Pattern-content feTile Filter reused identical output after backdrop generation changed: %#v", after)
+	}
+	if after.B < 240 || after.A < 240 {
+		t.Fatalf("Pattern-content feTile Filter after opaque backdrop = %#v, want opaque blue output", after)
+	}
+}
+
+// Consolidated from filter_transformed_clippath_composition_render_test.go
+func TestSVGFilterOutputIsConstrainedByTransformedClipPath(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="10" height="7" viewBox="0 0 10 7">
+		<defs>
+			<filter id="f" x="0" y="0" width="1" height="1" filterUnits="objectBoundingBox">
+				<feFlood flood-color="red"/>
+			</filter>
+			<clipPath id="c" clipPathUnits="userSpaceOnUse" transform="translate(1 0)">
+				<rect x="1" y="1" width="2" height="4"/>
+			</clipPath>
+		</defs>
+		<rect x="1" y="1" width="6" height="4" fill="blue"
+			clip-path="url(#c)" filter="url(#f)"/>
+	</svg>`)
+	opts := DefaultOptions()
+	opts.Width, opts.Height = 10, 7
+	img, err := Render(src, opts)
+	if err != nil {
+		t.Fatalf("Render() error = %v", err)
+	}
+	if got := img.RGBAAt(2, 2); got.R < 240 || got.A < 240 || got.B > 10 {
+		t.Fatalf("pixel inside transformed ClipPath and Filter output = %#v, want opaque red", got)
+	}
+	for _, point := range []struct{x, y int}{
+		{1, 2}, // before transformed clip geometry
+		{4, 2}, // after transformed clip geometry
+		{5, 2}, // within target, outside clip
+		{2, 5}, // below clip geometry
+	} {
+		if got := img.RGBAAt(point.x, point.y); got.A != 0 {
+			t.Errorf("pixel outside transformed ClipPath at (%d,%d) = %#v, want transparent", point.x, point.y, got)
+		}
+	}
+}
+
+// Consolidated from filter_turbulence_test.go
+func TestParseTurbulenceConfig(t *testing.T) {
+	node := &svgNode{
+		name: "feTurbulence",
+		attrs: map[string]string{
+			"baseFrequency": "0.125 0.25",
+			"numOctaves":    "3",
+			"seed":          "42",
+			"type":          "fractalNoise",
+			"stitchTiles":   "stitch",
+		},
+	}
+
+	cfg, err := parseTurbulence(node, image.Rect(2, 3, 18, 19))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if cfg.frequencyX != 0.125 || cfg.frequencyY != 0.25 {
+		t.Fatalf("frequencies = (%v, %v), want (0.125, 0.25)", cfg.frequencyX, cfg.frequencyY)
+	}
+	if cfg.octaves != 3 || cfg.seed != 42 || !cfg.fractal {
+		t.Fatalf("unexpected turbulence config: %+v", cfg)
+	}
+	if cfg.stitch {
+		t.Fatal("parseTurbulence should leave stitch activation to the primitive region")
+	}
+}
+
+func TestParseTurbulenceRejectsInvalidStitchMode(t *testing.T) {
+	node := &svgNode{
+		name:  "feTurbulence",
+		attrs: map[string]string{"stitchTiles": "sometimes"},
+	}
+	if _, err := parseTurbulence(node, image.Rect(0, 0, 8, 8)); err == nil {
+		t.Fatal("invalid stitchTiles value should be rejected")
+	}
+}
+
+
+func TestTurbulenceParkMillerSequence(t *testing.T) {
+	seed := int64(1)
+	for i := 0; i < 10000; i++ {
+		seed = nextTurbulenceRandom(seed)
+	}
+	if seed != 1043618065 {
+		t.Fatalf("10,000th Park-Miller value = %d, want 1043618065", seed)
+	}
+}
+
+func TestSetupTurbulenceSeed(t *testing.T) {
+	tests := []struct {
+		name string
+		seed int64
+		want int64
+	}{
+		{name: "zero maps to one", seed: 0, want: 1},
+		{name: "positive seed is preserved", seed: 42, want: 42},
+		{name: "negative seed is normalized", seed: -1, want: 2},
+		{name: "minimum signed seed is normalized safely", seed: -9223372036854775808, want: 9},
+		{name: "large seed is capped", seed: turbulenceRandomModulus, want: turbulenceRandomModulus - 1},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if got := setupTurbulenceSeed(tt.seed); got != tt.want {
+				t.Fatalf("setupTurbulenceSeed(%d) = %d, want %d", tt.seed, got, tt.want)
+			}
+		})
+	}
+}
+
+func TestTurbulenceNoiseTableIsDeterministicAndSeeded(t *testing.T) {
+	first := newTurbulenceNoiseTable(17)
+	second := newTurbulenceNoiseTable(17)
+	other := newTurbulenceNoiseTable(18)
+	if first != second {
+		t.Fatal("same seed produced different turbulence tables")
+	}
+	if first == other {
+		t.Fatal("different seeds produced the same turbulence table")
+	}
+	seen := [256]bool{}
+	for i := 0; i < 258; i++ {
+		if i < 256 && (first.lattice[i] < 0 || first.lattice[i] >= 256) {
+			t.Fatalf("lattice selector[%d] = %d, outside [0, 255]", i, first.lattice[i])
+		}
+		if i < 256 {
+			if seen[first.lattice[i]] { t.Fatalf("lattice selector contains duplicate value %d", first.lattice[i]) }
+			seen[first.lattice[i]] = true
+		}
+		if first.lattice[i] != first.lattice[i+256] {
+			t.Fatalf("lattice selector extension differs at index %d", i)
+		}
+		if i < 256 {
+			for channel := 0; channel < 4; channel++ {
+				g := first.gradients[channel][i]
+				if g.x == 0 && g.y == 0 {
+					t.Fatalf("channel %d gradient %d is zero", channel, i)
+				}
+				if length := math.Hypot(g.x, g.y); math.Abs(length-1) > 1e-12 {
+					t.Fatalf("channel %d gradient %d has length %g, want 1", channel, i, length)
+				}
+				if first.gradients[channel][i] != first.gradients[channel][i+256] {
+					t.Fatalf("channel %d gradient extension differs at index %d", channel, i)
+				}
+			}
+		}
+	}
+}
+
+
+func TestStitchedTurbulenceFrequencyUsesNearestRelativeCycleCount(t *testing.T) {
+	tests := []struct {
+		name string
+		frequency float64
+		extent int
+		want float64
+	}{
+		{name: "already integral cycles", frequency: 0.125, extent: 16, want: 0.125},
+		{name: "upper cycle count is relatively closer per SVG ratio rule", frequency: 0.1, extent: 16, want: 0.125},
+		{name: "upper cycle count is relatively closer", frequency: 0.2, extent: 16, want: 0.1875},
+		{name: "positive frequency never collapses to zero cycles", frequency: 0.001, extent: 16, want: 0.0625},
+		{name: "zero frequency remains zero", frequency: 0, extent: 16, want: 0},
+		{name: "empty extent preserves frequency", frequency: 0.25, extent: 0, want: 0.25},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got := stitchedTurbulenceFrequency(tt.frequency, tt.extent)
+			if math.Abs(got-tt.want) > 1e-12 {
+				t.Fatalf("stitchedTurbulenceFrequency(%g, %d) = %g, want %g", tt.frequency, tt.extent, got, tt.want)
+			}
+			if tt.frequency > 0 && tt.extent > 0 {
+				cycles := got * float64(tt.extent)
+				if math.Abs(cycles-math.Round(cycles)) > 1e-12 {
+					t.Fatalf("stitched frequency produces non-integral cycle count %g", cycles)
+				}
+			}
+		})
+	}
+}
+
+
+func TestTurbulenceNoiseStitchWrapsBothTileAxes(t *testing.T) {
+	table := newTurbulenceNoiseTable(23)
+	const width, height = 64, 48
+	const frequencyX, frequencyY = 0.125, 0.25
+	stitch := &turbulenceStitchInfo{
+		width:  int(math.Floor(frequencyX*width + 0.5)),
+		height: int(math.Floor(frequencyY*height + 0.5)),
+		wrapX:  turbulencePerlinN + int(math.Floor(frequencyX*width+0.5)),
+		wrapY:  turbulencePerlinN + int(math.Floor(frequencyY*height+0.5)),
+	}
+	for channel := 0; channel < 4; channel++ {
+		for _, y := range []float64{0, 3.25, 17.5, 47.75} {
+			left := turbulenceNoise(0, y*frequencyY, &table, channel, stitch)
+			right := turbulenceNoise(width*frequencyX, y*frequencyY, &table, channel, stitch)
+			if math.Abs(left-right) > 1e-12 {
+				t.Fatalf("channel %d horizontal stitch mismatch at y=%g: left=%g right=%g", channel, y, left, right)
+			}
+		}
+		for _, x := range []float64{0, 2.5, 31.25, 63.5} {
+			top := turbulenceNoise(x*frequencyX, 0, &table, channel, stitch)
+			bottom := turbulenceNoise(x*frequencyX, height*frequencyY, &table, channel, stitch)
+			if math.Abs(top-bottom) > 1e-12 {
+				t.Fatalf("channel %d vertical stitch mismatch at x=%g: top=%g bottom=%g", channel, x, top, bottom)
+			}
+		}
+	}
+}
+
+func TestTurbulenceStitchInfoDoublesPerOctave(t *testing.T) {
+	stitch := turbulenceStitchInfo{width: 7, height: 5, wrapX: turbulencePerlinN + 7, wrapY: turbulencePerlinN + 5}
+	for octave := 1; octave <= 4; octave++ {
+		stitch.width *= 2
+		stitch.height *= 2
+		stitch.wrapX = 2*stitch.wrapX - turbulencePerlinN
+		stitch.wrapY = 2*stitch.wrapY - turbulencePerlinN
+		wantWidth, wantHeight := 7<<octave, 5<<octave
+		if stitch.width != wantWidth || stitch.height != wantHeight {
+			t.Fatalf("octave %d stitch dimensions = (%d, %d), want (%d, %d)", octave, stitch.width, stitch.height, wantWidth, wantHeight)
+		}
+		if stitch.wrapX != turbulencePerlinN+wantWidth || stitch.wrapY != turbulencePerlinN+wantHeight {
+			t.Fatalf("octave %d stitch wrap = (%d, %d), want (%d, %d)", octave, stitch.wrapX, stitch.wrapY, turbulencePerlinN+wantWidth, turbulencePerlinN+wantHeight)
+		}
+	}
+}
+
+
+func TestTurbulenceNoiseStitchWrapIncludesTileOrigin(t *testing.T) {
+	table := newTurbulenceNoiseTable(29)
+	const tileX, tileY = 13, 9
+	const width, height = 64, 48
+	const frequencyX, frequencyY = 0.125, 0.25
+	stitch := &turbulenceStitchInfo{
+		width:  int(math.Floor(frequencyX*width + 0.5)),
+		height: int(math.Floor(frequencyY*height + 0.5)),
+		wrapX:  int(float64(tileX)*frequencyX + turbulencePerlinN + float64(int(math.Floor(frequencyX*width+0.5)))),
+		wrapY:  int(float64(tileY)*frequencyY + turbulencePerlinN + float64(int(math.Floor(frequencyY*height+0.5)))),
+	}
+	for channel := 0; channel < 4; channel++ {
+		for _, y := range []float64{float64(tileY), 12.5, 31.75, float64(tileY + height - 1)} {
+			left := turbulenceNoise(float64(tileX)*frequencyX, y*frequencyY, &table, channel, stitch)
+			right := turbulenceNoise(float64(tileX+width)*frequencyX, y*frequencyY, &table, channel, stitch)
+			if math.Abs(left-right) > 1e-12 {
+				t.Fatalf("channel %d horizontal stitch mismatch with tile origin at y=%g: %g != %g", channel, y, left, right)
+			}
+		}
+		for _, x := range []float64{float64(tileX), 21.5, 42.25, float64(tileX + width - 1)} {
+			top := turbulenceNoise(x*frequencyX, float64(tileY)*frequencyY, &table, channel, stitch)
+			bottom := turbulenceNoise(x*frequencyX, float64(tileY+height)*frequencyY, &table, channel, stitch)
+			if math.Abs(top-bottom) > 1e-12 {
+				t.Fatalf("channel %d vertical stitch mismatch with tile origin at x=%g: %g != %g", channel, x, top, bottom)
+			}
+		}
+	}
+}
+
+
+func TestTurbulenceColorValueDoesNotNormalizeOctaveSum(t *testing.T) {
+	tests := []struct {
+		name string
+		sum float64
+		fractal bool
+		want float64
+	}{
+		{name: "turbulence keeps accumulated absolute sum", sum: 1.25, want: 1.25},
+		{name: "turbulence preserves values above one for final clamping", sum: 1.5, want: 1.5},
+		{name: "fractal noise maps signed sum", sum: -0.5, fractal: true, want: 0.25},
+		{name: "fractal noise maps positive signed sum", sum: 0.5, fractal: true, want: 0.75},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if got := turbulenceColorValue(tt.sum, tt.fractal); got != tt.want {
+				t.Fatalf("turbulenceColorValue(%g, %t) = %g, want %g", tt.sum, tt.fractal, got, tt.want)
+			}
+		})
+	}
+}
+
+
+func TestParseTurbulenceBaseFrequencyNumberPairSyntax(t *testing.T) {
+	tests := []struct {
+		name string
+		raw string
+		wantX float64
+		wantY float64
+		wantErr bool
+	}{
+		{name: "single value applies to both axes", raw: "0.125", wantX: 0.125, wantY: 0.125},
+		{name: "comma separated pair", raw: "0.125, 0.25", wantX: 0.125, wantY: 0.25},
+		{name: "whitespace separated pair", raw: "0.125 0.25", wantX: 0.125, wantY: 0.25},
+		{name: "adjacent signed pair rejected without comma-wsp", raw: "1e-2+2e-2", wantErr: true},
+		{name: "adjacent signed decimal pair rejected without comma-wsp", raw: "0.125+.25", wantErr: true},
+		{name: "duplicate comma rejected", raw: "0.125,,0.25", wantErr: true},
+		{name: "missing second value rejected", raw: "0.125,", wantErr: true},
+		{name: "extra value rejected", raw: "0.125 0.25 0.5", wantErr: true},
+		{name: "invalid separator rejected", raw: "0.125x0.25", wantErr: true},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			gotX, gotY, err := parseTurbulenceBaseFrequency(tt.raw)
+			if tt.wantErr {
+				if err == nil {
+					t.Fatalf("parseTurbulenceBaseFrequency(%q) unexpectedly succeeded", tt.raw)
+				}
+				return
+			}
+			if err != nil {
+				t.Fatal(err)
+			}
+			if math.Abs(gotX-tt.wantX) > 1e-12 || math.Abs(gotY-tt.wantY) > 1e-12 {
+				t.Fatalf("parseTurbulenceBaseFrequency(%q) = (%g, %g), want (%g, %g)", tt.raw, gotX, gotY, tt.wantX, tt.wantY)
+			}
+		})
+	}
+}
+
+
+func TestTurbulenceReferenceVectorsForSeed17(t *testing.T) {
+	table := newTurbulenceNoiseTable(17)
+	wantLattice := []int{210, 46, 231, 235, 191, 225, 10, 92, 82, 158, 193, 70}
+	for i, want := range wantLattice {
+		if got := table.lattice[i]; got != want {
+			t.Fatalf("lattice[%d] = %d, want %d", i, got, want)
+		}
+	}
+
+	gradientCases := []struct {
+		channel int
+		index int
+		wantX float64
+		wantY float64
+	}{
+		{channel: 0, index: 0, wantX: -0.6774343588281362, wantY: -0.7355832308305513},
+		{channel: 1, index: 17, wantX: -0.6280934112601364, wantY: -0.7781379483945023},
+		{channel: 2, index: 255, wantX: 0.7528699405557998, wantY: -0.6581693191022401},
+		{channel: 3, index: 1, wantX: 0.6706024789114072, wantY: -0.7418169014506717},
+	}
+	for _, tt := range gradientCases {
+		got := table.gradients[tt.channel][tt.index]
+		if math.Abs(got.x-tt.wantX) > 1e-14 || math.Abs(got.y-tt.wantY) > 1e-14 {
+			t.Fatalf("gradient[channel=%d][%d] = (%0.17g, %0.17g), want (%0.17g, %0.17g)", tt.channel, tt.index, got.x, got.y, tt.wantX, tt.wantY)
+		}
+	}
+
+	noiseCases := []struct {
+		channel int
+		want float64
+	}{
+		{channel: 0, want: -0.018146397269942854},
+		{channel: 1, want: -0.3758392033882766},
+		{channel: 2, want: -0.0020024329177777828},
+		{channel: 3, want: 0.25020149334719655},
+	}
+	for _, tt := range noiseCases {
+		got := turbulenceNoise(0.25, 0.5, &table, tt.channel, nil)
+		if math.Abs(got-tt.want) > 1e-14 {
+			t.Fatalf("noise[channel=%d](0.25, 0.5) = %.17g, want %.17g", tt.channel, got, tt.want)
+		}
+	}
+}
+
+
+func TestRenderTurbulenceReferencePixel(t *testing.T) {
+	tests := []struct {
+		name string
+		fractal bool
+		want [4]uint8
+	}{
+		{name: "turbulence", want: [4]uint8{4, 4, 1, 16}},
+		{name: "fractal noise", fractal: true, want: [4]uint8{74, 47, 63, 135}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			bounds := image.Rect(2, 3, 3, 4)
+			dst := image.NewRGBA(bounds)
+			renderTurbulence(dst, turbulenceConfig{
+				frequencyX: 0.125,
+				frequencyY: 0.25,
+				octaves:    3,
+				seed:       17,
+				fractal:    tt.fractal,
+				tile:       bounds,
+			})
+			got := dst.RGBAAt(2, 3)
+			pixel := [4]uint8{got.R, got.G, got.B, got.A}
+			if pixel != tt.want {
+				t.Fatalf("rendered pixel = %v, want %v", pixel, tt.want)
+			}
+		})
+	}
+}
+
+
+func TestRenderTurbulenceStitchTileRGBASeams(t *testing.T) {
+	tile := image.Rect(5, 7, 21, 23)
+	// Include one extra row and column so the samples at the tile's far
+	// boundary can be compared with the corresponding first row and column.
+	bounds := image.Rect(tile.Min.X, tile.Min.Y, tile.Max.X+1, tile.Max.Y+1)
+	dst := image.NewRGBA(bounds)
+	renderTurbulence(dst, turbulenceConfig{
+		frequencyX: 0.125,
+		frequencyY: 0.125,
+		octaves:    4,
+		seed:       17,
+		stitch:     true,
+		tile:       tile,
+	})
+
+	for y := tile.Min.Y; y < tile.Max.Y; y++ {
+		first := dst.RGBAAt(tile.Min.X, y)
+		last := dst.RGBAAt(tile.Max.X, y)
+		if first != last {
+			t.Fatalf("horizontal rendered RGBA seam differs at y=%d: first=%v last=%v", y, first, last)
+		}
+	}
+	for x := tile.Min.X; x < tile.Max.X; x++ {
+		first := dst.RGBAAt(x, tile.Min.Y)
+		last := dst.RGBAAt(x, tile.Max.Y)
+		if first != last {
+			t.Fatalf("vertical rendered RGBA seam differs at x=%d: first=%v last=%v", x, first, last)
+		}
+	}
+}
+
+
+func TestTurbulenceFilterColorInterpolation(t *testing.T) {
+	filter := &svgNode{name: "filter"}
+	primitive := &svgNode{name: "feTurbulence", attrs: map[string]string{}}
+	tests := []struct {
+		name string
+		primitiveValue string
+		filterValue string
+		want string
+	}{
+		{name: "default is linearRGB", want: "linearRGB"},
+		{name: "primitive sRGB overrides filter", primitiveValue: "sRGB", filterValue: "linearRGB", want: "sRGB"},
+		{name: "filter sRGB is inherited", filterValue: "sRGB", want: "sRGB"},
+		{name: "inherit falls through to filter", primitiveValue: "inherit", filterValue: "sRGB", want: "sRGB"},
+		{name: "initial resets to linearRGB", primitiveValue: "initial", filterValue: "sRGB", want: "linearRGB"},
+		{name: "auto selects deterministic linearRGB", primitiveValue: "auto", want: "linearRGB"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			primitive.attrs["color-interpolation-filters"] = tt.primitiveValue
+			filter.attrs = map[string]string{"color-interpolation-filters": tt.filterValue}
+			got, err := filterColorInterpolation(primitive, filter)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if got != tt.want {
+				t.Fatalf("filterColorInterpolation() = %q, want %q", got, tt.want)
+			}
+		})
+	}
+}
+
+func TestFilterSurfaceColorSpaceConversion(t *testing.T) {
+	t.Run("sRGB to linearRGB converts straight color and preserves alpha", func(t *testing.T) {
+		src := image.NewRGBA(image.Rect(0, 0, 1, 1))
+		src.SetRGBA(0, 0, color.RGBA{R: 128, G: 64, B: 188, A: 255})
+		dst := image.NewRGBA(src.Bounds())
+		convertFilterSurfaceColorSpace(dst, src, true)
+		got := dst.RGBAAt(0, 0)
+		want := color.RGBA{R: 55, G: 13, B: 128, A: 255}
+		if got != want {
+			t.Fatalf("linearRGB pixel = %#v, want %#v", got, want)
+		}
+		if source := src.RGBAAt(0, 0); source != (color.RGBA{R: 128, G: 64, B: 188, A: 255}) {
+			t.Fatalf("out-of-place conversion modified source: %#v", source)
+		}
+	})
+
+	t.Run("premultiplied partial alpha round trips within quantization", func(t *testing.T) {
+		src := image.NewRGBA(image.Rect(0, 0, 1, 1))
+		src.Pix = []uint8{64, 32, 94, 128}
+		convertFilterSurfaceColorSpace(src, src, true)
+		linear := src.RGBAAt(0, 0)
+		if linear != (color.RGBA{R: 27, G: 7, B: 64, A: 128}) {
+			t.Fatalf("in-place linearRGB pixel = %#v, want {27 7 64 128}", linear)
+		}
+		convertFilterSurfaceColorSpace(src, src, false)
+		roundTrip := src.RGBAAt(0, 0)
+		want := color.RGBA{R: 64, G: 32, B: 94, A: 128}
+		if roundTrip.A != want.A || math.Abs(float64(int(roundTrip.R)-int(want.R))) > 1 ||
+			math.Abs(float64(int(roundTrip.G)-int(want.G))) > 1 || math.Abs(float64(int(roundTrip.B)-int(want.B))) > 1 {
+			t.Fatalf("sRGB round trip = %#v, want approximately %#v", roundTrip, want)
+		}
+	})
+
+	t.Run("zero alpha clears color channels", func(t *testing.T) {
+		src := image.NewRGBA(image.Rect(0, 0, 1, 1))
+		dst := image.NewRGBA(src.Bounds())
+		dst.Pix = []uint8{90, 80, 70, 60}
+		convertFilterSurfaceColorSpace(dst, src, true)
+		if got := dst.RGBAAt(0, 0); got != (color.RGBA{}) {
+			t.Fatalf("zero-alpha conversion = %#v, want transparent black", got)
+		}
+	})
+}
+
+
+
+func TestSVGFilterTurbulenceColorInterpolationInheritsSVGAncestors(t *testing.T) {
+	render := func(svgAttribute, groupAttribute, primitive string) []byte {
+		t.Helper()
+		source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" ` + svgAttribute + `>
+			<g ` + groupAttribute + `>
+				<defs><filter id="noise">
+					<feTurbulence type="fractalNoise" baseFrequency="0.17 0.13" numOctaves="3" seed="29" ` + primitive + `/>
+				</filter></defs>
+				<rect width="16" height="16" fill="white" filter="url(#noise)"/>
+			</g>
+		</svg>`)
+		opts := DefaultOptions()
+		opts.Width, opts.Height = 16, 16
+		img, err := Render(source, opts)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return append([]byte(nil), img.Pix...)
+	}
+
+	rootSRGB := render(`color-interpolation-filters="sRGB"`, "", "")
+	groupSRGB := render("", `color-interpolation-filters="sRGB"`, "")
+	filterSRGB := render("", "", `color-interpolation-filters="sRGB"`)
+	primitiveLinear := render(`color-interpolation-filters="sRGB"`, "", `color-interpolation-filters="linearRGB"`)
+	primitiveInherit := render("", `color-interpolation-filters="sRGB"`, `color-interpolation-filters="inherit"`)
+
+	if !bytes.Equal(rootSRGB, filterSRGB) {
+		t.Fatal("SVG root sRGB should be inherited by feTurbulence")
+	}
+	if !bytes.Equal(groupSRGB, rootSRGB) {
+		t.Fatal("equivalent root and group sRGB declarations should produce identical turbulence")
+	}
+	if !bytes.Equal(primitiveInherit, groupSRGB) {
+		t.Fatal("primitive inherit should preserve the inherited group sRGB value")
+	}
+	if bytes.Equal(primitiveLinear, rootSRGB) {
+		t.Fatal("primitive linearRGB should override inherited SVG root sRGB")
+	}
+}
+
+
+func TestSVGFilterTurbulenceColorInterpolationStyleAttribute(t *testing.T) {
+	render := func(svgStyle, groupStyle, filterStyle, primitiveStyle string) []byte {
+		t.Helper()
+		source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" style="` + svgStyle + `">
+			<g style="` + groupStyle + `">
+				<defs><filter id="noise" style="` + filterStyle + `">
+					<feTurbulence type="fractalNoise" baseFrequency="0.17 0.13" numOctaves="3" seed="29" style="` + primitiveStyle + `"/>
+				</filter></defs>
+				<rect width="16" height="16" fill="white" filter="url(#noise)"/>
+			</g>
+		</svg>`)
+		opts := DefaultOptions()
+		opts.Width, opts.Height = 16, 16
+		img, err := Render(source, opts)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return append([]byte(nil), img.Pix...)
+	}
+
+	presentationAttribute := func() []byte {
+		source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" color-interpolation-filters="sRGB">
+			<defs><filter id="noise"><feTurbulence type="fractalNoise" baseFrequency="0.17 0.13" numOctaves="3" seed="29"/></filter></defs>
+			<rect width="16" height="16" fill="white" filter="url(#noise)"/>
+		</svg>`)
+		opts := DefaultOptions()
+		opts.Width, opts.Height = 16, 16
+		img, err := Render(source, opts)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return append([]byte(nil), img.Pix...)
+	}
+
+	want := presentationAttribute()
+	cases := []struct {
+		name string
+		svgStyle, groupStyle, filterStyle, primitiveStyle string
+	}{
+		{name: "root style", svgStyle: "color-interpolation-filters: sRGB"},
+		{name: "group style", groupStyle: "color-interpolation-filters: sRGB"},
+		{name: "filter style", filterStyle: "color-interpolation-filters: sRGB"},
+		{name: "primitive style", primitiveStyle: "color-interpolation-filters: sRGB"},
+		{name: "primitive style overrides inherited group", groupStyle: "color-interpolation-filters: sRGB", primitiveStyle: "color-interpolation-filters: linearRGB"},
+	}
+	for _, tt := range cases {
+		t.Run(tt.name, func(t *testing.T) {
+			got := render(tt.svgStyle, tt.groupStyle, tt.filterStyle, tt.primitiveStyle)
+			if tt.name == "primitive style overrides inherited group" {
+				defaultLinear := render("", "", "", "")
+				if !bytes.Equal(got, defaultLinear) {
+					t.Fatal("primitive style linearRGB should override inherited group sRGB")
+				}
+				return
+			}
+			if !bytes.Equal(got, want) {
+				t.Fatal("style attribute color-interpolation-filters should match presentation-attribute sRGB output")
+			}
+		})
+	}
+}
+
+
+func TestSVGFilterTurbulenceColorInterpolationUsesDefinitionAncestors(t *testing.T) {
+	render := func(rootStyle, defsStyle, targetStyle, filterStyle string) []byte {
+		t.Helper()
+		source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" style="` + rootStyle + `">
+			<defs style="` + defsStyle + `">
+				<filter id="noise" style="` + filterStyle + `">
+					<feTurbulence type="fractalNoise" baseFrequency="0.17 0.13" numOctaves="3" seed="29"/>
+				</filter>
+			</defs>
+			<g style="` + targetStyle + `">
+				<rect width="16" height="16" fill="white" filter="url(#noise)"/>
+			</g>
+		</svg>`)
+		opts := DefaultOptions()
+		opts.Width, opts.Height = 16, 16
+		img, err := Render(source, opts)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return append([]byte(nil), img.Pix...)
+	}
+
+	rootSRGB := render("color-interpolation-filters: sRGB", "", "", "")
+	targetMustNotOverride := render("color-interpolation-filters: sRGB", "", "color-interpolation-filters: linearRGB", "")
+	if !bytes.Equal(targetMustNotOverride, rootSRGB) {
+		t.Fatal("filtered element style must not replace inherited style from the filter definition tree")
+	}
+
+	defsSRGB := render("color-interpolation-filters: linearRGB", "color-interpolation-filters: sRGB", "color-interpolation-filters: linearRGB", "")
+	filterSRGB := render("color-interpolation-filters: linearRGB", "", "color-interpolation-filters: linearRGB", "color-interpolation-filters: sRGB")
+	if !bytes.Equal(defsSRGB, filterSRGB) {
+		t.Fatal("filter definition ancestors should provide inherited interpolation to filter primitives")
+	}
+}
+
+// Consolidated from filter_turbulence_alpha_test.go
+func TestRenderTurbulenceGeneratesIndependentAlphaChannel(t *testing.T) {
+	dst := image.NewRGBA(image.Rect(0, 0, 32, 32))
+	cfg := turbulenceConfig{
+		frequencyX: 0.17,
+		frequencyY: 0.13,
+		octaves:    3,
+		seed:       29,
+		tile:       dst.Bounds(),
+	}
+	renderTurbulence(dst, cfg)
+
+	minAlpha, maxAlpha := uint8(255), uint8(0)
+	for y := dst.Bounds().Min.Y; y < dst.Bounds().Max.Y; y++ {
+		for x := dst.Bounds().Min.X; x < dst.Bounds().Max.X; x++ {
+			pixel := dst.RGBAAt(x, y)
+			if pixel.A < minAlpha {
+				minAlpha = pixel.A
+			}
+			if pixel.A > maxAlpha {
+				maxAlpha = pixel.A
+			}
+			if pixel.R > pixel.A || pixel.G > pixel.A || pixel.B > pixel.A {
+				t.Fatalf("pixel at (%d,%d) is not premultiplied: %#v", x, y, pixel)
+			}
+		}
+	}
+	if minAlpha == maxAlpha {
+		t.Fatalf("turbulence alpha channel is constant at %d; want spatial variation", minAlpha)
+	}
+}
+
+func TestRenderFractalTurbulenceKeepsPremultipliedChannels(t *testing.T) {
+	dst := image.NewRGBA(image.Rect(0, 0, 24, 24))
+	cfg := turbulenceConfig{
+		frequencyX: 0.21,
+		frequencyY: 0.18,
+		octaves:    4,
+		seed:       7,
+		fractal:    true,
+		tile:       dst.Bounds(),
+	}
+	renderTurbulence(dst, cfg)
+
+	for y := dst.Bounds().Min.Y; y < dst.Bounds().Max.Y; y++ {
+		for x := dst.Bounds().Min.X; x < dst.Bounds().Max.X; x++ {
+			pixel := dst.RGBAAt(x, y)
+			if pixel.R > pixel.A || pixel.G > pixel.A || pixel.B > pixel.A {
+				t.Fatalf("fractal noise pixel at (%d,%d) is not premultiplied: %#v", x, y, pixel)
+			}
+		}
+	}
+}
+
+// Consolidated from filter_turbulence_colorspace_reference_test.go
+func turbulenceReferenceSRGBTransfer(value float64, toLinear bool) float64 {
+	if toLinear {
+		if value <= 0.04045 { return value / 12.92 }
+		return math.Pow((value+0.055)/1.055, 2.4)
+	}
+	if value <= 0.0031308 { return 12.92 * value }
+	return 1.055*math.Pow(value, 1.0/2.4)-0.055
+}
+
+func turbulenceReferenceConvertPixel(pixel [4]uint8, toLinear bool) [4]uint8 {
+	alpha := float64(pixel[3]) / 255
+	var result [4]uint8
+	for channel := 0; channel < 3; channel++ {
+		straight := float64(pixel[channel]) / 255
+		if alpha != 0 { straight /= alpha }
+		converted := turbulenceReferenceSRGBTransfer(straight, toLinear)
+		if alpha != 0 { converted *= alpha }
+		result[channel] = turbulenceReferenceByte(converted * 255)
+	}
+	result[3] = pixel[3]
+	return result
+}
+
+func TestTurbulenceLinearRGBConversionMatchesIndependentPartialAlphaReference(t *testing.T) {
+	for _, fractal := range []bool{false, true} {
+		name := "turbulence"
+		if fractal { name = "fractalNoise" }
+		t.Run(name, func(t *testing.T) {
+			bounds := image.Rect(0, 0, 19, 17)
+			cfg := turbulenceConfig{frequencyX: 0.19, frequencyY: 0.14, octaves: 4, seed: 41, fractal: fractal, tile: bounds}
+			surface := image.NewRGBA(bounds)
+			renderTurbulence(surface, cfg)
+			reference := newTurbulenceReferenceTable(cfg.seed)
+			partialAlphaPixels := 0
+			for y := 0; y < bounds.Max.Y; y++ {
+				for x := 0; x < bounds.Max.X; x++ {
+					wantLinear := renderTurbulenceReferencePixel(x, y, cfg, &reference)
+					wantSRGB := turbulenceReferenceConvertPixel(wantLinear, false)
+					if wantLinear[3] > 0 && wantLinear[3] < 255 { partialAlphaPixels++ }
+					got := surface.RGBAAt(x, y)
+					actual := [4]uint8{got.R, got.G, got.B, got.A}
+					if actual != wantLinear { t.Fatalf("linear primitive pixel (%d,%d) = %v, reference %v", x, y, actual, wantLinear) }
+					// Compare the renderer's linear-to-sRGB path against a separately
+					// expressed transfer curve and premultiplied-alpha calculation.
+					converted := image.NewRGBA(image.Rect(x, y, x+1, y+1))
+					converted.Pix = append([]uint8(nil), surface.Pix[surface.PixOffset(x,y):surface.PixOffset(x,y)+4]...)
+					convertFilterSurfaceColorSpace(converted, converted, false)
+					p := converted.RGBAAt(x,y)
+					gotSRGB := [4]uint8{p.R,p.G,p.B,p.A}
+					if gotSRGB != wantSRGB { t.Fatalf("sRGB pixel (%d,%d) = %v, independent reference %v", x, y, gotSRGB, wantSRGB) }
+				}
+			}
+			if partialAlphaPixels == 0 { t.Fatal("fixture did not exercise any partial-alpha pixels") }
+		})
+	}
+}
+
+// Consolidated from filter_turbulence_defaults_stitch_render_test.go
+func TestSVGFilterTurbulencePublicRenderOmittedAttributesMatchDefaults(t *testing.T) {
+	render := func(attributes string) []byte {
+		t.Helper()
+		source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="10" height="8">
+			<defs><filter id="noise" filterUnits="userSpaceOnUse" x="0" y="0" width="10" height="8">
+				<feTurbulence ` + attributes + `/>
+			</filter></defs>
+			<rect width="10" height="8" fill="white" filter="url(#noise)"/>
+		</svg>`)
+		img, err := Render(source, Options{Width: 10, Height: 8})
+		if err != nil {
+			t.Fatalf("Render(attributes=%q): %v", attributes, err)
+		}
+		return append([]byte(nil), img.Pix...)
+	}
+
+	omitted := render("")
+	explicit := render(`baseFrequency="0" numOctaves="1" seed="0" type="turbulence" stitchTiles="noStitch"`)
+	if !bytes.Equal(omitted, explicit) {
+		t.Fatal("omitted feTurbulence attributes must match their SVG initial values")
+	}
+}
+
+func TestSVGFilterTurbulenceAnisotropicFilterResMatchesIndependentStitchedReference(t *testing.T) {
+	const deviceWidth, deviceHeight = 24, 18
+	const rasterWidth, rasterHeight = 48, 9
+	const baseFrequencyX, baseFrequencyY = 0.137, 0.193
+	const octaves = 4
+	const seed = 73
+
+	svg := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="24" height="18">
+		<defs><filter id="noise" filterUnits="userSpaceOnUse" x="0" y="0" width="24" height="18"
+			primitiveUnits="userSpaceOnUse" filterRes="48 9" color-interpolation-filters="sRGB">
+			<feTurbulence x="0" y="0" width="24" height="18" type="fractalNoise"
+				baseFrequency="0.137 0.193" numOctaves="4" seed="73" stitchTiles="stitch"/>
+		</filter></defs>
+		<rect width="24" height="18" fill="white" filter="url(#noise)"/>
+	</svg>`)
+	got, err := Render(svg, Options{Width: deviceWidth, Height: deviceHeight})
+	if err != nil {
+		t.Fatalf("Render anisotropic filterRes turbulence: %v", err)
+	}
+
+	userBounds := image.Rect(0, 0, deviceWidth, deviceHeight)
+	space, err := newSVGFilterRasterSpace(userBounds, rasterWidth, rasterHeight)
+	if err != nil {
+		t.Fatalf("newSVGFilterRasterSpace: %v", err)
+	}
+	cfg := turbulenceConfig{
+		frequencyX: baseFrequencyX,
+		frequencyY: baseFrequencyY,
+		octaves: octaves,
+		seed: seed,
+		fractal: true,
+		stitch: true,
+		tile: space.rasterBounds,
+	}
+	cfg, err = mapSVGFilterTurbulenceToRaster(cfg, space)
+	if err != nil {
+		t.Fatalf("mapSVGFilterTurbulenceToRaster: %v", err)
+	}
+
+	// Build the expected filterRes raster directly from the independent W3C
+	// reference noise function, including the stitched-frequency and octave
+	// wrap recurrences. Only the final raster-to-device bilinear sampling is
+	// shared with the production pipeline.
+	frequencyX := turbulenceReferenceStitchedFrequency(cfg.frequencyX, cfg.tile.Dx())
+	frequencyY := turbulenceReferenceStitchedFrequency(cfg.frequencyY, cfg.tile.Dy())
+	stitch := turbulenceStitchInfo{
+		width: int(frequencyX*float64(cfg.tile.Dx()) + 0.5),
+		height: int(frequencyY*float64(cfg.tile.Dy()) + 0.5),
+	}
+	stitch.wrapX = int((float64(cfg.tile.Min.X)+cfg.offsetX)*frequencyX + turbulencePerlinN + float64(stitch.width))
+	stitch.wrapY = int((float64(cfg.tile.Min.Y)+cfg.offsetY)*frequencyY + turbulencePerlinN + float64(stitch.height))
+	referenceRaster := image.NewRGBA(space.rasterBounds)
+	table := newTurbulenceReferenceTable(cfg.seed)
+	for y := rasterHeight - 1; y >= 0; y-- {
+		for x := rasterWidth - 1; x >= 0; x-- {
+			var channels [4]uint8
+			fx, fy := frequencyX, frequencyY
+			octaveStitch := stitch
+			for channel := 0; channel < 4; channel++ {
+				sum, amplitude := 0.0, 1.0
+				fx, fy = frequencyX, frequencyY
+				octaveStitch = stitch
+				for octave := 0; octave < octaves; octave++ {
+					noise := turbulenceReferenceNoiseStitched(
+						(float64(x)+cfg.offsetX)*fx,
+						(float64(y)+cfg.offsetY)*fy,
+						&table, channel, octaveStitch,
+					)
+					sum += noise * amplitude
+					amplitude *= 0.5
+					fx *= 2
+					fy *= 2
+					octaveStitch.width *= 2
+					octaveStitch.height *= 2
+					octaveStitch.wrapX = 2*octaveStitch.wrapX - turbulencePerlinN
+					octaveStitch.wrapY = 2*octaveStitch.wrapY - turbulencePerlinN
+				}
+				channels[channel] = turbulenceReferenceByte((sum*0.5 + 0.5) * 255)
+			}
+			alpha := uint16(channels[3])
+			referenceRaster.SetRGBA(x, y, color.RGBA{
+				R: uint8(uint16(channels[0])*alpha/255),
+				G: uint8(uint16(channels[1])*alpha/255),
+				B: uint8(uint16(channels[2])*alpha/255),
+				A: channels[3],
+			})
+		}
+	}
+	want := image.NewRGBA(image.Rect(0, 0, deviceWidth, deviceHeight))
+	if err := resampleFilterSurfaceToDevice(want, referenceRaster, space); err != nil {
+		t.Fatalf("resample independent reference raster: %v", err)
+	}
+	if !bytes.Equal(got.Pix, want.Pix) {
+		for i := range got.Pix {
+			if got.Pix[i] != want.Pix[i] {
+				pixel := i / 4
+				t.Fatalf("anisotropic filterRes output differs from independent stitched reference at (%d,%d), channel %d: got=%d want=%d",
+					pixel%deviceWidth, pixel/deviceWidth, i%4, got.Pix[i], want.Pix[i])
+			}
+		}
+	}
+}
+
+func TestSVGFilterTurbulenceStitchFilterResIdentityMatchesDefaultRaster(t *testing.T) {
+	render := func(filterRes string) []byte {
+		t.Helper()
+		filterResAttr := ""
+		if filterRes != "" {
+			filterResAttr = ` filterRes="` + filterRes + `"`
+		}
+		source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="24" height="18">
+			<defs><filter id="noise" filterUnits="userSpaceOnUse" x="0" y="0" width="24" height="18"
+				primitiveUnits="userSpaceOnUse"` + filterResAttr + `>
+				<feTurbulence x="3" y="2" width="17" height="11" baseFrequency="0.137 0.193"
+					numOctaves="4" seed="73" type="fractalNoise" stitchTiles="stitch"/>
+			</filter></defs>
+			<rect width="24" height="18" fill="white" filter="url(#noise)"/>
+		</svg>`)
+		img, err := Render(source, Options{Width: 24, Height: 18})
+		if err != nil {
+			t.Fatalf("Render(filterRes=%q): %v", filterRes, err)
+		}
+		return append([]byte(nil), img.Pix...)
+	}
+	withoutFilterRes := render("")
+	withIdentityFilterRes := render("24 18")
+	if !bytes.Equal(withoutFilterRes, withIdentityFilterRes) {
+		for i := range withoutFilterRes {
+			if withoutFilterRes[i] != withIdentityFilterRes[i] {
+				pixel := i / 4
+				t.Fatalf("identity filterRes changed stitched output at (%d,%d), channel %d: default=%d filterRes=%d",
+					pixel%24, pixel/24, i%4, withoutFilterRes[i], withIdentityFilterRes[i])
+			}
+		}
+	}
+}
+
+func TestSVGFilterTurbulencePublicRenderStitchUsesNonOriginNonSquarePrimitiveRegion(t *testing.T) {
+	render := func(stitch string) []byte {
+		t.Helper()
+		source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="24" height="18">
+			<defs><filter id="noise" filterUnits="userSpaceOnUse" x="0" y="0" width="24" height="18"
+				primitiveUnits="userSpaceOnUse">
+				<feTurbulence x="3" y="2" width="17" height="11" baseFrequency="0.137 0.193"
+					numOctaves="4" seed="73" stitchTiles="` + stitch + `"/>
+			</filter></defs>
+			<rect width="24" height="18" fill="white" filter="url(#noise)"/>
+		</svg>`)
+		img, err := Render(source, Options{Width: 24, Height: 18})
+		if err != nil {
+			t.Fatalf("Render(stitchTiles=%s): %v", stitch, err)
+		}
+		return append([]byte(nil), img.Pix...)
+	}
+
+	stitched := render("stitch")
+	if again := render("stitch"); !bytes.Equal(stitched, again) {
+		t.Fatal("stitched non-origin turbulence output is not deterministic")
+	}
+	noStitch := render("noStitch")
+	if bytes.Equal(stitched, noStitch) {
+		t.Fatal("stitchTiles=stitch did not affect output for non-integral base frequencies")
+	}
+	for y := 0; y < 18; y++ {
+		for x := 0; x < 24; x++ {
+			if x >= 3 && x < 20 && y >= 2 && y < 13 {
+				continue
+			}
+			i := (y*24 + x) * 4
+			if stitched[i] != 0 || stitched[i+1] != 0 || stitched[i+2] != 0 || stitched[i+3] != 0 {
+				t.Fatalf("pixel outside primitive region at (%d,%d) = %v, want transparent", x, y, stitched[i:i+4])
+			}
+		}
+	}
+}
+
+// Consolidated from filter_turbulence_filter_region_intersection_render_test.go
+func TestSVGFilterTurbulencePublicRenderIntersectsFilterAndPrimitiveRegions(t *testing.T) {
+	const width, height = 13, 9
+	source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="13" height="9">
+		<defs><filter id="f" filterUnits="userSpaceOnUse" x="4" y="3" width="6" height="4" primitiveUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+			<feTurbulence x="1" y="1" width="8" height="5" type="fractalNoise" baseFrequency="0.173 0.119" numOctaves="4" seed="73"/>
+		</filter></defs>
+		<rect width="13" height="9" fill="white" filter="url(#f)"/>
+	</svg>`)
+	img, err := Render(source, Options{Width: width, Height: height})
+	if err != nil { t.Fatalf("Render: %v", err) }
+
+	// The primitive rectangle [1,9)×[1,6) intersects the filter rectangle
+	// [4,10)×[3,7) in [4,9)×[3,6).
+	cfg := turbulenceConfig{frequencyX: 0.173, frequencyY: 0.119, octaves: 4, seed: 73, fractal: true, tile: image.Rect(4, 3, 9, 6)}
+	reference := newTurbulenceReferenceTable(cfg.seed)
+	for y := 0; y < height; y++ {
+		for x := 0; x < width; x++ {
+			var want [4]uint8
+			if x >= 4 && x < 9 && y >= 3 && y < 6 {
+				want = renderTurbulenceReferencePixel(x, y, cfg, &reference)
+			}
+			r, g, b, a := img.At(x, y).RGBA()
+			actual := [4]uint8{uint8(r >> 8), uint8(g >> 8), uint8(b >> 8), uint8(a >> 8)}
+			if actual != want { t.Fatalf("pixel (%d,%d) = %v, want filter/primitive intersection %v", x, y, actual, want) }
+		}
+	}
+}
+
+func TestSVGFilterTurbulencePublicRenderEmptyFilterPrimitiveIntersectionIsTransparent(t *testing.T) {
+	source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="13" height="9">
+		<defs><filter id="f" filterUnits="userSpaceOnUse" x="0" y="0" width="4" height="3" primitiveUnits="userSpaceOnUse">
+			<feTurbulence x="7" y="5" width="4" height="3" type="turbulence" baseFrequency="0.173 0.119" numOctaves="2" seed="73"/>
+		</filter></defs>
+		<rect width="13" height="9" fill="white" filter="url(#f)"/>
+	</svg>`)
+	img, err := Render(source, Options{Width: 13, Height: 9})
+	if err != nil { t.Fatalf("Render: %v", err) }
+	for y := 0; y < 9; y++ {
+		for x := 0; x < 13; x++ {
+			r, g, b, a := img.At(x, y).RGBA()
+			if r != 0 || g != 0 || b != 0 || a != 0 {
+				t.Fatalf("empty filter/primitive intersection produced pixel (%d,%d) = %#04x %#04x %#04x %#04x", x, y, r, g, b, a)
+			}
+		}
+	}
+}
+
+// Consolidated from filter_turbulence_named_result_reference_render_test.go
+func TestSVGFilterTurbulenceForwardAndUnresolvedResultsFallBackToCurrentInput(t *testing.T) {
+	const width, height = 13, 9
+	render := func(reference string) []byte {
+		t.Helper()
+		chain := `<feTurbulence result="noise" type="fractalNoise" baseFrequency="0.173 0.119" numOctaves="4" seed="73"/>`
+		if reference != "" {
+			chain += `<feComposite in="` + reference + `" in2="SourceGraphic" operator="arithmetic" k1="0" k2="1" k3="0" k4="0"/>`
+		}
+		source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="13" height="9">
+			<defs><filter id="f" filterUnits="userSpaceOnUse" x="0" y="0" width="13" height="9">` + chain + `</filter></defs>
+			<rect width="13" height="9" fill="white" filter="url(#f)"/>
+		</svg>`)
+		img, err := Render(source, Options{Width: width, Height: height})
+		if err != nil { t.Fatalf("Render(reference=%q): %v", reference, err) }
+		return append([]byte(nil), img.Pix...)
+	}
+	baseline := render("")
+	for _, reference := range []string{"not-yet-defined", "missing-result"} {
+		got := render(reference)
+		if len(got) != len(baseline) { t.Fatalf("reference %q changed buffer size", reference) }
+		for i := range baseline {
+			if got[i] != baseline[i] {
+				t.Fatalf("reference %q did not fall back to current result at byte %d: got %d, want %d", reference, i, got[i], baseline[i])
+			}
+		}
+	}
+}
+
+func TestSVGFilterEmptyNamedResultKeepsEmptySubregion(t *testing.T) {
+	source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="13" height="9">
+		<defs><filter id="f" filterUnits="userSpaceOnUse" x="0" y="0" width="13" height="9" primitiveUnits="userSpaceOnUse">
+			<feFlood x="2" y="2" width="0" height="3" flood-color="red" result="empty"/>
+			<feGaussianBlur in="empty" stdDeviation="1"/>
+		</filter></defs>
+		<rect width="13" height="9" fill="white" filter="url(#f)"/>
+	</svg>`)
+	img, err := Render(source, Options{Width: 13, Height: 9})
+	if err != nil { t.Fatalf("Render: %v", err) }
+	for y := 0; y < 9; y++ {
+		for x := 0; x < 13; x++ {
+			r, g, b, a := img.At(x, y).RGBA()
+			if r != 0 || g != 0 || b != 0 || a != 0 {
+				t.Fatalf("empty named result widened its subregion at (%d,%d): %#04x %#04x %#04x %#04x", x, y, r, g, b, a)
+			}
+		}
+	}
+}
+
+// Consolidated from filter_turbulence_nine_octaves_render_test.go
+func TestParseTurbulenceAllowsNineOctavesForEightBitOutput(t *testing.T) {
+	node := &svgNode{
+		name: "feTurbulence",
+		attrs: map[string]string{
+			"baseFrequency": "0.17 0.13",
+			"numOctaves":    "9",
+			"seed":          "29",
+			"type":          "fractalNoise",
+		},
+	}
+	cfg, err := parseTurbulence(node, image.Rect(0, 0, 16, 16))
+	if err != nil {
+		t.Fatalf("parseTurbulence rejected nine octaves: %v", err)
+	}
+	if cfg.octaves != 9 {
+		t.Fatalf("parsed numOctaves = %d, want 9", cfg.octaves)
+	}
+}
+
+func TestSVGFilterTurbulencePublicRenderUsesNinthOctave(t *testing.T) {
+	render := func(octaves string) []byte {
+		t.Helper()
+		source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24">
+			<defs><filter id="noise" color-interpolation-filters="sRGB">
+				<feTurbulence type="fractalNoise" baseFrequency="0.17 0.13" numOctaves="` + octaves + `" seed="29"/>
+			</filter></defs>
+			<rect width="24" height="24" fill="white" filter="url(#noise)"/>
+		</svg>`)
+		img, err := Render(source, Options{Width: 24, Height: 24})
+		if err != nil {
+			t.Fatalf("Render(numOctaves=%s): %v", octaves, err)
+		}
+		return append([]byte(nil), img.Pix...)
+	}
+
+	eight := render("8")
+	nine := render("9")
+	if bytes.Equal(eight, nine) {
+		t.Fatal("numOctaves=9 produced the same pixels as numOctaves=8; the ninth octave may have been ignored")
+	}
+	if again := render("9"); !bytes.Equal(nine, again) {
+		t.Fatal("numOctaves=9 output is not deterministic for identical inputs")
+	}
+}
+
+// Consolidated from filter_turbulence_numeric_domain_render_test.go
+func TestSVGFilterTurbulencePublicRenderAcceptsFrequencyAboveFour(t *testing.T) {
+	source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="12" height="10">
+		<defs><filter id="noise"><feTurbulence baseFrequency="5 6" numOctaves="2" seed="17"/></filter></defs>
+		<rect width="12" height="10" fill="white" filter="url(#noise)"/>
+	</svg>`)
+	img, err := Render(source, Options{Width: 12, Height: 10})
+	if err != nil {
+		t.Fatalf("Render rejected finite positive baseFrequency above 4: %v", err)
+	}
+	if img.Bounds().Dx() != 12 || img.Bounds().Dy() != 10 {
+		t.Fatalf("render bounds = %v, want 12x10", img.Bounds())
+	}
+}
+
+func TestSVGFilterTurbulenceLargeSeedMatchesNormalizedSeed(t *testing.T) {
+	render := func(seed string) []byte {
+		t.Helper()
+		source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12">
+			<defs><filter id="noise"><feTurbulence baseFrequency="0.2 0.15" numOctaves="3" seed="` + seed + `"/></filter></defs>
+			<rect width="12" height="12" fill="white" filter="url(#noise)"/>
+		</svg>`)
+		img, err := Render(source, Options{Width: 12, Height: 12})
+		if err != nil {
+			t.Fatalf("Render(seed=%s): %v", seed, err)
+		}
+		return append([]byte(nil), img.Pix...)
+	}
+	aliases := []struct { raw, normalized string }{
+		{raw: "-2147483646", normalized: "1"},
+		{raw: "-2147483647", normalized: "2"},
+		{raw: "2147483647", normalized: "2147483646"},
+		{raw: "-0.9", normalized: "1"},
+	}
+	for _, tc := range aliases {
+		if !bytes.Equal(render(tc.raw), render(tc.normalized)) {
+			t.Errorf("seed %s output differs from normalized seed %s", tc.raw, tc.normalized)
+		}
+	}
+	if !bytes.Equal(render("1000000000000"), render("2147483646")) {
+		t.Fatal("large positive seed output differs from its normalized modulus ceiling")
+	}
+}
+
+// Consolidated from filter_turbulence_numeric_domain_test.go
+func TestParseTurbulenceAcceptsFiniteFrequencyAboveLegacyLimit(t *testing.T) {
+	node := &svgNode{
+		name: "feTurbulence",
+		attrs: map[string]string{
+			"baseFrequency": "5 6",
+			"numOctaves":    "2",
+			"seed":          "17",
+		},
+	}
+	cfg, err := parseTurbulence(node, image.Rect(0, 0, 16, 12))
+	if err != nil {
+		t.Fatalf("parseTurbulence rejected finite positive frequencies above 4: %v", err)
+	}
+	if cfg.frequencyX != 5 || cfg.frequencyY != 6 {
+		t.Fatalf("frequencies = (%g,%g), want (5,6)", cfg.frequencyX, cfg.frequencyY)
+	}
+}
+
+func TestParseTurbulenceNormalizesLargeAndFractionalSeeds(t *testing.T) {
+	tests := []struct {
+		name string
+		raw string
+		want int64
+	}{
+		{name: "fraction truncates toward zero", raw: "17.9", want: 17},
+		{name: "negative fraction truncates toward zero before normalization", raw: "-1.9", want: 2},
+		{name: "large positive seed clamps to modulus minus one", raw: "1000000000000", want: turbulenceRandomModulus - 1},
+		{name: "large negative seed uses modulus remainder", raw: "-1000000000000", want: 1420104611},
+		{name: "very large finite positive seed is normalized safely", raw: "1e300", want: turbulenceRandomModulus - 1},
+		{name: "very large finite negative seed is normalized safely", raw: "-1e300", want: 27494497},
+		{name: "zero maps to one", raw: "0", want: 1},
+		{name: "negative zero boundary maps to one", raw: "-0.9", want: 1},
+		{name: "negative modulus boundary maps to one", raw: "-2147483646", want: 1},
+		{name: "negative value beyond modulus maps to two", raw: "-2147483647", want: 2},
+		{name: "positive modulus ceiling is retained", raw: "2147483646", want: turbulenceRandomModulus - 1},
+		{name: "positive value above modulus ceiling clamps", raw: "2147483647", want: turbulenceRandomModulus - 1},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			node := &svgNode{name: "feTurbulence", attrs: map[string]string{"seed": tc.raw}}
+			cfg, err := parseTurbulence(node, image.Rect(0, 0, 8, 8))
+			if err != nil {
+				t.Fatalf("parseTurbulence(seed=%q): %v", tc.raw, err)
+			}
+			if cfg.seed != tc.want {
+				t.Fatalf("normalized seed = %d, want %d", cfg.seed, tc.want)
+			}
+		})
+	}
+}
+
+func TestParseTurbulenceNumericAttributesUseXMLWhitespaceOnly(t *testing.T) {
+	tests := []struct {
+		name  string
+		attrs map[string]string
+		wantErr bool
+	}{
+		{name: "baseFrequency accepts XML whitespace", attrs: map[string]string{"baseFrequency": "\t0.1 0.2\r\n"}},
+		{name: "numOctaves accepts XML whitespace", attrs: map[string]string{"numOctaves": "\t2\r"}},
+		{name: "seed accepts XML whitespace", attrs: map[string]string{"seed": "\n17\t"}},
+		{name: "baseFrequency rejects NBSP", attrs: map[string]string{"baseFrequency": "\u00a00.1\u00a0"}, wantErr: true},
+		{name: "numOctaves rejects NBSP", attrs: map[string]string{"numOctaves": "\u00a02\u00a0"}, wantErr: true},
+		{name: "seed rejects NBSP", attrs: map[string]string{"seed": "\u00a017\u00a0"}, wantErr: true},
+		{name: "type accepts XML whitespace", attrs: map[string]string{"type": "\tfractalNoise\r"}},
+		{name: "stitchTiles accepts XML whitespace", attrs: map[string]string{"stitchTiles": "\nnoStitch\t"}},
+		{name: "type rejects NBSP", attrs: map[string]string{"type": "\u00a0fractalNoise\u00a0"}, wantErr: true},
+		{name: "stitchTiles rejects NBSP", attrs: map[string]string{"stitchTiles": "\u00a0stitch\u00a0"}, wantErr: true},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			node := &svgNode{name: "feTurbulence", attrs: tt.attrs}
+			_, err := parseTurbulence(node, image.Rect(0, 0, 8, 8))
+			if (err != nil) != tt.wantErr {
+				t.Fatalf("parseTurbulence(%q) error = %v, wantErr %t", tt.attrs, err, tt.wantErr)
+			}
+		})
+	}
+}
+
+func TestParseTurbulenceRejectsFrequencyThatWouldOverflowLatticeCoordinates(t *testing.T) {
+	node := &svgNode{name: "feTurbulence", attrs: map[string]string{"baseFrequency": "1e300"}}
+	if _, err := parseTurbulence(node, image.Rect(0, 0, 16, 16)); err == nil {
+		t.Fatal("frequency that overflows integer lattice coordinates must be rejected")
+	}
+}
+
+// Consolidated from filter_turbulence_output_reference_test.go
+func turbulenceReferenceByte(value float64) uint8 {
+	if math.IsNaN(value) || value <= 0 { return 0 }
+	if math.IsInf(value, 1) || value >= 255 { return 255 }
+	return uint8(math.Floor(value + 0.5))
+}
+
+func renderTurbulenceReferencePixel(x, y int, cfg turbulenceConfig, table *turbulenceReferenceTable) [4]uint8 {
+	var channels [4]uint8
+	for channel := 0; channel < 4; channel++ {
+		sum := 0.0
+		amplitude, frequencyX, frequencyY := 1.0, cfg.frequencyX, cfg.frequencyY
+		for octave := 0; octave < cfg.octaves; octave++ {
+			noise := turbulenceReferenceNoise(float64(x)*frequencyX, float64(y)*frequencyY, table, channel)
+			if !cfg.fractal { noise = math.Abs(noise) }
+			sum += noise * amplitude
+			amplitude *= 0.5
+			frequencyX *= 2
+			frequencyY *= 2
+		}
+		value := sum
+		if cfg.fractal { value = sum*0.5 + 0.5 }
+		channels[channel] = turbulenceReferenceByte(value * 255)
+	}
+	alpha := uint16(channels[3])
+	return [4]uint8{
+		uint8(uint16(channels[0])*alpha/255),
+		uint8(uint16(channels[1])*alpha/255),
+		uint8(uint16(channels[2])*alpha/255),
+		channels[3],
+	}
+}
+
+func TestRenderTurbulenceMatchesIndependentW3COutputMapping(t *testing.T) {
+	for _, fractal := range []bool{false, true} {
+		name := "turbulence"
+		if fractal { name = "fractalNoise" }
+		t.Run(name, func(t *testing.T) {
+			bounds := image.Rect(2, 3, 11, 10)
+			cfg := turbulenceConfig{
+				frequencyX: 0.173,
+				frequencyY: 0.119,
+				octaves: 5,
+				seed: 73,
+				fractal: fractal,
+				tile: bounds,
+			}
+			got := image.NewRGBA(bounds)
+			renderTurbulence(got, cfg)
+			reference := newTurbulenceReferenceTable(cfg.seed)
+			for y := bounds.Min.Y; y < bounds.Max.Y; y++ {
+				for x := bounds.Min.X; x < bounds.Max.X; x++ {
+					want := renderTurbulenceReferencePixel(x, y, cfg, &reference)
+					actual := got.RGBAAt(x, y)
+					gotPixel := [4]uint8{actual.R, actual.G, actual.B, actual.A}
+					if gotPixel != want {
+						t.Fatalf("pixel (%d,%d) = %v, independent W3C output = %v", x, y, gotPixel, want)
+					}
+				}
+			}
+		})
+	}
+}
+
+// Consolidated from filter_turbulence_public_render_reference_test.go
+func TestSVGFilterTurbulencePublicRenderMatchesIndependentPixelOracle(t *testing.T) {
+	const width, height = 13, 9
+	for _, fractal := range []bool{false, true} {
+		for _, interpolation := range []string{"sRGB", "linearRGB"} {
+			name := "turbulence"
+			if fractal { name = "fractalNoise" }
+			t.Run(name+"/"+interpolation, func(t *testing.T) {
+				typeValue := "turbulence"
+				if fractal { typeValue = "fractalNoise" }
+				source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="13" height="9">
+					<defs><filter id="f" filterUnits="userSpaceOnUse" x="0" y="0" width="13" height="9" primitiveUnits="userSpaceOnUse" color-interpolation-filters="`+interpolation+`">
+						<feTurbulence type="`+typeValue+`" baseFrequency="0.173 0.119" numOctaves="4" seed="73"/>
+					</filter></defs>
+					<rect width="13" height="9" fill="white" filter="url(#f)"/>
+				</svg>`)
+				img, err := Render(source, Options{Width: width, Height: height})
+				if err != nil { t.Fatalf("Render: %v", err) }
+				cfg := turbulenceConfig{frequencyX: 0.173, frequencyY: 0.119, octaves: 4, seed: 73, fractal: fractal, tile: image.Rect(0, 0, width, height)}
+				reference := newTurbulenceReferenceTable(cfg.seed)
+				for y := 0; y < height; y++ {
+					for x := 0; x < width; x++ {
+						want := renderTurbulenceReferencePixel(x, y, cfg, &reference)
+						if interpolation == "linearRGB" { want = turbulenceReferenceConvertPixel(want, false) }
+						r, g, b, a := img.At(x, y).RGBA()
+						actual := [4]uint8{uint8(r >> 8), uint8(g >> 8), uint8(b >> 8), uint8(a >> 8)}
+						if actual != want { t.Fatalf("public Render pixel (%d,%d) = %v, independent %s reference = %v", x, y, actual, interpolation, want) }
+					}
+				}
+			})
+		}
+	}
+}
+
+// Consolidated from filter_turbulence_render_test.go
+func TestSVGFilterTurbulenceIsDeterministicForSeed(t *testing.T) {
+	render := func(seed string) []byte {
+		t.Helper()
+		source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12">
+			<defs><filter id="noise"><feTurbulence type="fractalNoise" baseFrequency="0.2 0.15" numOctaves="3" seed="` + seed + `"/></filter></defs>
+			<rect width="12" height="12" fill="white" filter="url(#noise)"/>
+		</svg>`)
+		opts := DefaultOptions()
+		opts.Width, opts.Height = 12, 12
+		img, err := Render(source, opts)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return append([]byte(nil), img.Pix...)
+	}
+
+	first := render("17")
+	second := render("17")
+	if !bytes.Equal(first, second) {
+		t.Fatal("feTurbulence output changed for identical inputs and seed")
+	}
+	otherSeed := render("18")
+	if bytes.Equal(first, otherSeed) {
+		t.Fatal("feTurbulence output should change when the seed changes")
+	}
+}
+
+func TestSVGFilterTurbulenceHonorsColorInterpolation(t *testing.T) {
+	render := func(colorInterpolation string) []byte {
+		t.Helper()
+		attribute := ""
+		if colorInterpolation != "" {
+			attribute = ` color-interpolation-filters="` + colorInterpolation + `"`
+		}
+		source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16">
+			<defs><filter id="noise"` + attribute + `>
+				<feTurbulence type="fractalNoise" baseFrequency="0.17 0.13" numOctaves="3" seed="29"/>
+			</filter></defs>
+			<rect width="16" height="16" fill="white" filter="url(#noise)"/>
+		</svg>`)
+		opts := DefaultOptions()
+		opts.Width, opts.Height = 16, 16
+		img, err := Render(source, opts)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return append([]byte(nil), img.Pix...)
+	}
+
+	defaultLinear := render("")
+	explicitLinear := render("linearRGB")
+	srgb := render("sRGB")
+	if !bytes.Equal(defaultLinear, explicitLinear) {
+		t.Fatal("default feTurbulence output should match explicit linearRGB")
+	}
+	if bytes.Equal(defaultLinear, srgb) {
+		t.Fatal("feTurbulence output should differ between linearRGB and sRGB")
+	}
+}
+
+
+func TestSVGFilterTurbulenceColorInterpolationInheritanceEndToEnd(t *testing.T) {
+	render := func(filterValue, primitiveValue string) []byte {
+		t.Helper()
+		filterAttribute := ""
+		if filterValue != "" {
+			filterAttribute = ` color-interpolation-filters="` + filterValue + `"`
+		}
+		primitiveAttribute := ""
+		if primitiveValue != "" {
+			primitiveAttribute = ` color-interpolation-filters="` + primitiveValue + `"`
+		}
+		source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16">
+			<defs><filter id="noise"` + filterAttribute + `>
+				<feTurbulence type="fractalNoise" baseFrequency="0.17 0.13" numOctaves="3" seed="29"` + primitiveAttribute + `/>
+			</filter></defs>
+			<rect width="16" height="16" fill="white" filter="url(#noise)"/>
+		</svg>`)
+		opts := DefaultOptions()
+		opts.Width, opts.Height = 16, 16
+		img, err := Render(source, opts)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return append([]byte(nil), img.Pix...)
+	}
+
+	defaultLinear := render("", "")
+	explicitLinear := render("linearRGB", "")
+	explicitSRGB := render("sRGB", "")
+	primitiveSRGBOverridesFilter := render("linearRGB", "sRGB")
+	primitiveLinearOverridesFilter := render("sRGB", "linearRGB")
+	primitiveInheritUsesFilter := render("sRGB", "inherit")
+
+	if !bytes.Equal(defaultLinear, explicitLinear) {
+		t.Fatal("default interpolation should match explicit filter-level linearRGB")
+	}
+	if !bytes.Equal(explicitSRGB, primitiveSRGBOverridesFilter) {
+		t.Fatal("primitive-level sRGB should override filter-level linearRGB")
+	}
+	if !bytes.Equal(defaultLinear, primitiveLinearOverridesFilter) {
+		t.Fatal("primitive-level linearRGB should override filter-level sRGB")
+	}
+	if !bytes.Equal(explicitSRGB, primitiveInheritUsesFilter) {
+		t.Fatal("primitive-level inherit should use filter-level sRGB")
+	}
+	if bytes.Equal(defaultLinear, explicitSRGB) {
+		t.Fatal("linearRGB and sRGB turbulence outputs should differ")
+	}
+}
+
+// Consolidated from filter_turbulence_stitch_render_test.go
+func TestRenderStitchedTurbulenceIsIndependentOfAbsoluteTileOrigin(t *testing.T) {
+	const width, height = 32, 24
+	firstBounds := image.Rect(0, 0, width, height)
+	secondBounds := image.Rect(100, 200, 100+width, 200+height)
+	firstTile := image.Rect(5, 3, 27, 20)
+	secondTile := firstTile.Add(image.Pt(100, 200))
+
+	first := image.NewRGBA(firstBounds)
+	second := image.NewRGBA(secondBounds)
+	cfg := turbulenceConfig{
+		frequencyX: 0.137,
+		frequencyY: 0.193,
+		octaves:    5,
+		seed:       73,
+		fractal:    true,
+		stitch:     true,
+		tile:       firstTile,
+	}
+	renderTurbulence(first, cfg)
+	cfg.tile = secondTile
+	renderTurbulence(second, cfg)
+
+	for y := firstBounds.Min.Y; y < firstBounds.Max.Y; y++ {
+		for x := firstBounds.Min.X; x < firstBounds.Max.X; x++ {
+			got := second.RGBAAt(x+100, y+200)
+			want := first.RGBAAt(x, y)
+			if got != want {
+				t.Fatalf("translated stitched turbulence differs at (%d,%d): got %#v, want %#v",
+					x, y, got, want)
+			}
+		}
+	}
+}
+
+func TestRenderStitchedTurbulenceUsesIndependentAxisPeriods(t *testing.T) {
+	bounds := image.Rect(0, 0, 29, 17)
+	tile := image.Rect(2, 1, 27, 16)
+	dst := image.NewRGBA(bounds)
+	cfg := turbulenceConfig{
+		frequencyX: 0.113,
+		frequencyY: 0.217,
+		octaves:    4,
+		seed:       19,
+		stitch:     true,
+		tile:       tile,
+	}
+	renderTurbulence(dst, cfg)
+
+	// The independently rounded X and Y periods must both remain valid
+	// throughout octave doubling, including for non-square primitive regions.
+	fx := stitchedTurbulenceFrequency(cfg.frequencyX, tile.Dx())
+	fy := stitchedTurbulenceFrequency(cfg.frequencyY, tile.Dy())
+	for octave := 0; octave < cfg.octaves; octave++ {
+		periodX := int(fx * float64(tile.Dx()))
+		periodY := int(fy * float64(tile.Dy()))
+		if periodX < 1 || periodY < 1 {
+			t.Fatalf("octave %d has invalid stitched periods (%d,%d)", octave, periodX, periodY)
+		}
+		fx *= 2
+		fy *= 2
+	}
+}
+
+// Consolidated from filter_turbulence_stitch_test.go
+func TestStitchedTurbulenceFrequencyUsesIntegerTilePeriods(t *testing.T) {
+	tests := []struct {
+		name    string
+		freq    float64
+		extent  int
+		want    float64
+	}{
+		{name: "round down", freq: 0.21, extent: 10, want: 0.2},
+		{name: "relative threshold chooses upper frequency", freq: 0.247, extent: 10, want: 0.3},
+		{name: "round up", freq: 0.29, extent: 10, want: 0.3},
+		{name: "minimum one cycle", freq: 0.001, extent: 10, want: 0.1},
+		{name: "zero frequency", freq: 0, extent: 10, want: 0},
+		{name: "empty extent", freq: 0.25, extent: 0, want: 0.25},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got := stitchedTurbulenceFrequency(tt.freq, tt.extent)
+			if math.Abs(got-tt.want) > 1e-12 {
+				t.Fatalf("stitchedTurbulenceFrequency(%v, %d) = %.15g, want %.15g", tt.freq, tt.extent, got, tt.want)
+			}
+		})
+	}
+}
+
+func TestTurbulenceNoiseRepeatsAtStitchedTilePeriod(t *testing.T) {
+	const periodX, periodY = 13, 9
+	table := newTurbulenceNoiseTable(37)
+	stitch := &turbulenceStitchInfo{
+		width: periodX, height: periodY,
+		wrapX: turbulencePerlinN + periodX,
+		wrapY: turbulencePerlinN + periodY,
+	}
+	// Keep both the original and negative-offset coordinates in the
+	// non-negative lattice domain; SVG stitch wrapping is defined at the
+	// positive tile boundary, not by applying modulo to arbitrary negatives.
+	points := []struct{ x, y float64 }{
+		{13.125, 9.75},
+		{15.5, 13.25},
+		{22.75, 18.5},
+		{25.875, 17.625},
+	}
+	for channel := 0; channel < 4; channel++ {
+		for _, point := range points {
+			want := turbulenceNoise(point.x, point.y, &table, channel, stitch)
+			for _, offset := range [][2]float64{
+				{periodX, 0}, {-periodX, 0},
+				{0, periodY}, {0, -periodY},
+				{periodX, periodY}, {-periodX, -periodY},
+			} {
+				got := turbulenceNoise(point.x+offset[0], point.y+offset[1], &table, channel, stitch)
+				if math.Abs(got-want) > 1e-12 {
+					t.Fatalf("channel %d noise at (%v,%v) changed after tile offset (%v,%v): got %.15g, want %.15g",
+						channel, point.x, point.y, offset[0], offset[1], got, want)
+				}
+			}
+		}
+	}
+}
+
+func TestStitchedTurbulenceFrequencyKeepsEveryOctavePeriodic(t *testing.T) {
+	const extent = 37
+	base := stitchedTurbulenceFrequency(0.117, extent)
+	table := newTurbulenceNoiseTable(91)
+	frequency := base
+	for octave := 0; octave < 6; octave++ {
+		period := int(math.Round(frequency * extent))
+		if period < 1 {
+			t.Fatalf("octave %d has invalid period %d", octave, period)
+		}
+		stitch := &turbulenceStitchInfo{
+			width: period, height: period,
+			wrapX: turbulencePerlinN + period,
+			wrapY: turbulencePerlinN + period,
+		}
+		x, y := 3.375*frequency, -2.125*frequency
+		want := turbulenceNoise(x, y, &table, 0, stitch)
+		got := turbulenceNoise(x+float64(extent)*frequency, y, &table, 0, stitch)
+		if math.Abs(got-want) > 1e-12 {
+			t.Fatalf("octave %d is not periodic: got %.15g, want %.15g (period %d)",
+				octave, got, want, period)
+		}
+		frequency *= 2
+	}
+}
+
+// Consolidated from filter_turbulence_subregion_composite_render_test.go
+func TestSVGFilterTurbulencePublicRenderClipsNonOriginPrimitiveSubregion(t *testing.T) {
+	const width, height = 13, 9
+	source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="13" height="9">
+		<defs><filter id="f" filterUnits="userSpaceOnUse" x="0" y="0" width="13" height="9" primitiveUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+			<feTurbulence x="3" y="2" width="7" height="5" type="fractalNoise" baseFrequency="0.173 0.119" numOctaves="4" seed="73"/>
+		</filter></defs>
+		<rect width="13" height="9" fill="white" filter="url(#f)"/>
+	</svg>`)
+	img, err := Render(source, Options{Width: width, Height: height})
+	if err != nil { t.Fatalf("Render: %v", err) }
+
+	cfg := turbulenceConfig{frequencyX: 0.173, frequencyY: 0.119, octaves: 4, seed: 73, fractal: true, tile: image.Rect(3, 2, 10, 7)}
+	reference := newTurbulenceReferenceTable(cfg.seed)
+	for y := 0; y < height; y++ {
+		for x := 0; x < width; x++ {
+			r, g, b, a := img.At(x, y).RGBA()
+			actual := [4]uint8{uint8(r >> 8), uint8(g >> 8), uint8(b >> 8), uint8(a >> 8)}
+			var want [4]uint8
+			if x >= 3 && x < 10 && y >= 2 && y < 7 {
+				want = renderTurbulenceReferencePixel(x, y, cfg, &reference)
+			}
+			if actual != want { t.Fatalf("pixel (%d,%d) = %v, want clipped independent reference %v", x, y, actual, want) }
+		}
+	}
+}
+
+func TestSVGFilterTurbulencePublicRenderNamedResultSurvivesDownstreamComposite(t *testing.T) {
+	const width, height = 13, 9
+	render := func(chain bool) []byte {
+		t.Helper()
+		primitive := `<feTurbulence result="noise" type="turbulence" baseFrequency="0.173 0.119" numOctaves="4" seed="73"/>`
+		if chain { primitive += `<feComposite in="noise" in2="SourceGraphic" operator="arithmetic" k1="0" k2="1" k3="0" k4="0"/>` }
+		source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="13" height="9">
+			<defs><filter id="f" filterUnits="userSpaceOnUse" x="0" y="0" width="13" height="9" color-interpolation-filters="sRGB">`+primitive+`</filter></defs>
+			<rect width="13" height="9" fill="white" filter="url(#f)"/>
+		</svg>`)
+		img, err := Render(source, Options{Width: width, Height: height})
+		if err != nil { t.Fatalf("Render(chain=%v): %v", chain, err) }
+		return append([]byte(nil), img.Pix...)
+	}
+	baseline, chained := render(false), render(true)
+	if len(baseline) != len(chained) { t.Fatalf("pixel buffer lengths differ: %d != %d", len(baseline), len(chained)) }
+	for i := range baseline {
+		if baseline[i] != chained[i] { t.Fatalf("identity arithmetic composite changed turbulence output at byte %d: got %d, want %d", i, chained[i], baseline[i]) }
+	}
+}
+
+// Consolidated from filter_turbulence_w3c_reference_test.go
+// These helpers intentionally implement the W3C reference algorithm with
+// direct Park-Miller multiplication, rather than reusing the production
+// Schrage generator, table builder, or noise lookup.
+type turbulenceReferenceTable struct {
+	lattice [514]int
+	gradients [4][514]turbulenceGradient
+}
+
+func turbulenceReferenceRandom(seed int64) int64 {
+	return (16807 * seed) % 2147483647
+}
+
+func newTurbulenceReferenceTable(seed int64) turbulenceReferenceTable {
+	const modulus int64 = 2147483647
+	var table turbulenceReferenceTable
+	if seed <= 0 {
+		seed = -(seed % (modulus - 1)) + 1
+	}
+	if seed > modulus-1 {
+		seed = modulus-1
+	}
+	for channel := 0; channel < 4; channel++ {
+		for i := 0; i < 256; i++ {
+			table.lattice[i] = i
+			for {
+				seed = turbulenceReferenceRandom(seed)
+				gx := float64(seed%512-256) / 256
+				seed = turbulenceReferenceRandom(seed)
+				gy := float64(seed%512-256) / 256
+				if gx == 0 && gy == 0 {
+					continue
+				}
+				length := math.Sqrt(gx*gx + gy*gy)
+				if length > 1 {
+					continue
+				}
+				table.gradients[channel][i] = turbulenceGradient{x: gx / length, y: gy / length}
+				break
+			}
+		}
+	}
+	for i := 255; i > 0; i-- {
+		seed = turbulenceReferenceRandom(seed)
+		j := int(seed % 256)
+		table.lattice[i], table.lattice[j] = table.lattice[j], table.lattice[i]
+	}
+	for i := 0; i < 258; i++ {
+		table.lattice[256+i] = table.lattice[i]
+		for channel := 0; channel < 4; channel++ {
+			table.gradients[channel][256+i] = table.gradients[channel][i]
+		}
+	}
+	return table
+}
+
+func turbulenceReferenceNoise(x, y float64, table *turbulenceReferenceTable, channel int) float64 {
+	tx, ty := x+4096, y+4096
+	bx0, by0 := int(tx), int(ty)
+	bx1, by1 := bx0+1, by0+1
+	rx0, ry0 := tx-float64(bx0), ty-float64(by0)
+	rx1, ry1 := rx0-1, ry0-1
+	bx0 &= 255
+	bx1 &= 255
+	by0 &= 255
+	by1 &= 255
+	i, j := table.lattice[bx0], table.lattice[bx1]
+	b00 := table.lattice[i+by0]
+	b10 := table.lattice[j+by0]
+	b01 := table.lattice[i+by1]
+	b11 := table.lattice[j+by1]
+	dot := func(index int, dx, dy float64) float64 {
+		g := table.gradients[channel][index]
+		return dx*g.x + dy*g.y
+	}
+	curve := func(v float64) float64 { return v*v*(3-2*v) }
+	mix := func(v, a, b float64) float64 { return a+v*(b-a) }
+	a := mix(curve(rx0), dot(b00, rx0, ry0), dot(b10, rx1, ry0))
+	b := mix(curve(rx0), dot(b01, rx0, ry1), dot(b11, rx1, ry1))
+	return mix(curve(ry0), a, b)
+}
+
 
 // TestFilterResampleFilterSurfaceToRasterCarriesDeviceEdgeCoverage isolates
 // the SourceGraphic filterRes resampling stage from SVG shape rasterization,
