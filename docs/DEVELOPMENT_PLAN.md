@@ -8594,3 +8594,10 @@ A new test-only independent geometry oracle was committed in `background_test.go
 - Root debug.log blob f75fd27162d080cb71ce24336c7f102e789d606e records tested HEAD 7741ed5eb87deb1cfbddb1735b32b99cfc914462; current HEAD be640803695227ee74962c7066120a40e7587e24 differs only by debug.log.
 - Device-raster and four auxiliary guards pass; both filterRes integration variants fail with unchanged pixels (117,69,0,186) and (100,77,0,178) versus (128,64,0,192). Exit 1.
 - No source/test edits. Geometric oracle remains pending; keep IN_PROGRESS/P0 and do not change sampling or expected pixels until the independent area-coverage oracle separates backdrop capture from SourceGraphic edge coverage. Assistant did not execute Go tests locally.
+
+
+### DEV-1077 — latest filterRes batch unchanged (2027-01-01)
+
+- Root debug.log blob 698f9e36978ff568825e8f7b603cac7d7d30c1d7 records test worktree HEAD f0bafda49dd5e89d4f10491156c400d79a06d336; current main b460f4b486cd7541ca48feec129539e4a318a25c changes only debug.log.
+- Five-test batch unchanged: device-raster and four guards pass; both filterRes variants fail with (117,69,0,186) and (100,77,0,178), expected (128,64,0,192). Exit 1.
+- No source/test change. Implement test-only polygon/pixel-square clipping oracle next; independently assess backdrop capture and SourceGraphic coverage before production changes. DEV-1077 remains IN_PROGRESS/P0; assistant did not run Go tests locally.
