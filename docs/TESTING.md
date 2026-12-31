@@ -2262,3 +2262,22 @@ go test -run '^(TestBackgroundAffineCoverageOracleUsesExactPolygonPixelOverlap|T
 ```bash
 go test -run '^(TestFilterResampleFilterSurfaceToRasterCarriesDeviceEdgeCoverage|TestBackgroundAffineCoverageOracleUsesExactPolygonPixelOverlap|TestComposedAffineNestedSVGRegionScopesBackgroundAlpha|TestComposedAffineNestedSVGRegionScopesBackgroundImage)$' -count=1 -parallel=1 -timeout=180s .
 ```
+
+
+## DEV-1076 — feTurbulence public Render pixel-oracle mismatch (2027-01-01)
+
+- Latest inspected main HEAD: `c24a9e082871ea2f9f3334db52f5b1be682bdef1`; root `debug.log` blob: `1e37d8fbaed8529af7149ab07d876cf789e323f7`.
+- User-local log records two focused invocations of `TestSVGFilterTurbulencePublicRenderMatchesIndependentPixelOracle`; both exited 1. `turbulence/sRGB` passed. Failures:
+  - `turbulence/linearRGB`, pixel (2,0): actual `[68 126 72 148]`, expected `[69 126 72 148]`.
+  - `fractalNoise/sRGB`, pixel (8,0): actual `[58 65 98 167]`, expected `[58 66 98 167]`.
+  - `fractalNoise/linearRGB`, pixel (8,0): actual `[103 109 132 167]`, expected `[104 110 132 167]`.
+- In the same second run, `TestSVGFilterArithmeticFinalDeviceCompositeNormalizesExtendedChannels` and all subtests of `TestSVGFilterBlendModesPreservePremultipliedAlpha` passed. Do not infer the turbulence test passed.
+- Source path inspected: `renderTurbulence` independently quantizes RGBA channels and premultiplies RGB; the public filter execution converts the primitive surface from linearRGB to sRGB in place when required. The existing direct primitive W3C-output test and the separate partial-alpha color-space conversion test are useful stage controls, but the latest log did not run them.
+- No assertion tolerance or expected pixel was changed. The 1-LSB discrepancies may arise in the final Render/compositing path or from the oracle's quantization model; the current evidence does not isolate the first divergent stage.
+- **Next command (single line):**
+
+```bash
+go test -run '^(TestRenderTurbulenceMatchesIndependentW3COutputMapping|TestTurbulenceLinearRGBConversionMatchesIndependentPartialAlphaReference|TestSVGFilterTurbulencePublicRenderMatchesIndependentPixelOracle)$' -count=1 -parallel=1 -timeout=180s .
+```
+
+- Execution boundary: the above outcomes are transcribed from the user-local root `debug.log`; the remote GitHub inspection/editing environment did not execute Go commands. Build, vet, full suite, race, coverage, fuzz, benchmarks, and independent-renderer comparison remain unverified for this checkpoint.
