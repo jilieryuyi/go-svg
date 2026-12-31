@@ -8443,3 +8443,12 @@ A new test-only independent geometry oracle was committed in `background_test.go
 - The failing interior pixel remains transparent black instead of approximately 25% alpha.
 - The test now enables the existing bounded `GO_SVG_MASK_RETRY_TRACE` diagnostic through `t.Setenv`. This emits the mask target-layer, mask-content, and published-stage sample pixels. It does not change rendering behavior or assertions.
 - Next test run should distinguish whether the target after Filter+ClipPath is already transparent, or whether mask-content/alpha application clears a valid target. No production fix is made before those stage values are available.
+
+
+### DEV-1076 — mask/clip failure traced to invalid test fixture (2027-01-01)
+
+- Latest root `debug.log` blob `b33a030e206751ae308d1a15b9def19060cf7eb3` confirms the isolated test failed and emitted stage traces.
+- The target layer after Filter+ClipPath is valid at the sampled interior: premultiplied green `RGBA{0,128,0,128}` (50% alpha). Therefore the Filter compositor and ClipPath stage did not clear the target.
+- The Mask content sample is transparent. The fixture's Mask omitted `maskContentUnits`, whose default is `userSpaceOnUse`; its white rectangle at (0,0)–(1,1) did not overlap the target geometry at (2,2)–(10,10). The test's intended 50% mask over the target therefore was not actually authored.
+- Corrected the fixture to set `maskContentUnits="objectBoundingBox"`, mapping its unit-square white rectangle onto the target bounds. Removed temporary per-test trace enablement. No production renderer behavior or expected alpha assertion was changed.
+- The corrected isolated test still requires a fresh user-local run before declaring PASS. DEV-1076 remains IN_PROGRESS pending this and the expanded regressions.
