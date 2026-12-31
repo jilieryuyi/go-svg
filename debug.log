@@ -31,7 +31,7 @@ Already up to date.
     --- PASS: TestBackgroundAffineCoverageOracleUsesExactPolygonPixelOverlap/filterres-tap-3-3-half-overlap (0.00s)
     --- PASS: TestBackgroundAffineCoverageOracleUsesExactPolygonPixelOverlap/center-outside-partial-overlap (0.00s)
 PASS
-ok  	github.com/jilieryuyi/go-svg	0.105s
+ok  	github.com/jilieryuyi/go-svg	0.102s
 
 ===== exit 0 =====
 
@@ -161,7 +161,12 @@ ok  	github.com/jilieryuyi/go-svg	0.105s
     --- FAIL: TestComposedAffineNestedSVGRegionScopesBackgroundAlpha/filterRes-raster (0.00s)
     --- FAIL: TestComposedAffineNestedSVGRegionScopesBackgroundAlpha/anisotropic-fractional-filterRes (0.00s)
 FAIL
-FAIL	github.com/jilieryuyi/go-svg	0.972s
+FAIL	github.com/jilieryuyi/go-svg	0.107s
 FAIL
 
 ===== exit 1 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test -run '^TestFilterResRoundTripPreservesUniformDeviceSurfaceAcrossOffsetRegions$' -count=1 -parallel=1 -timeout=180s . =====
+ok  	github.com/jilieryuyi/go-svg	0.100s
+
+===== exit 0 =====
