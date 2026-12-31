@@ -5,72 +5,26 @@ Updated 0 paths from the index
 ===== exit 0 =====
 
 ===== git pull =====
-Already up to date.
+From https://github.com/jilieryuyi/go-svg
+   c24a9e082..1ed74b9f6  main       -> origin/main
+Updating c24a9e082..1ed74b9f6
+Fast-forward
+ docs/DEVELOPMENT_PLAN.md | 15 +++++++++++++++
+ docs/TESTING.md          | 19 +++++++++++++++++++
+ 2 files changed, 34 insertions(+)
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test -run '^(TestSVGFilterTurbulencePublicRenderMatchesIndependentPixelOracle|TestSVGFilterBlendModesPreservePremultipliedAlpha)$' -count=1 -parallel=1 -v -timeout=180s . =====
-=== RUN   TestSVGFilterBlendModesPreservePremultipliedAlpha
-=== RUN   TestSVGFilterBlendModesPreservePremultipliedAlpha/normal
-=== RUN   TestSVGFilterBlendModesPreservePremultipliedAlpha/multiply
-=== RUN   TestSVGFilterBlendModesPreservePremultipliedAlpha/screen
-=== RUN   TestSVGFilterBlendModesPreservePremultipliedAlpha/darken
-=== RUN   TestSVGFilterBlendModesPreservePremultipliedAlpha/lighten
---- PASS: TestSVGFilterBlendModesPreservePremultipliedAlpha (0.00s)
-    --- PASS: TestSVGFilterBlendModesPreservePremultipliedAlpha/normal (0.00s)
-    --- PASS: TestSVGFilterBlendModesPreservePremultipliedAlpha/multiply (0.00s)
-    --- PASS: TestSVGFilterBlendModesPreservePremultipliedAlpha/screen (0.00s)
-    --- PASS: TestSVGFilterBlendModesPreservePremultipliedAlpha/darken (0.00s)
-    --- PASS: TestSVGFilterBlendModesPreservePremultipliedAlpha/lighten (0.00s)
-=== RUN   TestSVGFilterTurbulencePublicRenderMatchesIndependentPixelOracle
-=== RUN   TestSVGFilterTurbulencePublicRenderMatchesIndependentPixelOracle/turbulence/sRGB
-=== RUN   TestSVGFilterTurbulencePublicRenderMatchesIndependentPixelOracle/turbulence/linearRGB
-    filter_test.go:39603: public Render pixel (2,0) = [68 126 72 148], independent linearRGB reference = [69 126 72 148]
-=== RUN   TestSVGFilterTurbulencePublicRenderMatchesIndependentPixelOracle/fractalNoise/sRGB
-    filter_test.go:39603: public Render pixel (8,0) = [58 65 98 167], independent sRGB reference = [58 66 98 167]
-=== RUN   TestSVGFilterTurbulencePublicRenderMatchesIndependentPixelOracle/fractalNoise/linearRGB
-    filter_test.go:39603: public Render pixel (8,0) = [103 109 132 167], independent linearRGB reference = [104 110 132 167]
+===== C:\Program Files\Git\bin\bash.exe -c go test -run '^(TestRenderTurbulenceMatchesIndependentW3COutputMapping|TestTurbulenceLinearRGBConversionMatchesIndependentPartialAlphaReference|TestSVGFilterTurbulencePublicRenderMatchesIndependentPixelOracle)$' -count=1 -parallel=1 -timeout=180s . =====
 --- FAIL: TestSVGFilterTurbulencePublicRenderMatchesIndependentPixelOracle (0.00s)
-    --- PASS: TestSVGFilterTurbulencePublicRenderMatchesIndependentPixelOracle/turbulence/sRGB (0.00s)
     --- FAIL: TestSVGFilterTurbulencePublicRenderMatchesIndependentPixelOracle/turbulence/linearRGB (0.00s)
+        filter_test.go:39603: public Render pixel (2,0) = [68 126 72 148], independent linearRGB reference = [69 126 72 148]
     --- FAIL: TestSVGFilterTurbulencePublicRenderMatchesIndependentPixelOracle/fractalNoise/sRGB (0.00s)
+        filter_test.go:39603: public Render pixel (8,0) = [58 65 98 167], independent sRGB reference = [58 66 98 167]
     --- FAIL: TestSVGFilterTurbulencePublicRenderMatchesIndependentPixelOracle/fractalNoise/linearRGB (0.00s)
+        filter_test.go:39603: public Render pixel (8,0) = [103 109 132 167], independent linearRGB reference = [104 110 132 167]
 FAIL
-FAIL	github.com/jilieryuyi/go-svg	0.057s
-FAIL
-
-===== exit 1 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test -run '^(TestSVGFilterTurbulencePublicRenderMatchesIndependentPixelOracle|TestSVGFilterArithmeticFinalDeviceCompositeNormalizesExtendedChannels|TestSVGFilterBlendModesPreservePremultipliedAlpha)$' -count=1 -parallel=1 -v -timeout=180s . =====
-=== RUN   TestSVGFilterArithmeticFinalDeviceCompositeNormalizesExtendedChannels
---- PASS: TestSVGFilterArithmeticFinalDeviceCompositeNormalizesExtendedChannels (0.00s)
-=== RUN   TestSVGFilterBlendModesPreservePremultipliedAlpha
-=== RUN   TestSVGFilterBlendModesPreservePremultipliedAlpha/normal
-=== RUN   TestSVGFilterBlendModesPreservePremultipliedAlpha/multiply
-=== RUN   TestSVGFilterBlendModesPreservePremultipliedAlpha/screen
-=== RUN   TestSVGFilterBlendModesPreservePremultipliedAlpha/darken
-=== RUN   TestSVGFilterBlendModesPreservePremultipliedAlpha/lighten
---- PASS: TestSVGFilterBlendModesPreservePremultipliedAlpha (0.00s)
-    --- PASS: TestSVGFilterBlendModesPreservePremultipliedAlpha/normal (0.00s)
-    --- PASS: TestSVGFilterBlendModesPreservePremultipliedAlpha/multiply (0.00s)
-    --- PASS: TestSVGFilterBlendModesPreservePremultipliedAlpha/screen (0.00s)
-    --- PASS: TestSVGFilterBlendModesPreservePremultipliedAlpha/darken (0.00s)
-    --- PASS: TestSVGFilterBlendModesPreservePremultipliedAlpha/lighten (0.00s)
-=== RUN   TestSVGFilterTurbulencePublicRenderMatchesIndependentPixelOracle
-=== RUN   TestSVGFilterTurbulencePublicRenderMatchesIndependentPixelOracle/turbulence/sRGB
-=== RUN   TestSVGFilterTurbulencePublicRenderMatchesIndependentPixelOracle/turbulence/linearRGB
-    filter_test.go:39603: public Render pixel (2,0) = [68 126 72 148], independent linearRGB reference = [69 126 72 148]
-=== RUN   TestSVGFilterTurbulencePublicRenderMatchesIndependentPixelOracle/fractalNoise/sRGB
-    filter_test.go:39603: public Render pixel (8,0) = [58 65 98 167], independent sRGB reference = [58 66 98 167]
-=== RUN   TestSVGFilterTurbulencePublicRenderMatchesIndependentPixelOracle/fractalNoise/linearRGB
-    filter_test.go:39603: public Render pixel (8,0) = [103 109 132 167], independent linearRGB reference = [104 110 132 167]
---- FAIL: TestSVGFilterTurbulencePublicRenderMatchesIndependentPixelOracle (0.00s)
-    --- PASS: TestSVGFilterTurbulencePublicRenderMatchesIndependentPixelOracle/turbulence/sRGB (0.00s)
-    --- FAIL: TestSVGFilterTurbulencePublicRenderMatchesIndependentPixelOracle/turbulence/linearRGB (0.00s)
-    --- FAIL: TestSVGFilterTurbulencePublicRenderMatchesIndependentPixelOracle/fractalNoise/sRGB (0.00s)
-    --- FAIL: TestSVGFilterTurbulencePublicRenderMatchesIndependentPixelOracle/fractalNoise/linearRGB (0.00s)
-FAIL
-FAIL	github.com/jilieryuyi/go-svg	0.137s
+FAIL	github.com/jilieryuyi/go-svg	0.058s
 FAIL
 
 ===== exit 1 =====
