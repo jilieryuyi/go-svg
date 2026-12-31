@@ -9,18 +9,25 @@ Already up to date.
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test -run '^(TestTurbulenceLinearRGBConversionMatchesIndependentPartialAlphaReference|TestRenderStitchedTurbulenceIsIndependentOfAbsoluteTileOrigin|TestRenderStitchedTurbulenceUsesIndependentAxisPeriods|TestStitchedTurbulenceFrequencyUsesIntegerTilePeriods|TestTurbulenceNoiseRepeatsAtStitchedTilePeriod|TestStitchedTurbulenceFrequencyKeepsEveryOctavePeriodic)$' -count=1 -parallel=1 -timeout=180s . =====
---- FAIL: TestTurbulenceLinearRGBConversionMatchesIndependentPartialAlphaReference (0.00s)
-    --- FAIL: TestTurbulenceLinearRGBConversionMatchesIndependentPartialAlphaReference/turbulence (0.00s)
-        filter_test.go:39021: linear primitive pixel (1,0) = [9 21 6 58], reference [2 1 5 12]
-    --- FAIL: TestTurbulenceLinearRGBConversionMatchesIndependentPartialAlphaReference/fractalNoise (0.00s)
-        filter_test.go:39021: linear primitive pixel (1,0) = [62 35 60 113], reference [72 64 35 128]
---- FAIL: TestRenderStitchedTurbulenceIsIndependentOfAbsoluteTileOrigin (0.00s)
-    filter_test.go:39747: translated stitched turbulence differs at (0,0): got color.RGBA{R:0x66, G:0x4a, B:0x55, A:0x99}, want color.RGBA{R:0x40, G:0x40, B:0x40, A:0x80}
---- FAIL: TestTurbulenceNoiseRepeatsAtStitchedTilePeriod (0.00s)
-    filter_test.go:39835: channel 0 noise at (13.125,9.75) changed after tile offset (13,0): got -0.0154677976411977, want -0.133853806929753
+===== C:\Program Files\Git\bin\bash.exe -c go test -run '^(TestRenderTurbulenceMatchesIndependentW3COutputMapping|TestSVGFilterTurbulencePublicRenderMatchesIndependentPixelOracle|TestSVGFilterTurbulenceAnisotropicFilterResMatchesIndependentStitchedReference)$' -count=1 -parallel=1 -timeout=180s . =====
+--- FAIL: TestSVGFilterTurbulenceAnisotropicFilterResMatchesIndependentStitchedReference (0.00s)
+    filter_test.go:39155: anisotropic filterRes output differs from independent stitched reference at (0,0), channel 0: got=53 want=50
+--- FAIL: TestRenderTurbulenceMatchesIndependentW3COutputMapping (0.00s)
+    --- FAIL: TestRenderTurbulenceMatchesIndependentW3COutputMapping/turbulence (0.00s)
+        filter_test.go:39565: pixel (2,3) = [38 51 88 117], independent W3C output = [89 125 68 183]
+    --- FAIL: TestRenderTurbulenceMatchesIndependentW3COutputMapping/fractalNoise (0.00s)
+        filter_test.go:39565: pixel (2,3) = [29 52 55 78], independent W3C output = [20 17 38 65]
+--- FAIL: TestSVGFilterTurbulencePublicRenderMatchesIndependentPixelOracle (0.00s)
+    --- FAIL: TestSVGFilterTurbulencePublicRenderMatchesIndependentPixelOracle/turbulence/sRGB (0.00s)
+        filter_test.go:39599: public Render pixel (1,0) = [22 69 17 124], independent sRGB reference = [57 47 63 142]
+    --- FAIL: TestSVGFilterTurbulencePublicRenderMatchesIndependentPixelOracle/turbulence/linearRGB (0.00s)
+        filter_test.go:39599: public Render pixel (1,0) = [57 96 50 124], independent linearRGB reference = [95 87 99 142]
+    --- FAIL: TestSVGFilterTurbulencePublicRenderMatchesIndependentPixelOracle/fractalNoise/sRGB (0.00s)
+        filter_test.go:39599: public Render pixel (1,0) = [30 54 31 73], independent sRGB reference = [20 22 44 66]
+    --- FAIL: TestSVGFilterTurbulencePublicRenderMatchesIndependentPixelOracle/fractalNoise/linearRGB (0.00s)
+        filter_test.go:39599: public Render pixel (1,0) = [49 64 50 73], independent linearRGB reference = [39 40 55 66]
 FAIL
-FAIL	github.com/jilieryuyi/go-svg	0.052s
+FAIL	github.com/jilieryuyi/go-svg	0.067s
 FAIL
 
 ===== exit 1 =====
