@@ -251,10 +251,13 @@ func compositeSurfaceOverBackground(dst, layer *image.RGBA, opacity float64, fra
 	}
 	for y := bounds.Min.Y; y < bounds.Max.Y; y++ {
 		for x := bounds.Min.X; x < bounds.Max.X; x++ {
-			// Keep boundary-crossing device pixels in the private backdrop.
-			// FilterRes sampling clips the destination sample center to the
-			// enable-background region; clipping these source taps here would
-			// erase valid coverage before reconstruction.
+			// The device bounds are only an AABB for transformed regions.
+			// Keep accumulation restricted to pixel centers inside the actual
+			// enable-background region. FilterRes reconstruction applies its
+			// own sampling support at the region boundary.
+			if !backgroundPixelInRegion(frame, x, y) {
+				continue
+			}
 			i := layer.PixOffset(x, y)
 			a := layer.Pix[i+3]
 			if a == 0 {
