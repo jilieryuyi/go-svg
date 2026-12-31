@@ -2038,3 +2038,20 @@ go test -run '^TestComposedAffineNestedSVGRegionScopesBackgroundAlpha$' -count=1
 - Trace shows affine device-to-filterRes reconstruction discarding bilinear taps whose device pixel centers lie outside the transformed enable-background region, even when the filterRes sample center is inside. Some boundary-adjacent samples have reduced or zero eligible support; subsequent output resampling mixes those values into the tested device pixel.
 - Diagnosis is provisional. Preserve the region-boundary isolation invariant; do not remove tap filtering or loosen expected pixels without a direct regression proving no cross-boundary backdrop leakage. Next add a focused sampler-level regression for in-region centers with partial/empty eligible tap support, determine the correct reconstruction model, then test neighboring affine and axis-aligned cases.
 - Full suite, build, race, coverage, fuzz, benchmark, Go version, and independent renderer comparison were not run / are not established by this log.
+
+
+## Latest root debug.log — DEV-1075 input/output resampling trace (2026-12-31)
+
+- Latest main HEAD: 3b54011c77df0ff555dcaf09550865e0c8ad8fb6; root debug.log blob SHA: 9b0ce7c155b3d104863ec8922eafc3e45f769be4.
+- Recorded go vet exited 0. Focused command go test -run '^(TestComposedAffineNestedSVGRegionScopesBackgroundAlpha|TestComposedAffineNestedSVGRegionScopesBackgroundImage)$' -count=1 -parallel=1 -timeout=180s . exited 1.
+- Device-raster controls pass. Both 8×8 and 13×11 filterRes variants fail for BackgroundAlpha and BackgroundImage. Alpha actual values are RGBA(117,69,0,186) and RGBA(100,77,0,178), expected RGBA(128,64,0,192). BackgroundImage actual values are RGBA(0,21,5,255) and RGBA(0,53,12,255), expected opaque black.
+- New output trace: for 8×8, device (4,1) maps to raster (2,1.666667), samples at (1.5,1.166667), and mixes taps (1,1),(2,1),(1,2),(2,2) with weights 0.416667, 0.416667, 0.083333, 0.083333. The last tap is transparent in the alpha case and carries green in the BackgroundImage case; output becomes RGBA(117,0,0,117) for the alpha-filter result and RGBA(0,21,5,255) for BackgroundImage. For 13×11, the corresponding output samples also mix edge-adjacent values, producing the logged non-black result.
+- The evidence now confirms both stages matter: Background input resampling gates source taps by pixel-center region membership, while completed filterRes output is reconstructed with bilinear sampling. The output function's primitive-region rectangle is not the same thing as the transformed enable-background polygon. Do not infer that adding an output AABB check solves the scope-boundary issue.
+- Next: add direct sampler tests using a controlled filterRes raster and independently assert input sampling, output sampling, and scope-edge behavior. Preserve existing region isolation assertions; do not loosen expected pixels or change production semantics without standards evidence.
+- Only the recorded vet and focused test results are established. Full suite/build/race/coverage/fuzz/benchmark and independent-renderer comparison are not established. DEV-1075 remains OPEN/P0.
+
+**Next targeted command:**
+
+```bash
+go test -run '^(TestComposedAffineNestedSVGRegionScopesBackgroundAlpha|TestComposedAffineNestedSVGRegionScopesBackgroundImage)$' -count=1 -parallel=1 -timeout=180s .
+```
