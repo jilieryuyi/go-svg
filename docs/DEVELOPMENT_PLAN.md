@@ -8552,3 +8552,12 @@ A new test-only independent geometry oracle was committed in `background_test.go
 - 13x11 trace also shows a partial-alpha SourceGraphic edge tap (143/255, weight 0.105690), while BackgroundAlpha retains 0.894310 of its bilinear tap weight. Treat the anisotropic output as potentially involving both input resamplers; do not attribute it solely to BackgroundAlpha or change expected pixels.
 - No source/test code changed in the tested commit; only `debug.log` changed since the preceding docs commit. No local tests were run by the assistant.
 - Status remains IN_PROGRESS / P0. Next isolate the exact BackgroundAlpha and SourceGraphic contributions with the existing edge-coverage sampler test and the three passing equivalence guards. The exact command is in `docs/TESTING.md` under this execution record.
+
+
+### DEV-1077 — five-test rerun separates the two filterRes input contributions (2027-01-01)
+
+- Latest root log debug.log blob f253b9710145836ae6ab2be7deceabb9d5ec064e, tested HEAD 249f47b1784285357740d1517c9aa3c7fffe6680: device-raster passes, both filterRes integration variants fail, and all four auxiliary guards pass.
+- In 8x8 filterRes, the failing BackgroundAlpha sample has zero accepted bilinear taps although its center is inside the transformed region; corresponding SourceGraphic taps are opaque. This isolates a real BackgroundAlpha loss in that case.
+- In 13x11 filterRes, BackgroundAlpha is reconstructed as half-alpha green after retaining 0.894310 tap weight, while SourceGraphic is reconstructed with alpha 243 due a 143-alpha edge tap at weight 0.105690. The anisotropic result therefore also depends on SourceGraphic raster-edge coverage.
+- The added TestFilterResampleFilterSurfaceToRasterCarriesDeviceEdgeCoverage passes but intentionally tests bilinear propagation from a synthetic partially covered source pixel only; its own comment disclaims establishing normative SVG reconstruction semantics.
+- Keep DEV-1077 IN_PROGRESS. No production/test code changed in the tested commit and no local tests were run by the assistant. Next establish independent geometric oracles for transformed Background coverage and SourceGraphic raster coverage before implementing a fix.
