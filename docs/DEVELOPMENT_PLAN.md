@@ -8266,3 +8266,11 @@ A new test-only independent geometry oracle was committed in `background_test.go
 - 新 trace 进一步记录 Background 输入重采样的 tap 权重与区域筛选：8×8 的几个样本保留权重总和分别为 0.75、0.375、0.75，而 raster (2,2) 的两个正权重 tap（0.25、0.75）都被排除。输出端 device (4,1) 再以 0.416667/0.416667/0.083333/0.083333 混合四个 filterRes taps，透明 tap 使 Alpha 结果衰减；BackgroundImage 输出混入绿色/蓝色边界值。
 - 13×11 输入样本有一个 0.105690 权重 tap 被排除，保留权重总和 0.894310；输出重建四个 tap 的权重为 0.052083、0.156250、0.197917、0.593750，最终 Alpha 为 `RGBA(100,0,0,100)` 的中间结果，BackgroundImage 为 `RGBA(0,53,12,255)`。
 - 证据继续支持输入端 Background tap 门控/重归一化与输出端 filterRes 重建共同传播边缘误差。尚不能由 trace 推导规范应采用面积覆盖，也不能只修改输出重采样。DEV-1075 保持 OPEN/P0；不改生产算法或像素期望。远程编辑环境未执行 Go。
+
+
+### DEV-1075 — feComposite in 边界像素轨迹补充（2026-12-31）
+
+- 最新 main HEAD `87277f840e12c0f76e1d144be0d8eaf8c9b87dd2`；根目录 `debug.log` blob `f8af9371da51f68372015c074dbb9c1008f3191a`。相较前一检查点仅日志变化，无生产代码或测试代码变更。
+- 日志新增 `feComposite operator="in"` 的输入/输出采样记录。BackgroundAlpha 的 8×8 raster 中，复合结果样本分别出现 alpha 128、128、121、0；最终 device (4,1) 输出重建以 0.416667/0.416667/0.083333/0.083333 混合四个 tap，得到 alpha 117。该记录说明 `in` 运算按输入 alpha 产生了不同边界样本，随后输出重建继续混合这些样本；同时输入 Background resampling 在部分 raster 样本处仍会排除区域外 tap。
+- 因此更精确的诊断是：输入 Background 区域采样可能产生部分/零支持样本，feComposite 将其传播到 filterRes raster，最终 raster-to-device 重建再将边界样本混合。尚未证明规范要求的重建模型，也不能将误差单独归因于 feComposite 运算本身。
+- 记录的 `go vet` exit 0，定向 BackgroundAlpha/BackgroundImage 测试 exit 1；DEV-1075 保持 OPEN/P0。下一步仍应分别建立输入 Background sampler 与输出 filterRes reconstruction 的受控测试；不改像素期望、不放宽 scope 隔离、不贸然修改生产算法。远程编辑环境未执行 Go。
