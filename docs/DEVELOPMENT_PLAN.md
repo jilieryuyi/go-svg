@@ -8579,3 +8579,11 @@ A new test-only independent geometry oracle was committed in `background_test.go
 - Existing region tests assert center membership, not fractional area. The synthetic SourceGraphic edge test documents bilinear propagation only and disclaims a normative SVG filterRes oracle.
 - Keep status IN_PROGRESS / P0. The center-mask behavior explains the zero-tap trace but does not by itself define the correct SVG reconstruction rule. Next implement an independent test-only polygon/pixel-square intersection-area oracle (including fractional translation, affine rotation/shear, boundary and tangent cases); use it to assess backdrop capture and SourceGraphic coverage separately before production edits.
 - No source/test code changed; no local Go tests were executed by assistant.
+
+
+### DEV-1077 — rerun after geometric-oracle plan (2027-01-01)
+
+- Latest root debug.log blob 9e5701d01df95d2be0f27591c91df46d8d75ac98; test worktree pulled tested HEAD 8dc2533bfa3cec64d18bf2e37b84c27c41c49dc2; current log commit eba2d2c4cf98c4225e98c8f68bbba3ac1177fe37 changes only debug.log.
+- Five-test batch unchanged: device-raster and four auxiliary guards pass; filterRes-raster and anisotropic-fractional-filterRes fail; exit 1. Pixel values unchanged: (117,69,0,186) and (100,77,0,178), expected (128,64,0,192).
+- Trace again confirms zero accepted BackgroundAlpha taps for 8x8 raster (2,2); 13x11 retains 0.894310 BackgroundAlpha weight but SourceGraphic has a 143/255 edge tap at 0.105690 weight. Output resampling contributes to both final mismatches.
+- No geometric oracle test or source/test change has been made. Keep IN_PROGRESS/P0. Implement the test-only polygon/pixel-square clipping oracle with analytically known identity, fractional translation, affine rotation/shear, edge and tangent fixtures; compare backdrop capture and SourceGraphic coverage independently before a production fix. Assistant did not execute tests locally.
