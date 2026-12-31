@@ -6,13 +6,12 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-svg
-   c6e790c8c..9e7129d6d  main       -> origin/main
-Updating c6e790c8c..9e7129d6d
+   55b82d477..628d9d7f3  main       -> origin/main
+Updating 55b82d477..628d9d7f3
 Fast-forward
- background_test.go       |  6 ++++++
- docs/DEVELOPMENT_PLAN.md |  6 ++++++
+ docs/DEVELOPMENT_PLAN.md |  7 +++++++
  docs/TESTING.md          | 15 +++++++++++++++
- 3 files changed, 27 insertions(+)
+ 2 files changed, 22 insertions(+)
 
 ===== exit 0 =====
 
@@ -38,7 +37,7 @@ Fast-forward
     --- PASS: TestBackgroundAffineCoverageOracleUsesExactPolygonPixelOverlap/filterres-tap-3-3-half-overlap (0.00s)
     --- PASS: TestBackgroundAffineCoverageOracleUsesExactPolygonPixelOverlap/center-outside-partial-overlap (0.00s)
 PASS
-ok  	github.com/jilieryuyi/go-svg	0.946s
+ok  	github.com/jilieryuyi/go-svg	0.065s
 
 ===== exit 0 =====
 
@@ -163,12 +162,12 @@ ok  	github.com/jilieryuyi/go-svg	0.946s
 [background-output-resample] result=color.RGBA{R:0x64, G:0x0, B:0x0, A:0x64}
 [background-output] device=(4,1) restored=color.RGBA{R:0x64, G:0x0, B:0x0, A:0x64} rasterBounds=(0,0)-(13,11) primitiveRegion={minX:0 minY:0 maxX:13 maxY:7 valid:true}
     background_test.go:262: pixel inside composed transformed region = color.RGBA{R:0x64, G:0x4d, B:0x0, A:0xb2}, want premultiplied red-over-green color.RGBA{R:0x80, G:0x40, B:0x0, A:0xc0}
---- FAIL: TestComposedAffineNestedSVGRegionScopesBackgroundAlpha (0.01s)
+--- FAIL: TestComposedAffineNestedSVGRegionScopesBackgroundAlpha (0.00s)
     --- PASS: TestComposedAffineNestedSVGRegionScopesBackgroundAlpha/device-raster (0.00s)
     --- FAIL: TestComposedAffineNestedSVGRegionScopesBackgroundAlpha/filterRes-raster (0.00s)
     --- FAIL: TestComposedAffineNestedSVGRegionScopesBackgroundAlpha/anisotropic-fractional-filterRes (0.00s)
 FAIL
-FAIL	github.com/jilieryuyi/go-svg	0.113s
+FAIL	github.com/jilieryuyi/go-svg	0.063s
 FAIL
 
 ===== exit 1 =====
