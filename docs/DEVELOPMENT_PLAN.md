@@ -8390,3 +8390,12 @@ A new test-only independent geometry oracle was committed in `background_test.go
 - 禁止放宽像素容差、修改期望值或改动噪声算法来消除差异。下一步先在同一组 seed/frequency/尺寸下并行执行直接 primitive oracle、partial-alpha 颜色空间转换 oracle 与公开 Render oracle，确认差异首次出现的阶段；只有建立独立数学依据后才修生产代码或 oracle。
 - 远程 GitHub 检查环境没有本地 Bash 工作树或 Go 1.26 执行环境。本轮没有运行 gofmt/build/vet/Go tests；上述 PASS/FAIL 仅来自用户本地提交的 `debug.log`。Race、全量、覆盖率、Fuzz、Benchmark 和 SVG 规范验收均未建立。
 - 下一条定向命令见 `docs/TESTING.md` 的 DEV-1076 记录。
+
+
+### DEV-1076 — verbose stage controls and device-compositor narrowing (2027-01-01)
+
+- Latest user-local root log commit: `9c2f71c8cbdbdf0a941f2acaf56e97ccd8477c83`; `debug.log` blob `728bc181cc241bd31aad8eaaa55aea11d04b0a85` (4,032 bytes). The verbose focused command exited 1.
+- Verbose output explicitly confirms both stage controls PASS: `TestRenderTurbulenceMatchesIndependentW3COutputMapping` (turbulence and fractalNoise), and `TestTurbulenceLinearRGBConversionMatchesIndependentPartialAlphaReference` (turbulence and fractalNoise). Public Render still fails the same three 1-LSB RGB comparisons; turbulence/sRGB passes. No pixel values changed.
+- New source-path observation: `compositeSVGFilterDeviceSurface` converts each premultiplied filter pixel back to straight channels using integer division (`premul*255/alpha`), constructs `color.NRGBA`, then calls the generic `blend`. This round trip can lose a premultiplied channel by one when the original premultiplication was quantized. It is now a concrete candidate for the public-Render-only mismatch, not yet a proven root cause.
+- Next isolate the compositor with a test that feeds known premultiplied pixels directly into `compositeSVGFilterDeviceSurface` over a transparent destination and compares the result against the unchanged input bytes at opacity 1. Include the exact three failing RGBA values and a sweep of alpha/channel boundary cases. If it reproduces a loss, fix the compositor by compositing premultiplied channels directly while preserving the existing opacity, clipping, and backdrop-replacement semantics; retain an independent source-over oracle. Then rerun the three DEV-1076 controls and the new compositor test.
+- Do not change turbulence generation, expected pixels, or tolerances before this isolation. DEV-1076 remains OPEN/P1. Remote source inspection only; no local Go execution was performed.
