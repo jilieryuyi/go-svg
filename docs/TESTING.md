@@ -2604,3 +2604,20 @@ go test -run '^(TestComposedAffineNestedSVGRegionScopesBackgroundAlpha|TestFilte
 ```bash
 go test -run '^(TestComposedAffineNestedSVGRegionScopesBackgroundAlpha|TestFilterResampleFilterSurfaceToRasterCarriesDeviceEdgeCoverage|TestBackgroundAlphaFilterResMatchesBackgroundImageAcrossAffineRegionEdges|TestPatternedAffineBackgroundAlphaMatchesImageAtFilterRes|TestCapturedAffineBackgroundAlphaMatchesImageAtFilterRes)$' -count=1 -parallel=1 -v -timeout=180s .
 ```
+
+
+## Affine BackgroundAlpha filterRes reproduction — unchanged failure; source review confirms center-mask model (2027-01-01)
+
+- Latest root debug.log blob: bd47325df926b7dd2ddee939451ceddd20d58975; tested main HEAD: 2fd2d50624238d5de90a87c7188d9e9d17640fae. Compared with prior docs HEAD 6fa2eb5caf0eb7fb113d5c3c4b5c09f376cbc716, only debug.log changed (+6/-6).
+- The five-test batch was rerun unchanged. Device-raster passes; filterRes-raster and anisotropic-fractional-filterRes fail; four auxiliary tests pass. Package exit 1. Pixel mismatches remain {117,69,0,186} and {100,77,0,178}, expected {128,64,0,192}.
+- Re-inspected filter.go, engine.go, background_test.go, and filter_test.go. backgroundPointInRegion inverse-maps a device-space point and applies half-open region bounds; backgroundPixelInRegion supplies pixel centers. compositeSurfaceOverBackground accumulates only pixels whose centers pass. resampleBackgroundFilterSurfaceToRaster gates the filterRes sample center and each bilinear tap using the same center-membership test, then renormalizes accepted taps. There is no pixel-square/region-polygon area-intersection coverage calculation in this path.
+- Existing transformed-region tests verify center membership and half-open boundaries; TestFilterResampleFilterSurfaceToRasterCarriesDeviceEdgeCoverage isolates synthetic bilinear propagation and explicitly does not establish normative filterRes sampling. Neither provides an independent partial-coverage oracle.
+- The 8x8 zero-accepted-tap trace is consistent with the current binary center-mask implementation, but this alone does not establish which replacement reconstruction rule is required by SVG. Do not remove center gating or change expected pixels without a geometry/reference oracle.
+- No production or test source changed in the tested commit. Assistant did not execute Go tests locally. DEV-1077 remains IN_PROGRESS; full suite/build/vet/race/coverage/fuzz remain unverified.
+- Next: add a pure geometric test oracle that clips each transformed region parallelogram against device pixel squares and computes intersection area, including fractional translation, rotation/shear, and boundary/tangent cases. Then separately compare capture coverage and filterRes sampling against that oracle before modifying production behavior.
+
+**Next command — retain the failing integration case and current guard set:**
+
+```bash
+go test -run '^(TestComposedAffineNestedSVGRegionScopesBackgroundAlpha|TestFilterResampleFilterSurfaceToRasterCarriesDeviceEdgeCoverage|TestBackgroundAlphaFilterResMatchesBackgroundImageAcrossAffineRegionEdges|TestPatternedAffineBackgroundAlphaMatchesImageAtFilterRes|TestCapturedAffineBackgroundAlphaMatchesImageAtFilterRes)$' -count=1 -parallel=1 -v -timeout=180s .
+```
