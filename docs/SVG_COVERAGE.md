@@ -59,3 +59,10 @@ When a requirement changes, update the appropriate normative ledger with its exa
 
 - The user's latest log confirms both composed-affine BackgroundAlpha/BackgroundImage device-raster cases pass, while the corresponding 8×8 and 13×11 filterRes cases fail in a focused run. This is implementation-level regression evidence for a filterRes sampling defect, not a normative clause pass.
 - SVG 1.1 legacy `enable-background` compatibility remains under investigation. No SVG 2 or SVG 1.1 ledger row is upgraded, no conformance percentage is calculated, and the focused run does not establish independent visual interoperability.
+
+
+## Verification boundary update (2026-12-31, DEV-1075)
+
+- The latest root `debug.log` on main HEAD `241988838c79ff7cdcff2b6defd5220aece91fa7` records repeatable failures in the 8×8 and 13×11 filterRes variants of the composed-affine BackgroundAlpha integration test. The device-raster variant was not listed as failing.
+- The current evidence isolates a mismatch between continuous filterRes sample-center membership and discrete source-pixel-center tap eligibility. It does not yet establish the standards-correct reconstruction/coverage rule.
+- DEV-1075 remains OPEN/P0. No SVG 2 or SVG 1.1 ledger row is upgraded; no conformance percentage is calculated. The log does not provide full-suite, race, coverage, fuzz, benchmark, or independent-renderer verification.
