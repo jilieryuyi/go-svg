@@ -39544,14 +39544,18 @@ func TestRenderTurbulenceMatchesIndependentW3COutputMapping(t *testing.T) {
 		name := "turbulence"
 		if fractal { name = "fractalNoise" }
 		t.Run(name, func(t *testing.T) {
-			bounds := image.Rect(2, 3, 11, 10)
+			// Match the public Render fixture's raster origin and dimensions,
+			// and exercise the affine sample-transform path used by filter execution.
+			bounds := image.Rect(0, 0, 13, 9)
 			cfg := turbulenceConfig{
-				frequencyX: 0.173,
-				frequencyY: 0.119,
-				octaves: 5,
-				seed: 73,
-				fractal: fractal,
-				tile: bounds,
+				frequencyX:         0.173,
+				frequencyY:         0.119,
+				octaves:            4,
+				seed:               73,
+				fractal:            fractal,
+				tile:               bounds,
+				useSampleTransform: true,
+				sampleTransform:    matrix{a: 1, d: 1},
 			}
 			got := image.NewRGBA(bounds)
 			renderTurbulence(got, cfg)
