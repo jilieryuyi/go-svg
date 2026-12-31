@@ -8469,3 +8469,10 @@ A new test-only independent geometry oracle was committed in `background_test.go
 - The Mask fixture explicitly uses `maskContentUnits="objectBoundingBox"`; the original approximately 25%-alpha assertion is unchanged. No production code change was needed for that fixture issue.
 - DEV-1076's planned focused regression gate is satisfied. Do not infer package-wide or repository-wide quality from this result; broader Filter/Mask/ClipPath tests, full suite, Race, build, vet, coverage, and fuzz remain unverified by this log.
 - Next action: run the broader Filter/Mask/ClipPath test selection, inspect any failures by test and stage, then proceed to the feImage background-snapshot lifecycle regressions.
+
+
+### Broader Filter/Mask/ClipPath selection — no tests matched (2027-01-01)
+
+- Latest user-local `debug.log` blob `c0b1cb7fc130b681e5337492b51a2e88b276bebf` confirms the nine-test DEV-1076 regression group passed again (0.063s).
+- The attempted broad selection logged the regex `^(Test.(Filter|Mask|Clip).)$` and returned `[no tests to run]`. Exit 0 is not evidence of test success; this selection did not exercise any test.
+- Correct the pattern to `Test.*(Filter|Mask|Clip).*`, rerun with verbose output, and verify that named tests actually execute before evaluating the result. Broader Filter/Mask/ClipPath validation remains OPEN.
