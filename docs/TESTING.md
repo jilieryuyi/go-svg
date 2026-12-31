@@ -1996,3 +1996,18 @@ go test -run '^TestComposedAffineNestedSVGRegionScopesBackgroundAlpha$' -count=1
 ```bash
 go test -run '^TestBackgroundAffineCoverageOracleUsesExactPolygonPixelOverlap$' -count=1 -parallel=1 -v -timeout=180s .
 ```
+
+## 2026-12-31 — DEV-1075 实际 filterRes tap 几何 oracle 扩展通过，集成缺陷仍复现
+
+- 日志：根目录 `debug.log` blob SHA `a6a3ccba4ea85248c46af72423762299c7e01cce`（19,719 bytes）；日志提交 HEAD `55b82d47763869741de59d031999b0da5b0afc1b`；被测源码 HEAD `9e7129d6dff4d97aa0d004a182ce5b1f0ca297c2`。
+- oracle 命令 `go test -run '^TestBackgroundAffineCoverageOracleUsesExactPolygonPixelOverlap$' -count=1 -parallel=1 -v -timeout=180s .` 退出码 0，包耗时 0.946s；九个子用例全部 PASS，包括新增的真实 tap 单元：`filterres-tap-2-3-edge-only`（零面积）和 `filterres-tap-3-3-half-overlap`（交叠面积 0.5）。
+- 集成命令 `go test -run '^TestComposedAffineNestedSVGRegionScopesBackgroundAlpha$' -count=1 -parallel=1 -v -timeout=180s .` 退出码 1：device-raster PASS；8×8 filterRes FAIL，实际 `RGBA(117,69,0,186)`；13×11 anisotropic fractional filterRes FAIL，实际 `RGBA(100,77,0,178)`；期望均为 `RGBA(128,64,0,192)`。
+- 新证据确认独立几何 oracle 与日志中的 tap 坐标相符，但不确立规范应以面积覆盖替代双线性 tap 中心门控。当前失败仍可能涉及采样区域定义、filterRes 输入重采样及输出重采样的组合；不得仅凭这两个几何面积断言修改生产算法。
+- DEV-1075 保持 OPEN/P0；生产代码、集成像素期望和 SVG_COVERAGE 均未更改。本轮没有运行 build、vet、全量测试、race 或 coverage。
+- Harness 仍执行 `git checkout .`；需移除该步骤，避免破坏本地工作区修改。
+
+**下一条定向命令：**
+
+```bash
+go test -run '^TestComposedAffineNestedSVGRegionScopesBackgroundAlpha$' -count=1 -parallel=1 -v -timeout=180s .
+```
