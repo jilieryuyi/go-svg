@@ -173,3 +173,10 @@ When a requirement changes, update the appropriate normative ledger with its exa
 - The 13×11 SourceGraphic filterRes sample at raster (2,2) maps to source coordinate (3.772727, 0.534965). Its bilinear taps include source pixel (3,0), weight 0.105690, whose green alpha is 143/255; the other three positive-weight taps are opaque green. Their weighted alpha explains the later filterRes alpha 243/255.
 - Therefore the partial SourceGraphic alpha is already present in the device-space input surface and is propagated by bilinear resampling. The next unresolved question is why source pixel (3,0) has partial coverage under this fixture's transformed rectangle and nested viewport. This does not yet prove a filterRes resampling defect or validate changing the expected output.
 - DEV-1075 remains OPEN/P0. No protocol coverage/conformance status change is claimed.
+
+
+## DEV-1075 source-edge interpretation correction (2026-12-31)
+
+- Latest log `debug.log` (commit `78a052ad4a6df9e61b7ca9071da2def3a265d735`) includes the geometry oracle and paired integration tests. The oracle was not listed as failing; both integration tests still fail with unchanged pixels.
+- SourceGraphic tap (3,0) has alpha 143/255 and contributes weight 0.105690 to the 13×11 filterRes sample, producing alpha about 243/255. The BackgroundImage fixture's transformed rectangle edge crosses this source pixel cell, so its partial alpha plausibly represents actual geometric edge coverage. The fixture declares `overflow="visible"`; current evidence does not establish a nested viewport clip defect.
+- The extra bilinear filterRes resampling propagates this legitimate edge coverage into an interior sample. Whether that is correct SVG filter sampling behavior remains to be checked against the applicable specification or independent renderer oracle. No implementation or conformance status change is claimed; DEV-1075 remains OPEN/P0.
