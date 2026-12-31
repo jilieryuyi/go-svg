@@ -2404,3 +2404,17 @@ go test -run '^(TestSVGFilterDeviceCompositePreservesPremultipliedChannels|TestS
 ```bash
 go test -run '^(Test.*(Filter|Mask|Clip).*)$' -count=1 -parallel=1 -timeout=300s .
 ```
+
+
+## Broader Filter/Mask/ClipPath selection — invalid zero-test invocation (2027-01-01)
+
+- Latest user-local root `debug.log` blob: `c0b1cb7fc130b681e5337492b51a2e88b276bebf`, at log commit `b260de78de6fadf522c2ad6c00bb8a1faf42d620`.
+- The nine-test DEV-1076 focused regression group was rerun and passed (exit 0; package time 0.063s).
+- The subsequent broad-selection command actually logged as `go test -run '^(Test.(Filter|Mask|Clip).)$' -count=1 -parallel=1 -timeout=300s .` and reported `[no tests to run]`. Although its process exit code was 0, it executed zero tests and provides no broader regression evidence.
+- The logged regular expression is missing the `.*` wildcards. Do not record this run as PASS or use it to close broader Filter/Mask/ClipPath validation.
+
+**Corrected next command:**
+
+```bash
+go test -run 'Test.*(Filter|Mask|Clip).*' -count=1 -parallel=1 -v -timeout=300s .
+```
