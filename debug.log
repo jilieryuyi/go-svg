@@ -5,23 +5,16 @@ Updated 0 paths from the index
 ===== exit 0 =====
 
 ===== git pull =====
-Already up to date.
+From https://github.com/jilieryuyi/go-svg
+   3d2e25407..a11060a87  main       -> origin/main
+Updating 3d2e25407..a11060a87
+Fast-forward
+ engine.go | 11 +++++++----
+ 1 file changed, 7 insertions(+), 4 deletions(-)
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test -run '^(TestBackgroundAccumulationClipsRotatedRegionWithoutAABBLeak|TestBackgroundSnapshotPreservesRotatedRegionAndClipsLaterAccumulation|TestRotatedBackgroundAlphaSamplingUsesAccumulatedRegionPixels|TestBackgroundAlphaFilterResSamplesSharpStepAtRasterPixelCenters|TestBackgroundAlphaFilterResRoundTripPreservesUniformBackdrop)$' -count=1 -parallel=1 -timeout=180s . =====
---- FAIL: TestBackgroundAccumulationClipsRotatedRegionWithoutAABBLeak (0.00s)
-    background_test.go:18763: accumulated background alpha at (4,2) = 255, want 0
-    background_test.go:18763: accumulated background alpha at (3,3) = 255, want 0
-    background_test.go:18763: accumulated background alpha at (4,3) = 255, want 0
---- FAIL: TestBackgroundSnapshotPreservesRotatedRegionAndClipsLaterAccumulation (0.00s)
-    background_test.go:18860: snapshot after sibling accumulation at (4,2) = color.RGBA{R:0x80, G:0x0, B:0x0, A:0x80}, want color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0}
-    background_test.go:18860: snapshot after sibling accumulation at (3,3) = color.RGBA{R:0x80, G:0x0, B:0x0, A:0x80}, want color.RGBA{R:0x0, G:0x0, B:0x0, A:0x0}
---- FAIL: TestRotatedBackgroundAlphaSamplingUsesAccumulatedRegionPixels (0.00s)
-    background_test.go:18908: accumulated alpha outside rotated region at [4 3] = 128, want 0
-    background_test.go:18908: accumulated alpha outside rotated region at [4 2] = 128, want 0
-FAIL
-FAIL	github.com/jilieryuyi/go-svg	0.103s
-FAIL
+ok  	github.com/jilieryuyi/go-svg	0.900s
 
-===== exit 1 =====
+===== exit 0 =====
