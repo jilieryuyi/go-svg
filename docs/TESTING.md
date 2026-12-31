@@ -2703,3 +2703,15 @@ go test -run '^(TestComposedAffineNestedSVGRegionScopesBackgroundAlpha|TestFilte
 ```bash
 go test -run '^(TestBackgroundAffineCoverageOracleUsesExactPolygonPixelOverlap|TestComposedAffineNestedSVGRegionScopesBackgroundAlpha|TestComposedAffineNestedSVGRegionScopesBackgroundImage|TestFilterResampleFilterSurfaceToRasterCarriesDeviceEdgeCoverage)$' -count=1 -parallel=1 -timeout=180s .
 ```
+
+
+## DEV-1077 — latest affine/filterRes batch (2027-01-01)
+
+- Latest root `debug.log` blob: `867540691ddfb4edb9b8e9f1da2d99251a9bcfd5`. The log pulls source/docs through `9de89520c`; current remote main `e1b624709dbd3a7f593c1912e3b6de2f06844f6f` differs only by the added diagnostic log.
+- Focused command `go test -run '^TestComposedAffineNestedSVGRegionScopesBackgroundAlpha/filterRes-raster$' -count=1 -parallel=1 -timeout=180s .` exits 1. Actual (4,1) = (117,69,0,186), expected (128,64,0,192).
+- Four-test command:
+  `go test -run '^(TestBackgroundAffineCoverageOracleUsesExactPolygonPixelOverlap|TestComposedAffineNestedSVGRegionScopesBackgroundAlpha|TestComposedAffineNestedSVGRegionScopesBackgroundImage|TestFilterResampleFilterSurfaceToRasterCarriesDeviceEdgeCoverage)$' -count=1 -parallel=1 -timeout=180s .`
+  exits 1. BackgroundAlpha filterRes actuals: (117,69,0,186) and (100,77,0,178), expected (128,64,0,192). BackgroundImage actuals: (0,21,5,255) and (0,53,12,255), expected opaque black. Device-raster controls have no failure entries. Oracle and synthetic SourceGraphic edge guard have no failure entries, but the log does not print explicit PASS lines.
+- 8x8 trace confirms an in-region filterRes sample has zero accepted BackgroundAlpha taps (weights 0.25 and 0.75 are both excluded by pixel-center gating). 13x11 retains 0.894310 BackgroundAlpha tap weight and also includes a SourceGraphic alpha-143 tap at weight 0.105690. BackgroundImage shows the same transformed-boundary loss propagating into multiply output.
+- No source/test change in the tested commit; assistant did not run local Go tests. This is recorded user-local evidence, not a local verification. Build, vet, full suite, race, fuzz, and coverage remain unverified.
+- Next targeted test work: exercise the real `compositeSurfaceOverBackground` capture against the existing polygon/pixel-square oracle, then independently test filterRes reconstruction from that captured representation. Do not infer normative resampling from area coverage alone.
