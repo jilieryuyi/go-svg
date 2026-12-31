@@ -281,7 +281,7 @@ Already up to date.
 === RUN   TestFilterResampleFilterSurfaceToRasterCarriesDeviceEdgeCoverage
 --- PASS: TestFilterResampleFilterSurfaceToRasterCarriesDeviceEdgeCoverage (0.00s)
 FAIL
-FAIL	github.com/jilieryuyi/go-svg	0.105s
+FAIL	github.com/jilieryuyi/go-svg	0.230s
 FAIL
 
 ===== exit 1 =====
