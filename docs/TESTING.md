@@ -2137,3 +2137,19 @@ go test -run '^(TestComposedAffineNestedSVGRegionScopesBackgroundAlpha|TestCompo
 ```bash
 go test -run '^(TestComposedAffineNestedSVGRegionScopesBackgroundAlpha|TestComposedAffineNestedSVGRegionScopesBackgroundImage)$' -count=1 -parallel=1 -timeout=180s .
 ```
+
+
+## Latest root debug.log — DEV-1075 BackgroundAlpha input tap support (2026-12-31)
+
+- Log capture main HEAD: `8da0170ea0eba0dd0e0f352066fc2e33f29e184e`; root `debug.log` blob SHA: `acb788cc34ad95af9877b45e29b3838a4072bf4b` (16,979 bytes). The log-producing commit changed only `debug.log`; no production or test source changed.
+- Recorded `git checkout .`, `git pull`, `go build`, and `go vet` all exited 0. The only focused Go test actually recorded was `go test -run '^TestComposedAffineNestedSVGRegionScopesBackgroundAlpha$' -count=1 -parallel=1 -timeout=180s .`; it exited 1. Device-raster was not listed as failing; 8×8 filterRes actual pixel was `RGBA(117,69,0,186)` and 13×11 was `RGBA(100,77,0,178)`, both expected `RGBA(128,64,0,192)`. This log does not include a BackgroundImage run.
+- 8×8 input trace: raster sample (2,2) maps to device (3.25,3.5), region-local (1.75,1.75), so its sample center passes the transformed half-open Background region. Its two positive-weight source taps (2,3) and (3,3), weights 0.25 and 0.75, both fail source pixel-center region membership; the resulting filterRes input sample remains transparent. Other logged input samples retain support sums 0.75, 0.375, and 0.75 after tap rejection and renormalization.
+- Output trace for device (4,1) maps to raster (2,1.666667), then bilinearly combines taps at weights 0.416667, 0.416667, 0.083333, and 0.083333. The final tap is transparent in this Alpha path; reconstructed red/alpha is 117. The 13×11 output weights are 0.052083, 0.156250, 0.197917, and 0.593750; its integrated pixel remains below the expected red/alpha and final source-over result.
+- Diagnosis: input tap eligibility can produce partially or wholly unsupported filterRes samples even when the filterRes sample center itself is in the Background region; output reconstruction then mixes those samples into device pixels. This is concrete implementation-level evidence, not proof that area coverage is the normative replacement. Do not change feComposite arithmetic, expected pixels, or scope isolation based on this trace alone.
+- DEV-1075 remains OPEN/P0. Only the logged build, vet, and failing focused Alpha test are established. No paired BackgroundImage result, full-suite, race, coverage, fuzz, benchmark, or independent-renderer result is established. The remote inspection environment did not execute Go locally.
+
+**Next targeted command:**
+
+```bash
+go test -run '^(TestComposedAffineNestedSVGRegionScopesBackgroundAlpha|TestComposedAffineNestedSVGRegionScopesBackgroundImage)$' -count=1 -parallel=1 -timeout=180s .
+```
