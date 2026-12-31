@@ -8375,3 +8375,18 @@ A new test-only independent geometry oracle was committed in `background_test.go
 - This is a deterministic sampler-stage regression/characterization test, not an independent proof that bilinear reconstruction is the normative SVG filterRes sampling rule. It intentionally does not change production sampling, expected integration pixels, or conformance status.
 - Next run the new isolated test first, then the geometry oracle and the two integration tests. If it passes, use the isolated result to constrain further investigation to source edge rasterization vs the SVG-defined filterRes reconstruction rule. DEV-1075 remains OPEN/P0.
 - Remote repository edit only; no Go execution performed here.
+
+
+### DEV-1076 — feTurbulence 公开渲染与独立像素 oracle 差异（2027-01-01）
+
+- 优先级：P1（标准输出正确性）；状态：OPEN，根因未定。
+- 最新远程 main HEAD：`c24a9e082871ea2f9f3334db52f5b1be682bdef1`；根目录 `debug.log` blob：`1e37d8fbaed8529af7149ab07d876cf789e323f7`。日志提交只更新诊断记录，没有生产代码或测试源码变更。
+- 日志记录两次定向测试，均退出 1。失败用例：`TestSVGFilterTurbulencePublicRenderMatchesIndependentPixelOracle`。通过子用例：`turbulence/sRGB`。失败子用例及首个差异：
+  - `turbulence/linearRGB`：像素 (2,0)，实际 `[68 126 72 148]`，oracle `[69 126 72 148]`。
+  - `fractalNoise/sRGB`：像素 (8,0)，实际 `[58 65 98 167]`，oracle `[58 66 98 167]`。
+  - `fractalNoise/linearRGB`：像素 (8,0)，实际 `[103 109 132 167]`，oracle `[104 110 132 167]`。
+- 同一日志中 `TestSVGFilterArithmeticFinalDeviceCompositeNormalizesExtendedChannels` 与 `TestSVGFilterBlendModesPreservePremultipliedAlpha` 通过。该结果不证明 turbulence 相关阶段正确。
+- 源码审查确认：`renderTurbulence` 先将四个独立通道量化为 8-bit，再以整数乘法生成 premultiplied RGBA；当 `color-interpolation-filters=linearRGB` 时，primitive 输出紧接着调用 `convertFilterSurfaceColorSpace(out, out, false)` 转为 sRGB 存储。现有 `TestTurbulenceLinearRGBConversionMatchesIndependentPartialAlphaReference` 对另一组参数独立核验了转换函数；`TestRenderTurbulenceMatchesIndependentW3COutputMapping` 核验直接 primitive 输出。当前失败发生在公开 Render 端到端链路，单凭 1 LSB 差异不能断言是生产转换、最终合成、量化顺序还是 oracle 的舍入模型。
+- 禁止放宽像素容差、修改期望值或改动噪声算法来消除差异。下一步先在同一组 seed/frequency/尺寸下并行执行直接 primitive oracle、partial-alpha 颜色空间转换 oracle 与公开 Render oracle，确认差异首次出现的阶段；只有建立独立数学依据后才修生产代码或 oracle。
+- 远程 GitHub 检查环境没有本地 Bash 工作树或 Go 1.26 执行环境。本轮没有运行 gofmt/build/vet/Go tests；上述 PASS/FAIL 仅来自用户本地提交的 `debug.log`。Race、全量、覆盖率、Fuzz、Benchmark 和 SVG 规范验收均未建立。
+- 下一条定向命令见 `docs/TESTING.md` 的 DEV-1076 记录。
