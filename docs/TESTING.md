@@ -1948,3 +1948,20 @@ go test -run '^TestComposedAffineNestedSVGRegionScopesBackgroundAlpha$' -count=1
 ```bash
 go test -run '^TestComposedAffineNestedSVGRegionScopesBackgroundAlpha$' -count=1 -parallel=1 -v -timeout=180s .
 ```
+
+
+## 2026-12-31 — DEV-1075 最新复测与几何 oracle 边界补强
+
+- **日志：** 根目录 `debug.log` blob SHA `a63bb20b38210024f160969072c1335d9605eef2`，日志提交 HEAD `f70e2cdc2d6f2831f577fca7959c3b418dca0ab3`，父提交/本轮被测源码 HEAD `9ab21411cae9ec730210284e7c17c8e607e462d8`。
+- **命令：** `go test -run '^TestComposedAffineNestedSVGRegionScopesBackgroundAlpha$' -count=1 -parallel=1 -v -timeout=180s .`，退出码 1，包耗时约 0.093s。
+- **结果：** device-raster PASS；8×8 filterRes FAIL，实际 `RGBA(117,69,0,186)`；13×11 anisotropic filterRes FAIL，实际 `RGBA(100,77,0,178)`；期望均为 `RGBA(128,64,0,192)`。与前两轮一致，未发现像素回归或新采样行为。
+- **几何 oracle 复核：** 被测源码已包含独立 test-local polygon clip + shoelace area oracle（`backgroundTestClipPolygon` / `backgroundTestAffinePixelCoverage`），但本轮日志只执行了集成测试，不能据此声称 oracle 测试通过。
+- **本轮测试源码补强：** 增加仅边界线接触的零面积用例；增加平移 0.1 后“像素中心在区域外、像素单元仍有正面积相交”的独立子测试，解析几何预期面积为 0.405。没有改变生产代码或集成像素断言。该新增测试尚未由用户本地 Go 执行。
+- **验证边界：** 本轮日志只证明上述单个集成测试的子测试结果；build、vet、全量测试、race、coverage、fuzz、benchmark、参考渲染器均未知。
+- **Harness 风险：** 日志仍执行 `git checkout .` 和 `git pull`。后续 harness 必须移除 `git checkout .`，并在 pull 前后保护/检查工作区状态。
+
+**下一条定向命令：**
+
+```bash
+go test -run '^TestBackgroundAffineCoverageOracleUsesExactPolygonPixelOverlap$' -count=1 -parallel=1 -v -timeout=180s .
+```
